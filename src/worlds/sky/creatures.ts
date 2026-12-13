@@ -6,6 +6,7 @@ import { uTime } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
+import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import {
   BRIDGES, CASTLE, CLOCK, CLOCK_AT, GANGWAY, GEARS, ISLANDS, ISLET_GANGWAY, LANDING, MILL, MILLS, RAIL, RAY_ISLET, SHRINE, SPAWN, TREE_ARCH, WINDS_AT,
   type Place, type ZoneId,
@@ -639,7 +640,7 @@ export function createSkyCreatures(g: Pick<Game, 'scene' | 'sparks' | 'busy' | '
     const act = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
     geo.setAttribute('aAct', act);
     const mesh = new THREE.InstancedMesh(geo, mat, n);
-    mesh.name = `sky-${kind}`; mesh.count = list.length; mesh.frustumCulled = false;
+    mesh.name = kind === 'lamb' ? LAMBS_MESH : `sky-${kind}`; mesh.count = list.length; mesh.frustumCulled = false;
     mesh.castShadow = false; mesh.receiveShadow = false;
     list.forEach((_, i) => mesh.setColorAt(i, new THREE.Color(colours[i % colours.length])));
     scene.add(mesh);
@@ -709,5 +710,25 @@ export function createSkyCreatures(g: Pick<Game, 'scene' | 'sparks' | 'busy' | '
       for (const d of drakeys) { d.mixer.stopAllAction(); d.root.removeFromParent(); d.material.dispose(); }
       template.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
     },
+  };
+}
+
+/** The name of the lambs' instanced mesh. */
+export const LAMBS_MESH = 'sky-lamb';
+/**
+ * The world's task player with the lambs away while a task is open: they graze on the islands where the tasks stand (the
+ * pier's flock over Veterok's perch, a lamb once on a token, its number under the wool - 2026-12-13); the camera on a
+ * task sees nothing else of the islands, so they are hidden, not led away, and back as the task closes.
+ */
+export function lambsAway(player: WorldTaskPlayer, scene: THREE.Object3D): WorldTaskPlayer {
+  return {
+    async play(show) {
+      const lambs = scene.getObjectByName(LAMBS_MESH), was = lambs?.visible ?? false;
+      if (lambs) lambs.visible = false;
+      try { return await player.play(show); } finally { if (lambs) lambs.visible = was; }
+    },
+    get open() { return player.open; },
+    tap: (screenDist) => player.tap(screenDist),
+    update: (time) => player.update(time),
   };
 }

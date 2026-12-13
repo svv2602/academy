@@ -29,7 +29,7 @@ import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOUD_STEP, GAP_AT, createCloudBridge } from './cloud-bridge';
 import { CLOCK_STEP, createClock } from './clock';
 import { WINDS_STEP, createWinds, flightSeconds } from './ship';
-import { createSkyCreatures } from './creatures';
+import { createSkyCreatures, lambsAway } from './creatures';
 import { SKY_DOME_NAME, SKY_STEPS, createSkyMagic } from './magic';
 import { SEASON_MOTES, skyDome, uAurora, type SkyLook } from '../../game/meadow/meadow';
 import { isWinter, season as seasonOfPlace } from '../../game/season';
@@ -379,7 +379,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // Lazur's cloud bridge (WORLD-25): she asks, the heroine walks to the gap in the bridge to the dragon island, the task
   // opens at its edge; its result is handed to the conversation, which records it in `add` as a panel task. Until it is
   // built the gap cannot be walked across (./terrain.ts): the way to Gromykhalo opens with it.
-  const player = worldTaskPlayer(g, scope);
+  // the lambs hidden while a task in the world is open (./creatures.ts lambsAway)
+  const player = lambsAway(worldTaskPlayer(g, scope), g.scene);
   const lazur = FRIENDS.find((c) => c.id === 'lazur')!;
   const bridge = createCloudBridge(g, player, scope, scenery.gapDeck);
   bridge.opened((ws.quests.lazur ?? 0) > lazur.steps.indexOf(CLOUD_STEP));

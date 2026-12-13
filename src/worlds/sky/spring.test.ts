@@ -16,6 +16,7 @@ import { SEASON_MOTES } from '../../game/meadow/meadow';
 import { HOUSES_AN_ISLAND, NESTS, buildSkySpringPack, skyBirdhouses } from './spring-pack';
 import { SPRING_FLOCK, SPRING_KEY, TASK_HIDDEN } from './spring-request';
 import creaturesSource from './creatures.ts?raw';
+import { LAMBS_MESH, lambsAway } from './creatures';
 
 const hue = (c: string) => new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).h;
 const vertices = (m: THREE.Mesh) => m.geometry.getAttribute('position').count;
@@ -96,11 +97,21 @@ describe('the look of the spring (the lead\'s pictures of 2026-12-13: «остр
   });
 });
 
-describe('the task of the spring sees nothing over its tokens', () => {
-  it('hides the grass flowers and the lambs by the names their meshes carry', () => {
+describe('a task in the world sees nothing over its tokens', () => {
+  it('the spring hides the grass flowers; every task of the islands hides the lambs, and shows them again as it closes', async () => {
     expect(TASK_HIDDEN).toContain(FLOWERS_MESH);
-    expect(TASK_HIDDEN).toContain('sky-lamb');
-    expect(creaturesSource).toContain("add('lamb'");
-    expect(creaturesSource).toContain('mesh.name = `sky-${kind}`');
+    const scene = new THREE.Scene(), lambs = new THREE.Object3D();
+    lambs.name = LAMBS_MESH; scene.add(lambs);
+    let seen: boolean | null = null;
+    const inner = { open: null, play: async () => { seen = lambs.visible; return 'closed' as never; }, tap: () => false, update: () => {} };
+    const player = lambsAway(inner, scene);
+    await player.play({} as never);
+    expect(seen).toBe(false);
+    expect(lambs.visible).toBe(true);
+    // a task that throws still gives them back
+    const failing = lambsAway({ ...inner, play: async () => { throw new Error('closed'); } }, scene);
+    await expect(failing.play({} as never)).rejects.toThrow();
+    expect(lambs.visible).toBe(true);
+    expect(creaturesSource).toContain("kind === 'lamb' ? LAMBS_MESH");
   });
 });
