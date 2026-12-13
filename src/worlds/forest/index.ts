@@ -48,6 +48,7 @@ import { buildDecor, loadDecor, type Decor } from './decor';
 import { FIND_CLEAR, FLOWERS, PLANTS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
 import { WINTER_KEY, buildWinterPack, winterUnder } from './winter-pack';
 import { createWinterRequest } from './winter-request';
+import { ACORNS_CLEAR, AUTUMN_KEY, acornsPlace, createAutumnRequest } from './autumn-request';
 import { GLADES_CLEAR, SPRING_KEY, createSpringRequest, gladesPlace } from './spring-request';
 import { buildAutumnPack, buildSpringPack } from './season-pack';
 import { meetCustom } from '../../game/year-map';
@@ -284,7 +285,13 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // placing, as the snow does, so every other plant stays where it grew
   const ashDef = FRIENDS.find((f) => f.id === 'yasen')!;
   const glades = spring ? gladesPlace({ pos: { x: ashDef.x, z: ashDef.z }, def: { heading: ashDef.heading } } as never) : null;
-  const offGlades = (p: { x: number; z: number }) => !glades || Math.hypot(p.x - glades.x, p.z - glades.z) > GLADES_CLEAR;
+  // in the autumn the ground of Shustrik's boxes of acorns, the same way
+  const squirrelDef = FRIENDS.find((f) => f.id === 'shustrik')!;
+  // where Shustrik's stash stands once «Жолуді» is done: before him on his left, turned as he is
+  const stashAt = { x: squirrelDef.x + Math.sin(squirrelDef.heading) * 1.4 + Math.cos(squirrelDef.heading) * 1.3, z: squirrelDef.z + Math.cos(squirrelDef.heading) * 1.4 - Math.sin(squirrelDef.heading) * 1.3, facing: squirrelDef.heading };
+  const acorns = autumn ? acornsPlace({ pos: { x: squirrelDef.x, z: squirrelDef.z }, def: { heading: squirrelDef.heading } } as never) : null;
+  const offGlades = (p: { x: number; z: number }) => (!glades || Math.hypot(p.x - glades.x, p.z - glades.z) > GLADES_CLEAR)
+    && (!acorns || Math.hypot(p.x - acorns.x, p.z - acorns.z) > ACORNS_CLEAR);
   const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()],
     [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)].filter((p) => (!winter || !under.has(p.k)) && (!spring || p.k !== unripe) && (!autumn || !flowers.has(p.k)) && offGlades(p)),
     flowers);
@@ -476,7 +483,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const winterAsk = createWinterRequest(g, scope, (show) => player.play(show));
   // Yasen's request of the spring, «Підсніжники» (./spring-request.ts): two glades of snowdrops before him
   const springAsk = createSpringRequest(g, scope, (show) => player.play(show), glades);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: { shustrik: winterAsk.ask, yasen: springAsk } });
+  // Shustrik's request of the autumn, «Жолуді» (./autumn-request.ts): boxes of ten acorns before him; the winter's in the winter
+  const autumnAsk = createAutumnRequest(g, scope, (show) => player.play(show), acorns);
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: { shustrik: autumn ? autumnAsk : winterAsk.ask, yasen: springAsk } });
   stepDone = dialogue.stepDone;
 
   // ----- the tour, the finale -----
@@ -534,10 +543,12 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     buildSpringPack(scene, { groundY, clear: glades ? [...clearOf, { x: glades.x, z: glades.z, r: GLADES_CLEAR }] : clearOf, ring: save.year?.stickers?.[SPRING_KEY] === true ? { x: ash.x, z: ash.z } : null });
   } else if (autumn) {
     // the autumn (step 7): the leaves the scenery marked turn yellow and red, the same things passed; the things of the
-    // autumn in one draw call (./season-pack.ts): acorns round the Oak, heaps of leaves and mushrooms, pumpkins by the way in
+    // autumn in one draw call (./season-pack.ts): acorns round the Oak, heaps of leaves and mushrooms, pumpkins by the way
+    // in, Shustrik's stash of boxes once «Жолуді» is done (on his left, before him)
     const p = new THREE.Vector3();
     coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inTreeRoom(p.x, p.z)));
-    buildAutumnPack(scene, { groundY, clear: clearOf });
+    buildAutumnPack(scene, { groundY, clear: acorns ? [...clearOf, { x: acorns.x, z: acorns.z, r: ACORNS_CLEAR }] : clearOf,
+      stash: save.year?.stickers?.[AUTUMN_KEY] === true ? stashAt : null });
   }
   // the card of the Oak in the spring and the autumn (the map of the year, B1 and B2: src/game/year-map.ts CUSTOMS): met at its foot
   const oakCard = spring ? 'oak_spring' : autumn ? 'oak_autumn' : null;
@@ -667,6 +678,14 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
           spring: { key: SPRING_KEY, resident: 'yasen', task: 'glades', levels: { skill: 'compare', world: 3, card: 4 }, spots: [
             { name: 'season-spring-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
             { name: 'season-spring-oak', where: 'the Old Oak in catkins', x: ZONES.oak.x, z: ZONES.oak.z + OAK_MEET + 3, look: ZONES.oak },
+          ] },
+          // the autumn - Shustrik's boxes of acorns in the world (to level 8 of «Лічба»), the heaviest point with the
+          // autumn's pack, the Old Oak with its acorns (its card)
+          // what was made seen from 3 m before the stash
+          autumn: { key: AUTUMN_KEY, resident: 'shustrik', task: 'harvest',
+            kept: { x: stashAt.x + Math.sin(stashAt.facing) * 3, z: stashAt.z + Math.cos(stashAt.facing) * 3, look: { x: stashAt.x, z: stashAt.z } }, spots: [
+            { name: 'season-autumn-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
+            { name: 'season-autumn-oak', where: 'the Old Oak and its acorns', x: ZONES.oak.x, z: ZONES.oak.z + OAK_MEET + 3, look: ZONES.oak },
           ] },
         },
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close

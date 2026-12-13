@@ -24,6 +24,7 @@ import { showLanternsInWorld } from '../../worlds/sea/lanterns';
 import { fryThings, generateFry } from '../../worlds/sea/fry';
 import { showNumberBubblesInWorld } from '../../worlds/sea/number-bubbles';
 import { drawScales } from '../../worlds/sweet/scales';
+import { ACORNS_LOOK } from '../../worlds/forest/autumn-request';
 import { createWorldScope } from '../scope';
 import { generate as compare } from '../tasks/compare';
 import { generate as order } from '../tasks/order';
@@ -124,6 +125,11 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   },
   showHouseInWorld: (l) => { const s = generateHouse(l, createRng(`f-house-${l}`)); return showHouseInWorld(s, drawHouse(new THREE.Scene(), s, [], flat), hooks, { reach: 60, scope: scope(), keep: () => {} }); },
 };
+/** The same shows with another look of a world (kind/look): framed at the same levels as their kind. */
+const LOOKS: Record<string, (level: number, upright: boolean) => Framed> = {
+  // the forest's boxes of acorns (src/worlds/forest/autumn-request.ts): lower than the sheaves, the frame nearer
+  'showHarvestInWorld/acorns': (l, upright) => showHarvestInWorld(new THREE.Scene(), generateHarvest(l, createRng(`f-acorns-${l}`), { ask: 'shustrik_acorns_ask' as never, tens: 'forest_acorns_hint_1' as never, together: 'h2_tens' }, ACORNS_LOOK), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright, look: ACORNS_LOOK }),
+};
 /** Shows of a test world, not played by a child: the probe world's tally (src/worlds/probe). */
 const NOT_A_CHILDS = ['showTallyInWorld'];
 
@@ -165,8 +171,8 @@ describe('every task in the world in its frame, in the four sizes', () => {
 
   it(`each thing to tap in the picture and at least ${MIN_TAP_PX} px across with ${Math.round((TAP_ROOM - 1) * 100)} % of room, at every level, in every size`, () => {
     const bad: string[] = [];
-    for (const [kind, build] of Object.entries(KINDS)) {
-      for (const level of [...LEVELS, ...(MORE_LEVELS[kind] ?? [])]) {
+    for (const [kind, build] of [...Object.entries(KINDS), ...Object.entries(LOOKS)]) {
+      for (const level of [...LEVELS, ...(MORE_LEVELS[kind.split('/')[0]] ?? [])]) {
         for (const [size, [w, h]] of Object.entries(SIZES)) {
           const { taps, shown } = measure(build(level, w < h), w, h);
           const small = taps.filter((t) => t.px !== null && t.px < MIN_TAP_PX * TAP_ROOM), out = [...taps, ...shown].filter((t) => !t.inside);

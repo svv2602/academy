@@ -45,6 +45,10 @@ describe('the autumn of the forest in one pack', () => {
     const n = tris(autumnParts({ groundY: ground, clear: [] }));
     expect(n).toBeGreaterThan(1000);
     expect(n).toBeLessThanOrEqual(7000);
+    // and with Shustrik's stash (what «Жолуді» made), which makes it grow
+    const withStash = tris(autumnParts({ groundY: ground, clear: [], stash: { x: 0, z: 0, facing: 0.5 } }));
+    expect(withStash).toBeGreaterThan(n);
+    expect(withStash).toBeLessThanOrEqual(7000);
   });
 
   it('acorns round the Old Oak, off its trunk, its path and what stands', () => {

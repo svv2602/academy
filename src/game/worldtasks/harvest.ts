@@ -25,11 +25,27 @@ export const PER_SHEAF = 10;
 export interface HarvestLines { ask: SpokenKey; tens: SpokenKey; together: SpokenKey }
 
 /**
+ * What the harvest is made of (a world's own things counted by tens; none - the sheaves and the ears): `ten()` stands on
+ * y = 0, its front to -z, and is no wider than ~0.6 m once scaled (the tens stand 0.74 m apart); `one()` lies with its
+ * head away (+z), no wider than ~0.23 m once scaled (the ones lie 0.25 m apart, their rows 0.8 m) - both coloured by
+ * their vertices (the material is one). `tenTop` - m from the ground to the top of a ten as it stands, scaled: the frame
+ * reaches over the far row's. `thing` - the emoji of what is counted (`body.thing`).
+ */
+export interface HarvestLook {
+  ten(): THREE.BufferGeometry;
+  one(): THREE.BufferGeometry;
+  tenSize: number;
+  oneSize: readonly [number, number, number];
+  tenTop: number;
+  thing: string;
+}
+
+/**
  * The harvest of a level of «Counting»: `tens` sheaves and the loose ears (`n - 10 * tens`). Levels 1-4 give one sheaf
  * and up to five ears (there is no sheaf in a number under ten), 5 up to twenty, 6 whole sheaves, 7 sheaves and ears,
  * 8 ten to nineteen ears beside the sheaves (a ten to be gathered from them).
  */
-export function generateHarvest(level: number, rng: Rng, lines: HarvestLines): CountSpec {
+export function generateHarvest(level: number, rng: Rng, lines: HarvestLines, look: Pick<HarvestLook, 'thing'> = SHEAVES): CountSpec {
   const lv = Math.min(8, Math.max(1, Math.round(level)));
   let tens: number, ears: number;
   if (lv <= 4) { tens = 1; ears = randInt(1, 5, rng); }
@@ -42,7 +58,7 @@ export function generateHarvest(level: number, rng: Rng, lines: HarvestLines): C
   return {
     type: 'count', level: lv, prompt: lines.ask,
     hint: ladder(lines.tens, { key: lines.together, steps: [{ do: 'countTens', which: 'all' }] }, [{ do: 'pulseNext' }]),
-    body: { thing: '🌾', n, tilt: [], options, answer: n, tens },
+    body: { thing: look.thing, n, tilt: [], options, answer: n, tens },
   };
 }
 
@@ -56,6 +72,8 @@ export interface WorldHarvestOptions {
   scope: WorldScope;
   /** A phone held upright: rows of three sheaves, not five. */
   upright?: boolean;
+  /** What is counted: the sheaves and the ears when none. */
+  look?: HarvestLook;
 }
 
 export interface WorldHarvest extends WorldTaskShow {
@@ -108,6 +126,9 @@ function earGeometry(): THREE.BufferGeometry {
   return merged(parts);
 }
 
+/** The sheaves of ten ears and the loose ears: the harvest's own look. */
+export const SHEAVES: HarvestLook = { ten: sheafGeometry, one: earGeometry, tenSize: SHEAF_SIZE, oneSize: [EAR_SIZE, EAR_SIZE, EAR_LENGTH], tenTop: 0.8, thing: '🌾' };
+
 /** The size of a card's number: «100» is three digits wide and takes a smaller one to stay on its card. */
 export const cardFontSize = (n: number) => (n > 99 ? 50 : 68);
 const cardTexture = (n: number) => labelTexture(128, 128, canvasFont(700, cardFontSize(n)), String(n), (x) => {
@@ -118,6 +139,7 @@ const cardTexture = (n: number) => labelTexture(128, 128, canvasFont(700, cardFo
 
 export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: HarvestPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: WorldHarvestOptions): WorldHarvest {
   const { n, options } = spec.body, tens = spec.body.tens ?? Math.floor(n / PER_SHEAF), loose = n - tens * PER_SHEAF;
+  const look = o.look ?? SHEAVES;
   const fx = Math.sin(at.facing), fz = Math.cos(at.facing), rx = -fz, rz = fx;
   /** u to the child's right, v away from the child, on the ground. */
   const local = (u: number, v: number, y = 0) => {
@@ -138,7 +160,7 @@ export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: Harv
     const shift = row ? ((perRow - inRow + row) % 2) * (STEP / 2) : 0;
     return local(((i % perRow) - (inRow - 1) / 2) * STEP + shift, 0.75 + row * STEP);
   });
-  const sheaves = new THREE.InstancedMesh(own(sheafGeometry()), straw, Math.max(1, tens));
+  const sheaves = new THREE.InstancedMesh(own(look.ten()), straw, Math.max(1, tens));
   // ears in fives: two fives side by side with a gap between them, a row under a row
   const earAt = Array.from({ length: loose }, (_, i) => {
     const inFive = i % 5, five = Math.floor(i / 5), inRow = Math.min(10, loose - Math.floor(i / 10) * 10);
@@ -146,9 +168,9 @@ export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: Harv
     const gap = column >= 5 ? COL * 0.8 : 0, middle = width > 5 ? (width - 1) / 2 * COL + COL * 0.4 : (width - 1) / 2 * COL;
     return local(column * COL + gap - middle, -0.05 - Math.floor(i / 10) * EAR_ROW);
   });
-  const ears = new THREE.InstancedMesh(own(earGeometry()), straw, Math.max(1, loose));
+  const ears = new THREE.InstancedMesh(own(look.one()), straw, Math.max(1, loose));
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), at.facing), m = new THREE.Matrix4();
-  const size = new Map<THREE.InstancedMesh, THREE.Vector3>([[sheaves, new THREE.Vector3().setScalar(SHEAF_SIZE)], [ears, new THREE.Vector3(EAR_SIZE, EAR_SIZE, EAR_LENGTH)]]);
+  const size = new Map<THREE.InstancedMesh, THREE.Vector3>([[sheaves, new THREE.Vector3().setScalar(look.tenSize)], [ears, new THREE.Vector3(...look.oneSize)]]);
   const put = (mesh: THREE.InstancedMesh, i: number, p: THREE.Vector3, lift: number) => {
     m.compose(new THREE.Vector3(p.x, p.y + lift, p.z), turn, size.get(mesh)!);
     mesh.setMatrixAt(i, m);
@@ -214,7 +236,7 @@ export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: Harv
   const top = (c: THREE.Group) => c.position.clone().setY(c.position.y + CARD_Y);
 
   // along the view: from below the cards to over the far sheaves' ears (their height seen as depth)
-  const lo = front - 0.35, hi = 0.75 + (rows - 1) * STEP + 0.8, center = local(0, (lo + hi) / 2, 0.35);
+  const lo = front - 0.35, hi = 0.75 + (rows - 1) * STEP + look.tenTop, center = local(0, (lo + hi) / 2, 0.35);
   const side = Math.max((Math.min(tens, perRow) * STEP) / 2 + 0.2, (options.length * 0.7) / 2, loose > 5 ? 10 * COL / 2 + 0.3 : 0);
   // the question's scroll is over the top of the screen: the things go into what is left under it
   const depth = ((hi - lo) / 2) * 1.3;

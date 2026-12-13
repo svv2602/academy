@@ -9,6 +9,7 @@
  *   step 5c sees the pack grow).
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildSeasonPack, placeAt as m4, seasonPart as part } from '../../game/season-things';
 import { mulberry32 } from '../../core/util';
 import { ARRIVAL, OAK, SPAWN, ZONES, type Place } from './layout';
@@ -122,11 +123,12 @@ export const buildSpringPack = (scene: THREE.Scene, p: SpringPackPlaces): THREE.
  * it takes; it keeps the spring's budget all the same.
  * - acorns in the grass round the Old Oak, off its path and its roots;
  * - heaps of fallen leaves and red mushrooms by turns where a drift of the winter lies;
- * - a pumpkin at every other place of the spring's snowdrops by the way in (`entryClumps`).
+ * - a pumpkin at every other place of the spring's snowdrops by the way in (`entryClumps`);
+ * - once Shustrik's request «Жолуді» is done, his stash by his foot: boxes of ten acorns, stacked (what the request made).
  */
 export const AUTUMN = { acorn: '#b47a3c', acornCap: '#7a5530', heap: ['#e4a52a', '#e06a1e', '#b8361e'], heapCore: '#9a4a1c', pumpkin: '#f08a24', pumpkinDark: '#d86a18', stem: '#6b8a2e', cap: '#d9412e', capDot: '#f4ece0', foot: '#efe3cc' } as const;
 /** How many acorns round the Oak and from how near to how far of its middle (m; its trunk is OAK.trunkR round). */
-export const ACORNS = { n: 32, at: [OAK.trunkR + 0.5, OAK.trunkR + 5] as const, path: 1.0 } as const;
+export const ACORNS = { n: 30, at: [OAK.trunkR + 0.5, OAK.trunkR + 5] as const, path: 1.0 } as const;
 
 /** An acorn lying on y = 0, `s` its size (1: 5 cm across): a nut drawn out and its cap, 64 triangles. */
 export function acornGeometries(s = 1): { geo: THREE.BufferGeometry; color: string }[] {
@@ -134,6 +136,56 @@ export function acornGeometries(s = 1): { geo: THREE.BufferGeometry; color: stri
     { geo: new THREE.SphereGeometry(0.025 * s, 6, 4).scale(1, 1.35, 1).translate(0, 0.034 * s, 0), color: AUTUMN.acorn },
     { geo: new THREE.SphereGeometry(0.028 * s, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.052 * s, 0), color: AUTUMN.acornCap },
   ];
+}
+
+/** The box of ten acorns (Shustrik's request «Жолуді», ./autumn-request.ts, and his stash): m across, deep, its walls' height and thickness, the acorns' pitch. */
+export const BOX = { w: 0.5, d: 0.22, h: 0.08, wall: 0.025, pitch: 0.092, wood: '#e2bf82', rim: '#b98a4e' } as const;
+
+/**
+ * A box of ten acorns standing on y = 0 at `at`: an open box of light wood, two rows of five acorns standing in it, their
+ * caps over its rim (about 700 triangles); the parts, coloured.
+ */
+export function acornBoxParts(at = new THREE.Matrix4()): THREE.BufferGeometry[] {
+  const { w, d, h, wall } = BOX, out: THREE.BufferGeometry[] = [];
+  const put = (g: THREE.BufferGeometry, color: string, m: THREE.Matrix4) => out.push(part(g, color, m.premultiply(at)));
+  put(new THREE.BoxGeometry(w, 0.02, d), BOX.wood, m4(0, 0.01, 0));
+  for (const side of [-1, 1]) {
+    put(new THREE.BoxGeometry(w, h, wall), BOX.rim, m4(0, h / 2, side * (d - wall) / 2));
+    put(new THREE.BoxGeometry(wall, h, d - 2 * wall), BOX.rim, m4(side * (w - wall) / 2, h / 2, 0));
+  }
+  for (let i = 0; i < 10; i++) {
+    const x = ((i % 5) - 2) * BOX.pitch, z = (Math.floor(i / 5) - 0.5) * 0.09;
+    for (const { geo, color } of acornGeometries(1.5)) put(geo, color, m4(x, 0.02, z, i * 1.3));
+  }
+  return out;
+}
+
+/** The box of ten as one geometry (the request's tens: ./autumn-request.ts). */
+export function acornBoxGeometry(): THREE.BufferGeometry {
+  const parts = acornBoxParts(), g = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  return g;
+}
+
+/** An acorn lying on its side, its cap away (+z), `s` its size: the request's ones (./autumn-request.ts). */
+export function acornLyingGeometry(s = 2.6): THREE.BufferGeometry {
+  const parts = acornGeometries(s).map(({ geo, color }) => part(geo, color, m4(0, 0.025 * s, -0.04 * s, 0, 1, 1, 1, Math.PI / 2)));
+  const g = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  return g;
+}
+
+/**
+ * Shustrik's stash once «Жолуді» is done: closed boxes stacked by his foot - two below, one over them (u across, the
+ * level, v along), two acorns on the top lid. Closed: the pack keeps within its 7000 triangles (the open box is 720).
+ */
+export const STASH = [[-0.27, 0, 0], [0.27, 0, 0.04], [0, 1, 0.02]] as const;
+
+/** A closed box of acorns on y = 0 at `at`: its body and its lid a little over it. */
+function closedBoxParts(out: THREE.BufferGeometry[], at: THREE.Matrix4) {
+  const { w, d, h } = BOX;
+  out.push(part(new THREE.BoxGeometry(w, h, d), BOX.wood, m4(0, h / 2, 0).premultiply(at)));
+  out.push(part(new THREE.BoxGeometry(w + 0.02, 0.025, d + 0.02), BOX.rim, m4(0, h + 0.0125, 0).premultiply(at)));
 }
 
 /** A fallen leaf: a flat pointed diamond, 18 cm long, lying flat - 8 triangles. */
@@ -184,6 +236,8 @@ export interface AutumnPackPlaces {
   groundY(x: number, z: number): number;
   /** Round places no heap may lie on (the residents, the tasks' grounds, the finds). */
   clear: readonly { x: number; z: number; r: number }[];
+  /** Shustrik's stash, once his request is done: where, turned to face `facing` (radians); none - not yet. */
+  stash?: { x: number; z: number; facing: number } | null;
 }
 
 /** The parts of the autumn's pack. */
@@ -201,6 +255,13 @@ export function autumnParts(p: AutumnPackPlaces): THREE.BufferGeometry[] {
   });
   // a pumpkin at every other place of the spring's clumps by the way in
   entryClumps().forEach((c, i) => { if (i % 2 === 0) pumpkin(out, c.x, p.groundY(c.x, c.z), c.z, rnd() * Math.PI * 2, 0.9 + rnd() * 0.4); });
+  if (p.stash) {
+    const { x, z, facing } = p.stash, y = p.groundY(x, z), c = Math.cos(facing), sn = Math.sin(facing);
+    const lid = BOX.h + 0.025;
+    const at = (u: number, v: number, up: number, turn = 0) => m4(x + c * u + sn * v, y + up, z - sn * u + c * v, facing + turn);
+    for (const [u, level, v] of STASH) closedBoxParts(out, at(u, v, level * lid, level ? 0.1 : u < 0 ? -0.05 : 0.04));
+    for (const u of [-0.08, 0.1]) for (const { geo, color } of acornGeometries(1.6)) out.push(part(geo, color, at(u, 0.02, 2 * lid, u * 9)));
+  }
   return out;
 }
 

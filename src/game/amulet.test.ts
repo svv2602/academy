@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { amuletDue, chooseSeason, chosenFor, forgetChoice, hasAmulet, medallionLit, stoneLit } from './amulet';
-import { READY, placeSeason } from './season';
+import { READY, SEASONS, placeSeason } from './season';
 
 const bloomedHub = { hub: { quests: {}, final: false, starsTaken: [], flags: { bloomed: true }, pos: null } };
 
@@ -23,10 +23,12 @@ describe('the amulet «Колесо року» (WORLD-31 step 3)', () => {
     const save = { amulet: true as const, season: undefined };
     expect(chooseSeason({}, 'fairy', 'winter')).toBe(false);                 // no amulet
     expect(chooseSeason(save, 'hub', 'summer')).toBe(false);
-    expect(chooseSeason(save, 'forest', READY.forest?.includes('autumn') ? 'spring' : 'autumn')).toBe(false);   // a dark stone
+    // a dark stone: a season some world is not made for yet (a world made for all of them has none)
+    const [dw, ds] = Object.entries(READY).flatMap(([w, list]) => SEASONS.filter((x) => x !== 'summer' && !list.includes(x)).map((x) => [w, x] as const))[0];
+    expect(chooseSeason(save, dw, ds)).toBe(false);
     expect(chooseSeason(save, 'fairy', 'summer')).toBe(true);
     expect(chosenFor('fairy')).toBe('summer');
-    expect(chosenFor('forest')).toBe(null);
+    expect(chosenFor(dw)).toBe(null);
     const winter = new Date(2026, 11, 20);
     expect(placeSeason('fairy', save, winter)).toBe('winter');
     expect(placeSeason('fairy', save, winter, chosenFor('fairy'))).toBe('summer');
