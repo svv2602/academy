@@ -4973,5 +4973,20 @@
   "lufs": -18.47,
   "tp": -2.15,
   "sha256": "db97c6f3c5cebb13b89755ef482d3c0e58c1d61d837c2bba35b7c6fb4f557df3"
+ },
+ "worlds-data/seasons/voice/seasons/chirika_feed_ask@Leda.mp3": {
+  "lufs": -18.06,
+  "tp": -4.68,
+  "sha256": "83cb0d14889752fc7be5b8477d7e5dad3fddb902a50ac43e0ad55aef56ddb693"
+ },
+ "worlds-data/seasons/voice/seasons/chirika_feed_thanks@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -6.39,
+  "sha256": "15d0ee8ea2e6042c63ea80ba02d249334abcac8b0095decc7aca809b9bf490df"
+ },
+ "worlds-data/seasons/voice/seasons/sky_winter.mp3": {
+  "lufs": -18.0,
+  "tp": -5.18,
+  "sha256": "d78c63a25fe5a6947f1b7c6acb51aab8a9d59c2193741c331b0197a2fbdca22e"
  }
 }

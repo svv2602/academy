@@ -8005,5 +8005,29 @@
   "style": "warm",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/chirika_feed_ask@Leda": {
+  "text": "Цвірінь! Узимку пташкам голодно. Допоможи насипати зерна в годівничку!",
+  "heard": "Цвірінь, узимку пташкам голодно, допоможи насипати зерна в годівничку.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/chirika_feed_thanks@Leda": {
+  "text": "Тепер зернят вистачить усім пташкам! Цвірінь, дякую!",
+  "heard": "Тепер зернят вистачить усім пташкам! Цвірінь! Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sky_winter": {
+  "text": "Острови вкрив сніг! А вночі над ними сяє північне сяйво.",
+  "heard": "Острови вкрив сніг, а вночі над ними сяє північне сяйво.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
