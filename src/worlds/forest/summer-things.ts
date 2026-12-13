@@ -12,7 +12,7 @@ import { mulberry32 } from '../../core/util';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { EASEL, HALF, STREAM, ZONES, inMaze } from './layout';
 import { BASKET, basketGeometry, berryGeometry } from './summer-request';
-import { colliders, pathDist, streamDist } from './terrain';
+import { WATER_Y, colliders, pathDist, streamDist } from './terrain';
 import { FIND_CLEAR, PATH_CLEAR } from './undergrowth';
 import { painted } from '../../game/worldtasks/compose';
 
@@ -90,7 +90,7 @@ export function strawberryPlaces(berries: { x: number; z: number; facing: number
     if (zones.some((p) => Math.hypot(p.x - x, p.z - z) < 6) || finds.some((f) => Math.hypot(f.x - x, f.z - z) < FIND_CLEAR + 1)) continue;
     if (colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.4) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 2.5)) continue;
     if (berries && (Math.hypot(berries.x - x, berries.z - z) < STRAWBERRIES_OFF || inBerriesFrame(x, z, berries))) continue;
-    out.push({ x, z, rot: rnd() * Math.PI * 2, s: 0.85 + rnd() * 0.4 });
+    out.push({ x, z, rot: rnd() * Math.PI * 2, s: 1.5 + rnd() * 0.5 });
   }
   return out;
 }
@@ -135,8 +135,11 @@ export function buildStrawberries(scene: THREE.Scene, places: readonly { x: numb
 
 /** How many dragonflies dart over the stream, and where each keeps: a stretch of it between its middle points. */
 export const DRAGONFLIES_N = 6;
-/** m a dragonfly strays from its home in the shader at most (its loop 0.85, its dart 2.2, a little more). */
-export const DART_REACH = 3.5;
+/** How much bigger than its 0.3 m a dragonfly is drawn: seen from the bank, a true size is a speck. */
+/** m a dragonfly strays from its home in the shader at most (its loop 0.85 and its dart 2.2, drawn `DRAGONFLY_SCALE` bigger, a little more). */
+export const DART_REACH = (0.85 + 2.2) * 1.6 + 0.5;
+/** How much bigger than its 0.3 m a dragonfly is drawn: seen from the bank, a true size is a speck (its loops and darts grow with it). */
+export const DRAGONFLY_SCALE = 1.6;
 const BODY = '#1f8fb0', BODY_DARK = '#155e7a', WING = '#d6eef5';
 
 /** Where each dragonfly keeps: a point of the stream between its middle points (the bridges' stretch), 0.5-1.3 m over it. */
@@ -195,7 +198,8 @@ export function buildDragonflies(scene: THREE.Scene, groundY: (x: number, z: num
   const mesh = new THREE.InstancedMesh(geometry, material, homes.length);
   mesh.name = 'forest-summer-dragonflies'; mesh.castShadow = false;
   const m = new THREE.Matrix4();
-  homes.forEach((h, i) => mesh.setMatrixAt(i, m.makeTranslation(h.x, groundY(h.x, h.z) + h.y, h.z)));
+  // over the water, not over the stream's bed (under ?debug they flew under the surface: the forest's probe, 2026-12-13)
+  homes.forEach((h, i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(h.x, Math.max(groundY(h.x, h.z), WATER_Y) + h.y, h.z), new THREE.Quaternion(), new THREE.Vector3().setScalar(DRAGONFLY_SCALE))));
   // culled as a whole out of the picture: its sphere wide enough for the shader's darts (2.8 m at most) and loops
   mesh.computeBoundingSphere();
   mesh.boundingSphere!.radius += DART_REACH;

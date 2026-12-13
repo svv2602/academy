@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { MAZE_IN, inMaze } from './layout';
 import { placeTrees } from './scenery';
 import { berriesPlace } from './summer-request';
-import { DART_REACH, DRAGONFLIES_N, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
-import { colliders, pathDist, streamDist } from './terrain';
+import { DART_REACH, DRAGONFLIES_N, DRAGONFLY_SCALE, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
+import { WATER_Y, colliders, pathDist, streamDist } from './terrain';
 
 const hedgehog = { pos: { x: MAZE_IN.x + 3.25, z: MAZE_IN.z - 2 }, def: { heading: -1.6 } };
 const trees = () => { const { trees } = placeTrees(); for (const t of trees) colliders.push({ x: t.x, z: t.z, r: 0.45 * t.s }); return trees; };
@@ -70,7 +70,13 @@ describe('the dragonflies', () => {
     // culled whole out of the picture, its sphere holding every dart
     expect(d.mesh.frustumCulled).toBe(true);
     for (const h of d.homes) expect(Math.hypot(h.x - d.mesh.boundingSphere!.center.x, h.z - d.mesh.boundingSphere!.center.z) + 2.9).toBeLessThan(d.mesh.boundingSphere!.radius + 0.01);
-    expect(DART_REACH).toBeGreaterThan(0.85 + 2.2);
+    expect(DART_REACH).toBeGreaterThan((0.85 + 2.2) * DRAGONFLY_SCALE);
+    d.dispose();
+  });
+
+  it('fly over the water, not over the stream\'s bed under it', () => {
+    const scene = new THREE.Scene(), d = buildDragonflies(scene, () => -1.6), m = new THREE.Matrix4(), p = new THREE.Vector3();
+    for (let i = 0; i < d.mesh.count; i++) { d.mesh.getMatrixAt(i, m); expect(p.setFromMatrixPosition(m).y).toBeGreaterThan(WATER_Y + 0.4); }
     const sh = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
     (d.mesh.material as THREE.MeshStandardMaterial).onBeforeCompile(sh as never, null as never);
     expect(sh.uniforms.uTime).toBeTruthy();

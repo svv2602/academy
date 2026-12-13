@@ -14,9 +14,9 @@ vi.mock('../../game/season-pack', () => ({ seasonsHere: () => look.pack }));
 import { mulberry32 } from '../../core/util';
 import { createWorldScope } from '../../game/scope';
 import { strings } from '../../seasons/strings-seasons';
-import { BASKET, BERRIES_AT, BERRIES_EDGE, BERRY_LOOK, MAZE_OFF, SUMMER_KEY, berriesPlace, createSummerRequest } from './summer-request';
+import { BASKET, BERRIES_AT, BERRIES_EDGE, BERRIES_VIEW, BERRY_LOOK, MAZE_OFF, SUMMER_KEY, berriesPlace, createSummerRequest } from './summer-request';
 import { HEAP, SUMMER_MADE, basketsBeside, buildBerryBaskets, fullBasketGeometry } from './summer-things';
-import { HALF, MAZE_IN, inMaze } from './layout';
+import { HALF, MAZE_IN, SECRET_CLEARINGS, inMaze } from './layout';
 import { placeTrees } from './scenery';
 import { colliders } from './terrain';
 
@@ -87,10 +87,13 @@ describe('Kolyuchka\'s request of the summer, «Ягоди»', () => {
         expect(inMaze(x, z, MAZE_OFF), `(${x.toFixed(1)}, ${z.toFixed(1)})`).toBe(false);
       }
       const a = p.facing - Math.PI;
-      for (let t = 1.5; t <= 5.5; t += 0.75) {
+      // the camera's way as far as a phone held upright puts it, off the secrets' clearings (the roots stood in it)
+      expect(BERRIES_VIEW).toBeGreaterThanOrEqual(7.5);
+      for (let t = 1.5; t <= BERRIES_VIEW; t += 0.75) {
         const x = p.x + Math.sin(a) * t, z = p.z + Math.cos(a) * t;
         expect(Math.hypot(x, z)).toBeLessThan(HALF - BERRIES_EDGE);
         expect(inMaze(x, z, MAZE_OFF)).toBe(false);
+        for (const c of SECRET_CLEARINGS) expect(Math.hypot(x - c.x, z - c.z), 'in a secret\'s clearing').toBeGreaterThanOrEqual(c.clear);
         for (const c of trees) expect(Math.hypot(x - c.x, z - c.z) - 0.45 * c.s).toBeGreaterThan(3);
       }
     } finally { colliders.length = 0; }

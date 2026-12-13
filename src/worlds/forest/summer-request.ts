@@ -20,7 +20,7 @@ import type { Npc } from '../../game/world';
 import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { COMPOSE_TOP_LEVEL, generateCompose, painted, showComposeInWorld, type ComposeLook } from '../../game/worldtasks/compose';
 import type { GladesPlace } from '../../game/worldtasks/glades';
-import { inMaze } from './layout';
+import { SECRET_CLEARINGS, inMaze } from './layout';
 import { gladesPlace } from './spring-request';
 
 /** The sticker's key of the forest's summer. */
@@ -80,13 +80,20 @@ export const BERRIES_AT = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
 export const BERRIES_EDGE = 12;
 /** m the baskets, their tokens and the camera's way keep off the maze's hedge. */
 export const MAZE_OFF = 1.5;
+/**
+ * m of the camera's way kept clear behind the baskets: on a phone held upright the camera stands farther back than
+ * sideways, and at 5.5 m the uprooted tree of the cave under the roots stood before the tokens (the forest's probe,
+ * 2026-12-13).
+ */
+export const BERRIES_VIEW = 7.5;
 
 /**
  * Where the baskets stand before Kolyuchka: the glades' way of finding free ground before a resident, all round him (the
- * maze lies straight before him), no trunk a crown near the camera's way, inside the map's rim, off the maze.
+ * maze lies straight before him), no trunk a crown near the camera's way, inside the map's rim, off the maze and the clearings of the
+ * secrets (their mounds and trees are no colliders).
  */
-export const berriesPlace = (n: Parameters<typeof gladesPlace>[0]): GladesPlace => gladesPlace(n, { at: BERRIES_AT, view: [1.5, 5.5], crown: 3, round: true,
-  edge: BERRIES_EDGE, free: (x, z) => (inMaze(x, z, MAZE_OFF) ? -1 : Infinity) });
+export const berriesPlace = (n: Parameters<typeof gladesPlace>[0]): GladesPlace => gladesPlace(n, { at: BERRIES_AT, view: [1.5, BERRIES_VIEW], crown: 3, round: true,
+  edge: BERRIES_EDGE, free: (x, z) => (inMaze(x, z, MAZE_OFF) || SECRET_CLEARINGS.some((c) => Math.hypot(x - c.x, z - c.z) < c.clear) ? -1 : Infinity) });
 
 /** `at` - where the baskets stand, found once when the world was built (its undergrowth cleared there); none - found at the talk. */
 export function createSummerRequest(g: Game, scope: WorldScope, play: (show: WorldTaskShow) => Promise<TaskResult>, at?: GladesPlace | null,
