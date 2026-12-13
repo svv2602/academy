@@ -89,6 +89,17 @@ describe('insideOf: what stands on the task\'s own place', () => {
     expect(insideOf(scene(trees), show()), 'the copies round about, the box of them all over the place').toEqual([]);
   });
 
+  it('a mesh merged of many shapes is judged shape by shape (userData.parts), not by the box of them all', () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(40, 1, 40), new THREE.MeshBasicMaterial()); mesh.name = 'shore';
+    const part = (x: number) => new THREE.Box3(new THREE.Vector3(x - 0.2, 0, -0.2), new THREE.Vector3(x + 0.2, 0.5, 0.2));
+    mesh.userData.parts = [part(-20), part(20)];
+    expect(insideOf(scene(mesh), show()), 'the shapes round about, the box of them all over the place').toEqual([]);
+    mesh.userData.parts = [part(-20), part(0)];
+    expect(insideOf(scene(mesh), show()), 'one shape of it over the task: still named').toEqual([{ name: 'shore (parts)', lines: 1 }]);
+    delete mesh.userData.parts;
+    expect(insideOf(scene(mesh), show()), 'a mesh that names no shapes is judged by its own box, as before').toEqual([{ name: 'shore', lines: 1 }]);
+  });
+
   it('a resident\'s little things (look_*) are judged with its body: a cap by its head over the place is not named', () => {
     const model = new THREE.Group(); model.name = 'pantsyr'; model.position.set(0, 0, 3);
     const body = box(new THREE.Vector3(0, 0.3, 0)), cap = box(new THREE.Vector3(0, 0.6, -2.9), 'look_things', 0.3);

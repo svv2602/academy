@@ -117,6 +117,14 @@ export function insideOf(root: THREE.Object3D, show: Pick<WorldTaskShow, 'center
       if (n) { const name = `${labelOf(o, root)} (copies)`; found.set(name, (found.get(name) ?? 0) + n); }
       return;
     }
+    // many shapes merged into one mesh (a land's things): shape by shape for the same reason - `userData.parts`, the box
+    // of each in the mesh's own frame, set by whoever merged them
+    const parts = o.userData.parts as readonly THREE.Box3[] | undefined;
+    if (parts) {
+      const n = parts.filter((p) => onPlace(show, box.copy(p).applyMatrix4(o.matrixWorld))).length;
+      if (n) { const name = `${labelOf(o, root)} (parts)`; found.set(name, (found.get(name) ?? 0) + n); }
+      return;
+    }
     if (!onPlace(show, box.setFromObject(o))) return;
     const n = labelOf(o, root);
     found.set(n, (found.get(n) ?? 0) + 1);

@@ -18,6 +18,8 @@ export class Batch {
   mesh(name: string): THREE.Mesh {
     const m = new THREE.Mesh(mergeGeometries(this.parts, false)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }));
     m.name = name; m.castShadow = true; m.receiveShadow = true;
+    // the box of each shape: the check of a task's place looks at them, the mesh's own box spans the land (blockers.ts)
+    m.userData.parts = this.parts.map((g) => { g.computeBoundingBox(); return g.boundingBox!.clone(); });
     return m;
   }
 }
