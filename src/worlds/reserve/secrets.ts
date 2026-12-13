@@ -9,7 +9,7 @@ import type { WorldScope } from '../../game/scope';
 import { type Key, type SpokenKey } from '../../ui/strings';
 import type { Aurora } from './aurora';
 import { HOUSE, LANDS, type Place } from './layout';
-import { Batch } from './scenery';
+import { Batch } from './look/batch';
 
 /**
  * The secrets of «Заповідник» (PLAY-07; docs/worlds/world-6.md «Секреты»), as the Sky Islands' (src/worlds/sky/secrets.ts):

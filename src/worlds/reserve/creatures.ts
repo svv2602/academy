@@ -4,7 +4,7 @@ import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
 import { LANDS, type Place } from './layout';
 import { HOLES } from './secrets';
-import { Batch } from './scenery';
+import { Batch } from './look/batch';
 
 /**
  * The creatures of «Заповідник» busy with their own things (PLAY-11; docs/worlds/world-6.md «Существа, занятые делами»),

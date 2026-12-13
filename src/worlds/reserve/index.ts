@@ -35,6 +35,7 @@ import { createGathering } from './gather';
 import { PART_MAGIC, followMagic, partsMagic } from '../../game/magic';
 import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
+import { loadFlora, type Flora } from './look/flora';
 import { CLEAR_DAY, createLandSky } from './land-sky';
 import { createLandSound } from './land-sound';
 import { strings } from './strings';
@@ -141,11 +142,15 @@ function buildSky(scene: THREE.Scene): WorldSky {
   return { sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
 }
 
-/** The models of the world: its residents (./residents.ts); Khovrashok, the pet, is a figure of our own (src/game/pet-shape.ts), built as a pet's own load (src/game/pets.ts). */
-interface ReserveModels { rigs: Record<string, Rig> }
-const loadReserve = async (_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<ReserveModels> => {
-  const [rigs] = await Promise.all([loadResidentRigs(), loadOwnPets('reserve', ['khovrashok'], scope)]);
-  return { rigs };
+/**
+ * The models of the world - its residents (./residents.ts) and the trees and stones of the first world's kit
+ * (./look/flora.ts); everything else is shapes. Khovrashok, the pet, is a figure of our own (src/game/pet-shape.ts),
+ * built as a pet's own load (src/game/pets.ts).
+ */
+interface Loaded { rigs: Record<string, Rig>; flora: Flora }
+const loadReserve = async (_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<Loaded> => {
+  const [rigs, flora] = await Promise.all([loadResidentRigs(), loadFlora(), loadOwnPets('reserve', ['khovrashok'], scope)]);
+  return { rigs, flora };
 };
 
 /** Flat ground: round obstacles and the edge of the reserve keep a walker in (as the glade's). */
@@ -210,7 +215,7 @@ function featherMesh(color: string): THREE.Group {
   return g;
 }
 
-function buildReserve(g: Game, L: ReserveModels, sky: WorldSky, scope: WorldScope): BuiltWorld {
+function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
@@ -219,7 +224,7 @@ function buildReserve(g: Game, L: ReserveModels, sky: WorldSky, scope: WorldScop
   setCast(voices);
   scope.own(() => setCast({ narrator: '', cast: {} }));
   scope.own(worldClips('reserve', CLIPS));
-  const scenery = buildScenery(scene, ground.block);
+  const scenery = buildScenery(scene, L.flora, ground.block);
   // the wicket home to «Моя галявина»: the glade's own look (src/game/meadow/wicket.ts), she walks south through it
   buildWicket(scene, HOME_WICKET.x, HOME_WICKET.z, 0, ground.block);
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
@@ -399,6 +404,7 @@ function buildReserve(g: Game, L: ReserveModels, sky: WorldSky, scope: WorldScop
         }
         creatures.update(time);
         aurora.update(dt, time);
+        scenery.update(time);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -489,7 +495,7 @@ function buildReserve(g: Game, L: ReserveModels, sky: WorldSky, scope: WorldScop
 }
 
 /** «Заповідник», the grey build: listed in src/worlds/index.ts for `--mode grey` only. */
-export const reserve: WorldDef<ReserveModels, WorldSky> = {
+export const reserve: WorldDef<Loaded, WorldSky> = {
   id: 'reserve',
   spawn: SPAWN,
   // in front of the wicket «Додому» coming from the glade; else at the spawn (the same place)

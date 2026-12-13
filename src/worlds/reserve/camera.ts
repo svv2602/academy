@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfx } from '../../core/audio';
 import { createRng } from '../../core/rng';
 import type { WorldState } from '../../core/save';
@@ -73,9 +74,19 @@ export function createCamera(g: Game, ws: WorldState): CameraDeed {
   const wood = new THREE.MeshStandardMaterial({ color: '#7a5236', roughness: 0.9 }), body = new THREE.MeshStandardMaterial({ color: '#4c6b3c', roughness: 0.7 });
   const lensMat = new THREE.MeshStandardMaterial({ color: '#202830', roughness: 0.2, emissive: '#ff4040', emissiveIntensity: 0 });
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 6).translate(0, 0.55, 0), wood);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.24).translate(0, 1.25, 0), body);
-  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10).rotateX(Math.PI / 2).translate(0, 1.28, 0.15), lensMat);
-  cam.add(post, box, lens); cam.name = 'reserve-camera'; cam.visible = false;
+  // the case: rounded, a rain hood over it, the flash's window and the lens's ring on its face, a strap round the stake
+  const box = new THREE.Mesh(mergeGeometries([
+    new THREE.CylinderGeometry(0.19, 0.19, 0.44, 8).scale(1, 1, 0.72).translate(0, 1.25, 0),
+    new THREE.BoxGeometry(0.42, 0.05, 0.34).rotateX(0.18).translate(0, 1.5, 0.04),
+    new THREE.TorusGeometry(0.11, 0.028, 5, 12).translate(0, 1.2, 0.14),
+  ], false)!, body);
+  const dark = new THREE.MeshStandardMaterial({ color: '#3a3028', roughness: 0.6 });
+  const trim = new THREE.Mesh(mergeGeometries([
+    new THREE.BoxGeometry(0.16, 0.08, 0.03).translate(0, 1.39, 0.135),
+    new THREE.TorusGeometry(0.1, 0.022, 4, 10).rotateX(Math.PI / 2).translate(0, 1.0, 0),
+  ], false)!, dark);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.1, 12).rotateX(Math.PI / 2).translate(0, 1.2, 0.13), lensMat);
+  cam.add(post, box, trim, lens); cam.name = 'reserve-camera'; cam.visible = false;
   scene.add(cam);
 
   function draw() {
@@ -163,8 +174,8 @@ export function createCamera(g: Game, ws: WorldState): CameraDeed {
     },
     dispose() {
       scene.remove(cam);
-      for (const m of [post, box, lens]) m.geometry.dispose();
-      for (const m of [wood, body, lensMat]) m.dispose();
+      for (const m of [post, box, trim, lens]) m.geometry.dispose();
+      for (const m of [wood, body, dark, lensMat]) m.dispose();
       if (cameraView.open) document.getElementById('camShotsClose')?.click();
     },
   };
