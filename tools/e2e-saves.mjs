@@ -226,7 +226,7 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
  */
 export const GROUPS = {
   // friends 1-2 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
-  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'stones', 'mystery', 'achievements'], ach: ACH_BASE },
+  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'achievements'], ach: ACH_BASE },
   // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the collisions, the
   // creatures, the magic of four shards (the shards its chains gave back) - none of them needs the finished world
   world2: {
@@ -252,7 +252,7 @@ export const GROUPS = {
       name: 'Мірабелла', dress: '#5cc8ff', hair: '#f5d16b',
       hard: { n: 12, list: [['add:8+5', 3, 5], ['sub:13-6', 4, 4], ['add:7+6', 1, 9], ['sub:15-8', 2, 2], ['add:9+4', 2, 7], ['add:6+7', 1, 3]]
         .map(([k, e, at]) => ({ k, l: 3, e, c: 0, at })) } }),
-    friends: ['deer'], blocks: ['story', 'finale', 'magic-crystal', 'book', 'pet', 'achievements'], ach: [...ACH_BASE, 'all_skills', 'first_artifact'],
+    friends: ['deer'], blocks: ['story', 'finale', 'magic-crystal', 'book', 'achievements'], ach: [...ACH_BASE, 'all_skills', 'first_artifact'],
   },
   // the parents' section, the save moved by a code, the page left and "start again" (then a new player's book): the second
   // half of finale (2026-12-05: it came to 1379 s of its 1800 on desktop, 77 % - the parents' section 345 s and the code
@@ -278,14 +278,14 @@ export const GROUPS = {
   // of the piece (2026-12-05: 441 s of desktop-tall's 1441, 80 % of the limit): it is tasks2's now, from the same save.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['book', 'shop', 'potions', 'deal', 'pet-gear', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // The heroine in a piece of her own from the shop's save (2026-12-13): with the new heroine's season wear and medallion
   // her block took 882-1481 s of desktop shop's 1800 (killed at the limit on the slow runner; on dev with the old heroine
   // 465 s of 1615). Her sheets' pictures are the phone's only (tools/shot.mjs); she needs none of the shop's blocks.
   heroine: {
     save: () => GROUPS.shop.save(),
-    friends: [], blocks: ['heroine'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['heroine', 'pet'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the helpers of a task, the differences and the puzzle: a piece of their own from the shop's save (2026-11-21: with
   // them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s there). Each of them sets up
@@ -303,7 +303,7 @@ export const GROUPS = {
   // the explorer's key (PLAY-36, block "doze") alone, from tasks2's save: it sets up its own save and puts it back
   tasks2b: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['doze'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['doze', 'finds-shop', 'shop-sign'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the steps of the number tasks, the English tasks and the trades of the characters: the second half of tasks2, from
   // the same save (2026-12-05: tasks2 came to 1535 s of its 1800 on desktop, 85 %, and 1470 on desktop-tall - the English
@@ -312,7 +312,7 @@ export const GROUPS = {
   // residents' pieces of their world (PLAY-65, block world-gift) last: this piece had room (the gates of 2026-12-06: 504-807 s).
   tasks3: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'trade-rare', 'world-gift', 'juice'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'trade-rare', 'world-gift'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the worst task of each kind (tools/worst-tasks.json, src/game/tasks/worst.test.ts), opened by its seed and measured:
   // a random task decided whether a gate was green (2026-12-05: the ninth thing of a count under "close" on 832x384 in one
@@ -329,7 +329,7 @@ export const GROUPS = {
   // that is its block.
   'day-problem': {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['riddle-day'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['no-debug', 'juice', 'riddle-day'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
@@ -350,12 +350,12 @@ export const GROUPS = {
   // places, and on 2026-12-09 one lay by the post: the word came over the question on its second rung (desktop, silent).
   'pip-board': {
     save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), pos: [32, 3.2], regrow: { day: todayKey(), taken: [], told: true } }; return s; },
-    friends: [], blocks: ['signpost', 'board'],
+    friends: [], blocks: ['scroll', 'signpost', 'board'],
   },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks its star dust: shown only with the hub open). The blocks of the forest go there themselves (`toForest`,
   // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
-  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['scroll', 'trail', 'burrow', 'pip3', 'farewell'] },
+  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['trail', 'burrow', 'pip3', 'farewell'] },
   // The screens grown full (PLAY-67, 2026-12-06): what a child's game fills and a piece's save leaves thin - a page of the
   // book under a whole session's head lay over its buttons, the parents' tables over theirs. pip2's save (the hub open: the
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
@@ -400,7 +400,7 @@ export const GROUPS = {
   // The seasons (WORLD-31), a piece of their own as the pack of the logic tasks is (tools/world-files.mjs PACKS): the
   // winter of the first world and the fox's request in it. The fox's chain done (her request comes after it); the block
   // loads the page again twice and leaves the winter pinned off after it.
-  seasons: { save: () => foxDone(), friends: [], blocks: ['seasons'] },
+  seasons: { save: () => foxDone(), friends: [], blocks: ['stones', 'mystery', 'early-bed', 'seasons'] },
   // The prologue «Ліра», a piece of its own as every pack is (tools/world-files.mjs PACKS): its block opens contexts of its
   // own with fresh saves, whatever this one is.
   prologue: { save: () => foxDone(), friends: [], blocks: ['prologue'] },
@@ -414,7 +414,7 @@ export const GROUPS = {
   // queues is said in the calm of the block after it); the early bed last
   'fairy-ep': { save: () => fairiesDay(), friends: [], blocks: ['drawing', 'niche', 'castle-door', 'butterfly5', 'firefly'] },
   // the fox's hiding place is by the drawing's tree: the piece starts with it found
-  'fairy-ep2': { save: () => drawingFound(), friends: [], blocks: ['fox-cache', 'crown', 'early-bed'] },
+  'fairy-ep2': { save: () => drawingFound(), friends: [], blocks: ['fox-cache', 'crown'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
   // A phone held upright is a tab of the browser: the installed game is always lying (the manifest's «landscape»). Upright
@@ -424,6 +424,10 @@ export const GROUPS = {
   portrait: { save: null, friends: [], blocks: ['story', 'intro', 'parents'], ach: [] },
 };
 
+// Blocks moved between the pieces on 2026-12-13, by their seconds on the slow runner (the gates of that day): no piece is
+// to take more than 69 % of its 1800 s. world1 came to 1602 s - no-debug went to day-problem (with juice,
+// tasks3's 1353 s; hidden-page stays: it needs a new player), stones and mystery to seasons (with early-bed, fairy-ep2's 1392 s); shop's finds-shop and shop-sign
+// (1353 s) to tasks2b, finale's pet (1295 s) to heroine, pip2's scroll (1273 s) to pip-board. Each sets up what it needs.
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
 export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */

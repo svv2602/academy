@@ -5761,6 +5761,57 @@ try {
       }
       // ---- the logic tasks of the pack (LEARN-33; src/logic/, src/game/pack.ts): tools/shot-logic.mjs ----
       if (has('logic')) await logicBlock({ page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, mute, T });
+      // ---- «Своё» before the glade (the customer's «да, делаем 2, потом 1», 2026-12-07; src/worlds/fairy/early-bed.ts):
+      // the unicorn's chain done, no finale - under ?debug the cat's seed is held; let go by the wicket to the glade, the cat
+      // gives the seed at a quiet moment and the bed stands; «Посадити» by a finger plants the carrot; two days (the lever)
+      // - ripe, the rabbit by the bed; the cat's words of the sprout and the rabbit said. Nothing picked here; the move to
+      // the glade after the finale is the unit tests' (src/worlds/glade/early-move.test.ts). The save as it was after. ----
+      // Before the block seasons, which ends in the hub: the lever of the bed is the first world's (the piece seasons, 2026-12-13).
+      if (has('early-bed')) {
+        const fail = (what) => { throw new Error(`the bed by the wicket: ${what}`); };
+        const st = () => g(() => __game.earlyBed.state());
+        const first = await st();
+        if (!first.held || !first.due || first.shown) fail(`before the block the seed is not due and held: ${JSON.stringify(first)}`);
+        const seedsBefore = await g(() => JSON.stringify(__game.save.seeds ?? null));
+        const until = async (pred, arg, what, seconds) => {
+          for (let left = seconds; left > 0; left -= 5) {
+            await fanfareUp(`the bed by the wicket: ${what}`);
+            if (await gameUntil(pred, arg, Math.min(5, left))) return;
+          }
+          fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await st())}`);
+        };
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        // by the wicket, on the start's side of the bed (src/worlds/fairy/early-bed.ts SEEDBED: -5.7, 17.6)
+        await g(() => __game.teleport(-5.5, 18.8));
+        await g(() => __game.earlyBed.release());
+        await until(() => __game.earlyBed.state().shown, null, 'the cat did not give the seed', 30);
+        if (!(await g(() => (window.__starts?.fairy_bed_seed ?? 0) > 0 || __game.line === 'fairy_bed_seed'))) fail('the cat\'s word of the seed did not start');
+        if ((await st()).seeds !== 1) fail(`the seed is not in her hands: ${JSON.stringify(await st())}`);
+        await gameUntil(() => !__game.speaking, null, 20);
+        if (!(await gameUntil(() => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && !__game.busy && ['Посадити', 'Посадить'].includes(b.textContent.trim()); }, null, 10))) {
+          fail(`no «Посадити» at the bed: "${await g(() => document.querySelector('#btnAct:not(.hidden)')?.textContent ?? null)}"`);
+        }
+        await shot('early-bed-plant');
+        await act();
+        await until(() => __game.earlyBed.state().bed?.plant === 'carrot', null, '«Посадити» did not plant the carrot', 10);
+        if ((await st()).seeds !== 0) fail('the seed was not taken from her hands');
+        await g(() => { __game.earlyBed.nextDay(); __game.earlyBed.nextDay(); });
+        await until(() => __game.earlyBed.state().rabbit, null, 'two days on, no rabbit by the ripe bed', 10);
+        await until(() => !__game.waiting.length && !__game.speaking, null, 'the cat\'s words of the sprout and the rabbit were not said', 40);
+        const said = await g(() => ['fairy_bed_sprout', 'fairy_bed_rabbit'].filter((k) => (window.__starts?.[k] ?? 0) > 0 || __game.save.worlds.fairy.flags[`said_${k}`]));
+        if (said.length !== 2) fail(`the cat said of the bed only ${JSON.stringify(said)}`);
+        await g(() => __game.teleport(-3.6, 20.6));
+        await gameSeconds(1); await calm();
+        await shot('early-bed-rabbit');
+        console.log(`the bed by the wicket: the cat's seed on a calm screen, «Посадити» by a finger, ripe in two days, the rabbit came; said ${said.join(', ')}`);
+        // put back what the block changed: no bed, no seed, the words not said, the seed held again
+        await g((seeds) => {
+          const w = __game.save.worlds.fairy;
+          delete w.seedbed; for (const k of ['bed_seed', 'said_fairy_bed_seed', 'said_fairy_bed_sprout', 'said_fairy_bed_rabbit']) delete w.flags[k];
+          const s0 = JSON.parse(seeds); if (s0) __game.save.seeds = s0; else delete __game.save.seeds;
+          __game.earlyBed.hold(); __game.persist?.();
+        }, seedsBefore);
+      }
       // ---- the seasons (WORLD-31; src/game/season.ts, src/seasons/): the winter of the first world, its word and its request,
       // tools/shot-seasons.mjs. It loads the page again twice: the stars are watched anew after each load.
       if (has('seasons')) {
@@ -6422,56 +6473,6 @@ try {
         // put back: no mark, held, as it was
         await g(() => { __game.crown.reset(); __game.crown.hold(); __game.crown.pretend(false); });
         console.log(`the queen's crown: her ask and her crown; on the stump - the fox greeted it; her count, hidden, given away by her giggle - stump:played; a later day behind another bush, the cat's word, found; the other way - the deer's ring with the fox bowing, the crown to the stump, found - horns:played; said: ${end.said.join(', ')}`);
-      }
-      // ---- «Своё» before the glade (the customer's «да, делаем 2, потом 1», 2026-12-07; src/worlds/fairy/early-bed.ts):
-      // the unicorn's chain done, no finale - under ?debug the cat's seed is held; let go by the wicket to the glade, the cat
-      // gives the seed at a quiet moment and the bed stands; «Посадити» by a finger plants the carrot; two days (the lever)
-      // - ripe, the rabbit by the bed; the cat's words of the sprout and the rabbit said. Nothing picked here; the move to
-      // the glade after the finale is the unit tests' (src/worlds/glade/early-move.test.ts). The save as it was after. ----
-      if (has('early-bed')) {
-        const fail = (what) => { throw new Error(`the bed by the wicket: ${what}`); };
-        const st = () => g(() => __game.earlyBed.state());
-        const first = await st();
-        if (!first.held || !first.due || first.shown) fail(`before the block the seed is not due and held: ${JSON.stringify(first)}`);
-        const seedsBefore = await g(() => JSON.stringify(__game.save.seeds ?? null));
-        const until = async (pred, arg, what, seconds) => {
-          for (let left = seconds; left > 0; left -= 5) {
-            await fanfareUp(`the bed by the wicket: ${what}`);
-            if (await gameUntil(pred, arg, Math.min(5, left))) return;
-          }
-          fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await st())}`);
-        };
-        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
-        // by the wicket, on the start's side of the bed (src/worlds/fairy/early-bed.ts SEEDBED: -5.7, 17.6)
-        await g(() => __game.teleport(-5.5, 18.8));
-        await g(() => __game.earlyBed.release());
-        await until(() => __game.earlyBed.state().shown, null, 'the cat did not give the seed', 30);
-        if (!(await g(() => (window.__starts?.fairy_bed_seed ?? 0) > 0 || __game.line === 'fairy_bed_seed'))) fail('the cat\'s word of the seed did not start');
-        if ((await st()).seeds !== 1) fail(`the seed is not in her hands: ${JSON.stringify(await st())}`);
-        await gameUntil(() => !__game.speaking, null, 20);
-        if (!(await gameUntil(() => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && !__game.busy && ['Посадити', 'Посадить'].includes(b.textContent.trim()); }, null, 10))) {
-          fail(`no «Посадити» at the bed: "${await g(() => document.querySelector('#btnAct:not(.hidden)')?.textContent ?? null)}"`);
-        }
-        await shot('early-bed-plant');
-        await act();
-        await until(() => __game.earlyBed.state().bed?.plant === 'carrot', null, '«Посадити» did not plant the carrot', 10);
-        if ((await st()).seeds !== 0) fail('the seed was not taken from her hands');
-        await g(() => { __game.earlyBed.nextDay(); __game.earlyBed.nextDay(); });
-        await until(() => __game.earlyBed.state().rabbit, null, 'two days on, no rabbit by the ripe bed', 10);
-        await until(() => !__game.waiting.length && !__game.speaking, null, 'the cat\'s words of the sprout and the rabbit were not said', 40);
-        const said = await g(() => ['fairy_bed_sprout', 'fairy_bed_rabbit'].filter((k) => (window.__starts?.[k] ?? 0) > 0 || __game.save.worlds.fairy.flags[`said_${k}`]));
-        if (said.length !== 2) fail(`the cat said of the bed only ${JSON.stringify(said)}`);
-        await g(() => __game.teleport(-3.6, 20.6));
-        await gameSeconds(1); await calm();
-        await shot('early-bed-rabbit');
-        console.log(`the bed by the wicket: the cat's seed on a calm screen, «Посадити» by a finger, ripe in two days, the rabbit came; said ${said.join(', ')}`);
-        // put back what the block changed: no bed, no seed, the words not said, the seed held again
-        await g((seeds) => {
-          const w = __game.save.worlds.fairy;
-          delete w.seedbed; for (const k of ['bed_seed', 'said_fairy_bed_seed', 'said_fairy_bed_sprout', 'said_fairy_bed_rabbit']) delete w.flags[k];
-          const s0 = JSON.parse(seeds); if (s0) __game.save.seeds = s0; else delete __game.save.seeds;
-          __game.earlyBed.hold(); __game.persist?.();
-        }, seedsBefore);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn

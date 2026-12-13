@@ -83,19 +83,19 @@ whether the whole run passed.
 
 --only <group>[,<group>...]: instead of the whole world each size plays these groups (tools/e2e-saves.mjs), one
 walkthrough per size and group: the page starts from the group's save, "play" is pressed, and only the group's part of
-the world is played; the checks at the end count what it played. Groups: world1 (friends 1-2 from no save, the game
-without ?debug, a hidden page, the introduction, the cat), world2 (the mushroom king and the queen, "sort" in the
+the world is played; the checks at the end count what it played. Groups: world1 (friends 1-2 from no save, a
+hidden page, the introduction, the cat), world2 (the mushroom king and the queen, "sort" in the
 world, a broken talk, collisions, the creatures, the magic), world2b (the tuning panel, no walking under a taken
-control, the three secrets), finale (the deer and its star search, the finale, the book, the
-fawn), parents-code (the parents' section, the save moved by a code, leaving the page, "start again"), shop (the
-shop, its signboard, what she wears after a reload), heroine (her model, clips, wardrobe, season wear, medallion and
-items; from the shop's save), grown (the screens grown full: the book
+control, the three secrets), finale (the deer and its star search, the finale, the book), parents-code (the parents' section, the save moved by a code, leaving the page, "start again"), shop (the
+shop, what she wears after a reload), heroine (her model, clips, wardrobe, season wear, medallion and
+items, the fawn; from the shop's save), grown (the screens grown full: the book
 under its tallest head with every world, both languages; the counters of 9999 stars; the cauldron of every world), glade
 («Моя галявина» on its own plot: the building by taps, its walls and door), glade-gifts (its
 beds and their days, the second plot, the gifts of the seasons, of tasks, the dominoes), collect (the
 finds: each way to take one, a whole set, the satchel, the finds grown again, the special one), wide (the tasks in
 breadth, the harder example, the picture lost), tasks2 (the helpers, the differences, the puzzle), tasks2b (the
-explorer's key), pip (Pip met), pip-board (the signpost, the magic board), the rest in tools/e2e-saves.mjs GROUPS;
+explorer's key, the finds' shop, the shop's sign), day-problem (the game without ?debug, the juice of the screen, the
+riddle of the day), seasons (the stones, the mystery, the bed by the wicket, the winter), pip (Pip met), pip-board (the signpost, the magic board), the rest in tools/e2e-saves.mjs GROUPS;
 tasks (every friend from no save: every kind of task). PIECES of tools/e2e-saves.mjs together are the whole world.
 Files of a group: summary-, models-requested-, voice-<size>-<group>.json, pictures <size>-<group>-<screen>.png.
 "failure screens" and "update" go with the mobile size of shop; "models used" needs both main sizes and the four

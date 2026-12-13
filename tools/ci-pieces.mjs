@@ -248,7 +248,8 @@ export const MEASURED = '2026-12-13, the walkthrough jobs of ci.yml from 2026-12
  * The minutes of a walkthrough job ("<size> <group>"); a piece not here is put first (unknown is taken as long). They only
  * order the jobs: the limit of a walkthrough is its run's own (E2E_RUN_TIMEOUT_MS), and the slowest job seen is some 1.9
  * times the fastest of the same piece - look at the slowest, not at these. "mobile glade" and "mobile glade-gifts" are
- * reckoned by the seconds of the blocks moved between them on 2026-12-13, until their gates give their own.
+ * reckoned by the seconds of the blocks moved between them on 2026-12-13, until their gates give their own. The other
+ * pieces blocks moved between that day (tools/e2e-saves.mjs PIECES) still carry their minutes from before the move.
  */
 export const WALK_MINUTES = {
   'desktop world1': 18.9, 'mobile world1': 17.1,

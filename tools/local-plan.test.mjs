@@ -304,7 +304,7 @@ describe('tools/local-plan.mjs: "maybe" pieces for a file of the game, and --bas
     expect(m.blocks).toContain('scroll');      // the scrolls of the day lie among the stars (PLAY-42)
     expect(m.blocks).toContain('trail');       // the golden star's adventure goes on from a star (PLAY-34)
     expect(m.blocks.length).toBeLessThanOrEqual(MAYBE_MOST);
-    expect(m.pieces).toContain('world1');
+    expect(m.pieces).toContain('seasons');   // the block mystery, world1's until 2026-12-13
     expect(m.pieces).toContain('world2b');   // the stand (its mysterious star), world2's until 2026-12-08
   });
 
@@ -316,7 +316,7 @@ describe('tools/local-plan.mjs: "maybe" pieces for a file of the game, and --bas
   it('the plan prints the guess as "maybe", next to the shared file, and plays nothing for it', () => {
     const plan = localPlan(['src/game/mystery-stars.ts'], [], undefined, texts);
     expect(plan.groups).toEqual([]);
-    expect(plan.lines.find((l) => l.startsWith('maybe (src/game/mystery-stars.ts: "mystery" in the blocks '))).toMatch(/: --only [\w,-]*world1[\w,-]*world2[\w,-]* - a guess by the name, not a rule$/);
+    expect(plan.lines.find((l) => l.startsWith('maybe (src/game/mystery-stars.ts: "mystery" in the blocks '))).toMatch(/: --only [\w,-]*world2[\w,-]*seasons[\w,-]* - a guess by the name, not a rule$/);
     expect(localPlan(['src/game/mystery-stars.ts']).lines.join('\n')).not.toContain('maybe (');
   });
 
