@@ -10,6 +10,7 @@ import { seaMagicOf } from '../src/worlds/sea/magic';
 import { GROTTO_FLAG, SEA_SECRETS } from '../src/worlds/sea/secrets';
 import { SEA_STORIES } from '../src/worlds/sea/story';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { SEA_CHAINS, SEA_DONE_FLAGS, SEA_PET, SEA_SAVES, WORLD_DONE } from './e2e-saves.mjs';
 
 // the sea's module draws a glow on a canvas when it loads; happy-dom has none (as src/worlds/sea/voice.test.ts)
