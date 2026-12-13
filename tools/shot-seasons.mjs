@@ -129,7 +129,11 @@ export async function seasonsBlock(x) {
     customs: [...document.querySelectorAll('#year [data-custom]')].map((b) => `${b.dataset.custom}:${b.dataset.state}`) }));
   if (map.cells !== 20) fail(`the map of the year has ${map.cells} cells, 20 expected`);
   if (map.got.join(' ') !== KEY) fail(`the stickers got on the map: "${map.got.join(' ')}", only ${KEY} expected`);
-  if (map.customs.join(' ') !== 'koliadky:got sviatvechir:got') fail(`the cards of the customs: ${map.customs.join(' ')}`);
+  // the hub's two open; every other card of a custom (the Oak in the spring and in the autumn, src/game/year-map.ts CUSTOMS) is met
+  // elsewhere, not on this evening: a silhouette
+  const customs = Object.fromEntries(map.customs.map((c) => c.split(':')));
+  if (customs.koliadky !== 'got' || customs.sviatvechir !== 'got' || Object.entries(customs).some(([id, st]) => !['koliadky', 'sviatvechir'].includes(id) && st !== 'sil'))
+    fail(`the cards of the customs: ${map.customs.join(' ')}, koliadky and sviatvechir open, the rest silhouettes expected`);
   await shot('season-year-map');
   // a card: its picture large and its first fact at the first tap, the second fact at the next (one fact a time: the
   // line under the page has room for two lines on a phone on its side)

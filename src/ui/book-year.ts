@@ -78,7 +78,7 @@ export function renderYear(box: HTMLElement, line: HTMLElement, save: Pick<Save,
   for (const c of CUSTOMS) {
     const got = open.includes(c.id), b = document.createElement('button');
     b.className = `tile yr-custom ${got ? 'got' : 'sil'}${picked === c.id ? ' sel' : ''}${got && isNew(`custom:${c.id}`) ? ' new' : ''}`;
-    b.dataset.custom = c.id; b.dataset.state = got ? 'got' : 'sil';
+    b.dataset.custom = c.id; b.dataset.state = got ? 'got' : 'sil'; b.dataset.season = c.season;
     b.innerHTML = `<span class="ic">${got ? c.emoji : '❔'}</span>`;
     if (got) {
       b.setAttribute('aria-label', t(`custom_${c.id}` as Key));
