@@ -39,7 +39,7 @@ import { WINTER_KEY, createWinterRequest } from './winter-request';
 import { dressSkyAutumn } from './autumn-look';
 import { buildSkyAutumnPack } from './autumn-pack';
 import { AUTUMN_KEY, createAutumnRequest } from './autumn-request';
-import { dressSkySpring } from './spring-look';
+import { SPRING_PETALS, dressSkySpring } from './spring-look';
 import { buildSkySpringPack } from './spring-pack';
 import { SPRING_KEY, createSpringRequest } from './spring-request';
 import { seasonsHere } from '../../game/season-pack';
@@ -289,8 +289,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const autumn = seasonOfPlace.now === 'autumn';
   // the spring (WORLD-31): fresh grass (./life.ts SPRING_GRASS), petals in the air; the rest by ./spring-look.ts
   const spring = seasonOfPlace.now === 'spring';
-  scene.add(buildGround(undefined, undefined, winter));
-  const scenery = buildScenery(scene, L.props, autumn);
+  scene.add(buildGround(undefined, undefined, winter, spring));
+  const scenery = buildScenery(scene, L.props, autumn, spring);
   // the arch back to the Great Tree on the castle island (./hub-way.ts): she comes out of it from the hub
   const hubWay = createHubWay(g);
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
@@ -368,7 +368,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // the drifts of flowers in the sky's colours, more with the magic (K4)
   const flowers = buildSkyFlowers(scene);
   // the winter (WORLD-31): the snowflakes fall in place of the fluff and the star-fireflies; the autumn: the leaves
-  const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : autumn ? { ...SEASON_MOTES.autumn!, seed: 83 } : spring ? { ...SEASON_MOTES.spring!, seed: 83 } : undefined);
+  const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : autumn ? { ...SEASON_MOTES.autumn!, seed: 83 } : spring ? { ...SEASON_MOTES.spring!, ...SPRING_PETALS, seed: 83 } : undefined);
   // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
   const clouds = buildSkyClouds(scene);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too

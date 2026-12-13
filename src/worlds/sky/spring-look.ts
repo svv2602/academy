@@ -16,3 +16,9 @@ export function dressSkySpring(scene: THREE.Scene): number {
   scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && SPRING_HIDDEN.includes(o.name)) { o.visible = false; n++; } });
   return n;
 }
+
+/**
+ * The spring's petals over the islands: the meadow's (SEASON_MOTES.spring) with a pale pink in place of their white -
+ * white petals under the pale sky read as snow (the lead's pictures of 2026-12-13).
+ */
+export const SPRING_PETALS = { color: '#f59ac0', second: { color: '#ffc8dc', share: 0.4 } } as const;

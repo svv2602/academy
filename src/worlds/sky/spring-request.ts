@@ -28,15 +28,20 @@ export const SPRING_FLOCK: FlockLook = {
   bird: birdGeometry, other: '#a8dcff', rail: '#9a7452', mat: '#8cc46a', house: { wall: '#e8c890', roof: '#d0604a' },
 };
 
+/** What hides while the task is open: the grass flowers, the lambs (./creatures.ts names its mesh `sky-${kind}`). */
+export const TASK_HIDDEN: readonly string[] = [FLOWERS_MESH, 'sky-lamb'];
+
 export function createSpringRequest(g: Game, scope: WorldScope, play: (show: WorldTaskShow) => Promise<TaskResult>): SeasonAsk {
   const run = (n: Npc, level: number): Promise<TaskResult> => {
     const spec = generateFlock('add', level, g.rng);
     const show = showFlockInWorld(g.scene, spec, flockPlace(n.def.x, n.def.z, n.def.heading), g.hooksFor(n.def.emoji),
       { groundY: g.groundY, reach: g.touch ? 70 : 46, scope, look: SPRING_FLOCK, question: 'veterok_birds_q' as Key });
-    // the flowers of the pier's grass stand tall before the tokens (the autumn has them faded): hidden while it is open
-    const flowers = g.scene.getObjectByName(FLOWERS_MESH), was = flowers?.visible ?? false;
-    if (flowers) flowers.visible = false;
-    return play(show).finally(() => { if (flowers) flowers.visible = was; });
+    // the flowers of the pier's grass stand tall before the tokens (the autumn has them faded), and the pier's lambs graze
+    // over the perch and the tokens (a lamb stood on a token, its number under the wool - 2026-12-13): both hidden while
+    // it is open, the camera on the task sees nothing else of the islands
+    const hide = TASK_HIDDEN.map((name) => g.scene.getObjectByName(name)).filter((o) => o !== undefined), was = hide.map((o) => o.visible);
+    for (const o of hide) o.visible = false;
+    return play(show).finally(() => hide.forEach((o, i) => { o.visible = was[i]; }));
   };
   return {
     key: SPRING_KEY,

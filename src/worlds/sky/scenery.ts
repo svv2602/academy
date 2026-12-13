@@ -55,13 +55,18 @@ const BLOSSOM_LIFT = 1.75, BARK = '#e6d6c4', BUSH_TINT = '#e8f6d6';
 export const AUTUMN_CROWNS = ['#ff9b4a', '#e2683a', '#ffc455', '#d2503c'] as const;
 const AUTUMN_LIFT = 1.45;
 /**
+ * The crowns of the spring (WORLD-31): pink and pink-white blossom, two of the five trees in young leaves - not the
+ * summer's white and lilac crowns, which under the pale spring sky read as frost (the lead's pictures of 2026-12-13).
+ */
+export const SPRING_CROWNS = ['#ffa6c6', '#b2e27a', '#ffc6da', '#ff92bc', '#9fd872'] as const;
+/**
  * The bushes' tint in the autumn: their texture's green leaves and lilac flowers times this warm one - olive leaves and
  * rusty flowers (the lead's pictures of 2026-12-13: the lilac stayed in the autumn).
  */
 export const AUTUMN_BUSH = '#ffb47a';
 /** The trees and the bushes of the islands drawn by the kit's textured models: a pack a kind and a part, no cells. */
-function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[], bushes: readonly Put[], autumn = false) {
-  const crowns: readonly string[] = autumn ? AUTUMN_CROWNS : BLOSSOM, lift = autumn ? AUTUMN_LIFT : BLOSSOM_LIFT;
+function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[], bushes: readonly Put[], autumn = false, spring = false) {
+  const crowns: readonly string[] = autumn ? AUTUMN_CROWNS : spring ? SPRING_CROWNS : BLOSSOM, lift = autumn ? AUTUMN_LIFT : BLOSSOM_LIFT;
   const put = (t: Put): Placement => ({ x: t.x, z: t.z, s: t.s, rot: t.rot ?? 0 });
   const tinted = (cells: Cell[], colour: (j: number) => THREE.Color) => { for (const c of cells) c.idx.forEach((j, n) => c.mesh.setColorAt(n, colour(j))); };
   const jitter = (j: number, hex: string, lift: number) => { const r = mulberry32(700 + j); return new THREE.Color(hex).offsetHSL((r() - 0.5) * 0.03, 0, (r() - 0.5) * 0.08).multiplyScalar(lift); };
@@ -275,8 +280,8 @@ export function windmill(model: THREE.Object3D): { tower: THREE.BufferGeometry; 
 }
 
 /** The Sky Islands in the scene, and their colliders; `props` - the models of ./props.ts (the grey build's shapes without). */
-/** `autumn` - the trees in the leaves of the autumn (AUTUMN_CROWNS). */
-export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship' | 'windmill' | 'flora'>, autumn = false): Scenery {
+/** `autumn` - the trees in the leaves of the autumn (AUTUMN_CROWNS); `spring` - in the spring's blossom (SPRING_CROWNS). */
+export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship' | 'windmill' | 'flora'>, autumn = false, spring = false): Scenery {
   const rails = placeRails(), { trees, bushes } = placeTrees();
   for (const t of trees) colliders.push({ x: t.x, z: t.z, r: 0.5 * t.s });
 
@@ -333,7 +338,7 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   // ----- the trees and bushes of the islands -----
   // with the models: blossom trees and bushes of the core's kit (blossomTrees); the unit tests build the grey shapes
   const flora = props?.flora;
-  if (flora) blossomTrees(scene, flora, trees, bushes, autumn);
+  if (flora) blossomTrees(scene, flora, trees, bushes, autumn, spring);
   else instances(scene, 'trees', paint([
     [new THREE.CylinderGeometry(0.18, 0.25, 2.2, 6).translate(0, 1.1, 0), '#8a6a4a'],
     [new THREE.IcosahedronGeometry(1.4, 0).translate(0, 3, 0), '#8fcf7a'],

@@ -5,15 +5,17 @@
  */
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { colliders } from './terrain';
+import { colliders, groundColor, islandAt, pathDist } from './terrain';
 import { READY } from '../../game/season';
 import { STICKERS, YEAR_REQUESTS } from '../../game/year-map';
-import { GRASS_LOOK, SPRING_GRASS, STONES_MESH } from './life';
+import { FLOWERS_MESH, GRASS_LOOK, SPRING_GRASS, STONES_MESH } from './life';
 import { ISLANDS } from './layout';
-import { placeTrees } from './scenery';
-import { dressSkySpring, SPRING_HIDDEN } from './spring-look';
+import { BLOSSOM, SPRING_CROWNS, placeTrees } from './scenery';
+import { dressSkySpring, SPRING_HIDDEN, SPRING_PETALS } from './spring-look';
+import { SEASON_MOTES } from '../../game/meadow/meadow';
 import { HOUSES_AN_ISLAND, NESTS, buildSkySpringPack, skyBirdhouses } from './spring-pack';
-import { SPRING_FLOCK, SPRING_KEY } from './spring-request';
+import { SPRING_FLOCK, SPRING_KEY, TASK_HIDDEN } from './spring-request';
+import creaturesSource from './creatures.ts?raw';
 
 const hue = (c: string) => new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).h;
 const vertices = (m: THREE.Mesh) => m.geometry.getAttribute('position').count;
@@ -66,5 +68,39 @@ describe('the things of the spring of the islands (./spring-pack.ts)', () => {
     let meshes = 0;
     scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes++; });
     expect(meshes).toBe(1);
+  });
+});
+
+describe('the look of the spring (the lead\'s pictures of 2026-12-13: «острови зазеленіли», no frost)', () => {
+  it('the ground of every island green, the ways too, greener than the summer\'s', () => {
+    const green = (c: THREE.Color) => c.g - Math.max(c.r, c.b);
+    for (const i of Object.values(ISLANDS)) {
+      let spring = 0, summer = 0, n = 0;
+      for (let k = 0; k < 48; k++) for (const f of [0.2, 0.45, 0.7]) {
+        const x = i.x + Math.cos(k) * i.r * f, z = i.z + Math.sin(k) * i.r * f;
+        if (!islandAt(x, z)) continue;
+        const c = groundColor(x, z, new THREE.Color(), false, true);
+        expect(green(c), `${x.toFixed(1)},${z.toFixed(1)} path ${pathDist(x, z).toFixed(1)}`).toBeGreaterThan(0.02);
+        spring += green(c); summer += green(groundColor(x, z, new THREE.Color())); n++;
+      }
+      expect(spring / n).toBeGreaterThan(summer / n + 0.1);
+    }
+  });
+  it('the crowns pink and young green, none of the summer\'s white or lilac; the petals pink, none white', () => {
+    const hsl = (c: string) => new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 });
+    for (const c of SPRING_CROWNS) expect(BLOSSOM as readonly string[]).not.toContain(c);
+    expect(SPRING_CROWNS.filter((c) => hsl(c).h > 0.2 && hsl(c).h < 0.4).length).toBeGreaterThanOrEqual(2);
+    for (const c of SPRING_CROWNS) expect(hsl(c).s).toBeGreaterThan(0.5);
+    const second = new THREE.Color(SPRING_PETALS.second.color), meadow = new THREE.Color(SEASON_MOTES.spring!.second!.color as string);
+    expect(second.r - second.g).toBeGreaterThan(meadow.r - meadow.g + 0.1);
+  });
+});
+
+describe('the task of the spring sees nothing over its tokens', () => {
+  it('hides the grass flowers and the lambs by the names their meshes carry', () => {
+    expect(TASK_HIDDEN).toContain(FLOWERS_MESH);
+    expect(TASK_HIDDEN).toContain('sky-lamb');
+    expect(creaturesSource).toContain("add('lamb'");
+    expect(creaturesSource).toContain('mesh.name = `sky-${kind}`');
   });
 });

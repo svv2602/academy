@@ -157,7 +157,16 @@ const wSnow = C(WINTER_GROUND.snow), wSnow2 = C(WINTER_GROUND.snow2), wTrodden =
 /** m: the rim of an island in the winter begins this far inside its edge (the rail of clouds stands RAIL inside it). */
 export const WINTER_RIM = 2.6;
 
-export function groundColor(x: number, z: number, out: THREE.Color, winter = false): THREE.Color {
+/**
+ * The ground of the spring (WORLD-31): the cat says the islands turned green, so they do - a fresh green over the whole
+ * top, the islands' pale accents barely over it, clover deeper and young patches lighter green in place of the cream
+ * meadow; the ways a pale green cream along a soft green edge, not the clouds' white (the lead's pictures of 2026-12-13:
+ * the castle's island read beige-white with a few tufts).
+ */
+export const SPRING_GROUND = { grass: '#8fd468', grass2: '#a9e07a', clover: '#62b84a', young: '#c4ec86', trodden: '#bfe08c', way: '#e8f2c4', accent: 0.12 } as const;
+const sGrass = C(SPRING_GROUND.grass), sGrass2 = C(SPRING_GROUND.grass2), sClover = C(SPRING_GROUND.clover), sYoung = C(SPRING_GROUND.young), sTrodden = C(SPRING_GROUND.trodden), sWay = C(SPRING_GROUND.way);
+
+export function groundColor(x: number, z: number, out: THREE.Color, winter = false, spring = false): THREE.Color {
   const on = islandAt(x, z);
   if (!on) return out.copy(cloud);
   const i = ISLANDS[on];
@@ -168,12 +177,12 @@ export function groundColor(x: number, z: number, out: THREE.Color, winter = fal
     out.lerp(wWay, 1 - smoothstep(1.2, 2.2, p));
     return out.lerp(wRim, smoothstep(i.r - WINTER_RIM, i.r - 0.4, Math.hypot(x - i.x, z - i.z)));
   }
-  out.copy(grass).lerp(grass2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2))).lerp(C(ACCENT[on]), 0.45);
-  out.lerp(clover, 0.9 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ + 7, z * PATCH_FREQ - 3, 2)));
-  out.lerp(meadow, 0.8 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ - 11, z * PATCH_FREQ + 5, 2)));
+  out.copy(spring ? sGrass : grass).lerp(spring ? sGrass2 : grass2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2))).lerp(C(ACCENT[on]), spring ? SPRING_GROUND.accent : 0.45);
+  out.lerp(spring ? sClover : clover, 0.9 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ + 7, z * PATCH_FREQ - 3, 2)));
+  out.lerp(spring ? sYoung : meadow, 0.8 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ - 11, z * PATCH_FREQ + 5, 2)));
   const p = pathDist(x, z);
-  out.lerp(trodden, 0.6 * (1 - smoothstep(2.2, 3.2, p)));
-  out.lerp(cloud, 1 - smoothstep(1.2, 2.2, p));
+  out.lerp(spring ? sTrodden : trodden, 0.6 * (1 - smoothstep(2.2, 3.2, p)));
+  out.lerp(spring ? sWay : cloud, 1 - smoothstep(1.2, 2.2, p));
   return out.lerp(stone, smoothstep(i.r - RAIL - 0.6, i.r - 0.2, Math.hypot(x - i.x, z - i.z)));
 }
 
@@ -287,11 +296,11 @@ export const ground: WorldGround = {
 
 /** The tops of the islands as one mesh, coloured by vertex: a disc of rings for each, at its relief. */
 // rings and sectors fine enough for the patches of the ground (a ring some 0.8 m on the largest island)
-export function buildGround(rings = 26, sectors = 64, winter = false): THREE.Mesh {
+export function buildGround(rings = 26, sectors = 64, winter = false, spring = false): THREE.Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], c = new THREE.Color();
   for (const [, i] of islands) {
     const base = pos.length / 3;
-    const put = (x: number, z: number) => { pos.push(x, height(x, z), z); groundColor(x, z, c, winter); col.push(c.r, c.g, c.b); };
+    const put = (x: number, z: number) => { pos.push(x, height(x, z), z); groundColor(x, z, c, winter, spring); col.push(c.r, c.g, c.b); };
     put(i.x, i.z);
     for (let r = 1; r <= rings; r++) for (let s = 0; s < sectors; s++) {
       const a = (s / sectors) * Math.PI * 2, d = (i.r * r) / rings * 0.999;
