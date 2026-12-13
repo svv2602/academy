@@ -6,6 +6,7 @@ import { BUSH_WALL, bushHeart } from './hiding';
 import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type Part } from './landmarks';
 import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyFlora, type SkyProps } from './props';
 import { instancedParts, type Cell, type Placement } from '../../core/instancing';
+import { cloudSeaMaterial } from './cloud-sea';
 import { CLOUD_SEA, SEA_REACH, colliders, height, inCloudGap, lineDist, pathDist, railSeat } from './terrain';
 
 /**
@@ -305,8 +306,9 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   gapDeck.visible = false;
   // the sea of clouds far below: a pale floor into the haze, and puffs on it. Kept under the bloom's threshold
   // (src/core/renderer.ts, tier 2): lit white, it filled the whole view down over a bridge with its glow and washed out
-  // everything in front of it - the floor unlit and a little blue, the puffs a soft grey-blue under the sun
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(SEA_REACH, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: SEA_FLOOR }));
+  // everything in front of it - the floor unlit and a little blue, the puffs a soft grey-blue under the sun. The floor's
+  // crests, shade and glints (./cloud-sea.ts) are shares of its colour, as low
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(SEA_REACH, 32).rotateX(-Math.PI / 2), cloudSeaMaterial(SEA_FLOOR));
   sea.position.y = CLOUD_SEA; sea.name = 'cloud-sea';
   scene.add(sea);
   const rnd = mulberry32(5), puffs: Put[] = [];

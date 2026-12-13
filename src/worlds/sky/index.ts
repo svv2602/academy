@@ -55,6 +55,7 @@ import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGES, CLOUD_GAP, CLOCK, EASEL, GANGWAY, HALF, ISLANDS, LANDING, LANDMARKS, MILLS, MYSTERY_SPOTS, PATHS, RAIL, BRIDGE_W, RAY_ISLET, ROUTE, SCALE, SHRINE, SPAWN, ZONES } from './layout';
 import { paintedAt } from './landmarks';
 import { buildScenery } from './scenery';
+import { SUN_OFFSET } from './cloud-sea';
 import { strings } from './strings';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground, height, islandAt, pathDist } from './terrain';
@@ -181,7 +182,7 @@ function buildSky(scene: THREE.Scene): WorldSky {
   scene.userData.daytime = { haze: 0.45 };
   const dome = skyDome(scene, SKY_DOME, SKY_RADIUS);
   dome.sky.name = SKY_DOME_NAME;
-  return { sun: dome.sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
+  return { sun: dome.sun, sunOffset: new THREE.Vector3(SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z) };
 }
 
 /**

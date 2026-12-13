@@ -398,3 +398,7 @@ fold of a loop's tail over its head) follow the sound bank of "Sunward Roads"
 (https://github.com/Cryptopiy/Claude-Opus-5.5-Effort-Test-Racing-Games, `games/6-ultracode-sunward-roads/scripts/audio/
 sfx_bank.gd`, MIT, read 2026-12-08), rewritten in TypeScript. Its sounds, models and textures (CC BY 4.0) are not taken:
 every bed and call of our nature is our own, made by code (the customer's word of 2026-12-08: «звуки природы из кода»).
+The pattern of the sea of clouds under the Sky Islands (`src/worlds/sky/cloud-sea.ts`: stepped crests of three slow
+waves, drifting bands of shade, glints on the way to the sun) follows `cloudSeaMat` of "Star Cat Skatepark"
+(https://github.com/fanhhh1103/star-cat-skatepark, `src/world/skyOcean.js`, MIT, Copyright (c) 2026 Evan, read 2026-12-13),
+written anew over our floor's own material. Its models, posters and other code are not taken.
