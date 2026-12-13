@@ -31,6 +31,7 @@ import { shuffle } from '../core/util';
 import { GARDEN_PLANTS, PLANTS, WORLD_PLANT, type Plant } from './build/plants';
 import { isBed, pieces, readBuild } from './build/grid';
 import { YARD_SHAPES } from './build/yard';
+import { DOMINO } from './build/domino';
 
 /**
  * The beautiful pieces each world gives (the list of the author of the building, 2026-12-06): tints of the shapes of the
@@ -67,8 +68,14 @@ export const GIFTS_DUE_MAX = 3;
  */
 export const KIT = 4;
 export const KIT_KINDS: readonly string[] = ['wall_lilac', 'wall_leaf', 'wall_petal', 'wall_gold', 'logwall', 'gingerwall'];
-/** How many of its piece a card of `part` gives: `KIT` of a wall of a world, else one. */
-export const kitOf = (part: string): number => (KIT_KINDS.includes(part) ? KIT : 1);
+/**
+ * The dominoes of «Ланцюжок доміно» (./build/domino.ts; the customer 2026-12-13 «Набор ×10 + подарки ×5»): a first set of
+ * DOMINO_START given once the glade is open (`payDominoStart`, its own card at her next entry there), then DOMINO_CARD a
+ * card, offered among the three of a world's card (one in DOMINO_ONE_IN, `offerOf`) while she was given fewer than DOMINO_MAX.
+ */
+export const DOMINO_START = 10, DOMINO_CARD = 5, DOMINO_MAX = 40, DOMINO_ONE_IN = 4;
+/** How many of its piece a card of `part` gives: `KIT` of a wall of a world, DOMINO_CARD dominoes, else one. */
+export const kitOf = (part: string): number => (KIT_KINDS.includes(part) ? KIT : part === DOMINO ? DOMINO_CARD : 1);
 /** The place whose beds the seeds are for (its world's key in the save). */
 export const PLACE = 'glade';
 
@@ -153,7 +160,12 @@ export function offerOf(s: Save, world: string, rng: Rng): Gift[] {
   // a seed in the last place: an empty bed and no seed in her hands, one time in three besides; seeds fill what pieces lack
   const seedLast = rng() < 1 / 3 || (emptyBeds(s) > 0 && seedsIn(s) === 0);
   const keep = Math.min(out.length, seedLast ? OFFER - 1 : OFFER);
-  return [...out.slice(0, keep), ...seeds.slice(0, OFFER - keep)];
+  const three = [...out.slice(0, keep), ...seeds.slice(0, OFFER - keep)];
+  // the dominoes (DOMINO_CARD): in the place of the last piece one card in DOMINO_ONE_IN, once the first set is hers and
+  // while she was given fewer than DOMINO_MAX - a toy beside the world's pieces, never crowding them out
+  const have = partsOf(s)[DOMINO] ?? 0;
+  if (have > 0 && have < DOMINO_MAX && keep > 0 && rng() < 1 / DOMINO_ONE_IN) three[keep - 1] = { part: DOMINO };
+  return three;
 }
 
 /** Whether the world's own card of the day is still to give: none given, or on an earlier day (a later day - the clock turned back - not today). */
@@ -193,4 +205,14 @@ export function paySeasonGifts(s: Save): string[] {
     out.push(kind);
   }
   return out;
+}
+
+/**
+ * The first set of dominoes (DOMINO_START): given once, as soon as the glade is open to her (on every load, as the gifts
+ * of the seasons - a player of before gets it too); `parts` only grows, so it is never given twice. True - given now.
+ */
+export function payDominoStart(s: Save): boolean {
+  if (!giftsOpen(s) || (s.parts?.[DOMINO] ?? 0) > 0) return false;
+  (s.parts ??= {})[DOMINO] = DOMINO_START;
+  return true;
 }

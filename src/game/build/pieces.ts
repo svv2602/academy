@@ -13,6 +13,7 @@ import { PALETTE } from '../../core/style';
 import { MODEL_SHAPES, isModelShape, modelGeometry, type ModelShape } from './yard';
 import { ball, box, coloured, gem, lampGlow, log, merge, post, type Part } from './parts';
 import { SEASON_ROLE, SEASON_SHAPES, isSeasonShape, seasonGeometry } from './season-gifts';
+import { DOMINO, dominoGeometry } from './domino';
 
 export type BaseShape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed' | 'bench' | 'pethouse';
 /** The shapes of the first version and the rewards: one `InstancedMesh` each (./render.ts). */
@@ -48,8 +49,10 @@ export type RareShape = (typeof RARE_SHAPES)[number];
  * first of them; up to three of them live in it on «Моя галявина» (src/worlds/glade/babies.ts). In her way, as a bench.
  */
 export const PEN_SHAPES = ['pen'] as const;
+/** The domino of «Ланцюжок доміно» (./domino.ts): given as a set, stood in a chain, pushed - in nobody's way, as decor. */
+export const DOMINO_SHAPES = [DOMINO] as const;
 /** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own, the home's, the rare ones and the pen. */
-export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES, ...PEN_SHAPES, ...SEASON_SHAPES] as const;
+export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES, ...PEN_SHAPES, ...SEASON_SHAPES, ...DOMINO_SHAPES] as const;
 export type BatchShape = (typeof BATCH_SHAPES)[number];
 /** Every shape: of our own (one mesh each, or the batch of the worlds') and the model's of the yard (./yard.ts, a batch of its own). */
 export type Shape = BaseShape | BatchShape | ModelShape;
@@ -68,6 +71,7 @@ export const ROLE: Readonly<Record<BatchShape, string>> = {
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
   starwindow: 'wall', clock: 'bench', chandelier: 'chandelier',
   pen: 'bench',
+  domino: 'domino',
   ...SEASON_ROLE,
 };
 /**
@@ -223,6 +227,8 @@ export function gateLeafGeometry(): THREE.BufferGeometry {
 function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
   if (isSeasonShape(shape)) return seasonGeometry(shape);
   switch (shape) {
+    case 'domino':
+      return { body: dominoGeometry() };
     case 'cot': {
       // a bed for her in the house, its head to -z: a wooden frame on four legs, a mattress, a pillow, a quilt folded back
       return { body: merge([...[-0.38, 0.38].flatMap((x) => [-0.4, 0.4].map((z) => box(0.07, 0.2, 0.07, x, 0, z, P.woodDark))),

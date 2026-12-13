@@ -11,8 +11,8 @@ import { holdCards, withdrawCard } from '../ui/choice-card';
 import { lang, setLang, t } from '../ui/strings';
 import { PLANTS } from './build/plants';
 import type { Game } from './context';
-import { GIFTS, KIT_KINDS, OFFER, kitOf, giftId, isSeed, type Gift } from './gifts';
-import { GIFT_CARD, GIFT_WAIT_S, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
+import { DOMINO_MAX, DOMINO_START, GIFTS, KIT_KINDS, OFFER, kitOf, giftId, isSeed, type Gift } from './gifts';
+import { GIFT_CARD, GIFT_WAIT_S, SEASON_CARD, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
 
 const ALL: Gift[] = [...Object.values(GIFTS).flat().map((part) => ({ part })), ...PLANTS.map((seed) => ({ seed }))];
 
@@ -47,9 +47,12 @@ describe('the card (installGifts)', () => {
   beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; giftsState.pretend = null; giftsState.day = '2026-12-07'; holdCards('other', false); });
   afterEach(() => { document.body.innerHTML = ''; });
 
-  function game(world = 'forest', played = true) {
+  // the dominoes all given (their own tests below): the cards of the worlds as before
+  const ALL_DOMINOES = { domino: DOMINO_MAX };
+  function game(world = 'forest', played = true, dominoes: 'all' | 'none' = 'all') {
     const save: Save = defaultSave();
     if (played) save.worlds.fairy = { ...defaultWorld(), final: true };
+    if (dominoes === 'all') save.parts = { ...ALL_DOMINOES };
     const ws = (save.worlds[world] ??= defaultWorld());
     const g = { worldId: world, save, ws, busy: false, paused: false, started: () => true, persist: vi.fn() };
     const gifts = installGifts(g as unknown as Game);
@@ -82,7 +85,7 @@ describe('the card (installGifts)', () => {
     expect(h.card()?.closest('#trade:not(.hidden)') ?? null).toBeNull();
     expect(h.save.giftsDue).toBe(1);
     if (id.startsWith('seed_')) expect(h.save.seeds).toEqual({ [id.slice(5)]: 1 });
-    else expect(h.save.parts).toEqual({ [id]: kitOf(id) });
+    else expect(h.save.parts).toEqual({ ...ALL_DOMINOES, [id]: kitOf(id) });
     expect(h.gifts.state().taken).toEqual([id]);
     expect(h.g.persist).toHaveBeenCalled();
     h.tick(2);
@@ -166,7 +169,7 @@ describe('the card (installGifts)', () => {
     expect(h.buttons()[0].textContent).toContain('×4');
     expect(h.buttons()[1].textContent).not.toContain('×');
     h.buttons()[0].click(); await h.settle();
-    expect(h.save.parts).toEqual({ wall_lilac: 4 });
+    expect(h.save.parts).toEqual({ ...ALL_DOMINOES, wall_lilac: 4 });
     giftsState.pretend = null;
   });
 
@@ -216,5 +219,17 @@ describe('the card (installGifts)', () => {
     expect(ids.length).toBe(OFFER);
     expect(ids.every((id) => id.startsWith('seed_'))).toBe(true);
     expect(ALL.filter(isSeed).map(giftId)).toEqual(expect.arrayContaining(ids));
+  });
+
+  it('the first set of dominoes: given as soon as the glade is open, once, with no card of its own', () => {
+    const shut = game('forest', false, 'none');
+    expect(shut.save.parts?.domino).toBeUndefined();
+    const h = game('glade', true, 'none');
+    expect(h.save.parts?.domino).toBe(DOMINO_START);
+    expect(h.g.persist).toHaveBeenCalled();
+    h.tick(5);
+    expect(document.querySelector(`#${SEASON_CARD.id}`)).toBeNull();
+    installGifts(h.g as unknown as Game);
+    expect(h.save.parts?.domino).toBe(DOMINO_START);
   });
 });

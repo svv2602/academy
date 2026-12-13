@@ -29,7 +29,7 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard 
 import { isSharedKey, t, tf, type Key } from '../ui/strings';
 import type { Game } from './context';
 import { calmScreen } from './say-later';
-import { GIFTS, PLACE, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, partsOf, paySeasonGifts, worldGiftDue, type Gift } from './gifts';
+import { GIFTS, PLACE, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, partsOf, payDominoStart, paySeasonGifts, worldGiftDue, type Gift } from './gifts';
 import { SEASON_SHAPES } from './build/season-gifts';
 import { dayKey } from './playtime';
 
@@ -90,6 +90,8 @@ export function installGifts(g: Game): Gifts {
   const season: string[] = [];
   let seasonLooked = '';
   if (paySeasonGifts(g.save).length) g.persist();
+  // the first set of dominoes (../gifts.ts payDominoStart): no card - the cat tells of it at the glade (src/worlds/glade/index.ts)
+  if (payDominoStart(g.save)) g.persist();
   let drawn: { world: string; three: Gift[] } | null = null, from: string | null = null;
   const taken: string[] = [];
 
@@ -112,7 +114,8 @@ export function installGifts(g: Game): Gifts {
   const showSeason = () => {
     const kind = season[0];
     open = true; actionsAt = actionsNow();
-    void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: `<img src="${iconOf(kind)}" alt="" draggable="false">`, text: `${t('season_gift')} ${giftText({ part: kind })}`, data: { gift: kind } }]).then((i) => {
+    const name = giftText({ part: kind });
+    void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: `<img src="${iconOf(kind)}" alt="" draggable="false">`, text: `${t('season_gift')} ${name}`, data: { gift: kind } }]).then((i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; return; }          // taken away: the same gift at the next calm moment
       season.shift();

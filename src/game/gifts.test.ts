@@ -8,7 +8,7 @@ import { mulberry32 } from '../core/util';
 import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, WORLD_FORMS, shapeOf } from './build/pieces';
 import { GARDEN_PLANTS, WORLD_PLANT } from './build/plants';
 import { emptyGrid, put, writeBuild } from './build/grid';
-import { YARD, YARD_WITH, GIFTS, GIFTS_DUE_MAX, KIT, KIT_KINDS, OFFER, kitOf, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
+import { DOMINO_CARD, DOMINO_MAX, DOMINO_START, payDominoStart, YARD, YARD_WITH, GIFTS, GIFTS_DUE_MAX, KIT, KIT_KINDS, OFFER, kitOf, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
 import { DECOR_SHAPES, WORLD_DECOR, YARD_SHAPES } from './build/yard';
 import { FOREST_INFO } from '../worlds/forest/meta';
 import { SEA_INFO } from '../worlds/sea/meta';
@@ -234,3 +234,26 @@ describe('the cards owed', () => {
     expect(s).not.toHaveProperty('giftsDue');
   });
 });
+
+describe('the dominoes (./build/domino.ts)', () => {
+  it('the first set once the glade is open, never twice; a card gives five; on a world\'s card now and then, never past the most', () => {
+    const s = defaultSave();
+    expect(payDominoStart(s)).toBe(false);
+    s.worlds.fairy = { ...defaultWorld(), final: true };
+    expect(payDominoStart(s)).toBe(true);
+    expect(s.parts!.domino).toBe(DOMINO_START);
+    expect(payDominoStart(s)).toBe(false);
+    expect(kitOf('domino')).toBe(DOMINO_CARD);
+    const offers = SEEDS.map((seed) => offerOf(s, 'sky', mulberry32(seed)));
+    const some = offers.filter((o) => o.some((x) => giftId(x) === 'domino')).length;
+    expect(some).toBeGreaterThan(SEEDS.length / 8);
+    expect(some).toBeLessThan(SEEDS.length / 2);
+    for (const o of offers) { expect(o.length).toBe(OFFER); expect(new Set(o.map(giftId)).size).toBe(OFFER); }
+    s.parts!.domino = DOMINO_MAX;
+    for (const seed of SEEDS) expect(offerOf(s, 'sky', mulberry32(seed)).map(giftId)).not.toContain('domino');
+    // the hub and the place: seeds only
+    s.parts!.domino = DOMINO_START;
+    for (const seed of SEEDS.slice(0, 10)) expect(offerOf(s, 'hub', mulberry32(seed)).every(isSeed)).toBe(true);
+  });
+});
+

@@ -15,7 +15,7 @@ import { cropsOf, firstsOf, pick, ripe } from './harvest';
 import { PLOT } from './layout';
 import { PLANTS } from '../../game/build/plants';
 import { GIFTS, giveSeed, partsOf, seedsOf, takeSeed } from '../../game/gifts';
-import { PEN_SHAPES, RARE_SHAPES } from '../../game/build/pieces';
+import { DOMINO_SHAPES, PEN_SHAPES, RARE_SHAPES } from '../../game/build/pieces';
 import { YARD_SHAPES } from '../../game/build/yard';
 import { SEASON_OF, SEASON_SHAPES, isSeasonShape, requestOf } from '../../game/build/season-gifts';
 import { perform } from '../../game/hero-acts';
@@ -23,6 +23,8 @@ import { giftIcon, giftText } from '../../game/gift-card';
 import { chooseOne } from '../../ui/choice-card';
 import { t, tf, type Key } from '../../ui/strings';
 import { tallOf } from '../../game/build/roof';
+import { note } from '../../core/audio';
+import { chainFrom, createRun, dominoes, heads, markChain, noteOf, type DominoRun } from '../../game/build/domino';
 import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, QUICK_FLAG, QUICK_STEP_S, growBeds, quickFirst, seedKinds, type BedState } from './plot-rules';
 
 export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './plot-rules';
@@ -34,7 +36,7 @@ export const SEED_CARD = { id: 'seedCard', who: '🌱', cls: 'seed-card', closeI
  * Every beautiful piece a world gives (src/game/gifts.ts GIFTS), in the order of the worlds, then the rare ones of a run of
  * days at the magic board (src/game/homework.ts): all of them counted in `save.parts`.
  */
-const GIFT_KINDS: readonly string[] = [...new Set([...Object.values(GIFTS).flat(), ...RARE_SHAPES, ...PEN_SHAPES, ...YARD_SHAPES, ...SEASON_SHAPES])];
+const GIFT_KINDS: readonly string[] = [...new Set([...Object.values(GIFTS).flat(), ...RARE_SHAPES, ...PEN_SHAPES, ...YARD_SHAPES, ...SEASON_SHAPES, ...DOMINO_SHAPES])];
 
 /**
  * The plot of «Моя галявина» (WORLD-29; the building PLAY-64 and the beds PLAY-68 are src/game/build/): 8×8 cells of a
@@ -55,6 +57,8 @@ const GIFT_KINDS: readonly string[] = [...new Set([...Object.values(GIFTS).flat(
  */
 /** m: the button «Зібрати» shows with her this near a ripe bed's middle (the nearest one of them is picked). */
 export const PICK_REACH = 1.4;
+/** m: the button «Штовхнути» shows with her this near the first domino of a chain (the nearest of them is picked). */
+export const PUSH_REACH = 1.6;
 /** m: a gate opens with her this near its cell's middle; rad its leaf turns; s it takes. */
 export const GATE_NEAR = 1.3, GATE_OPEN = 1.45, GATE_S = 0.4;
 export interface GladePlot {
@@ -63,6 +67,13 @@ export interface GladePlot {
   readonly pickSpot: Spot;
   /** «Посадити» at the nearest empty bed while she holds a seed. */
   readonly plantSpot: Spot;
+  /** «Штовхнути» at the nearest first domino of a chain (../../game/build/domino.ts), while none falls. */
+  readonly pushSpot: Spot;
+  /** The walkthrough's levers of the dominoes (`__game.domino`, ?debug only). */
+  readonly domino: {
+    push(x: number, z: number): boolean;
+    state(): { stones: number; heads: string[]; running: null | { chain: string[]; phase: string; time: number; started: number[]; angles: Record<string, number> }; best: number; runs: number };
+  };
   /** Its walls as round obstacles (the world's ground resolves them after its own). */
   readonly circles: readonly { x: number; z: number; r: number }[];
   /** Each frame: the roof over the house she stands in hides; the gates swing open as she comes near, shut as she goes. */
@@ -113,6 +124,8 @@ export interface PlotHooks {
   onGrown?(most: number): void;
   /** Her first carrot grown ripe before her eyes (./plot-rules.ts quickFirst). */
   onQuickRipe?(): void;
+  /** A chain of dominoes came down: how many fell, whether it was a new record, whether no domino of the plot stands now. */
+  onChain?(n: number, record: boolean, all: boolean): void;
 }
 
 /**
@@ -347,15 +360,63 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
     if (passChanged) { circles.length = 0; circles.push(...circlesOf(grid, origin, yaw, openGates, edges)); }
   }
 
+  /**
+   * «Ланцюжок доміно» (../../game/build/domino.ts): «Штовхнути» at the first domino of a chain nearest her; the chain falls,
+   * a note a domino, a chime as the last comes to rest; they stand up again a while after. One chain at a time.
+   */
+  let run: DominoRun | null = null, runs = 0;
+  const pushAt = new THREE.Vector3();
+  let pushCell: { x: number; z: number } | null = null;
+  function push(x: number, z: number) {
+    if (run || building) return false;
+    const chain = chainFrom(grid, x, z);
+    if (!chain.length) return false;
+    run = createRun(chain); runs++;
+    return true;
+  }
+  const pushSpot: Spot = {
+    pos: pushAt, r: PUSH_REACH, label: 'glade_push',
+    // the nearest head of a chain to her: the spot moves to it here, as the frame weighs the button before its update
+    on: () => {
+      pushCell = null;
+      if (building || run) return false;
+      const p = g.hero.root.position;
+      let best = PUSH_REACH;
+      for (const h of heads(grid)) {
+        const m = cellMid(h.x, h.z), d = Math.hypot(m.x - p.x, m.z - p.z);
+        if (d < best) { best = d; pushCell = { x: h.x, z: h.z }; pushAt.copy(m); }
+      }
+      return !!pushCell;
+    },
+    run: () => { if (pushCell && push(pushCell.x, pushCell.z)) perform(['Interact', 'PickUp'], cellMid(pushCell.x, pushCell.z)); },
+  };
+  function fall(dt: number) {
+    if (!run) return;
+    const { fell, ended } = run.step(dt);
+    for (const i of fell) note(noteOf(i));
+    view.tilt(run.angles());
+    if (ended) {
+      const n = run.chain.length, last = run.chain[n - 1];
+      sfx('chime');
+      g.sparks.burst(cellMid(last.x, last.z).setY(0.3), '#fff2a8', 18, 2);
+      const record = markChain(ws, n);
+      g.persist();
+      hooks.onChain?.(n, record, n === dominoes(grid).length);
+    }
+    if (run.phase === 'over') { run = null; view.tilt({}); }
+  }
+
   const middle = new THREE.Vector3(origin.x, origin.y, origin.z);
   const plot = {
-    spot: { pos: middle, r: BUILD_REACH, label: 'glade_build', on: () => !building, run: () => { void open(); } } satisfies Spot,
+    spot: { pos: middle, r: BUILD_REACH, label: 'glade_build', on: () => !building && !run, run: () => { void open(); } } satisfies Spot,
     pickSpot,
     plantSpot,
+    pushSpot,
     circles,
     update(dt = 1 / 60) {
       if (building) return;
       gates(dt);
+      fall(dt);
       if (quick) {
         quick.t += dt;
         const shown = Math.min(2, Math.floor(quick.t / QUICK_STEP_S)) as 0 | 1 | 2;
@@ -389,6 +450,14 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
     closets: () => tops('closet'),
     quick: () => (quick ? { key: quick.key, shown: quick.shown } : null),
     setBeds,
+    domino: {
+      push,
+      state: () => ({
+        stones: dominoes(grid).length, heads: heads(grid).map((h) => `${h.x},${h.z}`),
+        running: run ? { chain: run.chain.map((c) => `${c.x},${c.z}`), phase: run.phase, time: run.time, started: [...run.started], angles: run.angles() } : null,
+        best: (ws.chain as { best?: number } | undefined)?.best ?? 0, runs,
+      }),
+    },
   };
   return plot;
 }

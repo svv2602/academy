@@ -52,15 +52,20 @@ export const topAt = (g: Grid, x: number, z: number): Piece | null => at(g, x, z
 /** A garden bed (the customer's «грядки - да», 2026-12-06): flat, on the ground only, nothing put on it. */
 export const BED = 'bed';
 export const isBed = (kind: string) => kind === BED || kind.startsWith(`${BED}_`);
+/** A domino (./domino.ts): stands on the ground, nothing on it - it falls. */
+const isDominoKind = (kind: string) => kind === 'domino';
 
 /**
  * Puts a piece on top of the cell's column: false - not a cell of the plot, the column full, a bed under it (nothing
- * grows a wall), or a bed asked over anything (a bed lies on the ground).
+ * grows a wall), or a bed asked over anything (a bed lies on the ground); the same for a domino (it stands on the ground
+ * and falls).
  */
 export function put(g: Grid, x: number, z: number, kind: string, rot = 0): boolean {
   const c = at(g, x, z);
   if (!c || c.length >= g.h || !kind) return false;
   if ((c.length && isBed(c[c.length - 1].kind)) || (isBed(kind) && c.length)) return false;
+  // a domino on the ground only, and nothing put on one
+  if ((c.length && isDominoKind(c[c.length - 1].kind)) || (isDominoKind(kind) && c.length)) return false;
   c.push({ kind, rot: (((rot % 4) + 4) % 4) as Piece['rot'] });
   return true;
 }

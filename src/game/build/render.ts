@@ -32,6 +32,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { lamp } from '../daytime';
 import { MODEL_SHAPES, isModelShape, modelGeometry, modelTexture, type ModelShape } from './yard';
 import { SEASON_LIT } from './season-gifts';
+import { DOMINO_COLOURS, isDomino, leanMatrix, orderOf } from './domino';
 
 /** The shapes that cast a shadow. */
 export const SHADOWED: readonly BaseShape[] = ['wall', 'window', 'door', 'lamp'];
@@ -47,6 +48,11 @@ export interface BuildView {
   plants(list: readonly { x: number; z: number; plant: Plant; stage: Stage }[]): void;
   /** The gates' leaves turned open by `angle` rad (`"x,z"` of the cell: 0 shut); the others shut. */
   swing(open: Readonly<Record<string, number>>): void;
+  /**
+   * The dominoes leaning by `angle` rad (`"x,z"` of the cell: 0 standing; ./domino.ts): only their copies' matrices are
+   * set, nothing else is drawn anew - a chain falls every frame.
+   */
+  tilt(angles: Readonly<Record<string, number>>): void;
   /** She is inside a house: its roof hidden, so that she is seen. */
   inside(v: boolean): void;
   /**
@@ -171,6 +177,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   let yardCopies: number[] = [];
   let formCopies: number[] = [], plantCopies: number[] = [];
   let last: Grid | null = null, lastEdges: Edges | null = null, swung: Readonly<Record<string, number>> = {};
+  // the dominoes' copies in the batch, by cell: their id and the matrix of standing; how each leans now
+  let dominoCopies = new Map<string, { id: number; base: THREE.Matrix4 }>(), leaned: Readonly<Record<string, number>> = {};
   const lay = (old: number[], list: readonly { key: BatchShape | WorldPlant | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[]) => {
     for (const id of old) batch.deleteInstance(id);
     return list.map(({ key, m, tint }) => { const id = batch.addInstance(batchId.get(key)!); batch.setMatrixAt(id, m); batch.setColorAt(id, tint); return id; });
@@ -213,7 +221,9 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       const n = new Map<Shape, number>([...SHAPES, ...BATCH_SHAPES].map((s) => [s, 0]));
       const glowN = new Map<BaseShape, number>(SHAPES.map((s) => [s, 0]));
       const ownN = new Map<string, number>(SEASON_LIT.map((s) => [s, 0]));
-      const forms: { key: BatchShape | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
+      const forms: { key: BatchShape | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color; cell?: string }[] = [];
+      // a domino's colour: its place in its chain (./domino.ts)
+      const order = orderOf(g);
       const yardForms: { key: ModelShape; m: THREE.Matrix4 }[] = [];
       last = g; lastEdges = edges;
       const below = new Map<number, number>();      // the height reached in each cell so far
@@ -251,6 +261,9 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
             if (forms.length >= cap * 4) break;
             forms.push({ key: 'shellhalf', m: new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(up, (turn * Math.PI) / 2), one), tint: tintOf(piece.kind) });
           }
+        } else if (isDomino(piece.kind)) {
+          const cell = `${x},${z}`;
+          if (forms.length < cap * 4) forms.push({ key: s as BatchShape, m: m4.clone(), tint: new THREE.Color(DOMINO_COLOURS[(order.get(cell) ?? 0) % DOMINO_COLOURS.length]), cell });
         } else if (forms.length < cap * 4) {
           forms.push({ key: s as BatchShape, m: m4.clone(), tint: tintOf(piece.kind) });
           // a gate's leaf, turned about its hinge by how far it is open
@@ -291,6 +304,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       }
       for (const [s, m] of ownGlow) { m.count = ownN.get(s)!; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
       formCopies = lay(formCopies, forms);
+      dominoCopies = new Map(forms.flatMap((f, i) => (f.cell ? [[f.cell, { id: formCopies[i], base: f.m }] as const] : [])));
+      for (const [cell, c] of dominoCopies) if (leaned[cell]) batch.setMatrixAt(c.id, leanMatrix(c.base, leaned[cell], m4));
       batch.visible = formCopies.length + plantCopies.length > 0;
       for (const s of BATCH_SHAPES) drawn[s] = n.get(s)!;
       for (const id of yardCopies) yard.deleteInstance(id);
@@ -325,6 +340,10 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       }
     },
     swing(open) { swung = { ...open }; if (last) this.update(last, lastEdges); },
+    tilt(angles) {
+      leaned = { ...angles };
+      for (const [cell, c] of dominoCopies) batch.setMatrixAt(c.id, leanMatrix(c.base, leaned[cell] ?? 0, m4));
+    },
     inside(v) { isInside = v; showRoof(); },
     building(on) { isBuilding = on; if (on && last) drawOutline(last, roofsOf(last, lastEdges)); showRoof(); },
     counts: () => ({ ...drawn }),

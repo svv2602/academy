@@ -96,6 +96,8 @@ export const ICON: Record<string, string> = {
   starwindow: '⭐', clock: '🕰️', chandelier: '💎',
   // the pen for the babies of the reserve (./pieces.ts PEN_SHAPES)
   pen: '🐾',
+  // the domino of «Ланцюжок доміно» (./domino.ts)
+  domino: '🎲',
   // the model's of the yard (./yard.ts)
   wheelbarrow: '🛒', waterbarrel: '🛢️', haystack: '🌾', scarecrow: '🧑‍🌾', well: '🪣', beehive: '🐝', coop: '🐔', windmill: '🌬️',
   bridge: '🌉', stumphouse: '🍄', pier: '⚓', eclairbench: '🥐', cloudswing: '🎠',
