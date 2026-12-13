@@ -1550,16 +1550,23 @@ try {
         }
       }
       let catRepeated = false;      // a tap on the cat repeated a line
+      // A save that has not seen the prologue gets its pack before "Play", by the game's own loader: "Play" waits for it
+      // PACK_WAIT_MS at most (src/game/prologue.ts) and on a slow runner it came later now and then - the game then
+      // rightly leaves the prologue to the next launch (src/game/prologue.test.ts), and this walkthrough met none.
+      const prologueDue = !(groupSave && JSON.parse(groupSave).worlds?.[PROLOGUE_WORLD]?.flags?.[PROLOGUE_ID] === true);
+      if (prologueDue && !networkOff) {
+        const st = await g(() => __game.prologuePack.ensure());
+        if (st !== 'ready') throw new Error(`a save that has not seen it: the pack of the prologue did not come before "Play" (${st}, ${await g(() => __game.prologuePack.why())})`);
+      }
       await page.click('#play');
       if (level) await page.evaluate((d) => { for (const k of Object.keys(__game.save.fixed)) __game.save.fixed[k] = d; }, Number(level));
       // The composition of a number has no levels 1-2: it would play them as its 3, the missing addend, which the phone
       // sizes play already. A run that fixes 1 or 2 (the tall desktop, tools/e2e.mjs) plays its house (level 4) instead.
       if (level && Number(level) < 3) await page.evaluate(() => { __game.save.fixed.compose = 4; });
       // A save that has not seen the prologue «Ліра» (a new one, the group `prologue`'s) sees it first (src/game/prologue.ts;
-      // the block `prologue`, tools/shot-prologue.mjs, plays it whole): its pack comes at "Play" over the network, its skip
+      // the block `prologue`, tools/shot-prologue.mjs, plays it whole): its pack brought before "Play" above, its skip
       // button closes it, the game goes on (a new save to its introduction). Without network the same: its pack was brought
       // into the cache before the network went off (cachePack above).
-      const prologueDue = !(groupSave && JSON.parse(groupSave).worlds?.[PROLOGUE_WORLD]?.flags?.[PROLOGUE_ID] === true);
       if (prologueDue) {
         await page.waitForFunction(() => { const pl = __game.prologue.player(); return pl?.active === true && pl.index === 0 && !pl.fading; }, null, { timeout: T(60000), polling: 200 }) /* clock: page-load */
           .catch(async () => { throw new Error(`a save that has not seen it: no prologue after "Play" (its pack ${await g(() => `${__game.prologuePack.state()}, ${__game.prologuePack.why()}`)})`); });
