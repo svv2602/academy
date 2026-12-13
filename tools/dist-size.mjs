@@ -84,6 +84,12 @@ export const MAX_GRANDPA = 600_000;
  */
 export const MAX_PACK = 200_000;
 export const MAX_PACK_VOICE = 1_000_000;
+/**
+ * The voice of the pack of the seasons (dist/voice/seasons/, WORLD-31): a limit of its own above MAX_PACK_VOICE (the
+ * lead's decision of 2026-12-13): the pack is out of the installation and of the first load, and its requests grow to
+ * about 130 lines (≈ 3 MB), as much as a world's voice (MAX_WORLD_VOICE). The other packs keep MAX_PACK_VOICE.
+ */
+export const MAX_SEASONS_VOICE = 3_200_000;
 /** The frames of a pack's scene (dist/story/<id>/: the prologue «Ліра», 2026-12-12), as a world's: at most 1 MB. */
 export const MAX_PACK_STORY = 1_000_000;
 
@@ -131,7 +137,7 @@ const sum = (files) => files.reduce((s, f) => s + f.size, 0);
  * next worlds (the first one, if listed, is not a next world); left out, both come from the sources (`sourceWorlds`).
  */
 export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE, maxVoice = MAX_VOICE, layout = {}) {
-  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNewFile = MAX_HERO_NEW_FILE, maxHeroSeason = MAX_HERO_SEASON, maxHeroSeasonFile = MAX_HERO_SEASON_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE, maxPackStory = MAX_PACK_STORY } = layout;
+  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNewFile = MAX_HERO_NEW_FILE, maxHeroSeason = MAX_HERO_SEASON, maxHeroSeasonFile = MAX_HERO_SEASON_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE, maxSeasonsVoice = MAX_SEASONS_VOICE, maxPackStory = MAX_PACK_STORY } = layout;
   // the packs of the build (`layout.packs`: their ids; left out - the ones the tools name)
   const packs = [...new Set(layout.packs ?? PACK_IDS)];
   const { first, worlds: listed } = layout.worlds ? { first: layout.first ?? null, worlds: layout.worlds }
@@ -167,7 +173,8 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   for (const p of packParts) {
     if (sum(p.game) > maxPack) problems.push(`the pack ${p.id} (code/${p.id}/): ${sum(p.game)} bytes in ${p.game.length} files, the limit is ${maxPack}`);
     if (sum(p.story) > maxPackStory) problems.push(`the frames of the pack ${p.id} (story/${p.id}/): ${sum(p.story)} bytes in ${p.story.length} files, the limit is ${maxPackStory}`);
-    if (sum(p.clips) > maxPackVoice) problems.push(`the voice of the pack ${p.id} (voice/${p.id}/): ${sum(p.clips)} bytes in ${p.clips.length} files, the limit is ${maxPackVoice}`);
+    const voiceLimit = p.id === 'seasons' ? maxSeasonsVoice : maxPackVoice;
+    if (sum(p.clips) > voiceLimit) problems.push(`the voice of the pack ${p.id} (voice/${p.id}/): ${sum(p.clips)} bytes in ${p.clips.length} files, the limit is ${voiceLimit}`);
   }
   if (art > maxArt) problems.push(`the pictures (art/): ${art} bytes in ${pictures.length} files, the limit is ${maxArt}`);
   for (const f of pictures.filter((x) => x.size > maxArtFile)) problems.push(`${f.path}: ${f.size} bytes, the limit for one picture is ${maxArtFile}`);

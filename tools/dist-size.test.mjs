@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_SEASONS_VOICE, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -135,6 +135,17 @@ describe('the size budget of the build', () => {
     expect(sizeSummary({ ...r, total: 900, voice: 0 })).toContain("Pip's folder: 0.00 MB, of it his grandpa and the airship 0.00 MB");
     const over = checkDistSize(folder({ ...files, 'models/pip/airship.glb': 101 }), 1000, 1000, 1000, { worlds: [], first: null, maxPip: 1000, maxGrandpa: 500 });
     expect(over.problems).toEqual(["Pip's grandpa and his airship (models/pip/): 501 bytes in 3 files, the limit is 500"]);
+  });
+
+  it('holds the voice of the pack of the seasons to a limit of its own, the other packs to MAX_PACK_VOICE (the lead, 2026-12-13)', () => {
+    expect([MAX_SEASONS_VOICE, MAX_PACK_VOICE]).toEqual([3_200_000, 1_000_000]);
+    const layout = { worlds: [], first: null, packs: ['seasons', 'logic'] };
+    const clips = (id) => ({ [`voice/${id}/a.mp3`]: 900_000, [`voice/${id}/b.mp3`]: 600_000 });
+    // 1.5 MB of voice: the seasons within their limit, the logic tasks over theirs
+    const r = checkDistSize(withPacks({ 'assets/a.js': 900, ...clips('seasons'), ...clips('logic') }, ['seasons', 'logic']), 2000, 1_000_000, 1000, layout);
+    expect(r.problems).toEqual(['the voice of the pack logic (voice/logic/): 1500000 bytes in 2 files, the limit is 1000000']);
+    const over = checkDistSize(withPacks({ 'assets/a.js': 900, 'voice/seasons/a.mp3': 1_000_000, 'voice/seasons/b.mp3': 1_000_000, 'voice/seasons/c.mp3': 1_000_000, 'voice/seasons/d.mp3': 200_001 }, ['seasons']), 2000, 1_000_000, 1000, { ...layout, packs: ['seasons'] });
+    expect(over.problems).toEqual(['the voice of the pack seasons (voice/seasons/): 3200001 bytes in 4 files, the limit is 3200000']);
   });
 
   it('leaves a pack (the logic tasks, LEARN-33) out of the first load, with limits of its own - 0.2 MB of code, 1 MB of voice - never precached', () => {
