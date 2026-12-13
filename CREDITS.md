@@ -410,3 +410,8 @@ The waterfall (`src/game/waterfall.ts`: one path from the lip down that bends th
 streams, lace and rim foam of the sheet from layers of noise) follows `cascade()` and the sheet's shader of "4elements"
 (https://github.com/TheOrcDev/4elements, `apps/gpt-6.3-astra/src/water.js`, MIT, Copyright (c) 2026 ElementBench
 contributors, read 2026-12-13), rewritten for this game; the license's text is in the file.
+The bells and the harp of the effects (`src/core/bells.ts`: struck metal as a table of partials with a slow beat - the
+tables of a celesta and a chime - and a plucked string by Karplus-Strong with a fractional-delay all-pass and a loop
+filter stretching the decay) follow «Dawn» (https://github.com/pwyhack/dawn, `scenes/solstice/audio.mjs`, MIT, Copyright
+(c) 2026 Patrick Young, read 2026-12-13), rewritten in TypeScript; its music is not taken (the customer's word of
+2026-12-13: «ок, отдай, также добавь сейчас в проект то, что можнт быть полезным»).

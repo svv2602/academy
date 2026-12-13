@@ -1,5 +1,6 @@
 /** Synthesized SFX and a soft generative music bed; the queue of spoken lines is in src/core/voice.ts (re-exported here). */
 import type { MusicParams } from '../game/world';
+import { BELL_RATE, SCORES, renderNote, renderSfx, type BellSfx } from './bells';
 import { pauseVoice, resumeVoice, voiceVolume } from './voice';
 import { installEnVoice, pauseEn, resumeEn } from './voice-en';
 
@@ -61,6 +62,40 @@ export function unlockAudio() {
   sfxGain = ctx.createGain(); sfxGain.gain.value = volume.sfx * 0.5; sfxGain.connect(ctx.destination);
   natureGain = ctx.createGain(); natureGain.gain.value = volume.sfx * NATURE_SHARE; natureGain.connect(ctx.destination);
   startMusic();
+  warmBells();
+}
+
+/** The effects of bells and harp (./bells.ts), each rendered once into a buffer; a music box's note by its pitch. */
+const bells = new Map<string, AudioBuffer | null>();
+/** The buffer of `key`, rendered by `make` the first time it is asked; null when the device cannot make one. */
+function bellBuffer(key: string, make: () => Float32Array): AudioBuffer | null {
+  if (!ctx) return null;
+  if (!bells.has(key)) {
+    let b: AudioBuffer | null = null;
+    try {
+      const s = make();
+      b = ctx.createBuffer(1, s.length, BELL_RATE);
+      b.getChannelData(0).set(s);
+    } catch { b = null; }
+    bells.set(key, b);
+  }
+  return bells.get(key) ?? null;
+}
+/** After the first tap, one effect a slice of time: rendered before it is first heard, never all in one frame. */
+function warmBells() {
+  const left = Object.keys(SCORES) as BellSfx[];
+  const next = () => { const k = left.shift(); if (!k) return; bellBuffer(k, () => renderSfx(k, BELL_RATE)); setTimeout(next, 150); };
+  setTimeout(next, 300);
+}
+/** Plays a rendered buffer on the effects' bus; false when it could not (the tones of before play then). */
+function playBuffer(b: AudioBuffer | null): boolean {
+  if (!ctx || !b) return false;
+  try {
+    const src = ctx.createBufferSource();
+    src.buffer = b; src.connect(sfxGain); src.start();
+    src.onended = () => { src.disconnect(); };
+    return true;
+  } catch { return false; }
 }
 
 /** The sounds of nature (src/core/nature.ts) at this share of the effects' volume: under the music, under every line. */
@@ -81,6 +116,8 @@ function tone(freq: number, t0: number, dur: number, type: OscillatorType, peak:
 
 export function sfx(kind: 'pop' | 'chime' | 'good' | 'soft' | 'fanfare' | 'jump') {
   if (!ctx || hidden) return;                      // a hidden game makes no sound, not even later (TECH-05)
+  // the chime, the right answer and the fanfare: bells and harp (./bells.ts)
+  if (kind in SCORES && playBuffer(bellBuffer(kind, () => renderSfx(kind as BellSfx, BELL_RATE)))) return;
   const t = ctx.currentTime;
   const seq: Record<string, [number, number, number][]> = {
     pop: [[660, 0, 0.12]],
@@ -99,6 +136,8 @@ export function sfx(kind: 'pop' | 'chime' | 'good' | 'soft' | 'fanfare' | 'jump'
 /** One bell note of `freq` Hz, as the music box's (a tap on a mushroom of the hub's ring): the voice of the effects. */
 export function note(freq: number) {
   if (!ctx || hidden) return;
+  // a celesta (./bells.ts), rendered once for each pitch
+  if (playBuffer(bellBuffer(`note:${freq.toFixed(2)}`, () => renderNote(freq, BELL_RATE)))) return;
   const t = ctx.currentTime;
   tone(freq, t, 1.1, 'sine', 0.45, sfxGain);
   tone(freq * 2, t, 0.5, 'triangle', 0.1, sfxGain);
