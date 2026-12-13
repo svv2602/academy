@@ -630,6 +630,19 @@ try {
       || !Number.isFinite(a.effect?.getComputedTiming?.().endTime)), null, { timeout: T(20000) }).catch(() => {}); /* clock: dom-anim */
     await framesDrawn(1);
   };
+  // Solves the panel open and waits for it to close. The close is noted by an observer, not looked for frame by frame: in
+  // a request of Pip's the next task's panel opens some 1.6 s later (his praise), and at 1.6 s a frame (the desktop on the
+  // runner) no frame was drawn in between - "the panel did not close" over a panel that had (CI 49090038448).
+  const solvePanel = async (what) => {
+    await g(() => {
+      const panel = document.getElementById('task');
+      window.__panelClosed = false;
+      const seen = new MutationObserver(() => { if (panel.classList.contains('hidden')) { window.__panelClosed = true; seen.disconnect(); } });
+      seen.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    });
+    await g(() => __game.cheat());
+    await gameFor(() => window.__panelClosed, null, 30).catch(() => { throw new Error(what); });
+  };
   // `s` seconds of game time - for a check that needs the game to have run a while (the heroine would have walked by now).
   const gameSeconds = (s) => gameUntil(() => false, null, s);
   // The camera has come to rest (it stops moving between two looks; it glides in game time): before a picture or a tap
@@ -7268,7 +7281,7 @@ try {
         };
         const panelKind = () => g(() => (/\bt-(?!stage\b)(\w+)/.exec(document.getElementById('taskStage').className) ?? [])[1] ?? '');
         const panelOpen = () => !!document.querySelector('#task:not(.hidden) #taskStage > *');
-        const panelGone = (where) => gameFor(() => document.querySelector('#task').classList.contains('hidden'), null, 30).catch(() => fail(`${where}: the panel did not close`));
+        const solve = (where) => solvePanel(`pip: ${where}: the panel did not close`);
         // she walks there for real: "forward" held, the camera turned to `to` every frame, until `done` (the page's) or 20 s of game time
         const walkTo = async (to, done) => {
           await page.keyboard.down('KeyW');
@@ -7354,8 +7367,7 @@ try {
             await calm();
             await shot(`pip-${kind}`);
             await mistake(kind);
-            await g(() => __game.cheat());
-            await panelGone(kind);
+            await solve(kind);
           }
           if (kinds.join() !== ORDER.join()) fail(`his request came as ${kinds.join(', ')}, not ${ORDER.join(', ')}`);
           if (!(await gameUntil(() => __game.pip().request === null && !__game.busy, null, 120))) fail(`his request did not end after its fourth task (${JSON.stringify(await g(() => __game.pip()))})`);
@@ -7382,8 +7394,7 @@ try {
             await act();
             if (!(await gameUntil(() => !!document.querySelector('#task:not(.hidden) #taskStage > *'), null, 30))) fail('note 2: the action button by it opened no panel');
             if ((await panelKind()) !== 'note' || (await g(() => document.querySelector('#taskStage .note-paper')?.dataset.note)) !== 'note_2') fail(`note 2: the panel is "${await panelKind()}" of ${await g(() => document.querySelector('#taskStage .note-paper')?.dataset.note)}`);
-            await g(() => __game.cheat());
-            await panelGone('note 2');
+            await solve('note 2');
             if (!(await gameUntil(() => __game.notes().waiting === 'note_2' && !__game.busy, null, 30))) fail(`note 2 solved: its bookmark does not wait (${JSON.stringify(await g(() => __game.notes().waiting))})`);
             const f = p.find;
             await stand(toward(f, p, 4), f);
@@ -7993,8 +8004,7 @@ try {
               kinds.push(kind);
               if (kind !== ORDER[world][n]) break;
               if (n === 1 || n === 3) { await calm(); await shot(`pip3-${world}-${kind}`); }
-              await g(() => __game.cheat());
-              await gameFor(() => document.querySelector('#task').classList.contains('hidden'), null, 30).catch(() => fail(`${world}: the panel of ${kind} did not close`));
+              await solvePanel(`pip3: ${world}: the panel of ${kind} did not close`);
             }
             if (kinds.join() !== ORDER[world].join()) fail(`${world}: his request came as ${kinds.join(', ')}, not ${ORDER[world].join(', ')}`);
             if (!(await gameUntil(() => __game.pip().request === null && !__game.busy, null, 300))) fail(`${world}: his request did not end after its fourth task (${JSON.stringify(await g(() => ({ pip: __game.pip(), gp: __game.grandpa?.() })))})`);
