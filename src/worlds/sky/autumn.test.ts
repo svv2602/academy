@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRIENDS } from './index';
 import { ISLANDS, RAIL } from './layout';
 import { AUTUMN_GRASS, FLOWERS_MESH, GRASS_LOOK, GRASS_MESH } from './life';
-import { AUTUMN_CROWNS, BLOSSOM, buildScenery, placeTrees } from './scenery';
+import { AUTUMN_BUSH, AUTUMN_CROWNS, BLOSSOM, buildScenery, placeTrees } from './scenery';
 import { colliders, pathDist } from './terrain';
 import { FADED, dressSkyAutumn } from './autumn-look';
 import { HAY_OFF, RESTING, buildSkyAutumnPack, skyHaystacks, skyPerch } from './autumn-pack';
@@ -45,6 +45,12 @@ describe('the autumn of the islands (./autumn-look.ts)', () => {
       expect(h, c).toBeLessThan(0.14);
       expect(lum(new THREE.Color(c)), c).toBeLessThan(0.9 / 1.45);
     }
+  });
+
+  it('the bushes: a warm tint - their lilac flowers go rusty, their leaves olive', () => {
+    const t = new THREE.Color(AUTUMN_BUSH), lilac = new THREE.Color('#b080d0').multiply(t);
+    expect(lilac.r).toBeGreaterThan(lilac.b * 1.5);
+    expect(t.r).toBeGreaterThan(t.g); expect(t.g).toBeGreaterThan(t.b);
   });
 
   it('the Sky Islands are ready for the autumn; its request is on the map of the year with a sticker', () => {

@@ -54,6 +54,11 @@ const BLOSSOM_LIFT = 1.75, BARK = '#e6d6c4', BUSH_TINT = '#e8f6d6';
  */
 export const AUTUMN_CROWNS = ['#ff9b4a', '#e2683a', '#ffc455', '#d2503c'] as const;
 const AUTUMN_LIFT = 1.45;
+/**
+ * The bushes' tint in the autumn: their texture's green leaves and lilac flowers times this warm one - olive leaves and
+ * rusty flowers (the lead's pictures of 2026-12-13: the lilac stayed in the autumn).
+ */
+export const AUTUMN_BUSH = '#ffb47a';
 /** The trees and the bushes of the islands drawn by the kit's textured models: a pack a kind and a part, no cells. */
 function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[], bushes: readonly Put[], autumn = false) {
   const crowns: readonly string[] = autumn ? AUTUMN_CROWNS : BLOSSOM, lift = autumn ? AUTUMN_LIFT : BLOSSOM_LIFT;
@@ -69,7 +74,7 @@ function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[]
   });
   flora.bushes.forEach((parts, k) => {
     const at = bushes.filter((_, i) => i % flora.bushes.length === k).map(put);
-    tinted(instancedParts(scene, height, parts, at, 0.03, true, 'one', 0.6), (j) => jitter(j, BUSH_TINT, 1.15));
+    tinted(instancedParts(scene, height, parts, at, 0.03, true, 'one', 0.6), (j) => jitter(j, autumn ? AUTUMN_BUSH : BUSH_TINT, 1.15));
   });
 }
 
@@ -82,14 +87,16 @@ function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[]
 export const BIG_BUSH = { w: 2 * 0.84 * MYSTERY_ROCK.w, h: (0.45 + 0.56) * MYSTERY_ROCK.h } as const;
 /** The heart in the shade of the leaves round it. */
 export const BIG_BUSH_HEART = '#86b273';
-function bigBushes(scene: THREE.Scene, flora: SkyFlora, big: readonly Put[]) {
+/** The heart in the autumn: the olive of the leaves round it (AUTUMN_BUSH over their green). */
+export const AUTUMN_BUSH_HEART = '#a0a05a';
+function bigBushes(scene: THREE.Scene, flora: SkyFlora, big: readonly Put[], autumn = false) {
   const parts = flora.bushes[0], box = new THREE.Box3();
   for (const p of parts) { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox!); }
   const kx = BIG_BUSH.w / Math.max(box.max.x - box.min.x, box.max.z - box.min.z), ky = BIG_BUSH.h / (box.max.y - box.min.y);
   const stretched = parts.map((p) => ({ ...p, geo: p.geo.clone().scale(kx, ky, kx) }));
   const at = big.map((t): Placement => ({ x: t.x, z: t.z, s: 1, rot: t.rot ?? 0 }));
   const cells = instancedParts(scene, height, stretched, at, 0.01, true, 'one', 0.6);
-  for (const c of cells) c.idx.forEach((j, n) => c.mesh.setColorAt(n, new THREE.Color(BUSH_TINT).offsetHSL((mulberry32(900 + j)() - 0.5) * 0.03, 0, 0).multiplyScalar(1.15)));
+  for (const c of cells) c.idx.forEach((j, n) => c.mesh.setColorAt(n, new THREE.Color(autumn ? AUTUMN_BUSH : BUSH_TINT).offsetHSL((mulberry32(900 + j)() - 0.5) * 0.03, 0, 0).multiplyScalar(1.15)));
 }
 
 /** Where a bridge meets the edge of the island `id`: the points of its middle line on that edge. */
@@ -338,8 +345,8 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   // light through, the heart is what surely hides); without them the faceted bush, larger
   for (const t of big) colliders.push({ x: t.x, z: t.z, r: BUSH_WALL });
   if (flora) {
-    instances(scene, 'bushes', bushHeart(), mat(BIG_BUSH_HEART), big);
-    bigBushes(scene, flora, big);
+    instances(scene, 'bushes', bushHeart(), mat(autumn ? AUTUMN_BUSH_HEART : BIG_BUSH_HEART), big);
+    bigBushes(scene, flora, big, autumn);
   } else {
     const bushMesh = instances(scene, 'bushes', new THREE.IcosahedronGeometry(0.7, 0).scale(1.2, 0.8, 1.2).translate(0, 0.45, 0), mat('#a6d98a'), [...small, ...big]);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3(MYSTERY_ROCK.w, MYSTERY_ROCK.h, MYSTERY_ROCK.w);
