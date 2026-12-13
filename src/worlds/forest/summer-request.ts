@@ -30,7 +30,7 @@ export const BERRIES_CLEAR = 3.8;
 
 const WICKER = '#c8975a', WICKER_DARK = '#9c6b3a', BERRY = '#d8323a', CALYX = '#3f8f3a', TOKEN_MAT = '#a7c957';
 /** m: a basket - its opening's radius, its foot's, how high it stands. */
-export const BASKET = { r: 0.5, foot: 0.4, h: 0.36 } as const;
+export const BASKET = { r: 0.58, foot: 0.46, h: 0.36 } as const;
 /** m: the floor the berries lie on, under the rim. */
 const FLOOR = BASKET.h - 0.06;
 
@@ -57,13 +57,14 @@ export function basketGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * A wild strawberry, about 0.19 m long (the sky's grain: nine of the top level counted one by one on a phone held upright):
+ * A wild strawberry, about 0.23 m long (bigger than the sky's grain: at 0.19 m three in a basket were tips over its rim in
+ * the forest's pass, 2026-12-13; nine of the top level still apart in a row of four):
  * a red faceted drop, its point down, a green star of a calyx on top.
  */
 export function berryGeometry(): THREE.BufferGeometry {
   const parts = [
-    painted(new THREE.ConeGeometry(0.085, 0.17, 6).rotateX(Math.PI).translate(0, 0.085, 0), BERRY),
-    painted(new THREE.ConeGeometry(0.075, 0.03, 5).translate(0, 0.185, 0), CALYX),
+    painted(new THREE.ConeGeometry(0.1, 0.2, 6).rotateX(Math.PI).translate(0, 0.1, 0), BERRY),
+    painted(new THREE.ConeGeometry(0.088, 0.035, 5).translate(0, 0.215, 0), CALYX),
   ].map((g) => (g.index ? g.toNonIndexed() : g));
   const geo = mergeGeometries(parts);
   for (const p of parts) p.dispose();
@@ -71,7 +72,7 @@ export function berryGeometry(): THREE.BufferGeometry {
 }
 
 /** The baskets and the berries of the show; the tokens on leaves. */
-export const BERRY_LOOK: ComposeLook = { container: basketGeometry, item: berryGeometry, top: FLOOR, r: 0.4, mat: TOKEN_MAT };
+export const BERRY_LOOK: ComposeLook = { container: basketGeometry, item: berryGeometry, top: FLOOR, r: 0.46, mat: TOKEN_MAT };
 
 /** m from Kolyuchka where the middle of the baskets may lie, nearest first. */
 export const BERRIES_AT = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
