@@ -580,7 +580,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         potion.update(dt, time, canMove);
         pip.update(dt, time, canMove);
         grandpa.update(dt, time);
-        cave.update(time);
+        cave.update();
         room.update();
         sign.update(dt, canMove);
         dance.update(dt);

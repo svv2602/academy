@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '../../game/context';
+import { createWaterfall, type FallLook } from '../../game/waterfall';
 import type { WorldScope } from '../../game/scope';
 import { CAVE } from './layout';
 import { paint, paintMaterial, type Part } from './landmarks';
@@ -8,13 +9,14 @@ import { colliders, height } from './terrain';
 /**
  * The cave behind the chocolate waterfall (the lead's offer of 2026-11-27 after the sea's grotto: the secret places of
  * the Sweet Land, plan idea/proposal/sweet-secrets-2026-11-27). A horseshoe of wafer rock just past the end of the
- * chocolate river (CAVE, ./layout.ts), its mouth toward the river; chocolate pours from its brow over the mouth in
- * ribbons that part round the heroine as she walks through them. Inside: a vault of wafer, lollipop stalactites,
+ * chocolate river (CAVE, ./layout.ts), its mouth toward the river; chocolate pours from its brow over the mouth (the
+ * shared waterfall, src/game/waterfall.ts: thick, flowing in the winter too) and opens in an arch round the heroine as
+ * she walks through it. Inside: a vault of wafer, lollipop stalactites,
  * bright candies on the walls and, at the back, a basket of golden candies - walking up to it is the find (the world's
  * secret `choco_cave`, ./secrets.ts: 3 stars and the cat's word). Inside the camera comes closer, as in the first
  * world's glade behind the waterfall.
  *
- * Draw calls: the rock with all inside it is one painted mesh (seen from SHOW_FAR m), the pouring chocolate a second
+ * Draw calls: the rock with all inside it is one painted mesh (seen from SHOW_FAR m), the sheet of chocolate a second
  * one, drawn only near (SHOW_NEAR): two more in the world at most, neither casting a shadow.
  */
 
@@ -22,8 +24,13 @@ import { colliders, height } from './terrain';
 export const SHOW_FAR = 60, SHOW_NEAR = 26;
 /** m from the middle where walking in finds the basket; the camera's distance inside, from where it eases. */
 export const FIND_R = 1.3, CAVE_CAM = 2.6;
-/** The ribbons of chocolate across the mouth, and how near her a ribbon parts. */
-export const RIBBONS = 7, PART_R = 1.3;
+/**
+ * The pouring chocolate: m across the mouth; the half-width and the height of the arch it opens round her, and the m
+ * from its plane within which it begins to open (whole again farther off).
+ */
+export const FALL_WIDTH = 3, PART_W = 0.75, PART_H = 1.9, PART_NEAR = 1.3;
+/** Milk chocolate (linear): its deep, its light, the gloss where it folds. */
+export const CHOCOLATE: FallLook = { deep: [0.075, 0.024, 0.008], light: [0.19, 0.07, 0.024], foam: [0.36, 0.17, 0.075], spray: null, opaque: true, winter: 'flow' };
 /** The opening of the horseshoe, radians round its middle, centred on the mouth. */
 export const MOUTH = 1.4;
 
@@ -79,24 +86,13 @@ export function caveGeometry(): THREE.BufferGeometry {
   return paint(parts);
 }
 
-/** The ribbons of pouring chocolate across the mouth, one geometry; each ribbon a thin plane from the brow to the ground. */
-export function curtainGeometry(): THREE.BufferGeometry {
-  const y0 = height(CAVE.x, CAVE.z) - 0.2, c = caveOf(), parts: Part[] = [];
-  for (let k = 0; k < RIBBONS; k++) {
-    const t = (k / (RIBBONS - 1) - 0.5) * 2.6;
-    const x = c.mouth.x + Math.cos(CAVE.yaw) * t, z = c.mouth.z - Math.sin(CAVE.yaw) * t;
-    parts.push([new THREE.PlaneGeometry(0.42, CAVE.h - 0.2).rotateY(CAVE.yaw).translate(x, y0 + (CAVE.h - 0.2) / 2, z), k % 2 ? '#7a4a28' : '#8a5530']);
-  }
-  return paint(parts);
-}
-
 export interface ChocoCave {
   /** Whether she is inside the horseshoe now. */
   inside(): boolean;
   /** Where she walks to for the find (the walkthrough, the description). */
   readonly findAt: { x: number; z: number };
-  /** A frame: the pouring sways and parts round her, what is drawn by her distance, the find, the camera. */
-  update(time: number): void;
+  /** A frame: the pouring opens round her, what is drawn by her distance, the find, the camera. */
+  update(): void;
   /** What the measurements read: the draw of each part now. */
   readonly debug: { rock: THREE.Mesh; curtain: THREE.Mesh };
 }
@@ -107,13 +103,16 @@ export function createChocoCave(g: Pick<Game, 'scene' | 'hero' | 'camOverride'>,
   const c = caveOf();
   const rock = new THREE.Mesh(caveGeometry(), paintMaterial());
   rock.name = 'choco-cave'; rock.castShadow = false; rock.receiveShadow = true;
-  const curtain = new THREE.Mesh(curtainGeometry(), paintMaterial());
+  // the chocolate from the brow, leaning a little out of the mouth; its foot where the rock's is
+  const fall = createWaterfall({ width: FALL_WIDTH, height: CAVE.h - 0.2, bulge: 0.25 }, CHOCOLATE);
+  const curtain = fall.sheet;
   curtain.name = 'choco-fall'; curtain.castShadow = false;
-  scene.add(rock, curtain);
-  scope.own(() => { rock.removeFromParent(); curtain.removeFromParent(); rock.geometry.dispose(); curtain.geometry.dispose(); });
+  fall.root.position.set(c.mouth.x, height(CAVE.x, CAVE.z) - 0.2, c.mouth.z);
+  fall.root.rotation.y = CAVE.yaw;
+  scene.add(rock, fall.root);
+  scope.own(() => { rock.removeFromParent(); fall.root.removeFromParent(); rock.geometry.dispose(); curtain.geometry.dispose(); curtain.material.dispose(); });
   // the wall stones stop her; the mouth stays open
   for (const s of caveStones()) colliders.push({ x: s.x, z: s.z, r: 0.75 });
-  const base = (curtain.geometry.getAttribute('position').array as Float32Array).slice();
   const hp = hero.root.position;
   const findAt = new THREE.Vector3(c.find.x, height(c.find.x, c.find.z), c.find.z);
   const inside = () => Math.hypot(hp.x - CAVE.x, hp.z - CAVE.z) < CAVE.r - 0.4;
@@ -121,23 +120,15 @@ export function createChocoCave(g: Pick<Game, 'scene' | 'hero' | 'camOverride'>,
   return {
     inside, findAt: c.find,
     debug: { rock, curtain },
-    update(time) {
+    update() {
       const d = Math.hypot(hp.x - CAVE.x, hp.z - CAVE.z);
       rock.visible = d < SHOW_FAR;
       curtain.visible = d < SHOW_NEAR;
-      if (curtain.visible) {
-        // the ribbons sway a little, and the ones near her bend away from her (she walks through them)
-        const pos = curtain.geometry.getAttribute('position') as THREE.BufferAttribute, a = pos.array as Float32Array;
-        for (let i = 0; i < a.length; i += 3) {
-          const x = base[i], y = base[i + 1], z = base[i + 2];
-          const dx = x - hp.x, dz = z - hp.z, near = Math.hypot(dx, dz), push = near < PART_R ? (PART_R - near) / PART_R : 0;
-          const sway = Math.sin(time * 2 + x * 3 + z * 2) * 0.05;
-          a[i] = x + sway + (near > 1e-3 ? (dx / near) * push * 0.9 : 0);
-          a[i + 1] = y;
-          a[i + 2] = z + (near > 1e-3 ? (dz / near) * push * 0.9 : 0);
-        }
-        pos.needsUpdate = true;
-      }
+      // where she is across the sheet and off its plane: the arch opens as she comes to it
+      const dx = hp.x - c.mouth.x, dz = hp.z - c.mouth.z;
+      const across = dx * c.out.z - dz * c.out.x, off = dx * c.out.x + dz * c.out.z;
+      const open = Math.min(1, Math.max(0, (PART_NEAR - Math.abs(off)) / 0.6));
+      fall.part.value.set(across, PART_W * open, PART_H);
       if (Math.hypot(hp.x - c.find.x, hp.z - c.find.z) < FIND_R) find(findAt);
       // inside the camera comes closer, as in the first world's glade
       const inNow = inside();

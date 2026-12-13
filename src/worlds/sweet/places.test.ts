@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWorldScope } from '../../game/scope';
 import { CAVE, EASEL, EDGE, HALF, HOUSE, HOUSE_DOOR, MILL, MILLSTONE, RIVER, RIVER_HALF, ROOM, SPAWN, ZONES } from './layout';
-import { CAVE_CAM, FIND_R, SHOW_NEAR, caveGeometry, caveOf, caveStones, createChocoCave, curtainGeometry } from './cave';
+import { CAVE_CAM, FIND_R, PART_W, SHOW_NEAR, caveGeometry, caveOf, caveStones, createChocoCave } from './cave';
 import { DOOR_IN, ROOM_CAM, ROOM_FAR, ROOM_H, ROOM_TOLD, createSweetRoom, roomGeometry, roomOf } from './room';
 import { colliders, height, inRoom, lineDist, pathDist, resolve, riverDist } from './terrain';
 import { COLLECT } from './collect';
@@ -49,6 +49,23 @@ describe('the cave behind the chocolate waterfall', () => {
     expect(Math.hypot(q.x - CAVE.x, q.z - CAVE.z)).toBeGreaterThan(CAVE.r - 0.8);
   });
 
+  it('the pouring opens round her in the mouth and is whole again away from it; chocolate flows in the winter too', () => {
+    const scene = new THREE.Scene(), scope = createWorldScope(scene); scopes.push(scope);
+    const g = { scene, hero: { root: new THREE.Object3D() }, camOverride: null as number | null };
+    const cave = createChocoCave(g as never, scope, () => {});
+    const mat = cave.debug.curtain.material as THREE.ShaderMaterial, part = mat.uniforms.uPart.value as THREE.Vector3;
+    expect([mat.transparent, mat.depthWrite, mat.uniforms.uIce.value]).toEqual([false, true, 0]);
+    const c = caveOf(), hp = g.hero.root.position;
+    // half a metre to one side in the middle of the mouth
+    hp.set(c.mouth.x + c.out.z * 0.5, 0, c.mouth.z - c.out.x * 0.5); cave.update();
+    expect(part.x).toBeCloseTo(0.5);
+    expect(part.y).toBeCloseTo(PART_W);
+    hp.set(c.mouth.x + c.out.x * 2, 0, c.mouth.z + c.out.z * 2); cave.update();
+    expect(part.y).toBe(0);
+    hp.set(c.find.x, 0, c.find.z); cave.update();
+    expect(part.y).toBe(0);
+  });
+
   it('two meshes, no shadow; the pouring drawn only near; walking up to the basket finds it; the camera comes close inside', () => {
     const scene = new THREE.Scene(), scope = createWorldScope(scene); scopes.push(scope);
     const g = { scene, hero: { root: new THREE.Object3D() }, camOverride: null as number | null };
@@ -59,19 +76,19 @@ describe('the cave behind the chocolate waterfall', () => {
     expect(meshes.map((m) => m.name).sort()).toEqual(['choco-cave', 'choco-fall']);
     for (const m of meshes) expect(m.castShadow).toBe(false);
     const hp = g.hero.root.position, c = caveOf();
-    hp.set(CAVE.x + SHOW_NEAR + 5, 0, CAVE.z); cave.update(0);
+    hp.set(CAVE.x + SHOW_NEAR + 5, 0, CAVE.z); cave.update();
     expect(cave.debug.curtain.visible).toBe(false);
     // at the mouth, under the pouring: not found yet
-    hp.set(c.mouth.x + c.out.x * 0.5, 0, c.mouth.z + c.out.z * 0.5); cave.update(0.1);
+    hp.set(c.mouth.x + c.out.x * 0.5, 0, c.mouth.z + c.out.z * 0.5); cave.update();
     expect([cave.debug.curtain.visible, found.length, g.camOverride]).toEqual([true, 0, null]);
-    hp.set(c.find.x, 0, c.find.z); cave.update(0.2);
+    hp.set(c.find.x, 0, c.find.z); cave.update();
     expect(found).toHaveLength(1);
     expect(g.camOverride).toBe(CAVE_CAM);
-    hp.set(c.mouth.x + c.out.x * 4, 0, c.mouth.z + c.out.z * 4); cave.update(0.3);
+    hp.set(c.mouth.x + c.out.x * 4, 0, c.mouth.z + c.out.z * 4); cave.update();
     expect(g.camOverride).toBeNull();
     expect(FIND_R).toBeLessThan(CAVE.r);
     // light: a few thousand triangles
-    const tris = [caveGeometry(), curtainGeometry()].reduce((n, geo) => n + geo.getAttribute('position').count / 3, 0);
+    const tris = caveGeometry().getAttribute('position').count / 3 + cave.debug.curtain.geometry.index!.count / 3;
     expect(tris).toBeLessThan(6000);
     // leaving the world takes them away
     scope.dispose(); scopes.length = 0;

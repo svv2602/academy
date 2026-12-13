@@ -7,13 +7,14 @@
  * - The sheet is one mesh on one grid: the path bends its vertices in the vertex shader, the streams and the foam are
  *   painted in the fragment shader - the draw call of a flat curtain, nothing more. A single layer drawn in one pass
  *   (`forceSinglePass`: a see-through two-sided sheet is otherwise drawn twice), so what is drawn over again is the
- *   area of the sheet and no more. `opaque` (thick water: chocolate) - no blending at all, the ragged edges cut.
+ *   area of the sheet and no more. `opaque` (thick water: chocolate) - no blending at all, the ragged edges cut, broad slow folds.
  * - The spray: one batch of SPRAY points (+1 draw call), none on q0 and none while the sheet is frozen.
  * - Its colours and foam come from outside (`FallLook`): water, chocolate, anything that falls.
  * - The seasons by the shared uniforms (./season.ts `uSnow`): in the winter of the world entered a sheet with
  *   `winter: 'ice'` stands frozen - still, icy, opaque, icicles down to `iceFoot`, no spray; `winter: 'flow'` keeps falling.
  *   Evening and night by ./daytime.ts (`uNight`): a lit sheet would glow in the dark.
  * - Game time from src/core/materials.ts `uTime`: nothing to call each frame.
+ * - Who walks through it: `part` cuts an arch out of the sheet round them (nothing until the world sets it).
  *
  * "4elements" is under the MIT License, Copyright (c) 2026 ElementBench contributors: Permission is hereby granted,
  * free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
@@ -71,6 +72,11 @@ export interface Waterfall {
   readonly root: THREE.Group;
   readonly sheet: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly spray: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> | null;
+  /**
+   * The opening round who walks through: x - their place across the sheet, y - the half-width of the arch (0: the sheet
+   * is whole), z - its height from the foot. Local metres of `root`.
+   */
+  readonly part: { value: THREE.Vector3 };
   /** Whether it stands frozen now (the winter of its world and `winter: 'ice'`). */
   frozen(): boolean;
 }
@@ -120,6 +126,7 @@ const SHEET_FRAGMENT = `
 uniform float uTime, uNight;
 uniform vec3 uDeep, uLight, uFoam, uIceDeep, uIceLight;
 uniform float uIceFoot;
+uniform vec3 uPart;
 varying vec2 vFall;
 varying vec3 vLocal;
 ${PATH}
@@ -128,6 +135,11 @@ ${NOISE}
 void main() {
   float u = vFall.x, f = vFall.y;
   float X = u * uShape.x * 0.5;          // m across
+  if (uPart.y > 0.0) {
+    // an arch round who walks through, its edge running with the water
+    vec2 o = vec2((vLocal.x - uPart.x) / uPart.y, max(vLocal.y - uPart.z * 0.6, 0.0) / (uPart.z * 0.4));
+    if (length(o) + 0.3 * (fallNoise(vec2(vLocal.y * 7.0 + fallTime(uTime) * 3.0, vLocal.x * 5.0)) - 0.5) < 1.0) discard;
+  }
   vec3 n = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
   float glint = pow(clamp(abs(dot(n, normalize(vec3(-0.3, 0.8, 0.5)))), 0.0, 1.0), 7.0);
   vec3 col;
@@ -143,11 +155,16 @@ void main() {
     alpha = 1.0;
   } else {
     float t = fallTime(uTime);
-    float s = f * uShape.y * 3.0 - t * 5.0;   // runs down
+    #ifdef FALL_OPAQUE
+    const float grain = 0.35, pace = 1.8;      // thick: broad slow folds
+    #else
+    const float grain = 1.0, pace = 5.0;
+    #endif
+    float s = f * uShape.y * 3.0 - t * pace;   // runs down
     float q = fallNoise(vec2(X * 3.0, s * 0.3));
     float x = X + (q - 0.5) * (0.04 + 0.12 * f);
-    float streams = fallNoise(vec2(x * 18.0, s * 0.5));
-    float lace = fallNoise(vec2(x * 55.0, s * 1.6));
+    float streams = fallNoise(vec2(x * 18.0 * grain, s * 0.5 * grain));
+    float lace = fallNoise(vec2(x * 55.0 * grain, s * 1.6 * grain));
     float rim = smoothstep(0.72, 0.99, abs(u) + 0.26 * q - 0.14);
     float foot = smoothstep(0.72, 1.0, f);
     float white = smoothstep(0.62, 0.9, streams * 0.49 + lace * 0.25 + q * 0.27 + rim * 0.27 + 0.45 * exp(-f * 10.0) + 0.7 * foot);
@@ -217,6 +234,7 @@ export function createWaterfall(shape: FallShape, look: FallLook): Waterfall {
   const uShape = { value: new THREE.Vector3(shape.width, shape.height, bulge) };
   const uIce = { value: (look.winter ?? 'ice') === 'ice' ? 1 : 0 };
   const ice = look.ice ?? ICE;
+  const part = { value: new THREE.Vector3() };
   const shared = { uTime, uSnow, uNight, uShape, uIce };
   const root = new THREE.Group();
   root.name = 'waterfall';
@@ -234,6 +252,7 @@ export function createWaterfall(shape: FallShape, look: FallLook): Waterfall {
       uFoam: { value: new THREE.Vector3(...look.foam) },
       uIceDeep: { value: new THREE.Vector3(...ice.deep) }, uIceLight: { value: new THREE.Vector3(...ice.light) },
       uIceFoot: { value: look.iceFoot ?? 0.8 },
+      uPart: part,
     },
     vertexShader: SHEET_VERTEX, fragmentShader: SHEET_FRAGMENT,
     defines: look.opaque ? { FALL_OPAQUE: '' } : {},
@@ -277,5 +296,5 @@ export function createWaterfall(shape: FallShape, look: FallLook): Waterfall {
   };
   sheet.onBeforeRender = settle;
   settle();
-  return { root, sheet, spray, frozen };
+  return { root, sheet, spray, part, frozen };
 }
