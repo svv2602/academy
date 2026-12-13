@@ -23,7 +23,7 @@ export const PETAL_COLOURS = ['#f6c6d6', '#f2dbe4', '#e9a8c0', '#efe6ea'];
 /** The summer's own (`summerThings`, src/game/season.ts): the fluff of dandelions and poplars, white and cream, in place of the leaves. */
 export const FLUFF_COLOURS = ['#fbfaf3', '#f4f0e2', '#ffffff', '#efeadb'];
 /** m: a leaf's size, a spring's petal's (smaller: a petal of the blossom, the lead's word of 2026-12-12), a summer's fluff's. */
-export const LEAF_SIZE = 0.16, PETAL_SIZE = 0.07, FLUFF_SIZE = 0.09;
+export const LEAF_SIZE = 0.16, PETAL_SIZE = 0.07, FLUFF_SIZE = 0.045;
 /** m from the camera within which a falling one fades out (none drawn as a plate across the lens). */
 export const LEAF_NEAR = [1.2, 2.5] as const;
 
@@ -77,7 +77,7 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colou
     // a fluff: a soft round tuft, brightest at its seed
     ? `float f = length(q) * 2.0;
         if (f > 1.0) discard;
-        gl_FragColor = vec4(vColor, vA * (1.0 - f * f) * 0.9);
+        gl_FragColor = vec4(vColor, vA * (1.0 - f) * (1.0 - f) * 0.75);
         return;`
     : ''}
         // a leaf: a pointed oval, turning as it falls (its width with the cosine of its turn)

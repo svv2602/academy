@@ -31,6 +31,8 @@ export const BERRIES_CLEAR = 3.8;
 const WICKER = '#c8975a', WICKER_DARK = '#9c6b3a', BERRY = '#d8323a', CALYX = '#3f8f3a', TOKEN_MAT = '#a7c957';
 /** m: a basket - its opening's radius, its foot's, how high it stands. */
 export const BASKET = { r: 0.5, foot: 0.4, h: 0.36 } as const;
+/** m: the floor the berries lie on, under the rim. */
+const FLOOR = BASKET.h - 0.06;
 
 /**
  * A hedgehog's basket: a round one of wicker, wider at its opening, two darker bands woven round it and a rolled rim; no
@@ -39,7 +41,12 @@ export const BASKET = { r: 0.5, foot: 0.4, h: 0.36 } as const;
 export function basketGeometry(): THREE.BufferGeometry {
   const { r, foot, h } = BASKET, at = (y: number) => foot + ((r - foot) * y) / h;
   const parts = [
-    painted(new THREE.CylinderGeometry(r, foot, h, 12).translate(0, h / 2, 0), WICKER),
+    // open at the top: a closed cylinder's lid stood over the berries counted (the forest's pass, 2026-12-13); the berries
+    // lie on a floor just under the rim, a full basket
+    painted(new THREE.CylinderGeometry(r, foot, h, 12, 1, true).translate(0, h / 2, 0), WICKER),
+    // its inside over the floor (mirrored: its faces turned in)
+    painted(new THREE.CylinderGeometry(r - 0.01, at(FLOOR) - 0.01, h - FLOOR, 12, 1, true).scale(-1, 1, 1).translate(0, (h + FLOOR) / 2, 0), WICKER_DARK),
+    painted(new THREE.CircleGeometry(at(FLOOR), 12).rotateX(-Math.PI / 2).translate(0, FLOOR, 0), WICKER_DARK),
     painted(new THREE.CylinderGeometry(at(0.12) + 0.012, at(0.08) + 0.012, 0.05, 12, 1, true).translate(0, 0.1, 0), WICKER_DARK),
     painted(new THREE.CylinderGeometry(at(0.25) + 0.012, at(0.21) + 0.012, 0.05, 12, 1, true).translate(0, 0.23, 0), WICKER_DARK),
     painted(new THREE.TorusGeometry(r, 0.035, 4, 12).rotateX(Math.PI / 2).translate(0, h, 0), WICKER_DARK),
@@ -64,7 +71,7 @@ export function berryGeometry(): THREE.BufferGeometry {
 }
 
 /** The baskets and the berries of the show; the tokens on leaves. */
-export const BERRY_LOOK: ComposeLook = { container: basketGeometry, item: berryGeometry, top: BASKET.h - 0.04, r: 0.4, mat: TOKEN_MAT };
+export const BERRY_LOOK: ComposeLook = { container: basketGeometry, item: berryGeometry, top: FLOOR, r: 0.4, mat: TOKEN_MAT };
 
 /** m from Kolyuchka where the middle of the baskets may lie, nearest first. */
 export const BERRIES_AT = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const;

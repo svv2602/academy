@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { MAZE_IN, inMaze } from './layout';
 import { placeTrees } from './scenery';
 import { berriesPlace } from './summer-request';
-import { DRAGONFLIES_N, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
+import { DART_REACH, DRAGONFLIES_N, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
 import { colliders, pathDist, streamDist } from './terrain';
 
 const hedgehog = { pos: { x: MAZE_IN.x + 3.25, z: MAZE_IN.z - 2 }, def: { heading: -1.6 } };
@@ -67,6 +67,10 @@ describe('the dragonflies', () => {
     const scene = new THREE.Scene(), d = buildDragonflies(scene, () => 0);
     expect(scene.children).toEqual([d.mesh]);
     expect(d.mesh.count).toBe(DRAGONFLIES_N);
+    // culled whole out of the picture, its sphere holding every dart
+    expect(d.mesh.frustumCulled).toBe(true);
+    for (const h of d.homes) expect(Math.hypot(h.x - d.mesh.boundingSphere!.center.x, h.z - d.mesh.boundingSphere!.center.z) + 2.9).toBeLessThan(d.mesh.boundingSphere!.radius + 0.01);
+    expect(DART_REACH).toBeGreaterThan(0.85 + 2.2);
     const sh = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
     (d.mesh.material as THREE.MeshStandardMaterial).onBeforeCompile(sh as never, null as never);
     expect(sh.uniforms.uTime).toBeTruthy();

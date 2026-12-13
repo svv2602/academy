@@ -87,7 +87,7 @@ export function strawberryPlaces(berries: { x: number; z: number; facing: number
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (HALF - 4), x = Math.cos(a) * r, z = Math.sin(a) * r;
     const path = pathDist(x, z);
     if (path < PATH_CLEAR || path > PATH_CLEAR + 2.5 || streamDist(x, z) < 2 || inMaze(x, z, 2)) continue;
-    if (zones.some((p) => Math.hypot(p.x - x, p.z - z) < 3.5) || finds.some((f) => Math.hypot(f.x - x, f.z - z) < FIND_CLEAR + 1)) continue;
+    if (zones.some((p) => Math.hypot(p.x - x, p.z - z) < 6) || finds.some((f) => Math.hypot(f.x - x, f.z - z) < FIND_CLEAR + 1)) continue;
     if (colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.4) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 2.5)) continue;
     if (berries && (Math.hypot(berries.x - x, berries.z - z) < STRAWBERRIES_OFF || inBerriesFrame(x, z, berries))) continue;
     out.push({ x, z, rot: rnd() * Math.PI * 2, s: 0.85 + rnd() * 0.4 });
@@ -135,6 +135,8 @@ export function buildStrawberries(scene: THREE.Scene, places: readonly { x: numb
 
 /** How many dragonflies dart over the stream, and where each keeps: a stretch of it between its middle points. */
 export const DRAGONFLIES_N = 6;
+/** m a dragonfly strays from its home in the shader at most (its loop 0.85, its dart 2.2, a little more). */
+export const DART_REACH = 3.5;
 const BODY = '#1f8fb0', BODY_DARK = '#155e7a', WING = '#d6eef5';
 
 /** Where each dragonfly keeps: a point of the stream between its middle points (the bridges' stretch), 0.5-1.3 m over it. */
@@ -191,9 +193,12 @@ export function buildDragonflies(scene: THREE.Scene, groundY: (x: number, z: num
   };
   material.customProgramCacheKey = () => 'forest-dragonflies';
   const mesh = new THREE.InstancedMesh(geometry, material, homes.length);
-  mesh.name = 'forest-summer-dragonflies'; mesh.castShadow = false; mesh.frustumCulled = false;
+  mesh.name = 'forest-summer-dragonflies'; mesh.castShadow = false;
   const m = new THREE.Matrix4();
   homes.forEach((h, i) => mesh.setMatrixAt(i, m.makeTranslation(h.x, groundY(h.x, h.z) + h.y, h.z)));
+  // culled as a whole out of the picture: its sphere wide enough for the shader's darts (2.8 m at most) and loops
+  mesh.computeBoundingSphere();
+  mesh.boundingSphere!.radius += DART_REACH;
   scene.add(mesh);
   return { mesh, homes, dispose: () => { scene.remove(mesh); geometry.dispose(); material.dispose(); mesh.dispose(); } };
 }
