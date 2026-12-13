@@ -1,7 +1,7 @@
 /**
  * Mertsal's request of the autumn, «Відліт птахів» (WORLD-31, docs/worlds/seasons.md «Просьбы жителей»): once his chain
  * is done, in the islands' autumn, the birds are leaving for the warm lands - a flock over a perch before him, some of it
- * come down to rest on the perch; how many are still flying (taking away, src/game/worldtasks/flock.ts, the show shared
+ * come down to rest on the perch, the rest fly on out of sight; how many flew on (taking away, the question his own, src/game/worldtasks/flock.ts, the show shared
  * with the spring's «Шпаківня»). Its hint is the show's own, the panel's words of «Віднімання». Solved, the dialogue gives
  * the stars and the sticker of the map of the year (src/game/dialogue.ts `SeasonAsk`), and the perch with the birds that
  * rested on it stands by him from the next entry (./autumn-pack.ts `perch`).
@@ -15,6 +15,7 @@ import type { Npc } from '../../game/world';
 import type { WorldScope } from '../../game/scope';
 import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { FLOCK_TOP_LEVEL, generateFlock, showFlockInWorld, type FlockLook, type FlockPlace } from '../../game/worldtasks/flock';
+import type { Key } from '../../ui/strings';
 import { birdGeometry } from './creatures';
 
 /** The key of the autumn of the Sky Islands in the map of the year (`save.year`): its sticker, the cat's word said. */
@@ -35,7 +36,7 @@ export function createAutumnRequest(g: Game, scope: WorldScope, play: (show: Wor
   const run = (n: Npc, level: number): Promise<TaskResult> => {
     const spec = generateFlock('sub', level, g.rng);
     const show = showFlockInWorld(g.scene, spec, flockPlace(n.def.x, n.def.z, n.def.heading), g.hooksFor(n.def.emoji),
-      { groundY: g.groundY, reach: g.touch ? 70 : 46, scope, look: AUTUMN_FLOCK });
+      { groundY: g.groundY, reach: g.touch ? 70 : 46, scope, look: AUTUMN_FLOCK, question: 'mertsal_birds_q' as Key });
     return play(show);
   };
   return {

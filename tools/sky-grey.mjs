@@ -67,13 +67,20 @@ export const LANDMARK_NAMES = {
 };
 
 /** The seasons the islands are made for (src/game/season.ts READY), the summer first. */
-export const SKY_SEASONS = ['summer', 'winter'];
+export const SKY_SEASONS = ['summer', 'winter', 'autumn'];
 /** What the winter of the islands must show (src/worlds/sky/winter-look.ts): its pack, and its flowers and grass under the snow. */
 export function skyWinterProblems(seen) {
   const out = [];
   if (!(seen.snow > 0)) out.push(`no material under the snow (${seen.snow})`);
   if (!seen.pack) out.push('no "winter-pack" in the scene');
   for (const n of seen.shown) out.push(`"${n}" shows in the winter`);
+  return out;
+}
+/** What the autumn of the islands must show (src/worlds/sky/autumn-look.ts): its pack, and its flowers faded. */
+export function skyAutumnProblems(seen) {
+  const out = [];
+  if (!seen.autumnPack) out.push('no "autumn-pack" in the scene');
+  if (seen.shown.includes('sky-flowers')) out.push('"sky-flowers" shows in the autumn');
   return out;
 }
 
@@ -165,7 +172,7 @@ export function routeSeconds(route, legs) {
 
 async function main() {
   const args = readArgs(process.argv.slice(2));
-  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/sky-grey.mjs [--scales 1.6] [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--season summer|winter] [--out <dir>]`); process.exit(2); }
+  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/sky-grey.mjs [--scales 1.6] [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--season summer|winter|autumn] [--out <dir>]`); process.exit(2); }
   const port = Number(process.env.E2E_PORT || 4183);
   const dist = join(root, GREY_DIST);
   // ---- 1. the grey build ----
@@ -224,9 +231,10 @@ async function measure(browser, url, scale, out, q = 2, budget = false, season =
   await passPrologue(page);
   await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
   await page.evaluate(() => { for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
-  const seen = await page.evaluate(() => ({ ...__game.season.state, year: undefined, pack: !!__game.scene.getObjectByName('winter-pack'), shown: ['sky-flowers', 'sky-grass'].filter((n) => __game.scene.getObjectByName(n)?.visible) }));
+  const seen = await page.evaluate(() => ({ ...__game.season.state, year: undefined, pack: !!__game.scene.getObjectByName('winter-pack'), autumnPack: !!__game.scene.getObjectByName('autumn-pack'), shown: ['sky-flowers', 'sky-grass'].filter((n) => __game.scene.getObjectByName(n)?.visible) }));
   if (seen.now !== season) throw new Error(`the islands show the season "${seen.now}", not "${season}"`);
   if (season === 'winter') { const wrong = skyWinterProblems(seen); if (wrong.length) throw new Error(`the winter of the islands: ${wrong.join('; ')}`); }
+  if (season === 'autumn') { const wrong = skyAutumnProblems(seen); if (wrong.length) throw new Error(`the autumn of the islands: ${wrong.join('; ')}`); }
   console.log(`[grey]   the season: ${season}${season === 'winter' ? ` (${seen.snow} materials under the snow)` : ''}`);
   const map = await page.evaluate(() => JSON.parse(JSON.stringify(__game.skyMap)));
   if (Math.abs(map.scale - scale) > 1e-9) throw new Error(`the page plays the scale ${map.scale}, not ${scale}`);

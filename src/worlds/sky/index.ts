@@ -367,7 +367,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
   const clouds = buildSkyClouds(scene);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
-  const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS, winter });
+  const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS, winter, autumn });
   const stage = createStage(g, () => g.speech.caption(null));
   // The tasks of the chains: the panel ones by the shared conversation; `part` here. The tasks in the world of a later
   // step (LATER_IN_WORLD) join this record under their own ids, with the world's `worldTasks`.

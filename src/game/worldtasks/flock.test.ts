@@ -2,8 +2,9 @@
 /**
  * "The flock" in the world (./flock.ts, WORLD-31: the sky's spring «Шпаківня» and autumn «Відліт птахів»): the panel's
  * addition and taking away at levels 1-5 (6-8 as 5); ONE mesh whatever happens; the spring's newcomers land on the
- * perch, the autumn's landed ones leave the flock in the air; the right token is the birds on the perch (`add`) or in the
- * air (`sub`); the hint's count goes over the very birds of the panel's step; nothing left once closed.
+ * perch; the autumn's wedge is counted, its landed ones sit on the perch and the rest fly on out of sight - the right token
+ * is a number never in sight; the hint's count goes over the very birds of the panel's step (the autumn's come back for
+ * it); nothing left once closed.
  */
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +31,8 @@ describe('the task of the show', () => {
       expect(s.body.answer).toBe(s.type === 'add' ? s.body.a + s.body.b : s.body.total - s.body.gone);
       expect(s.body.options).toContain(s.body.answer);
       expect(Math.max(...s.body.options)).toBeLessThanOrEqual(20);
+      // the autumn: as many on the perch as flown on would tell the answer
+      if (s.type === 'sub') expect(s.body.gone).not.toBe(s.body.answer);
     }
   });
 });
@@ -62,16 +65,22 @@ describe('the flock in the world', () => {
     const scene = new THREE.Scene(), spec = generateFlock(kind, level, createRng(`flock-show-${kind}-${level}`)), { hooks, heard } = listen();
     const w = open(spec, hooks, { scene });
     expect(heard.prompts).toEqual([spec.prompt]);
+    expect(w.inSight()).toBe(spec.type === 'add' ? spec.body.a + spec.body.b : spec.body.total);
     expect(meshesOf(scene)).toBe(1);
     expect(w.mesh.castShadow).toBe(false);
     expect(w.choices().map((c) => c.n)).toEqual(spec.body.options);
     const b = spec.body as AddSpec['body'] & SubSpec['body'];
     expect(w.counts()).toEqual(kind === 'add' ? { perch: b.a + b.b, air: 0 } : { perch: b.gone, air: b.total - b.gone });
     expect(w.settled()).toBe(false);
-    play(w, 0, 10);
+    play(w, 0, 20);
     expect(w.settled()).toBe(true);
+    // the autumn: only the birds on the perch in sight, the wedge's number on its card; the answer is neither
+    if (kind === 'sub') {
+      expect(w.inSight()).toBe(b.gone);
+      expect(heard.numbers).toEqual(Array.from({ length: b.total }, (_, i) => i + 1));
+    } else expect(w.inSight()).toBe(b.a + b.b);
     expect(tapOn(w, spec.body.answer)).toBe(true);
-    play(w, 10, 11);
+    play(w, 20, 21);
     expect(meshesOf(scene)).toBe(1);
     await vi.runAllTimersAsync();
     await expect(w.done).resolves.toEqual({ solved: true, wrong: 0 });
@@ -90,10 +99,28 @@ describe('the flock in the world', () => {
     expect(ys()).toBeLessThan(1.45);
   });
 
+  it('the autumn: the wedge is counted first, then the landed ones go down and the rest fly up and away', () => {
+    const spec = find('sub', 3, (s) => s.type === 'sub' && s.body.total - s.body.gone >= 2), { hooks } = listen();
+    const w = open(spec, hooks), b = spec.body as SubSpec['body'];
+    play(w, 0, b.total * 0.5 - 0.2);
+    // still counting: every bird in the air
+    expect(w.inSight()).toBe(b.total);
+    expect(w.shown!().length).toBe(b.total);
+    play(w, b.total * 0.5 - 0.15, b.total * 0.5 + 20);
+    expect(w.settled()).toBe(true);
+    expect(w.shown!()).toEqual([]);
+  });
+
+  it('a question of the world\'s own is asked instead of the panel\'s', () => {
+    const { hooks, heard } = listen();
+    showFlockInWorld(new THREE.Scene(), generateFlock('sub', 2, createRng('flock-q')), { x: 0, z: 0, facing: 0 }, hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()), look: PLAIN_FLOCK, question: 'resident_q' as Key });
+    expect(heard.prompts).toEqual(['resident_q']);
+  });
+
   it('a wrong token: rocks, stays, the mistake goes its course; the task waits for the right one', async () => {
     const spec = generateFlock('sub', 3, createRng('flock-wrong')), { hooks, heard } = listen();
     const w = open(spec, hooks);
-    play(w, 0, 6);
+    play(w, 0, 12);
     expect(w.wrong()).toBe(true);
     await vi.advanceTimersByTimeAsync(2000);
     expect(heard.wrong).toBe(1);
@@ -107,18 +134,22 @@ describe('the flock in the world', () => {
   it.each([
     ['add', 2, 'countAloud', (s: AddSpec['body']) => Array.from({ length: s.a + s.b }, (_, i) => i + 1)],
     ['add', 4, 'countOn', (s: AddSpec['body']) => Array.from({ length: s.b }, (_, i) => s.a + i + 1)],
+    // the autumn: the birds that flew on, back in their places - from 1, or on from those on the perch
     ['sub', 2, 'countAloud', (s: SubSpec['body']) => Array.from({ length: s.total - s.gone }, (_, i) => i + 1)],
-    ['sub', 4, 'countOn', (s: SubSpec['body']) => Array.from({ length: s.gone }, (_, i) => s.total - s.gone + i + 1)],
+    ['sub', 4, 'countOn', (s: SubSpec['body']) => Array.from({ length: s.total - s.gone }, (_, i) => s.gone + i + 1)],
   ] as [FlockKind, number, string, (b: never) => number[]][])('%s, level %i: the second mistake counts (%s) over the very birds, the numbers said', async (kind, level, _step, expected) => {
     const spec = generateFlock(kind, level, createRng(`flock-count-${kind}-${level}`)), { hooks, heard } = listen();
     const w = open(spec, hooks);
-    play(w, 0, 8);
-    let t = 8;
+    play(w, 0, 20);
+    let t = 20;
+    // the autumn's wedge was counted aloud before it split: those numbers are not the hint's
+    const before = heard.numbers.length;
     for (let m = 0; m < 2; m++) { expect(w.wrong()).toBe(true); await vi.advanceTimersByTimeAsync(3000); }
     play(w, t, t + 20); t += 20;
     const want = expected(spec.body as never);
-    expect(heard.numbers).toEqual(want);
+    expect(heard.numbers.slice(before)).toEqual(want);
     expect(w.counted()).toEqual(want);
+    if (kind === 'sub') expect(w.inSight()).toBe((spec.body as SubSpec['body']).total);
     // the third: the right token glows, only it
     expect(w.wrong()).toBe(true);
     await vi.advanceTimersByTimeAsync(3000);

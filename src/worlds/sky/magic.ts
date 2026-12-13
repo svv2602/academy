@@ -91,6 +91,8 @@ export const FLOWER_CELL = 0.9, FLOWERS = 0.22, FLOWER_R = 0.13;
 export const SHINE = 0.3, GREEN = 0.5;
 /** The colours of the flowers: pink, yellow, violet, saturated and under the bloom's threshold lit. */
 export const PETALS: readonly [string, string, string] = ['#f27aa6', '#f2c230', '#a06cf0'];
+/** The autumn's spots of the same cells: fallen leaves, rust, gold and red (no violet or pink in the autumn's grass). */
+export const AUTUMN_PETALS: readonly [string, string, string] = ['#e2683a', '#f2b030', '#c0442c'];
 /** The stars of the sunset: how many, how far (beyond the haze, inside the camera's far plane), px of a star on a 1000 px tall picture. */
 export const STARS = 260, STAR_FAR = 480, STAR_SIZE = 3.2, STAR_OPACITY = 0.85;
 
@@ -130,20 +132,20 @@ const U = {
   uSkyBack: { value: ISLES.map(() => 0) },
   /** 1: the flowers of the rays come out in the grass; 0 in the winter - the snow lies there. */
   uSkyBloom: { value: 1 },
+  /** The colours of the flowers: PETALS, the autumn's AUTUMN_PETALS. */
+  uSkyPetals: { value: PETALS.map((c) => new THREE.Color(c)) },
 };
 
 /** The islands' ground cloned with the flowers of the rays back: the clone is the magic's, the ground's own stays as it was. */
 function flowered(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   const m = base.clone();
   m.name = 'sky-magic:ground';
-  const [p0, p1, p2] = PETALS.map((c) => new THREE.Color(c));
-  const v3 = (c: THREE.Color) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
   const n = ISLES.length;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, { uTime });
     sh.vertexShader = 'varying vec2 vSkyAt;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         vSkyAt = (modelMatrix * vec4(transformed, 1.0)).xz;`);
-    sh.fragmentShader = `uniform float uTime;\nuniform float uSkyBloom;\nuniform vec3 uSkyIsles[${n}];\nuniform float uSkyBack[${n}];\nvarying vec2 vSkyAt;\nfloat skyOn;\nvec3 skyPetal;\nfloat skyTwinkle;\n`
+    sh.fragmentShader = `uniform float uTime;\nuniform float uSkyBloom;\nuniform vec3 uSkyPetals[3];\nuniform vec3 uSkyIsles[${n}];\nuniform float uSkyBack[${n}];\nvarying vec2 vSkyAt;\nfloat skyOn;\nvec3 skyPetal;\nfloat skyTwinkle;\n`
       + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         // how much the flowers are out where this point stands: its island's ray back or not
         float skyBack = 0.0;
@@ -158,7 +160,7 @@ function flowered(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial 
         vec2 skyAt = (skyCell + 0.2 + 0.6 * skyH) * ${FLOWER_CELL.toFixed(2)};
         float skyDot = 1.0 - smoothstep(${(FLOWER_R * 0.6).toFixed(3)}, ${FLOWER_R.toFixed(3)}, distance(vSkyAt, skyAt));
         skyOn = step(${(1 - FLOWERS).toFixed(3)}, skyPick) * skyDot * skyGrass * skyBack * uSkyBloom;
-        skyPetal = skyH.x < 0.33 ? ${v3(p0)} : skyH.x < 0.66 ? ${v3(p1)} : ${v3(p2)};
+        skyPetal = skyH.x < 0.33 ? uSkyPetals[0] : skyH.x < 0.66 ? uSkyPetals[1] : uSkyPetals[2];
         skyTwinkle = max(0.0, sin(uTime * 2.0 + skyH.y * 40.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, skyPetal, skyOn);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -224,7 +226,7 @@ export function buildStars(scene: THREE.Scene) {
  * materials of their own, drifts the sea of clouds and turns the windmills), its `update` in the frame.
  */
 export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
-  o: { sky: WorldSky; scenery: Pick<Scenery, 'turn'>; characters: readonly CharacterDef[]; winter?: boolean }): Magic {
+  o: { sky: WorldSky; scenery: Pick<Scenery, 'turn'>; characters: readonly CharacterDef[]; winter?: boolean; autumn?: boolean }): Magic {
   const { scene, ws } = g;
   const was: { mesh: THREE.Mesh; material: THREE.Material | THREE.Material[] }[] = [];
   const own: THREE.Material[] = [];
@@ -267,6 +269,8 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
     h?.groundColor.set(WINTER_LIGHT.ground);
   }
   U.uSkyBloom.value = o.winter ? 0 : 1;
+  // the autumn: the flowers' spots are fallen leaves
+  (o.autumn ? AUTUMN_PETALS : PETALS).forEach((c, i) => U.uSkyPetals.value[i].set(c));
   const floor0 = before.floor ?? new THREE.Color(), floor1 = new THREE.Color(SEA_GOLD);
   const puff0 = before.puff ?? new THREE.Color(), puff1 = new THREE.Color(PUFF_GOLD);
   const stars = buildStars(scene);
@@ -280,6 +284,7 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
     if (h && before.hemi !== undefined && before.hemiColour) { h.intensity = before.hemi; h.color.copy(before.hemiColour); }
     if (h && before0) h.groundColor.copy(before0);
     U.uSkyBloom.value = 1;
+    PETALS.forEach((c, i) => U.uSkyPetals.value[i].set(c));
     if (before.floor) floorOf()?.color.copy(before.floor);
     if (before.puff) puffOf()?.color.copy(before.puff);
     if (cloud) cloud.rotation.y = before.drift;

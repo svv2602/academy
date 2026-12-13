@@ -15,7 +15,7 @@ import { FRIENDS, RAYS, SKY } from './index';
 import { HALF } from './layout';
 import { paintMaterial } from './landmarks';
 import {
-  BACKGROUND, CRYSTAL_GLOW, HAZE, SKY_DOME_NAME, SKY_STEPS, ISLAND_OF, ISLES, PUFF_GOLD, SAILS, SEA_GOLD, SUN_POWER, HEMI_POWER, createSkyMagic, skyLook, skyMagicOf, skyUniforms,
+  BACKGROUND, CRYSTAL_GLOW, HAZE, SKY_DOME_NAME, SKY_STEPS, ISLAND_OF, ISLES, PUFF_GOLD, SAILS, SEA_GOLD, SUN_POWER, HEMI_POWER, AUTUMN_PETALS, PETALS, createSkyMagic, skyLook, skyMagicOf, skyUniforms,
 } from './magic';
 import { buildScenery } from './scenery';
 import { dressSkyWinter } from './winter-look';
@@ -41,7 +41,7 @@ function saveWith(done: readonly string[], final = false) {
 const luminance = (hex: string | THREE.Color) => { const c = typeof hex === 'string' ? new THREE.Color(hex) : hex; return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
 
 /** The islands as ./index.ts builds them: their sky, their ground and scenery, the turning sails counted. */
-function islands(done: readonly string[] = [], final = false) {
+function islands(done: readonly string[] = [], final = false, autumn = false) {
   const save = saveWith(done, final), ws = worldState(save, 'sky');
   colliders.length = 0;
   const scene = new THREE.Scene();
@@ -59,7 +59,7 @@ function islands(done: readonly string[] = [], final = false) {
   scene.traverse((x) => { if (x instanceof THREE.Mesh) before.set(x, x.material); });
   const scope = createWorldScope(scene);
   const g = { scene, ws, save } as unknown as Game;
-  const magic = createSkyMagic(g, scope, { sky: { sun, sunOffset: new THREE.Vector3() }, scenery, characters: FRIENDS });
+  const magic = createSkyMagic(g, scope, { sky: { sun, sunOffset: new THREE.Vector3() }, scenery, characters: FRIENDS, autumn });
   const named = (name: string) => scene.getObjectByName(name) as THREE.Mesh;
   return { scene, ws, sun, hemi, scope, magic, before, named, turns };
 }
@@ -233,4 +233,15 @@ describe('the magic of the Sky Islands (WORLD-09): read from the rays the save a
     expect(f.scene.getObjectByName('sky-stars')).toBeUndefined();
     expect(skyUniforms.uSkyBack.value.every((v) => v === 0)).toBe(true);
   });
+
+  it('paints the flowers of the grass as fallen leaves in the autumn, rust, gold and red, and gives them back their colours after', () => {
+    const hex = () => skyUniforms.uSkyPetals.value.map((c) => '#' + c.getHexString());
+    const { scope } = islands(['lazur'], false, true);
+    expect(hex()).toEqual([...AUTUMN_PETALS]);
+    // no violet or pink: the red over the blue in each
+    for (const c of skyUniforms.uSkyPetals.value) expect(c.r).toBeGreaterThan(c.b * 2);
+    scope.dispose();
+    expect(hex()).toEqual([...PETALS]);
+  });
 });
+

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GREY_PARTS, PARTS, PUBLISH_PARTS } from './worlds.mjs';
 import { GREY_BUILD } from './world-pass.mjs';
-import { LANDMARK_NAMES, LEG_TARGET, PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs, readArgs, routeSeconds, skyWinterProblems, SKY_SEASONS } from './sky-grey.mjs';
+import { LANDMARK_NAMES, LEG_TARGET, PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs, readArgs, routeSeconds, skyAutumnProblems, skyWinterProblems, SKY_SEASONS } from './sky-grey.mjs';
 
 describe('tools/sky-grey.mjs', () => {
   it('has a limit of its own, twice the shared limit of a walkthrough, unless a run asks its own', () => {
@@ -102,5 +102,13 @@ describe('the winter of the islands as the measure sees it', () => {
   it('snow on some material, its pack, nothing of the flowers and the grass shown', () => {
     expect(skyWinterProblems({ snow: 30, pack: true, shown: [] })).toEqual([]);
     expect(skyWinterProblems({ snow: 0, pack: false, shown: ['sky-grass'] })).toEqual(['no material under the snow (0)', 'no "winter-pack" in the scene', '"sky-grass" shows in the winter']);
+  });
+});
+
+describe('the autumn of the islands as the measure sees it', () => {
+  it('wants its pack and the flowers faded', () => {
+    expect(skyAutumnProblems({ autumnPack: true, shown: ['sky-grass'] })).toEqual([]);
+    expect(skyAutumnProblems({ autumnPack: false, shown: ['sky-flowers', 'sky-grass'] })).toEqual(['no "autumn-pack" in the scene', '"sky-flowers" shows in the autumn']);
+    expect(readArgs(['--season', 'autumn']).season).toBe('autumn');
   });
 });
