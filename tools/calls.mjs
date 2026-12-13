@@ -1,4 +1,4 @@
-// node tools/calls.mjs [port] [--raw] [--q 0,1,2] [--lift <m>] [--season <s>] [--hero new] [--at <name>=<x>,<z>]… [--only-at] : what the draw calls and triangles of the first world are spent on (a tool for a
+// node tools/calls.mjs [port] [--raw] [--q 0,1,2] [--lift <m>] [--season <s>] [--at <name>=<x>,<z>]… [--only-at] : what the draw calls and triangles of the first world are spent on (a tool for a
 // person, docs/perf.md). Plays the built game (dist/) with ?debug on this computer, at q1 and q2, in the points of the
 // measures on the S22: the start, the pond with the shrine, the mushroom king, the glade behind the waterfall - and the
 // room of the fairy house (a secret of its own, far beyond the valley).
@@ -24,9 +24,6 @@ const lift = li > 0 ? Number(process.argv[li + 1]) : 0;
 const si = process.argv.indexOf('--season');
 const seasonOf = si > 0 ? process.argv[si + 1] : null;
 if (seasonOf && !['winter', 'spring', 'summer', 'autumn'].includes(seasonOf)) throw new Error(`--season ${seasonOf}: winter, spring, summer or autumn`);
-// --hero new: the new heroine (src/game/wardrobe.ts heroNew, ?hero=new) - the one the game will have after the move
-const hero = process.argv.includes('--hero') ? process.argv[process.argv.indexOf('--hero') + 1] : null;
-if (hero && hero !== 'new') throw new Error(`--hero ${hero}: new`);
 if (!(lift >= 0 && lift <= 20)) throw new Error(`--lift ${process.argv[li + 1]}: metres from 0 to 20`);
 const server = spawn(process.execPath, ['tools/e2e.mjs', '--serve', String(port)], { stdio: 'ignore', detached: true });
 // the server goes with the measure, also when the measure is stopped (a `timeout`, Ctrl+C): else it is left serving
@@ -60,7 +57,7 @@ try {
   // the levels of quality: q1 and q2, or the ones given (--q 0,1,2)
   const qi = process.argv.indexOf('--q');
   for (const q of qi > 0 ? process.argv[qi + 1].split(',').map(Number) : [1, 2]) {
-    const url = `http://localhost:${port}/?debug&q=${q}${hero ? '&hero=new' : ''}`;
+    const url = `http://localhost:${port}/?debug&q=${q}`;
     for (let i = 0; i < 60; i++) { try { if ((await fetch(url)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 500)); /* clock: page-load */ }
     const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile } });
     await ctx.addInitScript(([s, holds, season]) => {

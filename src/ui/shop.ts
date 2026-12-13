@@ -41,7 +41,7 @@ const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
 type Tab = 'dress' | 'shoes' | 'hair' | 'season' | Slot | PetWearer | 'potions' | 'finds';
 const TABS: readonly { id: Tab; icon: string }[] = [
   { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' },
-  // the new heroine's season wear (?hero=new, src/game/wardrobe.ts SEASON_WEAR)
+  // the heroine's season wear (src/game/wardrobe.ts SEASON_WEAR)
   { id: 'season', icon: '🧣' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
   { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'potions', icon: '🧪' },

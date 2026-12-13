@@ -101,12 +101,12 @@ export const PROVENANCE = {
     copyright: 'Mesh and texture generated with Meshy (https://www.meshy.ai) on a paid plan on 2026-11-26; the belly recoloured, skeleton and clips: our own, made in Blender for this game',
     source: { tool: 'Meshy', url: 'https://www.meshy.ai', plan: 'paid', generated: '2026-11-26', terms: 'https://www.meshy.ai/terms-of-use', credits: 'CREDITS.md' },
   },
-  // the new heroine (?hero=new, 2026-12-11, CREDITS.md): Tripo's mesh and texture through Magnific, her skeleton and weights our own
+  // the heroine (2026-12-11, CREDITS.md): Tripo's mesh and texture through Magnific, her skeleton and weights our own
   'hero-new/child.glb': {
     copyright: 'Mesh and texture generated with Tripo H3.1 through the Magnific service on the paid Plus subscription on 2026-12-11, dedicated to the public domain under CC0 1.0; skeleton: Quaternius, CC0 1.0; weights: our own',
     source: { tool: 'Tripo H3.1 through Magnific', plan: 'paid Plus', generated: '2026-12-11', credits: 'CREDITS.md' },
   },
-  // her season wear (?hero=new, the customer's word of 2026-12-11, CREDITS.md): Tripo's meshes and textures through
+  // her season wear (the customer's word of 2026-12-11, CREDITS.md): Tripo's meshes and textures through
   // Magnific, fitted to her, their weights and atlas our own
   'hero-season/season.glb': {
     copyright: 'Meshes and textures generated with Tripo v3.1 through the Magnific service on a paid subscription on 2026-12-11, dedicated to the public domain under CC0 1.0; fitting, weights and atlas: our own',

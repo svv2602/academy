@@ -215,7 +215,7 @@ async function boot() {
     world: entryOf(world),
   }));
   applyLook = () => shared.heroRig.setLook(save);
-  // her season wear (?hero=new, src/game/wardrobe.ts): put on by the season of her place, told by the seasons' code
+  // her season wear (src/game/wardrobe.ts): put on by the season of her place, told by the seasons' code
   const wearSeason = shared.heroRig.wearSeason;
   if (wearSeason) bindSeasonWear(save, (things) => wearSeason(things as SeasonThing[]));
   // the medallion of the amulet «Колесо року» (src/game/amulet.ts): on her once she has it, the stones of the seasons made lit

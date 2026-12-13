@@ -25,13 +25,6 @@ export type HairdoId = (typeof HAIRDOS)[number];
 /** What is hers without being given. */
 const FREE: readonly string[] = ['shoes', 'cut-own', 'hair-own'];
 /**
- * Whether the game shows the new heroine: always, since she is the only one (the customer, 2026-12-12: the game begins
- * anew with her). Kept as a function for the places that asked it while she was behind ?hero=new; they go one by one.
- */
-export function heroNew(_search?: string): boolean {
-  return true;
-}
-/**
  * Her hairdos in the shop (the lead 2026-12-11, the plan of the shop and gifts, part 1): their prices in stars, by
  * steps. Not here: her own (free), the dresses (the worlds' gifts, WORLD_DRESS) and WEAR_TRADE.
  */
