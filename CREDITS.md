@@ -176,8 +176,8 @@ dedicated to the public domain under CC0 1.0; the pictures and the models viewed
 charge of 2026-12-11 («да, делай задел декора»; 2026-12-10: «принимай решение по моделям самостоятельно - у нас уже
 согласован основной стиль»). Joined into one model over one atlas by `tools/yard-atlas.mjs`.
 
-The characters of the reserve (world 6, «Заповідник»; `models-unused/reserve/` until the world loads them, then
-`models-src/reserve/`): Burmylo the badger (`burmylo.glb`), Shustriachka the ground squirrel (`shustriachka.glb`), Babtsia
+The characters of the reserve (world 6, «Заповідник»; sources in `models-src/reserve/`, shipped as
+`worlds-data/reserve/models/reserve/` in a build that has the world, loaded by `src/worlds/reserve/residents.ts`): Burmylo the badger (`burmylo.glb`), Shustriachka the ground squirrel (`shustriachka.glb`), Babtsia
 Povilna the tortoise (`povilna.glb`), Titka Leleka the stork (`leleka.glb`) and a polar bear cub of the Polar edge
 (`vedmezha.glb`), and Kovzanchyk the penguin on skates (`kovzanchyk.glb`) - six 3D models generated with the model Tripo
 v3.1 through the Magnific service on 2026-12-11 (paid Plus subscription; runs VXNZZfVMMU, IfnTMTDtvE, aFTeBYufSh,

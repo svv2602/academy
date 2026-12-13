@@ -28,6 +28,7 @@ import { SAPLING_STEP, createSapling } from './sapling';
 import { SCALES_STEP, createWeigh } from './scales';
 import { TRACKS_STEP, createTracksStep } from './tracks';
 import { createRescue } from './rescued';
+import { loadResidentRigs, placeCub } from './residents';
 import { createAurora } from './aurora';
 import { createReserveCreatures } from './creatures';
 import { createGathering } from './gather';
@@ -140,12 +141,12 @@ function buildSky(scene: THREE.Scene): WorldSky {
   return { sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
 }
 
-/**
- * Nothing to load: the grey build is made of shapes (and the heroine and the cat are the game's); Khovrashok, the pet,
- * is a figure of our own (src/game/pet-shape.ts), built as a pet's own load (src/game/pets.ts), nothing asked for.
- */
-const loadReserve = (_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<Record<string, never>> =>
-  loadOwnPets('reserve', ['khovrashok'], scope).then(() => ({}));
+/** The models of the world: its residents (./residents.ts); Khovrashok, the pet, is a figure of our own (src/game/pet-shape.ts), built as a pet's own load (src/game/pets.ts). */
+interface ReserveModels { rigs: Record<string, Rig> }
+const loadReserve = async (_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<ReserveModels> => {
+  const [rigs] = await Promise.all([loadResidentRigs(), loadOwnPets('reserve', ['khovrashok'], scope)]);
+  return { rigs };
+};
 
 /** Flat ground: round obstacles and the edge of the reserve keep a walker in (as the glade's). */
 export const colliders: { x: number; z: number; r: number }[] = [];
@@ -189,7 +190,7 @@ export const RESERVE_FLYOVER: FlyoverPath = {
   ],
 };
 
-/** A resident of the grey build: a figure of its height and colour on a rig with no clips (Actor plays none). */
+/** A resident with no model (none now): a figure of its height and colour on a rig with no clips (Actor plays none). */
 function figure(id: string): Rig {
   const f = FIGURE[id], root = new THREE.Group(), model = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(f.r, Math.max(0.01, f.h - f.r * 2), 4, 10), new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.8 }));
@@ -209,7 +210,7 @@ function featherMesh(color: string): THREE.Group {
   return g;
 }
 
-function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: WorldScope): BuiltWorld {
+function buildReserve(g: Game, L: ReserveModels, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
@@ -227,14 +228,17 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const starMat = new THREE.MeshStandardMaterial({ color: '#ffe066', emissive: '#ffb300', emissiveIntensity: 1.1, roughness: 0.3 });
   const markGeo = new THREE.OctahedronGeometry(0.22);
   const npcs: Npc[] = FRIENDS.map((def) => {
-    const actor = new Actor(figure(def.id));
+    const actor = new Actor(L.rigs[def.id] ?? figure(def.id));
     const pos = point(def);
     actor.root.position.copy(pos); actor.heading = def.heading; actor.root.rotation.y = def.heading;
+    actor.play('Idle');
     g.ground.block(def.x, def.z, FIGURE[def.id].r + 0.3);
     const mark = new THREE.Mesh(markGeo, starMat);
     scene.add(actor.root, mark);
     return { def, actor, pos, mark, idle: 'Idle', timer: 0 };
   });
+  // the polar bear cub by the berg (./residents.ts CUB): no chain, it rests
+  const cub = placeCub(g, L.rigs);
   const finished = (n: Npc) => (ws.quests[n.def.id] ?? 0) >= n.def.steps.length;
   // the feathers given back the cat has spoken of (the magic's words): those of the save are said already
   let featherSaid = npcs.filter(finished).length;
@@ -403,6 +407,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
           n.mark.position.set(n.pos.x, n.pos.y + FIGURE[n.def.id].h + 0.8 + Math.sin(time * 2.5) * 0.15, n.pos.z);
           n.actor.update(dt);
         }
+        cub?.update(dt);
         for (const f of feathers) {
           f.mesh.visible = waiting(f);
           if (f.mesh.visible) { f.mesh.rotation.y = time * 1.6; f.mesh.position.y = groundY(f.spot.x, f.spot.z) + 1.6 + Math.sin(time * 2) * 0.12; }
@@ -484,7 +489,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
 }
 
 /** «Заповідник», the grey build: listed in src/worlds/index.ts for `--mode grey` only. */
-export const reserve: WorldDef<Record<string, never>, WorldSky> = {
+export const reserve: WorldDef<ReserveModels, WorldSky> = {
   id: 'reserve',
   spawn: SPAWN,
   // in front of the wicket «Додому» coming from the glade; else at the spawn (the same place)
