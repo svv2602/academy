@@ -1165,10 +1165,10 @@ describe('the published worlds: each has a part of its own before a publication'
   });
 });
 
-describe('the part "budget": the draw of the worlds 2-5 within their budget', () => {
+describe('the part "budget": the draw of the worlds 2-6 within their budget', () => {
   it('each of BUDGET_WORLDS has its grey tool, which takes --budget --built: the measures only, in the build made once', async () => {
     const { BUDGET_WORLDS, PUBLISH_PARTS } = await import('./worlds.mjs');
-    expect(BUDGET_WORLDS).toEqual(['forest', 'sea', 'sweet', 'sky']);
+    expect(BUDGET_WORLDS).toEqual(['forest', 'sea', 'sweet', 'sky', 'reserve']);
     expect(PUBLISH_PARTS).toContain('budget');
     for (const id of BUDGET_WORLDS) {
       const { readArgs } = await import(`./${id}-grey.mjs`);

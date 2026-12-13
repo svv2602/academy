@@ -342,10 +342,11 @@ export const EPISODES_SLOWEST_S = {
   // of its own for the letter)
   'sky:ledge,flight': 400, 'sky:postcard': 250 };
 /**
- * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
- * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).
+ * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-6, whose points
+ * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md). The reserve
+ * is measured in the grey build as the others while it is not published yet.
  */
-export const BUDGET_WORLDS = ['forest', 'sea', 'sweet', 'sky'];
+export const BUDGET_WORLDS = ['forest', 'sea', 'sweet', 'sky', 'reserve'];
 /**
  * The seasons each world of BUDGET_WORLDS is measured in (WORLD-31: a season draws other things - the budget holds in
  * each; the world's grey tool takes --season): the summer when not named.

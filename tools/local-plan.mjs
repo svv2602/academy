@@ -31,7 +31,7 @@ export const LOCAL_WORLDS = {
   sea: { files: nextWorld('sea'), groups: [], parts: ['sea', 'sea-seasons', 'budget', 'episodes'] },
   sweet: { files: nextWorld('sweet'), groups: [], parts: ['sweet-grey', 'sweet', 'sweet-seasons', 'budget', 'sweet-episodes'] },
   sky: { files: nextWorld('sky'), groups: [], parts: ['sky-grey', 'sky', 'sky-late', 'budget', 'episodes-2', 'tree-final'] },
-  reserve: { files: nextWorld('reserve'), groups: [], parts: ['reserve-grey'] },
+  reserve: { files: nextWorld('reserve'), groups: [], parts: ['reserve-grey', 'budget'] },
 };
 
 /** Whose file `path` is for a local run: DOCS, the id of a world of `worlds`, or SHARED. A document inside a world's folder is a document. */
