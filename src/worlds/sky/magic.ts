@@ -231,7 +231,7 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
   const swap = (mesh: THREE.Mesh, next: THREE.MeshStandardMaterial) => { was.push({ mesh, material: mesh.material }); mesh.material = next; own.push(next); return next; };
   let hemi: THREE.HemisphereLight | null = null, crystal: THREE.MeshStandardMaterial | null = null;
   let dome: THREE.ShaderMaterial | null = null;
-  let seaFloor: THREE.MeshBasicMaterial | null = null, seaPuffs: THREE.MeshStandardMaterial | null = null, puffs: THREE.Object3D | null = null;
+  let seaFloor: THREE.Mesh | null = null, seaPuffs: THREE.Mesh | null = null, puffs: THREE.Object3D | null = null;
   scene.traverse((x) => {
     if (x instanceof THREE.HemisphereLight) hemi = x;
     if (!(x instanceof THREE.Mesh)) return;
@@ -239,12 +239,18 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
     else if (x.name === 'landmark-far' && x.material === paintMaterial()) {
       crystal = swap(x, paintMaterial().clone());
       crystal.name = 'sky-magic:crystal'; crystal.emissive.set(CRYSTAL_COLOUR); crystal.emissiveIntensity = 0;
-    } else if (x.name === 'cloud-sea' && x.material instanceof THREE.MeshBasicMaterial) seaFloor = x.material;
-    else if (x.name === 'cloud-puffs' && x.material instanceof THREE.MeshStandardMaterial) { seaPuffs = x.material; puffs = x; }
+    } else if (x.name === 'cloud-sea' && x.material instanceof THREE.MeshBasicMaterial) seaFloor = x;
+    else if (x.name === 'cloud-puffs' && x.material instanceof THREE.MeshStandardMaterial) { seaPuffs = x; puffs = x; }
     else if (x.name === SKY_DOME_NAME && x.material instanceof THREE.ShaderMaterial) dome = x.material;
   });
-  const h = hemi as THREE.HemisphereLight | null, floor = seaFloor as THREE.MeshBasicMaterial | null;
-  const puffMat = seaPuffs as THREE.MeshStandardMaterial | null, cloud = puffs as THREE.Object3D | null;
+  // the sea's floor and puffs by their meshes, their material read anew each time: the winter (./winter-look.ts) gives
+  // them copies of their own after the magic is built, and the magic coloured the copies' originals, unseen - the sea
+  // stayed in the colour it had at that moment, the sunset's gold in a world done (2026-12-13)
+  const seaMesh = seaFloor as THREE.Mesh | null, puffMesh = seaPuffs as THREE.Mesh | null;
+  const floorOf = () => (seaMesh?.material instanceof THREE.MeshBasicMaterial ? seaMesh.material : null);
+  const puffOf = () => (puffMesh?.material instanceof THREE.MeshStandardMaterial ? puffMesh.material : null);
+  const h = hemi as THREE.HemisphereLight | null, floor = floorOf();
+  const puffMat = puffOf(), cloud = puffs as THREE.Object3D | null;
   const glowing = crystal as THREE.MeshStandardMaterial | null;
   const bg = scene.background as THREE.Color, fog = scene.fog as THREE.Fog, sun = o.sky.sun;
   const before = {
@@ -274,8 +280,8 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
     if (h && before.hemi !== undefined && before.hemiColour) { h.intensity = before.hemi; h.color.copy(before.hemiColour); }
     if (h && before0) h.groundColor.copy(before0);
     U.uSkyBloom.value = 1;
-    if (floor && before.floor) floor.color.copy(before.floor);
-    if (puffMat && before.puff) puffMat.color.copy(before.puff);
+    if (before.floor) floorOf()?.color.copy(before.floor);
+    if (before.puff) puffOf()?.color.copy(before.puff);
     if (cloud) cloud.rotation.y = before.drift;
     U.uSkyBack.value.fill(0);
   });
@@ -306,8 +312,8 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
     }
     sun.intensity = l.sun; sun.color.copy(sun0).lerp(sun1, l.warm);
     if (h) { h.intensity = l.hemi; h.color.copy(light0).lerp(light1, l.warm); }
-    if (floor) floor.color.copy(floor0).lerp(floor1, l.warm);
-    if (puffMat) puffMat.color.copy(puff0).lerp(puff1, l.warm);
+    floorOf()?.color.copy(floor0).lerp(floor1, l.warm);
+    puffOf()?.color.copy(puff0).lerp(puff1, l.warm);
     if (cloud) cloud.rotation.y += dt * l.drift;
     o.scenery.turn(dt, l.sails);
     if (glowing) glowing.emissiveIntensity = CRYSTAL_GLOW * l.glow;

@@ -18,6 +18,7 @@ import {
   BACKGROUND, CRYSTAL_GLOW, HAZE, SKY_DOME_NAME, SKY_STEPS, ISLAND_OF, ISLES, PUFF_GOLD, SAILS, SEA_GOLD, SUN_POWER, HEMI_POWER, createSkyMagic, skyLook, skyMagicOf, skyUniforms,
 } from './magic';
 import { buildScenery } from './scenery';
+import { dressSkyWinter } from './winter-look';
 import { skyDome } from '../../game/meadow/meadow';
 import { buildGround, colliders } from './terrain';
 
@@ -179,6 +180,23 @@ describe('the magic of the Sky Islands (WORLD-09): read from the rays the save a
     expect((f.named('cloud-sea').material as THREE.MeshBasicMaterial).color.getHexString()).toBe(new THREE.Color(SEA_GOLD).getHexString());
     f.magic.set(null);
     expect(f.magic.target).toBeCloseTo(PART_MAGIC, 10);
+  });
+
+  it('the winter\'s copies of the sea\'s materials take the magic too: the sea is not left in the colour it had as the winter came', () => {
+    const f = islands();
+    const sea = f.named('cloud-sea') as THREE.Mesh, puffs = f.named('cloud-puffs') as THREE.Mesh;
+    const floor0 = (sea.material as THREE.MeshBasicMaterial).color.getHexString(), puff0 = (puffs.material as THREE.MeshStandardMaterial).color.getHexString();
+    // the world done, then the winter laid (./index.ts: after the magic): the sea and its puffs get copies of their own
+    f.magic.set(1); f.magic.update(1);
+    dressSkyWinter(f.scene, () => false);
+    expect((sea.material as THREE.MeshBasicMaterial).userData.noSnow).toBe(true);
+    // the magic back to none: the copies follow, not their originals only
+    f.magic.set(0); f.magic.update(1);
+    expect((sea.material as THREE.MeshBasicMaterial).color.getHexString()).toBe(floor0);
+    expect((puffs.material as THREE.MeshStandardMaterial).color.getHexString()).toBe(puff0);
+    f.magic.set(1); f.magic.update(1);
+    expect((sea.material as THREE.MeshBasicMaterial).color.getHexString()).toBe(new THREE.Color(SEA_GOLD).getHexString());
+    expect((puffs.material as THREE.MeshStandardMaterial).color.getHexString()).toBe(new THREE.Color(PUFF_GOLD).getHexString());
   });
 
   it('the ground\'s shader is patched where three.js has the places: where it stands, the flowers, their shine', () => {
