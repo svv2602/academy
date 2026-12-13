@@ -5,6 +5,7 @@
 //   game served by `npx vite preview --port <port> --strictPort`.
 import { chromium } from 'playwright-core';
 import { chromePath, GL_ARGS } from './chrome.mjs';
+import { passPrologue } from './shot-prologue.mjs';
 const args = process.argv.slice(2);
 const url = (args.find((a) => a.startsWith('--url='))?.slice(6) ?? 'http://localhost:5173/').replace(/\/?$/, '/');
 const flyover = args.includes('--flyover');
@@ -15,7 +16,7 @@ for (const q of tiers) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await ctx.newPage();
   await page.goto(url + '?debug&' + q, { waitUntil: 'networkidle' });   // ?debug: the counter and __game
-  await page.waitForSelector('#play', { state: 'visible' }); await page.click('#play');
+  await page.waitForSelector('#play', { state: 'visible' }); await page.click('#play'); await passPrologue(page);
   if (flyover) {
     // The tour of the first entry is let go and flown again by the debug command, from its start: every frame of the
     // path is timed by the page itself (the real time between two frames, not the game's).

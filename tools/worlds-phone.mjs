@@ -18,6 +18,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { passPrologue } from './shot-prologue.mjs';
 import { FIRST_WORLD, PROBE, PROBE_DIST, ROUNDS, playRound, readRound, roundLine, roundProblems, watchPrograms } from './worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -128,6 +129,7 @@ async function main() {
     const until = (fn, arg, what, ms = 120000) => page.waitForFunction(fn, arg, { timeout: ms }).catch(() => { throw new Error(what); });
     await until(() => typeof window.__game?.travel === 'function' && window.__game.time > 0, null, 'no window.__game.travel: the probe build was not opened with ?debug');
     await page.click('#play');
+    await passPrologue(page);   // a save of the phone that has not seen the prologue meets it (src/game/prologue.ts)
     await until(() => { const g = window.__game; if (g.flyoverPlayer?.active) g.flyoverPlayer.skip(); return !g.busy && !g.flyoverPlayer?.active; }, null, 'the game stayed busy after "Play"');
     const world = await page.evaluate(() => window.__game.world);
     if (world !== FIRST_WORLD) throw new Error(`the game started in "${world}", expected "${FIRST_WORLD}"`);

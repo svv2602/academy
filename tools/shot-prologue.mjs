@@ -17,10 +17,11 @@
 export async function passPrologue(page, T = (ms) => Math.round(ms * Number(process.env.E2E_SLOW || 1))) {
   // a game without the prologue (a stand-in page of the tests) has nothing of it to wait for
   if (!(await page.evaluate(() => !!window.__game?.prologue))) return;
-  // a save that saw it never meets it again; else the game waits up to PACK_WAIT_MS (src/game/prologue.ts) for its pack
-  // after "Play" - "Play" pressed is not yet its answer: it comes, or its pack is absent (no network, a browser saving
-  // data), or the wait ran out
-  if (await page.evaluate(() => __game.prologue.seen())) return;
+  // a save that saw it never meets it again - but "seen" is also the mark of one just begun: with its pack brought by the
+  // start screen (src/game/prologue.ts bringPrologueEarly) "Play" marks it and starts it at once, and that one is
+  // closed below. Else the game waits up to PACK_WAIT_MS for its pack after "Play" - "Play" pressed is not yet its
+  // answer: it comes, or its pack is absent (no network, a browser saving data), or the wait ran out
+  if (await page.evaluate(() => __game.prologue.seen() && __game.prologue.player() === null)) return;
   await page.waitForFunction(() => {
     const t0 = (window.__prologueAsked ??= performance.now());
     if (__game.prologue.player()?.active === true) return true;

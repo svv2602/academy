@@ -13,6 +13,7 @@ import { chromium } from 'playwright-core';
 import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { spawn } from 'node:child_process';
 import { endSlide, installFeet, startSlide } from './feet-lib.mjs';
+import { passPrologue } from './shot-prologue.mjs';
 
 const port = Number(process.argv[2] || 4231);
 const url = `http://localhost:${port}/?debug&q=0`;
@@ -31,6 +32,7 @@ try {
     s.worlds.fairy.toured = true;
   });
   await page.click('#play');
+  await passPrologue(page);
   await page.waitForFunction(() => __game.pet && !__game.busy && document.querySelector('#start').classList.contains('hidden'), null, { timeout: 90000 }); /* clock: measure */
   await page.waitForTimeout(6000); /* clock: measure */
 

@@ -7,7 +7,7 @@
 import { chromium } from 'playwright-core';
 import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { spawn } from 'node:child_process';
-import { GROUPS } from './e2e-saves.mjs';
+import { GROUPS, seenPrologue } from './e2e-saves.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const port = Number(process.argv.find((a) => /^\d+$/.test(a)) || 4239);
@@ -21,7 +21,7 @@ process.on('exit', stopServer);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { stopServer(); process.exit(130); });
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 // the S22's save (docs/perf.md): the five tasks of the chains done, the finale not played, the fawn chosen
-const save = GROUPS.shop.save();
+const save = seenPrologue(GROUPS.shop.save());   // the prologue would play over the start (src/game/prologue.ts)
 save.worlds.fairy.final = false;
 
 try {
