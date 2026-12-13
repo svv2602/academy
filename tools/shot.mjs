@@ -11312,7 +11312,8 @@ try {
         const stored = () => g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { parts: s.parts ?? null, seeds: s.seeds ?? null, due: s.giftsDue ?? null }; });
         const owed = async (what) => { await g(() => __game.gifts.owe()); if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time ${what}: ${JSON.stringify(await st())}`); };
         // the first world's pieces, as src/game/gifts.ts GIFTS gives them (read from the source: a piece added there is known here)
-        const FAIRY = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+        // and the dominoes' set, which takes the last place of a card of a world now and then (src/game/gifts.ts DOMINO_ONE_IN)
+        const FAIRY = [...[...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]), 'domino'];
         // the longest words of the gifts: «Світло-рожевий будиночок», «Светло-розовая скамейка»
         const LONGEST = ['pethouse_petal', 'bench_petal', 'wall_petal'];   // the wall with its «×4» of a kit
         const lang0 = 'uk';
@@ -11345,7 +11346,7 @@ try {
           await calm(); await shot('gift-card');
           let three = await ids();
           if (three.length !== 3 || new Set(three).size !== 3 || three.some((id) => !FAIRY.includes(id) && !id.startsWith('seed_'))) fail(`the card offers ${JSON.stringify(three)}: three different pieces of the first world or seeds expected`);
-          const pick = three.find((id) => !id.startsWith('seed_')) ?? three[0];
+          const pick = three.find((id) => !id.startsWith('seed_') && id !== 'domino') ?? three[0];   // the dominoes' first set already hers: a kit taken counts on it
           // a wall of a world is a kit (four sections a card): the number its button says is the number given
           const kit = await g((k) => Number(/×(\d+)/.exec(document.querySelector(`#giftCard button[data-gift="${k}"]`)?.textContent ?? '')?.[1] ?? 1), pick);
           await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
@@ -11428,7 +11429,8 @@ try {
         const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jobCard');
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
         // the first world's pieces, as src/game/gifts.ts GIFTS gives them (read from the source: a piece added there is known here)
-        const FAIRY = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+        // and the dominoes' set, which takes the last place of a card of a world now and then (src/game/gifts.ts DOMINO_ONE_IN)
+        const FAIRY = [...[...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]), 'domino'];
         const open = async (release = true) => {
           await page.goto(withPlace); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           await g((r) => { __game.ach.hold(); if (!r) return; __game.jobs.day('2026-12-07'); __game.jobs.wait(1); __game.jobs.release(); __game.gifts.wait(1); __game.gifts.release(); }, release);
@@ -11523,7 +11525,8 @@ try {
         const fail = (what) => { throw new Error(`world gift: ${what}`); };
         const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy';
         // the first world's pieces, as src/game/gifts.ts GIFTS gives them (read from the source: a piece added there is known here)
-        const FAIRY = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+        // and the dominoes' set, which takes the last place of a card of a world now and then (src/game/gifts.ts DOMINO_ONE_IN)
+        const FAIRY = [...[...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]), 'domino'];
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
         const was = await g(() => JSON.stringify(__game.save));
         let said = '';
@@ -11549,7 +11552,7 @@ try {
           await calm(); await shot('world-gift-card');
           const three = await g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
           if (three.length !== 3 || !three.some((x) => FAIRY.includes(x)) || three.some((x) => !FAIRY.includes(x) && !x.startsWith('seed_'))) fail(`the card offers ${JSON.stringify(three)}: the first world's pieces expected`);
-          const pick = three.find((x) => FAIRY.includes(x));
+          const pick = three.find((x) => FAIRY.includes(x) && x !== 'domino');
           // a wall of a world is a kit (four sections a card): the number its button says is the number given
           const kit = await g((k) => Number(/×(\d+)/.exec(document.querySelector(`#giftCard button[data-gift="${k}"]`)?.textContent ?? '')?.[1] ?? 1), pick);
           await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
