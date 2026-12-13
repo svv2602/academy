@@ -8117,5 +8117,29 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "castle_door_see": {
+  "text": "Дивись, у стіні замку — круглі дверцята!",
+  "heard": "Дивись, у стіні замку круглі дверцята.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "castle_door_opened": {
+  "text": "Дверцята розкрилися, мов квітка! А всередині — ліхтарик.",
+  "heard": "Дверцята розкрилися, мов квітка, а всередині — ліхтарик.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "castle_lights": {
+  "text": "Тепер увечері замок світитиметься ліхтариками!",
+  "heard": "Тепер увечері замок світитиметься ліхтариками.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

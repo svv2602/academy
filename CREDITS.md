@@ -459,3 +459,6 @@ day 17 of spite/codevember-2026 (https://github.com/spite/codevember-2026, `17/s
 Jaume Sanchez, read 2026-12-13): the leaf's transmitted light and the lit-through shell, rewritten for three.js. The
 assets of its days are not taken.
 
+The round door of the castle (`src/worlds/fairy/castle-door.ts`) opens as an iris diaphragm, after
+`src/lib/diaphragm.js` of "GlassWorks Cameras" (https://github.com/TrondW/glassworks-cameras, MIT, Copyright (c) 2026
+Trond Wuellner and GlassWorks contributors, read 2026-12-13); the leaves here are drawn anew, its code is not taken.

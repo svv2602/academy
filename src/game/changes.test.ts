@@ -33,6 +33,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'fairy', key: 'stones', icon: '🎵', caption: 'chg_stones_sung', art: 'book-chg-stones_sung', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'caterpillar', icon: '🐛', caption: 'chg_caterpillar_pond', art: 'book-chg-caterpillar_pond', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'crown', icon: '👑', caption: 'chg_crown_stump', art: 'book-chg-crown_stump', n: 0, got: false, day: null, fresh: false },
+      { world: 'fairy', key: 'castle_door', icon: '🚪', caption: 'chg_castle_door_open', art: 'book-chg-castle_door_open', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', art: 'book-chg-sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', art: 'book-chg-scales', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', art: 'book-chg-dance', n: 0, got: false, day: null, fresh: false },

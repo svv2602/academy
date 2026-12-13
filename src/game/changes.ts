@@ -75,6 +75,8 @@ export const CHANGES: readonly ChangeRow[] = [
   } },
   // the crown of the first world's story on a stump or ridden on antlers, then hide-and-seek by the stump (src/worlds/fairy/crown-play.ts)
   { world: 'fairy', key: 'crown', looks: { 'stump:played': { icon: '👑', caption: 'chg_crown_stump' }, 'horns:played': { icon: '👑', caption: 'chg_crown_horns' } } },
+  // the round door in the castle's wall (src/worlds/fairy/castle-door.ts): opened by a task, then its lantern lit
+  { world: 'fairy', key: 'castle_door', looks: { open: { icon: '🚪', caption: 'chg_castle_door_open' }, lit: { icon: '🏮', caption: 'chg_castle_door_lit' } } },
   // Zheleyka's dance on the cookie tiles by Imbir's house (PLAY-53, src/worlds/sweet/dance.ts): its value the order, «2-3-1»
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
   // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)

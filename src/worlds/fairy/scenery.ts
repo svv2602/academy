@@ -6,6 +6,7 @@ import { OAKS, buildCollectProps, clearOfFinds } from './collect';
 import { clearOfNotes } from './notes';
 import { QUESTS, SHRINE } from './quests';
 import { CASTLE, CHEST, PATCH, POND, SPAWN, WATER_Y, WORLD_R, colliders, height, pathDist } from './terrain';
+import { CASTLE_WALLS } from './layout';
 import { instanced, instancedParts, type Placement } from '../../core/instancing';
 import { SEE_THROUGH_NARROW, fadeAtCamera, propMaterial } from '../../core/materials';
 import type { MagicCount, MagicGlow } from './magic';
@@ -320,7 +321,8 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
     if (r) colliders.push({ x, z, r });
     return mesh;
   };
-  place(castleGeo, CASTLE.x, CASTLE.z - 4, 0, 13, castleMat);
+  place(castleGeo, CASTLE.x, CASTLE.z - 4, 0, 0, castleMat);
+  colliders.push(...CASTLE_WALLS.map((c) => ({ ...c })));
   // the house's windows (the model's «Windows», a colour of its vertices) lifted out into a glow of their own, a lamp:
   // they light up at evening and night (../../game/daytime.ts; the lead's word 2026-12-09, +1 draw, no triangle more)
   const [walls, panes] = splitByColour(houseGeo, WINDOWS);

@@ -30,6 +30,7 @@ export const BLOCKS = [
   'drawing',        // the drawing of the fairies behind the waterfall, its tree in the valley, its tile in the book (PLAY-50)
   'fox-cache',      // the fox's hiding place at the tree of the drawing: the ribbon hidden, a hint empty, then found; the wonder (PLAY-55)
   'niche',          // the niche by the waterfall: the two halves of the little key picked up, put in, the niche open (PLAY-56)
+  'castle-door',    // the round door in the castle's wall: opened by its task, the lantern lit, the garland (2026-12-13)
   'firefly',        // the wand of the fireflies given at the tree of the drawing, its three hidden signs lit (PLAY-57)
   'butterfly5',     // the unicorn's fifth butterfly: the caterpillar on a leaf to a branch, the chrysalis, the butterfly on his nose
   'crown',          // the queen's crown on the stump or the deer's antlers, her hide-and-seek by the stump
@@ -407,7 +408,7 @@ export const GROUPS = {
   // past the 60 % of 1800): the drawing first (its book closed is where the save's scenes of achievements come) and the
   // niche after it (it is found by the drawing's crack); the fifth butterfly not last (the word of the day's find it
   // queues is said in the calm of the block after it); the early bed last
-  'fairy-ep': { save: () => fairiesDay(), friends: [], blocks: ['drawing', 'niche', 'butterfly5', 'firefly'] },
+  'fairy-ep': { save: () => fairiesDay(), friends: [], blocks: ['drawing', 'niche', 'castle-door', 'butterfly5', 'firefly'] },
   // the fox's hiding place is by the drawing's tree: the piece starts with it found
   'fairy-ep2': { save: () => drawingFound(), friends: [], blocks: ['fox-cache', 'crown', 'early-bed'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
@@ -453,7 +454,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The mark of the prologue seen (src/game/prologue.ts PROLOGUE_WORLD, PROLOGUE_ID; the unit test compares): a game

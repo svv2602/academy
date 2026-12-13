@@ -300,8 +300,9 @@ export const WALK_MINUTES = {
   // fairy-ep split in two (2026-12-08; the lead's measure of the fast runner 48022090876, desktop-tall: drawing 205 s,
   // niche 39, butterfly5 199, firefly 53 - 496 s; fox-cache 172, crown 401, early-bed 64 - 637 s): the piece's minutes of
   // MEASURED (desktop-tall 11.9, desktop 8.7, mobile 6.7) shared by these sums, a start and the job's setup (~1 min) each
-  'desktop fairy-ep': 4.5, 'desktop fairy-ep2': 5.3,
-  'mobile fairy-ep': 3.6, 'mobile fairy-ep2': 4.2,
+  // fairy-ep plays the round door too (castle-door, 2026-12-13): 12 s beside the 96 s of its four blocks on the Mac
+  'desktop fairy-ep': 5.1, 'desktop fairy-ep2': 5.3,
+  'mobile fairy-ep': 4.1, 'mobile fairy-ep2': 4.2,
   // world2, tasks2 and pip split in two each (2026-12-08; desktop, offline and silent, came to 1377-1389, 1200-1330 and
   // 1169-1244 s of 1800): the minutes of the piece before (desktop world2 17.7, tasks2 17.2, pip 14.5; mobile 12.1, 11.8,
   // 10.2) shared by the seconds of its blocks in the gate 48144754275 (desktop: world2's chains and the rest 505 s,

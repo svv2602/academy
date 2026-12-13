@@ -6114,6 +6114,53 @@ try {
         // put back what the block changed: the head as it was, the clip not hers (the pieces after it play their own saves)
         await g((head) => { __game.save.owned = __game.save.owned.filter((x) => x !== 'key_clip'); __game.save.gear.head = head; __game.gear.set('head', head); }, headBefore);
       }
+      // ---- the round door in the castle's wall (src/worlds/fairy/castle-door.ts) ----
+      // The queen's chain pretended done and the held door let go: the cat notices it, «Відчинити» asks one task - solved,
+      // the leaves turn open (pictures halfway and open), the mark «open»; «Запалити» - 3 stars, the garland, «lit».
+      // Everything put back after it (no mark, held).
+      if (has('castle-door')) {
+        const fail = (what) => { throw new Error(`the castle's door: ${what}`); };
+        const state = () => g(() => __game.castleDoor.state());
+        const through = async (pred, arg, what, seconds) => {
+          for (let left = seconds; left > 0; left -= 5) {
+            await fanfareUp(`the castle's door: ${what}`);
+            if (await gameUntil(pred, arg, Math.min(5, left))) return;
+          }
+          fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await state())}`);
+        };
+        const label = () => g(() => document.querySelector('#btnAct:not(.hidden)')?.textContent ?? null);
+        const button = async (want) => {
+          if (!(await gameUntil((w) => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && !__game.busy && b.textContent.includes(w); }, want, 10))) {
+            fail(`the action button says "${await label()}", not "${want}": ${JSON.stringify(await state())}`);
+          }
+        };
+        if ((await state()).mark !== null || !(await state()).held) fail(`before the block: ${JSON.stringify(await state())}`);
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        await g(() => { __game.castleDoor.pretend(true); __game.castleDoor.release(); });
+        const at = await g(() => __game.castleDoor.stand());
+        await g(([x, z]) => { __game.teleport(x, z); __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; __game.cam.yaw = 0; }, [at.x, at.z]);
+        await through(() => __game.castleDoor.state().noticed, null, 'the cat did not notice the door', 15);
+        await button('Відчинити');
+        await shot('castle-door-shut');
+        await act();
+        await page.locator('#task:not(.hidden)').waitFor({ timeout: 40000 }).catch(() => fail('the task of the door did not open'));
+        await g(() => __game.cheat());
+        await through(() => __game.castleDoor.state().share > 0.2, null, 'solved, the door does not open', 20);
+        await shot('castle-door-opening');
+        await through(() => __game.castleDoor.state().share >= 0.83 && __game.castleDoor.state().mark === 'open', null, 'the door did not open wide', 20);
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        const stars = await g(() => __game.save.stars);
+        await button('Запалити');
+        await act();
+        await through(() => __game.castleDoor.state().mark === 'lit' && __game.castleDoor.state().lanterns === 19, null, 'the lantern was not lit', 10);
+        if ((await g(() => __game.save.stars)) !== stars + 3) fail(`the lantern gave ${(await g(() => __game.save.stars)) - stars} stars, not 3`);
+        if ((await g(() => __game.save.worlds.fairy.marks?.castle_door?.v)) !== 'lit') fail('the save does not keep «lit»');
+        await gameFor(() => false, null, 1).catch(() => {});
+        await shot('castle-door-lit');
+        await gameUntil(() => !__game.speaking, null, 20);
+        await g(() => { __game.castleDoor.reset(); __game.castleDoor.hold(); });
+        console.log('the castle\'s door: noticed, opened by its task, the lantern lit for 3 stars, the garland of 18 up; put back');
+      }
       // ---- the wand of the fireflies (PLAY-57; src/worlds/fairy/firefly.ts): given at the tree of the drawing found, on a
       // calm screen; then each of the three hidden signs lit by the action button «Посвітити», its glow counting down ----
       // Waits are by game time; a card on the way (an achievement's scene) is closed and the wait goes on - on the slow

@@ -15,6 +15,9 @@ const uk = {
   tour: 'Подивись, яке гарне Королівство фей! Тут ставок, замок і чарівні галявини. Ходімо гуляти!',
   // --- «своё» before the glade (./early-bed.ts): the bed by the wicket - the cat's seed, its sprout, the rabbit; its button
   fairy_bed_seed: 'Тримай насінинку! Посади її біля хвіртки.', fairy_bed_sprout: 'Дивись, зійшла морквинка!', fairy_bed_rabbit: 'Морква достигла — і прибіг кролик!', fairy_bed_plant: 'Посадити',
+  // --- the round door in the castle's wall (./castle-door.ts): the cat's three lines, the two buttons (not spoken)
+  castle_door_see: 'Дивись, у стіні замку — круглі дверцята!', castle_door_opened: 'Дверцята розкрилися, мов квітка! А всередині — ліхтарик.',
+  castle_lights: 'Тепер увечері замок світитиметься ліхтариками!', castle_door_open: 'Відчинити', castle_lantern_light: 'Запалити',
   count_hint: 'Торкайся кожного метелика, і ми порахуємо разом.',
   pick_number: 'Скільки метеликів? Обери число.',
   chest: 'Ого, таємна скриня! У ній зірочки!', crystal_name: 'Кристал світла',
@@ -117,7 +120,7 @@ const uk = {
 
 /** The lines of this world the game speaks, with the intonation of their recording (as `SPOKEN` in src/ui/strings.ts). */
 const spoken = {
-  intro: 'joy', tour: 'joy', fairy_bed_seed: 'warm', fairy_bed_sprout: 'joy', fairy_bed_rabbit: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', fox_cache_ask: 'warm', fox_cache_found: 'joy', fox_cache_empty: 'warm', niche_half: 'joy', niche_open: 'joy', firefly_gift: 'joy', firefly_hint: 'warm',
+  intro: 'joy', tour: 'joy', castle_door_see: 'joy', castle_door_opened: 'joy', castle_lights: 'joy', fairy_bed_seed: 'warm', fairy_bed_sprout: 'joy', fairy_bed_rabbit: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', fox_cache_ask: 'warm', fox_cache_found: 'joy', fox_cache_empty: 'warm', niche_half: 'joy', niche_open: 'joy', firefly_gift: 'joy', firefly_hint: 'warm',
   unicorn_hi: 'warm', fox_hi: 'warm', mushking_hi: 'warm', deer_hi: 'warm', queen_hi: 'warm',
   unicorn_tale: 'warm', fox_tale: 'joy', mushking_tale: 'warm', deer_tale: 'calm', queen_tale: 'warm',
   unicorn_trade_ask: 'warm', unicorn_trade_far: 'joy', unicorn_trade_thanks: 'joy', fox_trade_ask: 'warm', fox_trade_far: 'joy', fox_trade_thanks: 'joy',
