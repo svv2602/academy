@@ -3839,6 +3839,16 @@
   "tp": -2.26,
   "sha256": "78b371bd587585416d23a114689fae92e890751231acc0529ee2c6259fbaab1f"
  },
+ "worlds-data/seasons/voice/seasons/kolyuchka_berries_ask@Leda.mp3": {
+  "lufs": -17.96,
+  "tp": -5.35,
+  "sha256": "a2144d6c11b8c3f5ab34582d8132744a5a5241e3a34019aeecb2aa26da52cebb"
+ },
+ "worlds-data/seasons/voice/seasons/kolyuchka_berries_thanks@Leda.mp3": {
+  "lufs": -17.95,
+  "tp": -2.88,
+  "sha256": "735b4584aa9b954b712033d20c67683e4ef1301c525224c90c7911bb8a3fbd25"
+ },
  "worlds-data/seasons/voice/seasons/mertsal_birds_ask@Charon.mp3": {
   "lufs": -17.98,
   "tp": -2.2,

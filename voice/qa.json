@@ -8245,5 +8245,21 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/kolyuchka_berries_ask@Leda": {
+  "text": "Пирх! Я назбирав суниць для своїх їжачат. Допоможи докласти ягідок у кошик!",
+  "heard": "Перх, я назбирав суниць для своїх їжачат. Допоможи докласти ягоди до кокошик.",
+  "score": 0.918,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/kolyuchka_berries_thanks@Leda": {
+  "text": "Пирх! Тепер суниць вистачить усім моїм їжачатам. Дякую!",
+  "heard": "Тепер синець вистачить усім моїм їжачатам. Дякую!",
+  "score": 0.909,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
