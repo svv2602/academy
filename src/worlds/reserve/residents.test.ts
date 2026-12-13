@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HOMES, LANDS, RINK, RINK_FAR, RINK_HALF, landOf } from './layout';
-import { CUB, MODEL_HEIGHT } from './residents';
+import { CUB, MODEL_HEIGHT, WHITE_DIM } from './residents';
 import { FLOE, HOLES } from './secrets';
 import { STONES } from './creatures';
 
@@ -25,5 +25,14 @@ describe('the residents of the reserve as models', () => {
     for (const s of STONES) expect(d(CUB, s)).toBeGreaterThan(10);
     // the ways she walks in from the desert (east) and out to the yard (north-east) pass the land's middle, not its west
     expect(CUB.x).toBeLessThan(LANDS.polar.x - 2);
+  });
+
+  it('dims the white ones under the bloom: the stork and the cub, at a share that kept the halo off in the pictures', () => {
+    expect(Object.keys(WHITE_DIM).sort()).toEqual(['leleka', 'vedmezha']);
+    for (const [id, k] of Object.entries(WHITE_DIM)) {
+      expect(MODEL_HEIGHT[id]).toBeGreaterThan(0);
+      expect(k).toBeGreaterThan(0.6);
+      expect(k).toBeLessThanOrEqual(0.75);
+    }
   });
 });

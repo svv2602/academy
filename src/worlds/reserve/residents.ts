@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import { rig, type Rig } from '../../core/assets';
 import { Actor } from '../../game/actor';
 import type { Game } from '../../game/context';
@@ -18,6 +19,13 @@ import { LANDS, type Place } from './layout';
 export const MODEL_HEIGHT: Readonly<Record<string, number>> = {
   burmylo: 1.2, leleka: 1.5, shustriachka: 0.7, povilna: 0.8, kovzanchyk: 0.8, vedmezha: 0.9,
 };
+/**
+ * The white residents' texture, dimmed: lit white plumage and fur in the sun went over the bloom's threshold
+ * (src/core/renderer.ts, 0.9) and the stork's head glowed in a halo at q2. 0.85 still glowed, 0.75 is calm
+ * (pictures at q2, dpr 2, 2026-12-13).
+ */
+export const WHITE_DIM: Readonly<Record<string, number>> = { leleka: 0.75, vedmezha: 0.75 };
+
 /** The cub of the polar land: by the berg (its middle LANDS.polar - (7, 5)), off the rink, the ice holes and Kovzanchyk; it faces the land's middle. */
 export const CUB: Place & { id: string; r: number; heading: number } = (() => {
   const x = LANDS.polar.x - 4, z = LANDS.polar.z - 8;
@@ -27,6 +35,10 @@ export const CUB: Place & { id: string; r: number; heading: number } = (() => {
 /** Every model, by its id (as the forest's and the sea's: a file that does not come fails the world's load). */
 export async function loadResidentRigs(): Promise<Record<string, Rig>> {
   const got = await Promise.all(Object.entries(MODEL_HEIGHT).map(async ([id, h]) => [id, await rig(`reserve/${id}`, h)] as const));
+  for (const [id, r] of got) {
+    const k = WHITE_DIM[id];
+    if (k) r.model.traverse((o) => { if ((o as THREE.Mesh).isMesh) ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).color.setScalar(k); });
+  }
   return Object.fromEntries(got);
 }
 
