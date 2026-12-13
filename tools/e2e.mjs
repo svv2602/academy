@@ -91,8 +91,8 @@ fawn), parents-code (the parents' section, the save moved by a code, leaving the
 shop, its signboard, what she wears after a reload), heroine (her model, clips, wardrobe, season wear, medallion and
 items; from the shop's save), grown (the screens grown full: the book
 under its tallest head with every world, both languages; the counters of 9999 stars; the cauldron of every world), glade
-(«Моя галявина» on its own plot: the building by taps, its walls and door, the beds and their days), glade-gifts (the
-gifts of tasks), collect (the
+(«Моя галявина» on its own plot: the building by taps, its walls and door), glade-gifts (its
+beds and their days, the second plot, the gifts of the seasons, of tasks, the dominoes), collect (the
 finds: each way to take one, a whole set, the satchel, the finds grown again, the special one), wide (the tasks in
 breadth, the harder example, the picture lost), tasks2 (the helpers, the differences, the puzzle), tasks2b (the
 explorer's key), pip (Pip met), pip-board (the signpost, the magic board), the rest in tools/e2e-saves.mjs GROUPS;

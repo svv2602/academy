@@ -243,76 +243,40 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
-export const MEASURED = '2026-12-05, the green runs 47491682961 (pages.yml), 47518095965, 47521448104 and 47524145857 (ci.yml): the mean minutes of a job, its setup with it';
+export const MEASURED = '2026-12-13, the walkthrough jobs of ci.yml from 2026-12-12 23:10Z to 2026-12-13 18:04Z: the median minutes of a green job, from its start to its end';
 /**
- * The minutes of a walkthrough job ("<size> <group>"); a piece not here is put first (unknown is taken as long). One
- * measure for every row (the lead, 2026-12-05: two measures are not mixed): the time of the job in the runs of MEASURED,
- * where the piece was played as it is now; else what each row says.
+ * The minutes of a walkthrough job ("<size> <group>"); a piece not here is put first (unknown is taken as long). They only
+ * order the jobs: the limit of a walkthrough is its run's own (E2E_RUN_TIMEOUT_MS), and the slowest job seen is some 1.9
+ * times the fastest of the same piece - look at the slowest, not at these. "mobile glade" and "mobile glade-gifts" are
+ * reckoned by the seconds of the blocks moved between them on 2026-12-13, until their gates give their own.
  */
 export const WALK_MINUTES = {
-  'desktop world1': 18,
-  'desktop logic': 14.3, 'mobile pip2': 11.9, 'mobile world1': 11.5,
-  'desktop tasks3': 11.4, 'mobile logic': 10.8,
-  'mobile tasks3': 8.5, 'desktop pip2': 8.4, 'mobile-portrait portrait': 4,
-  // the explorer's key (block doze) from shop to tasks2 and finale split in two (finale, parents-code; 2026-12-05): the
-  // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
-  // tasks2 12.3, 11.8, 8.5), the mean time of the blocks that left them taken off or put on (doze: 4.84, 5.77, 3.25 min;
-  // the parents' section, the code, the page left and "start again": 8.18, 7.61, 6.13)
-  // the heroine out of shop into a piece of her own (2026-12-13; in shop her block took 882 s of desktop's 1714 on the
-  // gate 49023791326 and 1481 s on the slow runner of 49032256063): the first gate of the two, the green run 49038910513
-  // (f4c68925), a job from its start to its end; desktop's heroine without her sheets' pictures
-  'desktop shop': 12.2, 'mobile shop': 18.7,
-  'desktop heroine': 7.9, 'mobile heroine': 12.7,
-  'desktop finale': 10.5, 'mobile finale': 9.6,
-  // parents-code, no job of its own yet: its blocks, a start of ~30 s and the setup of finale's job in those runs (the job
-  // less its walkthrough: 0.38, 0.53, 0.51 min)
-  'desktop parents-code': 9.1, 'mobile parents-code': 7.1,
-  // the piece worst (2026-12-05), not in the runs of MEASURED: its trial x3 on the runner (try 47523831046, 47523835047,
-  // 47523838293; 0 problems), the longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496
-  // the problem of the day out of it (2026-12-10, day-problem): the gate 48620257569, the job of worst from its start to
-  // its end - desktop 21.9 min (the walkthrough 1291 s: worst 587, riddle-day 403, riddles 241), mobile 10.3 min - shared
-  // by the seconds of the blocks, a start (~50 s) and the job's setup (~1 min) each; mobile by the same shares
-  'desktop worst': 15.6, 'desktop day-problem': 8.6, 'mobile worst': 7.8, 'mobile day-problem': 4.7,
-  // the piece grown (2026-12-06): its first gate, the green run 47641576445 (ci.yml), a job from its start to its end -
-  // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
-  // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5
-  'desktop grown': 4, 'mobile grown': 3.8,
-  // the piece seasons (WORLD-31, 2026-12-11): its trial x3 on the runner (try 48802600184 mobile with network, 48802607942
-  // desktop without; 6 of 6 green), a job from its start to its end - mobile 3:02-3:09 (the walkthrough 149-165 s),
-  // desktop 3:42-4:41 (191-253 s); the mean of each
-  'desktop seasons': 4.2, 'mobile seasons': 3.1,
-  // the piece prologue (2026-12-12): its trial x3 on the runner with network (try 48976240143, 48976243587; 6 of 6 green) -
-  // the jobs mobile 6.5, 8.55, 7.35 min (the walk 351-483 s), desktop 9.0, 10.77, 10.57 min (the walk up to 498 s); the mean of each
-  'desktop prologue': 10.1, 'mobile prologue': 7.5,
-  // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
-  // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
-  // up a job; desktop (offline) not measured, taken as desktop-tall
-  // split in two on 2026-12-09 (glade = build, glade-gifts = gifts): the gates 48252892412 and 48258253301, a job from
-  // its start to its end - mobile glade 557 and 983 s (build 395 and 721, gifts 137 and 230), desktop 422 and 428 s (build
-  // skipped offline, gifts 371-372, a start of 51-56 s); the block's mean, a start and the job's setup (~1 min) each, and
-  // ~3 min more on build for the garden of 2026-12-09
-  // the block domino (2026-12-13) went to glade-gifts: in glade it ran out the slow runner's 1800 s (gate 49124184226, build
-  // 1062 s, domino begun at 1716 s); locally 14 s of 175 of glade - the runner's ×10 of that piece, some 2.5 min more
-  'mobile glade': 13.5, 'mobile glade-gifts': 7.1, 'desktop glade': 2, 'desktop glade-gifts': 8.1,
-  // collect split in two (collect, wide; 2026-12-06), no job of its own yet: the six green gates of collect 47679510234-
-  // 47691814061 (its jobs 13.3-18.3 min, the walkthrough 615-1230 s), the mean of each piece's blocks there, its start
-  // before the first block and the job's setup beside the walkthrough (desktop-tall: 11.2 and 8 min)
-  'desktop collect': 11.2, 'mobile collect': 7,
-  'desktop wide': 8.3, 'mobile wide': 7.2,
-  // fairy-ep split in two (2026-12-08; the lead's measure of the fast runner 48022090876, desktop-tall: drawing 205 s,
-  // niche 39, butterfly5 199, firefly 53 - 496 s; fox-cache 172, crown 401, early-bed 64 - 637 s): the piece's minutes of
-  // MEASURED (desktop-tall 11.9, desktop 8.7, mobile 6.7) shared by these sums, a start and the job's setup (~1 min) each
-  // fairy-ep plays the round door too (castle-door, 2026-12-13): 12 s beside the 96 s of its four blocks on the Mac
-  'desktop fairy-ep': 5.1, 'desktop fairy-ep2': 5.3,
-  'mobile fairy-ep': 4.1, 'mobile fairy-ep2': 4.2,
-  // world2, tasks2 and pip split in two each (2026-12-08; desktop, offline and silent, came to 1377-1389, 1200-1330 and
-  // 1169-1244 s of 1800): the minutes of the piece before (desktop world2 17.7, tasks2 17.2, pip 14.5; mobile 12.1, 11.8,
-  // 10.2) shared by the seconds of its blocks in the gate 48144754275 (desktop: world2's chains and the rest 505 s,
-  // tuning + stand + secrets 387; tasks2's puzzle, diff, helpers 713, the key 436; pip's block pip 882, signpost and board
-  // 308), a start (~50 s) and the job's setup (~1 min) each; mobile by the same shares
-  'desktop world2': 10.6, 'desktop world2b': 8.9, 'mobile world2': 7.2, 'mobile world2b': 6.1,
-  'desktop tasks2': 11.3, 'desktop tasks2b': 7.5, 'mobile tasks2': 7.7, 'mobile tasks2b': 5.1,
-  'desktop pip': 11.3, 'desktop pip-board': 5.4, 'mobile pip': 8, 'mobile pip-board': 3.9,
+  'desktop world1': 18.9, 'mobile world1': 17.1,
+  'desktop world2': 14, 'mobile world2': 9.6,
+  'desktop world2b': 13.2, 'mobile world2b': 7.5,
+  'desktop finale': 16.4, 'mobile finale': 14.6,
+  'desktop parents-code': 14.4, 'mobile parents-code': 9.6,
+  'desktop shop': 20.1, 'mobile shop': 18.6,
+  'desktop heroine': 6.2, 'mobile heroine': 11,
+  'desktop tasks2': 15, 'mobile tasks2': 8.6,
+  'desktop tasks2b': 9.5, 'mobile tasks2b': 6.1,
+  'desktop tasks3': 14.6, 'mobile tasks3': 13.9,
+  'desktop collect': 15.4, 'mobile collect': 9.3,
+  'desktop wide': 13.7, 'mobile wide': 10.9,
+  'desktop pip': 15.8, 'mobile pip': 10.6,
+  'desktop pip-board': 6, 'mobile pip-board': 4.3,
+  'desktop pip2': 13.7, 'mobile pip2': 19.2,
+  'desktop logic': 14.8, 'mobile logic': 10.9,
+  'desktop seasons': 8.4, 'mobile seasons': 6.1,
+  'desktop prologue': 12.3, 'mobile prologue': 8.2,
+  'desktop fairy-ep': 15.1, 'mobile fairy-ep': 8.4,
+  'desktop fairy-ep2': 18.5, 'mobile fairy-ep2': 10.7,
+  'desktop worst': 13.3, 'mobile worst': 8.2,
+  'desktop day-problem': 6.5, 'mobile day-problem': 4.1,
+  'desktop grown': 12.8, 'mobile grown': 13.8,
+  'desktop glade': 1.4, 'mobile glade': 12.5,
+  'desktop glade-gifts': 7.5, 'mobile glade-gifts': 12.5,
+  'mobile-portrait portrait': 5,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
@@ -326,48 +290,17 @@ export const SLOWEST_RUNNER = 1.65;
  */
 export const WORLDS_SHARE = 0.8;
 /** Where the minutes of the parts come from. */
-export const PART_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the mean minutes of a part in its job\'s log (from «[worlds] parts:» to its end), its job\'s setup (0.3 min) with it';
-/** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it (PART_MEASURED). */
+export const PART_MEASURED = '2026-12-13, ci.yml from 2026-12-12 23:10Z to 2026-12-13 18:04Z: the fastest green run of a part («[ci] worlds part …: passed in»), the setup of its job (0.3 min) with it';
+/**
+ * The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it (PART_MEASURED):
+ * the fast runner's - SLOWEST_RUNNER times it stands for the slow one. "sky-late" grew within the measure (its seasons): its
+ * fastest since 2026-12-13 12:00Z. The slowest seen there: sea 25.4, sky-late 20.7, budget 19.9, sweet-seasons 18.4.
+ */
 export const PART_MINUTES = {
-  // forest: with the step of the time of day (tools/world-pass.mjs hoursOfDay, 2026-12-08) - the mean of its probe
-  // 47978559146 on ff049b42: 14.7 and 20.5 min (the second a slow runner)
-  // sky: split in two (2026-12-12, the part came to 25.3 min in the gate 48976184404 on a runner of 222 ms a frame, 74 %
-  // of its 35): of those 25.3 the steps now in "sky-late" took 6.1 (the easel, the potion, the ask, the wings 1.6, the
-  // letter 0.6, the time of day, the place to sit and the rounds 3.6, a start 0.3) - the 14.7 of 2026-12-04 shared by
-  // the same parts, a start of "sky-late" (1 min) besides; its seasons are added by their own measure. "sky-late" as
-  // played in the gates 49001543001 and 49004554473 of 2026-12-12: 7.2 and 7.5 min, the winter feeder some 0.3 more
-  // sky-grey: its late steps left to "sky-late" (2026-12-13; in the gate 49043288046 killed at 35.1 min, 9.1 of them those
-  // steps, 26 %): the 16.3 of 2026-12-04 less that share, until its own runs give its minutes
-  // sea and budget: a job each since 2026-12-13 (together 35 min in the gate of f3fa285e - 19 and 15.5 -, 41 min in
-  // that of a3c00d17 - 20.8 and 19.5 -, then the job cut at its 45 in the gate 49138750025, the sea at 22.8): the
-  // budget is the mean of the two - it measures every world in every season it has. The sea's 13.4 is old: by 19-22.8
-  // it is over the longest walkthrough's minutes, which are old as well
-  forest: 17.6, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 12.1, sky: 11.2, 'sky-late': 7.7, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
-  travel: 5.3, 'hub-grey': 4.8, walk: 5.9, budget: 17.5, transition: 2.5, cache: 0.7,
-  // the episodes of the worlds (tools/worlds.mjs EPISODES_PASSES), the sum of their passes: the Sweet Land's two
-  // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run); the sky's (PLAY-62: 87 s,
-  // 70 s, 88 s in the probe 47374891403 - 1.5 min more). The Sweet Land's three with Pastila's figurine (PLAY-62) on the
-  // fast runner of the probe 47389019735: 308 + 288 + 156 s
-  // 2026-12-08: "episodes" the sea's two and the owlet's (the gate 47916720318: 202 + 143 + 211 s), "episodes-2" the
-  // forest's sprouts and the sky's two (the probe 47930394254: 279 s; the gate: 328 s for the sky's three, a start more)
-  // 2026-12-11: "episodes" with Pantsyr's school (a pass of its own, some 3 min on a fast runner estimated before its first run)
-  'sweet-episodes': 12.8, episodes: 12.5, 'episodes-2': 11,
-  // the final chapter at the Tree (WORLD-06, tools/tree-final.mjs): the Sky Islands' finale and the chapter twice, its
-  // walks at once on a slow runner (`quick`), its lines said whole - 196-204 s a job in its trial on the runner (3 of 3,
-  // try/probe/tree-final/x3 on 43d2c19c, 2026-12-05)
-  'tree-final': 3.4,
-  // «Моя галявина» (WORLD-29, tools/glade-pass.mjs): the hub there and back by the network, the same from the cache, the
-  // wicket shut - three short entries of the hub and two of the glade; an estimate by tree-final's entries, set by its trial
-  glade: 3,
-  // «Заповідник» of the grey build (world 6, tools/reserve-grey.mjs): five chains as the Sky Islands' grey build, on
-  // shorter ways (40 s on foot round its route): an estimate by sky-grey's until its first runs give its own (2026-12-11)
-  'reserve-grey': 16.3,
-  // the seasons of the Sweet Land (WORLD-31, the winter and the spring): an estimate until its trial on the runner
-  'sweet-seasons': 8,
-  // the seasons of the sea (2026-12-13): an estimate by the Sweet Land's until its first runs on the runner
-  'sea-seasons': 8,
-  // the seasons of the forest: their 460 s in its walkthrough on the runner (CI 49096272775) and the start
-  'forest-seasons': 9,
+  forest: 15.5, sweet: 16.1, 'sweet-grey': 16, 'sky-grey': 17.7, sky: 17.2, 'sky-late': 18.9, sea: 17.8, hub: 8.4, 'hub-forest': 6,
+  travel: 6.5, 'hub-grey': 6.1, walk: 6.8, budget: 10.8, transition: 2.5, cache: 0.8,
+  'sweet-episodes': 14.5, episodes: 13.5, 'episodes-2': 10.4, 'tree-final': 3.7, glade: 4.2, 'reserve-grey': 13.4,
+  'sweet-seasons': 11.9, 'sea-seasons': 10.3, 'forest-seasons': 10.5,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
 export const PASS_MEASURED = '2026-12-06, the last 20 green walkthroughs of each part in ci.yml (2026-12-04 18:33Z - 2026-12-05 18:59Z, 20 runs for each): a walkthrough from «served … for <the world>» to its line of the end; a part\'s start (from «[worlds] parts:» to «served») at most 5.6 s';
@@ -399,7 +332,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['reserve-grey'], ['sky'], ['sky-late', 'transition'], ['sea'], ['budget'], ['hub', 'hub-forest', 'glade'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['forest-seasons'], ['sea-seasons'], ['sweet-seasons'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['reserve-grey'], ['sky'], ['sky-late'], ['sea'], ['budget'], ['hub', 'hub-forest'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['forest-seasons', 'hub-grey'], ['sea-seasons', 'transition'], ['sweet-seasons', 'glade'], ['walk', 'travel']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

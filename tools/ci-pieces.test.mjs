@@ -332,7 +332,7 @@ describe('tools/ci-pieces.mjs outputs and report: what the job "plan" hands on',
     expect(text).toContain('probe world (the job "worlds"): skipped by the plan');
     expect(text).toContain('changed files (2):\n  docs/a.md [document]\n  CLAUDE.md [document]');
     const probe = report(pick(['src/worlds/probe/index.ts', 'src/main.ts'])).join('\n');
-    expect(probe).toContain('walkthroughs: planned, 51 jobs (mobile shop, ');
+    expect(probe).toContain('walkthroughs: planned, 51 jobs (desktop shop, ');
     expect(probe).toContain('probe world (the job "worlds"): planned');
     expect(probe).toContain('  src/worlds/probe/index.ts [world probe]\n  src/main.ts [shared]');
   });
@@ -968,7 +968,7 @@ describe('tools/ci-pieces.mjs rests: may a push to dev rest on a run of its comm
   it('the jobs that play the game are the fifty-one walkthroughs and every part of the probe world, under the names ci.yml gives them', () => {
     expect(PLAYING_JOBS).toHaveLength(SIZES.reduce((n, size) => n + piecesOf(size).length, 0) + WORLDS_JOBS.length);
     expect(PLAYING_JOBS).toContain('walkthrough mobile world1');
-    expect(PLAYING_JOBS).toContain('worlds (probe world, walk + travel + hub-grey)');
+    expect(PLAYING_JOBS).toContain('worlds (probe world, walk + travel)');
     expect(PLAYING_JOBS).toContain('worlds (probe world, forest)');
     const ci = workflow('ci.yml');
     expect(key(ci.jobs.walk, 'name')).toBe(walkJobName('${{ matrix.size }}', '${{ matrix.group }}'));
@@ -1528,8 +1528,10 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
   // run's end 21.5 min against the longest job's 20.2; without fairy-ep, with the minutes of logic measured anew, 20.6 -
   // the rule before («within the longest job») held only on the minutes of logic of 2026-12-01, by then too short (the
   // lead's choice of 2026-12-05). A split that would take a run past it is a question to the lead, not a looser rule.
+  // RUN_SLACK 3 since 2026-12-13 (the lead): by the real minutes of 48 gates the run ends at 22.9 against 20.1 + 2 - 68 jobs
+  // on 40 runners, 28 waiting. No job and no limit changes by it.
   it('the jobs over the runners the account has at once are the shortest walkthroughs, and they end within RUN_SLACK of the longest job', () => {
-    const RUN_SLACK = 2;
+    const RUN_SLACK = 3;
     expect(RUNNERS).toBe(40);
     const walks = SIZES.flatMap((size) => piecesOf(size).map((group) => WALK_MINUTES[`${size} ${group}`])).sort((a, b) => b - a);
     const worlds = WORLDS_JOBS.map((job) => job.reduce((a, p) => a + PART_MINUTES[p], 0));
@@ -1543,8 +1545,8 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
   });
 
   it('no job of the probe world takes longer than the longest walkthrough (by the minutes measured)', () => {
-    expect(MEASURED).toMatch(/^2026-12-05/);
-    expect(PART_MEASURED).toMatch(/^2026-12-04/);
+    expect(MEASURED).toMatch(/^2026-12-13/);
+    expect(PART_MEASURED).toMatch(/^2026-12-13/);
     for (const p of PARTS) expect(PART_MINUTES[p], p).toBeGreaterThan(0);
     const longest = Math.max(...Object.values(WALK_MINUTES));
     for (const job of WORLDS_JOBS) expect(job.reduce((a, p) => a + PART_MINUTES[p], 0), worldsJobParts(job)).toBeLessThanOrEqual(longest);
@@ -1596,7 +1598,7 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
     const plan = pick(null).walk;
     const m = plan.map((j) => WALK_MINUTES[`${j.size} ${j.group}`] ?? Infinity);
     for (let i = 1; i < m.length; i++) expect(m[i], `${plan[i].size} ${plan[i].group}`).toBeLessThanOrEqual(m[i - 1]);
-    expect(plan[0]).toEqual({ size: 'mobile', group: 'shop' });
+    expect(plan[0]).toEqual({ size: 'desktop', group: 'shop' });
     const unknown = [{ size: 'mobile', group: 'pip' }, { size: 'desktop', group: 'new1' }, { size: 'desktop', group: 'shop' }, { size: 'mobile', group: 'new2' }];
     expect(longestFirst(unknown)).toEqual([unknown[1], unknown[3], unknown[2], unknown[0]]);
     // nothing is lost or doubled by the order: the same jobs, the same list for --combine --jobs

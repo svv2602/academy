@@ -374,12 +374,14 @@ export const GROUPS = {
   // сразу все пункты по максимуму») grows the block build, and glade came to 983-1013 s of its 1800 on mobile (build 395-721,
   // gifts 137-230; the gates 48252892412, 48258253301 and the lead's of 2026-12-09). Offline (desktop) build is skipped
   // (ONLINE_ONLY): the piece glade plays no block there.
+  // farm, north and year-gifts in glade-gifts since 2026-12-13: on the phone build alone came to 1067 s and glade to 1745 of
+  // its 1800 with them (the gate 49138750025); each enters the plot and gives the save back by itself, none reads build's.
   // with Khovrashok of the reserve found and walking after her (a figure of our own, src/game/pet-shape.ts) and its five
   // babies saved with their pen given (src/game/rescued.ts): the glade and the hub of a build with no reserve in its
   // registry show them with no warning and no empty place (the lead, 2026-12-12)
-  glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'farm', 'north', 'year-gifts'] },
+  glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build'] },
   // the gifts of tasks (PLAY-65) from glade's save: the card needs the glade open - the first world played, as this save has it
-  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['gifts', 'domino'] },
+  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['farm', 'north', 'year-gifts', 'gifts', 'domino'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
