@@ -122,10 +122,13 @@ const GATHER_S = 2;
 const COME_S = 4.5;
 
 const LINES: WorldLines = { partGiven: 'npc_next', allParts: 'reserve_all_feathers', partTitle: 'reserve_part', partText: 'reserve_count' };
-/** A plain major of G with an open fifth, outdoor and calm (the grey build's own; the world's music comes later). */
+/**
+ * The reserve's music: a pentatonic of F (no half step, so no note of the bells ever grates) over four wide chords -
+ * F, B flat, D minor, C with its second - open and unhurried, a walk out of doors; no other world's key.
+ */
 const MUSIC: MusicParams = {
-  scale: [196, 220, 246.9, 293.7, 329.6, 392, 440],
-  chords: [[98, 146.8, 246.9], [130.8, 196, 329.6], [146.8, 220, 370]],
+  scale: [261.6, 293.7, 349.2, 392, 440, 523.3, 587.3],
+  chords: [[87.3, 174.6, 261.6], [116.5, 174.6, 293.7], [73.4, 146.8, 349.2], [130.8, 196, 293.7]],
 };
 
 /** The sky of the reserve: the clear day of the yard and the ways (./land-sky.ts CLEAR_DAY); each land its own over it. */
