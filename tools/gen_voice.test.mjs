@@ -999,8 +999,9 @@ describe('recorded clips', () => {
   it('a line with a text for the model (SAY_AS of tools/gen_voice.py) has every recorded clip made from that text', () => {
     const say = JSON.parse(py('print(json.dumps(v.SAY_AS))').out);
     expect(Object.keys(say)).toContain('npc_harder');
-    expect(Object.keys(say).filter((key) => !Object.hasOwn(phrases, key)), 'a text for the model of no line of the game').toEqual([]);
     const keyOf = (key) => key.split('@')[0];
+    // a line of a resident has its voice in its key (`lazur_kite_ask@Sulafat`): SAY_AS names it without, as gen_voice.py key_of
+    expect(Object.keys(say).filter((key) => !Object.keys(phrases).some((k) => keyOf(k) === key)), 'a text for the model of no line of the game').toEqual([]);
     const mine = Object.keys(phrases).filter((key) => Object.hasOwn(say, keyOf(key)));
     expect(mine.length).toBeGreaterThanOrEqual(Object.keys(say).length);
     // a clip not recorded yet is named by the test above; here: no clip of such a line was made from the line itself

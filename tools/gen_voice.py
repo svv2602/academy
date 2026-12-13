@@ -262,7 +262,8 @@ def check_say_as(phrases):
     """Stop the whole run, before anything is sent, if a text for the model has other words than its line: the clip
     is checked against the line on the screen, and it must say exactly its words. (That every text is of a line of
     the game is held by the test of the recorded clips: a narrowed list of lines may lack the line.)"""
-    bad = [key for key, say in SAY_AS.items() if key in phrases and norm(say) != norm(phrases[key][0])]
+    # a line of a resident has its voice in its key (`lazur_kite_ask@Sulafat`): SAY_AS names it without (key_of)
+    bad = [k for k, row in phrases.items() if key_of(k) in SAY_AS and norm(SAY_AS[key_of(k)]) != norm(row[0])]
     if bad:
         sys.exit('gen_voice: nothing was sent. SAY_AS has a text for the model with other words than its line of '
                  'voice/phrases.json: ' + ', '.join(bad) + '.')
