@@ -6,7 +6,7 @@ import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
 import { buildLandmarks } from './landmarks';
 import { FLOWER_COLOURS, flowerGeometry, springFlowers } from './spring-flowers';
-import { FAR_RIDGES as FAR_RIDGES_N, FLOOR_LIVELY, farRidgeGeometry, farRidges, laminariaGeometry, richRockGeometry, rockMaterial, type Grove } from './sea-look';
+import { FAR_RIDGES as FAR_RIDGES_N, FLOOR_LIVELY, farRidgeGeometry, farRidges, laminariaGeometry, litThrough, richRockGeometry, rockMaterial, type Grove } from './sea-look';
 import { ANEMONE_COLOURS, KELP_COLOURS, REEF_COLOURS, REEF_KINDS, SHELL_COLOURS, anemoneGeometry, coralGeometry, kelpGeometry, shellGeometry, swayMaterial, type CoralKind } from './life';
 
 /**
@@ -195,6 +195,7 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   const partAt = { value: new THREE.Vector3(1e4, 0, 1e4) };
   const groveMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.5, partAt);
   groveMat.material.side = THREE.DoubleSide; groveMat.material.vertexColors = true;
+  litThrough(groveMat.material);
   const plants = kelpGroves().flatMap((g, gi) => Array.from({ length: 9 }, (_, i) => {
     const a = i * 2.399 + gi, d = g.r * Math.sqrt((i + 0.5) / 9);
     return { x: g.x + Math.cos(a) * d, z: g.z + Math.sin(a) * d, s: 0.85 + ((i * 7 + gi * 3) % 5) * 0.1, rot: a };

@@ -138,22 +138,82 @@ float rockNoise(vec3 p) {
   return m;
 }
 
+/** What a part of a laminaria lets through (`thin.w`): nothing (the stem), the light (a leaf), as a bead (a float). */
+export const THIN = { stem: 0, leaf: 1, bead: 2 } as const;
+
+/** `g` marked for litThrough: its kind, and for a float the way out of its middle `mid` at each vertex. */
+function thin(g: THREE.BufferGeometry, kind: number, mid?: THREE.Vector3): THREE.BufferGeometry {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute, a = new Float32Array(pos.count * 4), v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    if (mid) v.fromBufferAttribute(pos, i).sub(mid).normalize();
+    a.set([v.x, v.y, v.z, kind], i * 4);
+  }
+  g.setAttribute('thin', new THREE.BufferAttribute(a, 4));
+  return g;
+}
+
 /**
  * A laminaria, `h` m tall: a thin stem in segments (so it sways), its long leaves along it on alternate sides, each
  * with a golden float at its foot; its colours from its vertices. About 1 m wide at its leaves.
  */
 export function laminariaGeometry(h = 7, seed = 3): THREE.BufferGeometry {
   const rnd = mulberry32(seed), parts: THREE.BufferGeometry[] = [];
-  parts.push(painted(new THREE.CylinderGeometry(0.03, 0.05, h, 4, 10).translate(0, h / 2, 0), '#5e8f4f'));
+  parts.push(thin(painted(new THREE.CylinderGeometry(0.03, 0.05, h, 4, 10).translate(0, h / 2, 0), '#5e8f4f'), THIN.stem));
   const GREENS = ['#6fae5c', '#5c9e54', '#86bb62', '#7aa94f'];
   for (let y = 0.9, i = 0; y < h - 0.3; y += 0.5 + rnd() * 0.2, i++) {
     const turn = i * 2.4 + rnd() * 0.5, len = 0.55 + (1 - y / h) * 0.35;
     // a leaf: long and narrow, out and drooping, a little twisted
     const leaf = new THREE.PlaneGeometry(0.26, len, 1, 3).translate(0, len / 2, 0).rotateZ(-1.0 - rnd() * 0.3).rotateX(0.2).rotateY(turn).translate(0, y, 0);
-    parts.push(painted(leaf, GREENS[i % GREENS.length]));
-    parts.push(painted(new THREE.SphereGeometry(0.045, 5, 3).translate(Math.cos(turn) * 0.05, y, -Math.sin(turn) * 0.05), '#e0c050'));
+    parts.push(thin(painted(leaf, GREENS[i % GREENS.length]), THIN.leaf));
+    const mid = new THREE.Vector3(Math.cos(turn) * 0.06, y, -Math.sin(turn) * 0.06);
+    parts.push(thin(painted(new THREE.SphereGeometry(0.065, 5, 3).translate(mid.x, mid.y, mid.z), '#e0c050'), THIN.bead, mid));
   }
   return merged(parts);
+}
+
+/**
+ * Light through the laminaria (the customer's «что может быть полезным», 2026-12-13): a leaf seen from the side turned
+ * from the sun glows yellow-green with what passes through it, and a float is a bead of amber lit through its far wall,
+ * dark at its rim. In the material's own shader - no draw call more; it takes the sun's colour, so it sinks with the
+ * evening. After the way of spite/codevember-2026, day 17 (MIT, CREDITS.md).
+ */
+export function litThrough(m: THREE.MeshStandardMaterial): void {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, renderer) => {
+    before.call(m, sh, renderer);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 thin;\nvarying float vThin;\nvarying vec3 vBeadN;')
+      .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+  vThin = thin.w;
+  #ifdef USE_INSTANCING
+    vBeadN = normalMatrix * (mat3(instanceMatrix) * thin.xyz);
+  #else
+    vBeadN = normalMatrix * thin.xyz;
+  #endif`);
+    sh.fragmentShader = 'varying float vThin;\nvarying vec3 vBeadN;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  #if NUM_DIR_LIGHTS > 0
+  if (vThin > 0.5) {
+    vec3 thL = directionalLights[0].direction, thSun = directionalLights[0].color, thV = normalize(vViewPosition);
+    // more of it forward, looking toward the sun (Henyey-Greenstein, g = 0.55)
+    float thPhase = 0.0555 / pow(1.3025 - 1.1 * max(dot(-thV, thL), 0.0), 1.5);
+    if (vThin < 1.5) {
+      float back = clamp((0.35 - dot(normal, thL)) / 1.0, 0.0, 1.0);
+      // blue goes first, then green; a longer way through a leaf seen aslant, so its edges go deeper
+      vec3 tau = exp(-vec3(1.0, 0.3, 2.4) * (0.45 + 0.45 / max(abs(dot(normal, thV)), 0.25)));
+      reflectedLight.directDiffuse += tau * thSun * back * (0.16 + thPhase);
+    } else {
+      vec3 n = normalize(vBeadN);
+      float nv = max(dot(n, thV), 0.12);
+      vec3 tau = exp(-vec3(0.25, 0.55, 2.6) * 0.35 * (1.0 + 1.0 / nv));
+      float glint = pow(max(dot(reflect(-thV, n), thL), 0.0), 40.0);
+      reflectedLight.directDiffuse *= 0.35;
+      reflectedLight.indirectDiffuse *= 0.45 + 0.4 * nv;
+      reflectedLight.directDiffuse += tau * thSun * (0.22 + thPhase) + thSun * glint * 0.35;
+    }
+  }
+  #endif`);
+  };
+  m.customProgramCacheKey = () => `${key.call(m)}|through`;
 }
 
 /** The groves of laminaria: their middles and radii (m), away from the ways, the zones, the ship and the wayside's places. */

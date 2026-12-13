@@ -453,3 +453,9 @@ filter stretching the decay) follow «Dawn» (https://github.com/pwyhack/dawn, `
 The integer hash of the shaders (`src/core/shader-hash.ts`: `pcgHash`, `pcg3d`) is from gokayfem/shader-skills
 (https://github.com/gokayfem/shader-skills, `skills/shader-art-coding/glsl/hash.glsl`, MIT, Copyright (c) 2026 gokayfem,
 read 2026-12-13), after Jarzynski and Olano, "Hash Functions for GPU Rendering" (JCGT 2020).
+
+The light through the sea's laminaria and their floats as beads (`litThrough`, `src/worlds/sea/sea-look.ts`) follows
+day 17 of spite/codevember-2026 (https://github.com/spite/codevember-2026, `17/shaders.js`, MIT, Copyright (c) 2026
+Jaume Sanchez, read 2026-12-13): the leaf's transmitted light and the lit-through shell, rewritten for three.js. The
+assets of its days are not taken.
+

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CASTLE, HALF, MYSTERY_ROCKS, SHIP, ZONES } from './layout';
 import { GROVES, GROVE_GAP, WAYSIDE_KEEP, kelpGroves, sightLines, SIGHT } from './scenery';
 import { lineDist, pathDist } from './terrain';
-import { laminariaGeometry, richRockGeometry } from './sea-look';
+import { THIN, laminariaGeometry, richRockGeometry } from './sea-look';
 import { waysidePlaces } from './wayside';
 
 describe('the groves of laminaria', () => {
@@ -50,5 +50,16 @@ describe('the far cliffs', () => {
       expect(r).toBeGreaterThan(HALF + 12);       // past the rim's kelp, where nobody swims
       expect(r + t.w * 0.8).toBeLessThan(HALF + 40);   // its depth (0.6 of its width, facets 1.25) on the ground (./terrain.ts buildGround: HALF + 40)
     }
+  });
+});
+
+describe('the light through a laminaria', () => {
+  it('marks its stem, its leaves and its floats; a float knows the way out of its middle', () => {
+    const t = laminariaGeometry(7).getAttribute('thin'), kinds = new Set<number>();
+    for (let i = 0; i < t.count; i++) {
+      kinds.add(t.getW(i));
+      expect(Math.hypot(t.getX(i), t.getY(i), t.getZ(i))).toBeCloseTo(t.getW(i) === THIN.bead ? 1 : 0, 5);
+    }
+    expect([...kinds].sort()).toEqual([THIN.stem, THIN.leaf, THIN.bead]);
   });
 });
