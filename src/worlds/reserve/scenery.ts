@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../core/util';
-import { CLOCK, HOUSE, LANDMARKS, LANDS, type LandId } from './layout';
+import { HOUSE, LANDMARKS, LANDS, type LandId } from './layout';
 import { Batch } from './look/batch';
 import { plantOak, plantTrees, scatterFlora, type Flora } from './look/flora';
 import { groundMesh } from './look/ground';
@@ -60,19 +60,8 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
     scene.add(m);
     return m;
   };
-  batch('reserve-yard', (b) => {
-    yard(b, block);
-    // the feather's clock by the oasis: a stone stand with a face of its hours
-    const face = new THREE.CylinderGeometry(1.2, 1.2, 0.2, 24).rotateX(Math.PI / 2);
-    b.add(face, '#f7f1e0', CLOCK.x, 1.6, CLOCK.z);
-    b.add(new THREE.TorusGeometry(1.2, 0.13, 6, 24), '#bda27c', CLOCK.x, 1.6, CLOCK.z);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      b.add(new THREE.BoxGeometry(0.07, i % 3 ? 0.14 : 0.26, 0.04).rotateZ(-a), '#6b4a30', CLOCK.x + Math.sin(a) * 0.92, 1.6 + Math.cos(a) * 0.92, CLOCK.z - 0.11);
-    }
-    b.add(new THREE.CylinderGeometry(0.14, 0.24, 1.6, 8), '#bda27c', CLOCK.x, 0.8, CLOCK.z + 0.15);
-    block(CLOCK.x, CLOCK.z, 0.4);
-  });
+  // the clock by the oasis is the feeding's own (./feeding.ts): nothing of the scenery stands on its place
+  batch('reserve-yard', (b) => yard(b, block));
   batch('reserve-forest', (b) => forest(b, block));
   batch('reserve-steppe', steppe);
   batch('reserve-shore', (b) => shore(b, block));

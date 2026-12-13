@@ -50,16 +50,17 @@ export function forest(b: Batch, block: Block): void {
     b.add(bar([dx * 0.99, 0.28, dz * 0.99], [dx * 1.02, 0.28, dz * 1.02], 0.27, 0.27, 8), '#c9a06a', x, 0, z);
     block(x, z, 0.5);
   }
-  // the brook: flat pieces of water along an arc of the forest's west side, stones beside it
+  // the brook: flat pieces of water along an arc of the forest's south-west side, stones beside it; it ends before
+  // the places where Burmylo's trail may bring the cards of its task (../tracks.ts trailOf)
   const rnd = mulberry32(31), stone = new THREE.DodecahedronGeometry(0.22, 0);
   const at = (i: number): [number, number] => {
-    const a = 2.0 + i * 0.11, r = 11.5 + Math.sin(i * 0.9) * 0.8;
+    const a = 1.6 + i * 0.1, r = 11.5 + Math.sin(i * 0.9) * 0.8;
     return [f.x + Math.cos(a) * r, f.z + Math.sin(a) * r];
   };
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 11; i++) {
     const [x, z] = at(i), [x2, z2] = at(i + 1), len = Math.hypot(x2 - x, z2 - z);
     b.add(new THREE.BoxGeometry(len + 0.3, 0.02, 0.9), i % 3 ? '#7fc4e0' : '#8fd0ea', (x + x2) / 2, 0.015 + (i % 2) * 0.002, (z + z2) / 2, -Math.atan2(z2 - z, x2 - x));
-    for (const side of [-1, 1]) if (rnd() > 0.45) b.add(stone, rnd() > 0.5 ? '#9a9a90' : '#b0ac9c', x + side * (0.55 + rnd() * 0.2) * Math.cos(2.0 + i * 0.11), 0.08, z + side * (0.55 + rnd() * 0.2) * Math.sin(2.0 + i * 0.11), rnd() * 6);
+    for (const side of [-1, 1]) if (rnd() > 0.45) b.add(stone, rnd() > 0.5 ? '#9a9a90' : '#b0ac9c', x + side * (0.55 + rnd() * 0.2) * Math.cos(1.6 + i * 0.1), 0.08, z + side * (0.55 + rnd() * 0.2) * Math.sin(1.6 + i * 0.1), rnd() * 6);
   }
 }
 
