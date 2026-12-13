@@ -70,7 +70,7 @@ export const KIT = 4;
 export const KIT_KINDS: readonly string[] = ['wall_lilac', 'wall_leaf', 'wall_petal', 'wall_gold', 'logwall', 'gingerwall'];
 /**
  * The dominoes of «Ланцюжок доміно» (./build/domino.ts; the customer 2026-12-13 «Набор ×10 + подарки ×5»): a first set of
- * DOMINO_START given once the glade is open (`payDominoStart`, its own card at her next entry there), then DOMINO_CARD a
+ * DOMINO_START given once the glade is open (`payDominoStart`, no card: the cat tells of it there), then DOMINO_CARD a
  * card, offered among the three of a world's card (one in DOMINO_ONE_IN, `offerOf`) while she was given fewer than DOMINO_MAX.
  */
 export const DOMINO_START = 10, DOMINO_CARD = 5, DOMINO_MAX = 40, DOMINO_ONE_IN = 4;
