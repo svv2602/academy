@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { uTime } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { EASEL, HALF, STREAM, ZONES, inMaze } from './layout';
+import { ARRIVAL, EASEL, HALF, inMaze, STREAM, ZONES } from './layout';
 import { BASKET, basketGeometry, berryGeometry } from './summer-request';
 import { WATER_Y, colliders, pathDist, streamDist } from './terrain';
 import { FIND_CLEAR, PATH_CLEAR } from './undergrowth';
@@ -78,7 +78,9 @@ export function inBerriesFrame(x: number, z: number, at: { x: number; z: number;
 /**
  * Where the clumps grow: on the grass beside the paths (where the child walks and sees them), off the stream, the maze,
  * the zones' middles, the trunks and every find (a red berry by a cone of the collection would be taken for it); none
- * `STRAWBERRIES_OFF` m near the request's baskets nor in its frame (`berries`: their place, null - not in the summer).
+ * `STRAWBERRIES_OFF` m near the request's baskets nor in its frame (`berries`: their place, null - not in the summer);
+ * none on the central glade, `STRAWBERRIES_SEEN` m about where she comes in (`ARRIVAL`): its view to the village is
+ * the forest's heaviest picture, at its budget before the summer (the gate, 2026-12-13).
  */
 export function strawberryPlaces(berries: { x: number; z: number; facing: number } | null, seed = 41): { x: number; z: number; rot: number; s: number }[] {
   const rnd = mulberry32(seed), out: { x: number; z: number; rot: number; s: number }[] = [];
@@ -90,6 +92,7 @@ export function strawberryPlaces(berries: { x: number; z: number; facing: number
     if (zones.some((p) => Math.hypot(p.x - x, p.z - z) < 6) || finds.some((f) => Math.hypot(f.x - x, f.z - z) < FIND_CLEAR + 1)) continue;
     if (colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.4) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 2.5)) continue;
     if (berries && (Math.hypot(berries.x - x, berries.z - z) < STRAWBERRIES_OFF || inBerriesFrame(x, z, berries))) continue;
+    if (Math.hypot(ARRIVAL.x - x, ARRIVAL.z - z) <= STRAWBERRIES_SEEN) continue;
     out.push({ x, z, rot: rnd() * Math.PI * 2, s: 1.5 + rnd() * 0.5 });
   }
   return out;
@@ -113,16 +116,17 @@ export function hangingBerryGeometry(): THREE.BufferGeometry {
   const place = (g: THREE.BufferGeometry) => g.applyQuaternion(q).translate(top.x, top.y, top.z);
   const parts = [
     // the berry: its point down along -y before it is turned, its calyx end at the origin
-    place(painted(new THREE.ConeGeometry(r, h, 7).rotateX(Math.PI).translate(0, -h / 2, 0), RED)),
-    place(painted(new THREE.ConeGeometry(r * 0.75, 0.012, 5).translate(0, 0.004, 0), CALYX_SMALL)),
+    place(painted(new THREE.ConeGeometry(r, h, 6).rotateX(Math.PI).translate(0, -h / 2, 0), RED)),
+    // open below: it sits on the berry's top
+    place(painted(new THREE.ConeGeometry(r * 0.75, 0.012, 5, 1, true).translate(0, 0.004, 0), CALYX_SMALL)),
   ];
-  // the seeds: small light flecks on the berry's side, half way down and lower
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + (i % 2) * 0.5, y = -h * (0.35 + (i % 3) * 0.17), rr = r * (1 + y / h) + 0.002;
+  // the seeds: small light flecks on the berry's side, half way down and lower (four: the forest's budget, 2026-12-13)
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + (i % 2) * 0.5, y = -h * (0.35 + (i % 3) * 0.17), rr = r * (1 + y / h) + 0.002;
     parts.push(place(painted(new THREE.TetrahedronGeometry(0.009).translate(Math.cos(a) * rr, y, Math.sin(a) * rr), SEED)));
   }
   // the stalk: from the clump's middle up and out to the calyx
-  const len = top.length(), stalk = new THREE.CylinderGeometry(0.006, 0.006, len, 4).translate(0, len / 2, 0);
+  const len = top.length(), stalk = new THREE.CylinderGeometry(0.006, 0.006, len, 3, 1, true).translate(0, len / 2, 0);
   stalk.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().normalize()));
   parts.push(painted(stalk, STALK));
   const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
@@ -136,32 +140,54 @@ export function strawberryGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2, d = 0.13;
     for (let k = -1; k <= 1; k++) {
-      parts.push(painted(new THREE.CircleGeometry(0.07, 6).rotateX(-Math.PI / 2 + 0.25).scale(1, 1, 1.35).translate(0, 0, 0.08).rotateY(k * 0.7)
+      parts.push(painted(new THREE.CircleGeometry(0.07, 5).rotateX(-Math.PI / 2 + 0.25).scale(1, 1, 1.35).translate(0, 0, 0.08).rotateY(k * 0.7)
         .translate(0, 0.1 + (i % 2) * 0.03, 0).rotateY(a).translate(Math.sin(a) * d, 0, Math.cos(a) * d), i % 2 ? LEAF : LEAF_DARK));
     }
   }
   const berry = hangingBerryGeometry();
   for (const [a, d] of [[0.6, 0.2], [2.5, 0.22], [4.4, 0.18]]) parts.push(berry.clone().rotateY(a - Math.PI / 2).translate(Math.sin(a) * d, 0, Math.cos(a) * d));
   berry.dispose();
-  parts.push(painted(new THREE.CylinderGeometry(0.05, 0.035, 0.01, 5).translate(-0.05, 0.2, 0.02), BLOSSOM));
-  parts.push(painted(new THREE.CylinderGeometry(0.015, 0.015, 0.012, 5).translate(-0.05, 0.206, 0.02), HEART));
+  // the flower: flat discs facing up (seen from above)
+  parts.push(painted(new THREE.CircleGeometry(0.05, 5).rotateX(-Math.PI / 2).translate(-0.05, 0.205, 0.02), BLOSSOM));
+  parts.push(painted(new THREE.CircleGeometry(0.015, 4).rotateX(-Math.PI / 2).translate(-0.05, 0.208, 0.02), HEART));
   const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
   for (const p of parts) p.dispose();
   geo.computeVertexNormals();
   return geo;
 }
 
-/** The clumps at `places`, one instanced mesh. */
+/**
+ * m: the clumps drawn are those this near the heroine, no farther (a clump is a few pixels there). All 44 in one mesh
+ * cost their triangles from anywhere its sphere is seen - over the forest's budget at the centre (the gate, 2026-12-13).
+ */
+export const STRAWBERRIES_SEEN = 25;
+/**
+ * The clumps at `places`, one instanced mesh; `near(x, z, camera)` (each frame) keeps in it only those
+ * `STRAWBERRIES_SEEN` near the heroine and, with a camera, in its picture (its last frame's, a clump's reach wider).
+ */
 export function buildStrawberries(scene: THREE.Scene, places: readonly { x: number; z: number; rot: number; s: number }[], groundY: (x: number, z: number) => number) {
   const geometry = strawberryGeometry(), material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
   const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, places.length));
-  mesh.count = places.length;
   mesh.name = 'forest-summer-strawberries'; mesh.castShadow = false; mesh.receiveShadow = true;
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
-  places.forEach((o, i) => mesh.setMatrixAt(i, m.compose(p.set(o.x, groundY(o.x, o.z), o.z), q.setFromAxisAngle(up, o.rot), s.setScalar(o.s))));
-  mesh.computeBoundingSphere();
+  const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+  const all = places.map((o) => new THREE.Matrix4().compose(p.set(o.x, groundY(o.x, o.z), o.z), q.setFromAxisAngle(up, o.rot), s.setScalar(o.s)));
+  const frustum = new THREE.Frustum(), view = new THREE.Matrix4(), ball = new THREE.Sphere();
+  const near = (x: number, z: number, camera?: THREE.Camera) => {
+    if (camera) frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let n = 0;
+    places.forEach((o, i) => {
+      if (Math.hypot(o.x - x, o.z - z) > STRAWBERRIES_SEEN) return;
+      if (camera && !frustum.intersectsSphere(ball.set(p.setFromMatrixPosition(all[i]), 0.5 * o.s + 0.5))) return;
+      mesh.setMatrixAt(n++, all[i]);
+    });
+    mesh.count = n;
+    mesh.visible = n > 0;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (n) mesh.computeBoundingSphere();
+  };
+  mesh.count = 0; mesh.visible = false;
   scene.add(mesh);
-  return { mesh, dispose: () => { scene.remove(mesh); geometry.dispose(); material.dispose(); mesh.dispose(); } };
+  return { mesh, near, dispose: () => { scene.remove(mesh); geometry.dispose(); material.dispose(); mesh.dispose(); } };
 }
 
 // ----- the dragonflies over the stream -----
@@ -173,6 +199,8 @@ export const DRAGONFLIES_N = 6;
 export const DART_REACH = (0.85 + 2.2) * 1.6 + 0.5;
 /** How much bigger than its 0.3 m a dragonfly is drawn: seen from the bank, a true size is a speck (its loops and darts grow with it). */
 export const DRAGONFLY_SCALE = 1.6;
+/** m: the dragonflies are drawn with the heroine this near one of their homes, no farther. */
+export const DRAGONFLIES_SEEN = 22;
 const BODY = '#1f8fb0', BODY_DARK = '#155e7a', WING = '#d6eef5';
 
 /** Where each dragonfly keeps: a point of the stream between its middle points (the bridges' stretch), 0.5-1.3 m over it. */
@@ -237,5 +265,7 @@ export function buildDragonflies(scene: THREE.Scene, groundY: (x: number, z: num
   mesh.computeBoundingSphere();
   mesh.boundingSphere!.radius += DART_REACH;
   scene.add(mesh);
-  return { mesh, homes, dispose: () => { scene.remove(mesh); geometry.dispose(); material.dispose(); mesh.dispose(); } };
+  // drawn only with the heroine this near one of their homes (a dragonfly is a few pixels farther; the budget, 2026-12-13)
+  const seen = (x: number, z: number) => homes.some((h) => Math.hypot(h.x - x, h.z - z) <= DRAGONFLIES_SEEN);
+  return { mesh, homes, seen, dispose: () => { scene.remove(mesh); geometry.dispose(); material.dispose(); mesh.dispose(); } };
 }

@@ -5,10 +5,10 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { MAZE_IN, inMaze } from './layout';
+import { ARRIVAL, MAZE_IN, inMaze } from './layout';
 import { placeTrees } from './scenery';
 import { berriesPlace } from './summer-request';
-import { DART_REACH, DRAGONFLIES_N, DRAGONFLY_SCALE, GRASS_BERRY, hangingBerryGeometry, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
+import { DART_REACH, DRAGONFLIES_N, DRAGONFLIES_SEEN, STRAWBERRIES_SEEN, DRAGONFLY_SCALE, GRASS_BERRY, hangingBerryGeometry, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
 import { WATER_Y, colliders, pathDist, streamDist } from './terrain';
 
 const hedgehog = { pos: { x: MAZE_IN.x + 3.25, z: MAZE_IN.z - 2 }, def: { heading: -1.6 } };
@@ -59,12 +59,36 @@ describe('the wild strawberries in the grass', () => {
     const g = strawberryGeometry();
     g.computeBoundingBox();
     expect(g.boundingBox!.max.y).toBeLessThan(0.3);
-    expect(g.getAttribute('position').count / 3).toBeLessThan(400);
-    const scene = new THREE.Scene(), s = buildStrawberries(scene, strawberryPlaces(null), () => 0);
+    // its triangles, times the clumps near the heroine: the forest's budget at the centre (the gate, 2026-12-13)
+    expect(g.getAttribute('position').count / 3).toBeLessThanOrEqual(210);
+    const places = strawberryPlaces(null), scene = new THREE.Scene(), s = buildStrawberries(scene, places, () => 0);
     expect(scene.children).toEqual([s.mesh]);
-    expect(s.mesh.count).toBeGreaterThan(STRAWBERRIES_N * 0.8);
+    expect(places.length).toBeGreaterThan(STRAWBERRIES_N * 0.8);
     s.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+
+  it('only the clumps near the heroine are drawn, and none far from all', () => {
+    const places = strawberryPlaces(null), scene = new THREE.Scene(), s = buildStrawberries(scene, places, () => 0);
+    const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    let most = 0;
+    for (const o of places) {
+      s.near(o.x, o.z);
+      const want = places.filter((w) => Math.hypot(w.x - o.x, w.z - o.z) <= STRAWBERRIES_SEEN).length;
+      expect(s.mesh.count).toBe(want);
+      expect(s.mesh.visible).toBe(true);
+      for (let i = 0; i < s.mesh.count; i++) {
+        s.mesh.getMatrixAt(i, m); m.decompose(p, q, sc);
+        expect(Math.hypot(p.x - o.x, p.z - o.z)).toBeLessThanOrEqual(STRAWBERRIES_SEEN + 1e-6);
+      }
+      most = Math.max(most, want);
+    }
+    // never all of them at once
+    expect(most).toBeLessThan(places.length);
+    s.near(1e4, 1e4);
+    expect(s.mesh.count).toBe(0);
+    expect(s.mesh.visible).toBe(false);
+    s.dispose();
   });
 });
 
@@ -98,6 +122,37 @@ describe('the dragonflies', () => {
     (d.mesh.material as THREE.MeshStandardMaterial).onBeforeCompile(sh as never, null as never);
     expect(sh.uniforms.uTime).toBeTruthy();
     expect(sh.vertexShader).toContain('aSeed');
+    d.dispose();
+  });
+
+  it('none on the central glade where she comes in: its view is the forest\'s heaviest', () => {
+    for (const o of strawberryPlaces(null)) expect(Math.hypot(o.x - ARRIVAL.x, o.z - ARRIVAL.z)).toBeGreaterThan(STRAWBERRIES_SEEN);
+  });
+
+  it('with a camera, only the near clumps in its picture are drawn', () => {
+    const places = strawberryPlaces(null), scene = new THREE.Scene(), s = buildStrawberries(scene, places, () => 0);
+    const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    let fewer = 0;
+    for (const o of places) {
+      const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.1, 400);
+      cam.position.set(o.x, 3, o.z); cam.lookAt(o.x + 10, 1, o.z); cam.updateMatrixWorld();
+      s.near(o.x, o.z, cam);
+      const all = places.filter((w) => Math.hypot(w.x - o.x, w.z - o.z) <= STRAWBERRIES_SEEN).length;
+      for (let i = 0; i < s.mesh.count; i++) {
+        s.mesh.getMatrixAt(i, m); m.decompose(p, q, sc);
+        expect(p.x - o.x).toBeGreaterThan(-2);          // none well behind the camera
+      }
+      if (s.mesh.count < all) fewer++;
+    }
+    expect(fewer).toBeGreaterThan(0);
+    s.dispose();
+  });
+
+  it('the dragonflies are seen only near their stretch of the stream', () => {
+    const scene = new THREE.Scene(), d = buildDragonflies(scene, () => 0), h = d.homes[0];
+    expect(d.seen(h.x, h.z)).toBe(true);
+    expect(d.seen(h.x + DRAGONFLIES_SEEN - 0.1, h.z)).toBe(true);
+    expect(d.seen(1e4, 1e4)).toBe(false);
     d.dispose();
   });
 });
