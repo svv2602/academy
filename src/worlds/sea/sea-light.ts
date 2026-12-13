@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HASH_GLSL } from '../../core/shader-hash';
 import { mulberry32 } from '../../core/util';
 
 /**
@@ -98,15 +99,15 @@ const ICE_GLSL = `
     float d1 = 9.0, d2 = 9.0; vec2 id = vec2(0.0);
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
       vec2 o = vec2(float(x), float(y)), c = cell + o;
-      vec2 r = o + vec2(iceHash(c), iceHash(c + 17.0)) - f;
+      vec2 r = o + vec2(pcg12(c), pcg12(c + 17.0)) - f;
       float d = dot(r, r);
       if (d < d1) { d2 = d1; d1 = d; id = c; } else if (d < d2) d2 = d;
     }
     float edge = sqrt(d2) - sqrt(d1);
-    float h = iceHash(id + 5.0);
+    float h = pcg12(id + 5.0);
     // a floe: its own pale tint - white, blue or a little rose - with the ripples' light showing through it
-    vec3 floe = mix(vec3(0.74, 0.88, 0.96), vec3(0.9, 0.96, 1.0), iceHash(id + 9.0));
-    floe = mix(floe, vec3(0.93, 0.86, 0.96), step(0.8, iceHash(id + 23.0)) * 0.6);
+    vec3 floe = mix(vec3(0.74, 0.88, 0.96), vec3(0.9, 0.96, 1.0), pcg12(id + 9.0));
+    floe = mix(floe, vec3(0.93, 0.86, 0.96), step(0.8, pcg12(id + 23.0)) * 0.6);
     // some floes are open water: the polynyas, lighter than the sea - the sky through them
     float open = step(h, ${ICE_OPEN.toFixed(2)});
     vec3 hole = mix(diffuseColor.rgb, vec3(0.93, 1.0, 1.0), 0.75);
@@ -127,7 +128,7 @@ export function buildSurface(scene: THREE.Scene, at: () => THREE.Vector3, floorY
     sh.uniforms.uIce = { value: ice ? 1 : 0 };
     sh.uniforms.uSun = { value: sun.clone().setY(0).normalize() };
     sh.vertexShader = 'varying vec3 vSurfW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurfW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform float uTime;\nuniform float uIce;\nuniform vec3 uSun;\nvarying vec3 vSurfW;\nfloat iceHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'uniform float uTime;\nuniform float uIce;\nuniform vec3 uSun;\nvarying vec3 vSurfW;\n' + HASH_GLSL + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   // the ripples: a net of light running over it, two layers drifting apart
   vec2 p = vSurfW.xz * 0.16;
   float r = 0.0;

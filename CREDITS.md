@@ -449,3 +449,7 @@ tables of a celesta and a chime - and a plucked string by Karplus-Strong with a 
 filter stretching the decay) follow «Dawn» (https://github.com/pwyhack/dawn, `scenes/solstice/audio.mjs`, MIT, Copyright
 (c) 2026 Patrick Young, read 2026-12-13), rewritten in TypeScript; its music is not taken (the customer's word of
 2026-12-13: «ок, отдай, также добавь сейчас в проект то, что можнт быть полезным»).
+
+The integer hash of the shaders (`src/core/shader-hash.ts`: `pcgHash`, `pcg3d`) is from gokayfem/shader-skills
+(https://github.com/gokayfem/shader-skills, `skills/shader-art-coding/glsl/hash.glsl`, MIT, Copyright (c) 2026 gokayfem,
+read 2026-12-13), after Jarzynski and Olano, "Hash Functions for GPU Rendering" (JCGT 2020).

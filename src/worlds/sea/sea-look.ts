@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { uTier, uTime } from '../../core/materials';
+import { HASH_GLSL } from '../../core/shader-hash';
 import { mulberry32 } from '../../core/util';
 import { MUTE_GLSL, uCaustic, uMute } from './terrain';
 
@@ -99,11 +100,11 @@ export function rockMaterial(): THREE.MeshStandardMaterial {
     vRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;
   #endif`);
     sh.fragmentShader = `uniform float uTime;\nuniform float uTier;\nuniform float uCaustic;\nuniform float uMute;\nvarying vec3 vRockW;
-float rockHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+${HASH_GLSL}
 float rockNoise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  float a = mix(mix(rockHash(i), rockHash(i + vec3(1, 0, 0)), f.x), mix(rockHash(i + vec3(0, 1, 0)), rockHash(i + vec3(1, 1, 0)), f.x), f.y);
-  float b = mix(mix(rockHash(i + vec3(0, 0, 1)), rockHash(i + vec3(1, 0, 1)), f.x), mix(rockHash(i + vec3(0, 1, 1)), rockHash(i + vec3(1, 1, 1)), f.x), f.y);
+  float a = mix(mix(pcg13(i), pcg13(i + vec3(1, 0, 0)), f.x), mix(pcg13(i + vec3(0, 1, 0)), pcg13(i + vec3(1, 1, 0)), f.x), f.y);
+  float b = mix(mix(pcg13(i + vec3(0, 0, 1)), pcg13(i + vec3(1, 0, 1)), f.x), mix(pcg13(i + vec3(0, 1, 1)), pcg13(i + vec3(1, 1, 1)), f.x), f.y);
   return mix(a, b, f.z);
 }
 ` + sh.fragmentShader

@@ -168,3 +168,27 @@ describe('the patches of the shaders of three find their places in the three ins
     ]);
   });
 });
+
+/**
+ * No sine hash in a shader (`fract(sin(…) * 43758.5453)`): it differs between GPUs and degrades at large numbers - the
+ * integer hash of ./shader-hash.ts instead. The places written before it are listed with whose they are; each owner
+ * moves their own, then its line goes.
+ */
+const SINE_HASH = /fract\s*\(\s*sin\s*\(/g;
+const SINE_HASH_OLD: Record<string, { count: number; owner: string }> = {
+  '/src/game/cloud-shade.ts': { count: 1, owner: 'the shade of the clouds (shared by the worlds)' },
+  '/src/game/snow.ts': { count: 1, owner: "the seasons' snow" },
+  '/src/game/meadow/meadow.ts': { count: 1, owner: 'the meadow of the first world' },
+  '/src/worlds/sky/magic.ts': { count: 1, owner: "the sky world's magic" },
+};
+
+describe('the hash of the shaders', () => {
+  it('no new sine hash in src/; the old ones are those listed, no more and no fewer', () => {
+    const found = Object.fromEntries(Object.entries(SOURCES).map(([file, text]) => [file, text.match(SINE_HASH)?.length ?? 0]).filter(([, n]) => n));
+    expect(found).toEqual(Object.fromEntries(Object.entries(SINE_HASH_OLD).map(([file, { count }]) => [file, count])));
+  });
+
+  it('the rule sees a sine hash however it is spaced', () => {
+    for (const text of ['fract(sin(dot(p, k)) * 43758.5453)', 'fract ( sin( n * 12.9898 ) * 43758.5453 )']) expect(text.match(SINE_HASH)).toHaveLength(1);
+  });
+});

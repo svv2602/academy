@@ -5,6 +5,7 @@
  * emissive from the material, the light of the world is not touched (WORLD-09: only materials shine).
  */
 import * as THREE from 'three';
+import { HASH_GLSL } from '../../core/shader-hash';
 import { LAMP_UP, uLamps } from '../../game/daytime';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -92,7 +93,7 @@ export const PLANK = { floor: 0.55, wall: 0.32 } as const;
 export const PAINT_VERTEX = (vs: string) => 'attribute float glow;\nvarying float vGlow;\nvarying vec3 vWPos;\n' + vs.replace('#include <begin_vertex>',
   '#include <begin_vertex>\n  vGlow = glow;\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
 /** The fragment's head of the painted materials. */
-export const PAINT_FRAGMENT_HEAD = 'varying float vGlow;\nvarying vec3 vWPos;\nfloat paintHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }\n';
+export const PAINT_FRAGMENT_HEAD = 'varying float vGlow;\nvarying vec3 vWPos;\n' + HASH_GLSL;
 /** The wood of a part whose glow is a code of WOOD (in the place of the emissive map, before the light). */
 export const WOOD_FRAGMENT = `
   if (vGlow < -0.5) {
@@ -102,10 +103,10 @@ export const WOOD_FRAGMENT = `
     float id = floor(across), f = fract(across);
     float seam = code < 2.5 ? smoothstep(0.0, 0.05, f) * smoothstep(1.0, 0.95, f) : 1.0;
     // a floor plank's ends: a seam across it every 3.2 m, staggered plank by plank (the walls' planks run whole)
-    float ends = code < 1.5 ? smoothstep(0.0, 0.01, abs(fract(along / 3.2 + paintHash(id)) - 0.5) - 0.49) : 1.0;
+    float ends = code < 1.5 ? smoothstep(0.0, 0.01, abs(fract(along / 3.2 + pcg11(id)) - 0.5) - 0.49) : 1.0;
     // a soft grain along the plank: long waves, a plank's own
     float grain = 0.5 + 0.5 * sin(along * 3.2 + sin(along * 0.9 + id * 5.3) * 1.6 + id * 3.1);
-    float tone = 0.84 + 0.26 * paintHash(id + code * 17.0);
+    float tone = 0.84 + 0.26 * pcg11(id + code * 17.0);
     diffuseColor.rgb *= mix(0.5, 1.0, seam * ends) * tone * (0.92 + 0.1 * grain);
   }
   totalEmissiveRadiance += diffuseColor.rgb * max(vGlow, 0.0);`;
