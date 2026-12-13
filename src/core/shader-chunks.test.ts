@@ -179,6 +179,7 @@ const SINE_HASH_OLD: Record<string, { count: number; owner: string }> = {
   '/src/game/cloud-shade.ts': { count: 1, owner: 'the shade of the clouds (shared by the worlds)' },
   '/src/game/snow.ts': { count: 1, owner: "the seasons' snow" },
   '/src/game/meadow/meadow.ts': { count: 1, owner: 'the meadow of the first world' },
+  '/src/game/waterfall.ts': { count: 1, owner: 'the waterfall (shared by the worlds)' },
   '/src/worlds/sky/magic.ts': { count: 1, owner: "the sky world's magic" },
 };
 
