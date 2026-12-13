@@ -2395,6 +2395,8 @@ export async function playWorld(h, o = {}) {
         for (const w of ['hub', worldId]) {
           if ((await g((w) => window.__game.travel(w), w)) !== true) fail(`${season}: the change of world to "${w}" was refused`);
           if (!(await gameUntil(() => { const x = window.__game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip(); return !x.busy && !x.story?.active && !x.flyoverPlayer?.active; }, null, 60))) fail(`${season}: in "${w}" the game holds the controls after the change of world`);
+          // the hub may meet Pip here (the save of the world done has not): left mid-meeting his lines are turned away
+          if (w === 'hub' && !(await comesClosingCards(hubSettled, null, 120, `${season}, the hub`))) fail(`${season}: the hub did not settle in 120 s of game time: ${JSON.stringify(await g(hubNow))}, ${JSON.stringify(await g(SCREEN_NOW))}`);
           await gameSeconds(1);
         }
       };
