@@ -8085,5 +8085,37 @@
   "style": "warm",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/mertsal_birds_ask@Charon": {
+  "text": "Пташки відлітають у вирій! Деякі сядуть перепочити на жердинку, а решта полетить далі.",
+  "heard": "Пташки відлітають у вирій. Деякі сядуть перепочити на жердинку, а решта полетить далі.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/mertsal_birds_q@Charon": {
+  "text": "Скільки пташок полетіло далі?",
+  "heard": "Скільки пташок полетіло далі?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/mertsal_birds_thanks@Charon": {
+  "text": "Правильно! Хай їм щастить у дорозі — навесні повернуться.",
+  "heard": "Правильно, хай їм щастить у дорозі. Навесні повернуться.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sky_autumn": {
+  "text": "Ого, крони на островах стали руді! Прийшла осінь!",
+  "heard": "Ого, крони на островах стали руді, прийшла осінь!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
