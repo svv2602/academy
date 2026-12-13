@@ -16,6 +16,7 @@ import { speaking } from '../../core/audio';
 import { sceneHold } from '../../core/quality';
 import { Actor } from '../../game/actor';
 import { medallionLit } from '../../game/amulet';
+import { seasonsHere } from '../../game/season-pack';
 import type { Game } from '../../game/context';
 import { playScene } from '../../game/stage';
 import type { WorldScope } from '../../game/scope';
@@ -90,7 +91,9 @@ export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
       for (let i = waits.length - 1; i >= 0; i--) if (clock >= waits[i].at) waits.splice(i, 1)[0].done();
       if (!started) {
         freeFor = host.free() && !speaking() ? freeFor + dt : 0;
-        if (freeFor >= (quick ? 0 : 1.5)) {
+        // its two lines are the pack's (src/seasons/strings-seasons.ts): not here yet (brought apart, later on a slow
+        // machine), a line has no text to show - the gift waits for the pack as the carols do (./carols.ts)
+        if (freeFor >= (quick ? 0 : 1.5) && seasonsHere()) {
           started = true;
           // the stage is taken once the import is here, frames later on a slow machine: busy by then (a word, a tap), it
           // refuses - the gift waits for her to be free again instead of never coming
@@ -119,7 +122,7 @@ export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
     debug: {
       // why it has not begun (a walkthrough that waited in vain): the host's free, a line sounding, the seconds free so far,
       // how many times the stage refused it
-      state: () => ({ phase, said: [...said], queen: !!queen.root.parent, figure: loaded.figure, started, free: host.free(), speaking: speaking(), freeFor: +freeFor.toFixed(2), refused, clock: +clock.toFixed(1) }),
+      state: () => ({ phase, said: [...said], queen: !!queen.root.parent, figure: loaded.figure, started, free: host.free(), speaking: speaking(), pack: seasonsHere(), freeFor: +freeFor.toFixed(2), refused, clock: +clock.toFixed(1) }),
       quick: (on: boolean) => { quick = on; },
     },
   };
