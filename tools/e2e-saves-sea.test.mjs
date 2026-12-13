@@ -10,7 +10,6 @@ import { seaMagicOf } from '../src/worlds/sea/magic';
 import { GROTTO_FLAG, SEA_SECRETS } from '../src/worlds/sea/secrets';
 import { SEA_STORIES } from '../src/worlds/sea/story';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { SEA_CHAINS, SEA_DONE_FLAGS, SEA_PET, SEA_SAVES, WORLD_DONE } from './e2e-saves.mjs';
 
 // the sea's module draws a glow on a canvas when it loads; happy-dom has none (as src/worlds/sea/voice.test.ts)
@@ -57,6 +56,14 @@ describe('tools/e2e-saves.mjs: the sea done for its episodes (WORLD_DONE.sea, th
     const { [PET_FLAG]: pet, ...rest } = sea.flags;
     expect(pet).toBe(true);
     expect({ ...sea, flags: { ...rest, [GROTTO_FLAG]: true } }).toEqual(done);
+  });
+
+  it('whole, for the part of the seasons: the grotto found too - every mark of the sea done, its pet found', () => {
+    const whole = WORLD_DONE.sea({ whole: true }).worlds.sea;
+    expect(Object.keys(whole.flags).sort()).toEqual([...SEA_DONE_FLAGS, PET_FLAG].sort());
+    // and the pass asks it for the seasons only: the episodes keep the grotto for Iskorka's lead
+    const shot = readFileSync('tools/shot.mjs', 'utf8');
+    expect(shot).toContain("WORLD_DONE[worldId]({ mute, whole: worldOnly === 'seasons' })");
   });
 
   it('has the sea\'s pet found (the item "pet" of its description is done)', () => {
