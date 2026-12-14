@@ -280,6 +280,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   walls = [plot.circles, plotNorth.circles];
   // mum and dad at home (./family.ts): a tap on one of them, no button
   const family = createFamily(g, L.parents, { scope, room: familyRoom, height: heightAt, go: (world) => { void travel(world); } });
+  familyMet = family.met;
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there
   const creatures = createCreatures(g, { bird: L.bird }, { ground: heightAt, flowers: L.look.fairySpots, perches: treeTops(scene, SPAWN, 7) });
@@ -314,6 +315,8 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   };
 }
 
+/** The family of the glade built last has had its say (`WorldDef.greeted`). */
+let familyMet: () => Promise<void> = () => Promise.resolve();
 /** «Моя галявина»: listed in src/worlds/index.ts, downloaded first after the first world. */
 export const glade: WorldDef<GladeLoads, GladeSky> = {
   id: 'glade',
@@ -325,6 +328,7 @@ export const glade: WorldDef<GladeLoads, GladeSky> = {
   characters: [],
   // in her family's room mum and dad meet her (./family.ts)
   indoors: inFamilyRoom,
+  greeted: () => familyMet(),
   strings,
   // no sets: the three rainbow drops up high, taken in flight (./high.ts)
   collect: GLADE_COLLECT,

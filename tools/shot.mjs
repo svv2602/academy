@@ -11402,12 +11402,13 @@ async (ids) => {
             const s = __game.save;
             s.played = true; s.lastWorld = 'sea';
             s.worlds.sea = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
-            delete s.home; delete s.family;
+            delete s.home; delete s.family; s.gift = '2000-01-01';
             localStorage.setItem('amw-save', JSON.stringify(s));
           });
           await page.goto(morning); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
-          // the gift of the day held: the launch is the same day's, whose «welcome back» the cat keeps to himself at home
-          await g(() => { __game.ach.hold(); __game.trade.hold(); __game.gifts.hold(); __game.gift.hold(); });
+          // the gift of the day due: at home the cat brings its star after mum and dad have spoken
+          await g(() => { __game.ach.hold(); __game.trade.hold(); __game.gifts.hold(); __game.gift.release(); });
+          const stars0 = await g(() => __game.save.stars);
           await watchStars(); starDrops = 0; starUnsaved = 0;
           await tapOn('#play');
           await gameFor(() => __game.world === 'glade' && !__game.busy && __game.family?.state().mode === 'morning', null, 60).catch(async () => fail(`no morning in the room: ${await g(() => __game.world)} ${JSON.stringify(await g(() => __game.family?.state() ?? null))}`));
@@ -11416,7 +11417,10 @@ async (ids) => {
           if (!/_day_hello$/.test(met.said[0]) || met.said[1] !== 'mom_again_sea') fail(`the morning said ${JSON.stringify(met.said)}: a greeting, then "mom_again_sea" expected`);
           if (!(await heard('glade/mom_again_sea'))) fail('no clip of "mom_again_sea" sounded');
           if (!(await g(() => JSON.parse(localStorage.getItem('amw-save') ?? '{}').home?.greeted))) fail('the morning had is not stored');
-          if (await heard('welcome_back')) fail('the cat said his «welcome back» at home');
+          if (!(await gameUntil((n) => __game.save.stars === n + 1 && !__game.speaking, stars0, 60))) fail(`no star of the day after the morning: ${await g(() => __game.save.stars)} of ${stars0}`);
+          const clips = await g(() => window.__started.map((a) => window.__clip(a)));
+          const cat = clips.findIndex((c) => /^hello_|^gift_star_/.test(c)), mum = clips.indexOf('glade/mom_again_sea');
+          if (cat < 0 || mum < 0 || cat < mum) fail(`the cat does not wait for mum and dad: ${JSON.stringify(clips)}`);
           await calm(); await shot('family-morning');
           await g(() => { __game.teleport(0, -147.5); });
           await gameFor(() => !document.querySelector('#btnOnward').classList.contains('hidden'), null, 20).catch(() => fail('no «Продовжити» at the room\'s door'));
@@ -11437,11 +11441,11 @@ async (ids) => {
           told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars`;
         } finally {
           await g((w) => {
-            __game.gift.release();
             const s = __game.save, o = JSON.parse(w);
+            o.stars = s.stars;   // stars only ever come (the watch of the stars)
             for (const k of Object.keys(s)) if (!(k in o)) delete s[k];
             Object.assign(s, o);
-            localStorage.setItem('amw-save', w);
+            localStorage.setItem('amw-save', JSON.stringify(o));
           }, was).catch(() => {});
           await starsKept('in the block of the morning at home');
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */

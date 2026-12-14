@@ -155,6 +155,19 @@ describe('the meeting after "Play" (R37, R40, R44)', () => {
     expect(gifts).toEqual([1]);
   });
 
+  it('at home on a new day the cat waits for her family: no star and no date before they have spoken', async () => {
+    const { g, save, said, gifts, raw } = game(dayKey(new Date(NOW - DAY)));
+    let spoken = () => {};
+    Object.assign(raw.world, { indoors: () => true, greeted: () => new Promise<void>((done) => { spoken = done; }) });
+    const meeting = mod.meet(g, NOW);
+    await Promise.resolve();
+    expect([said.length, gifts.length, save.gift]).toEqual([0, 0, dayKey(new Date(NOW - DAY))]);
+    spoken();
+    await meeting;
+    expect(said).toHaveLength(2);
+    expect(gifts).toEqual([1]);
+  });
+
   it('days skipped give one star, not one each (R38)', async () => {
     const { g, gifts } = game(dayKey(new Date(NOW - 9 * DAY)));
     await mod.meet(g, NOW);

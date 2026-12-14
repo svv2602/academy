@@ -5,7 +5,8 @@
  * the device's clock the cat says hello - one of five, never the one it said at the last meeting - and gives one star of
  * the day (one of the two lines of the gift, the star through the game's own `addStars`, a caption "+1 ⭐" over the
  * counter). Short (about five seconds, R40): where the child stopped is not told here. On the same day it is the old
- * welcome back - but not indoors at her home (`WorldDef.indoors`). Days skipped give one star, not more; nothing is ever taken (R51).
+ * welcome back - but not indoors at her home (`WorldDef.indoors`), where her family speaks before him
+ * (`WorldDef.greeted`). Days skipped give one star, not more; nothing is ever taken (R51).
  *
  * "Where we stopped" (R40): a tap on the cat with no line in the bubble (src/game/player.ts) says one of five lines by
  * the state of the world played - read through `g` at the tap, never kept. With a line in the bubble the tap repeats
@@ -126,11 +127,14 @@ type Host = Pick<Game, 'save' | 'speech' | 'addStars' | 'above' | 'cat' | 'persi
  * new date, else the old welcome back. Settles when the cat has said its lines.
  */
 export async function meet(g: Host, now = Date.now()): Promise<void> {
+  const at = g.hero.root.position, home = !!g.world.indoors?.(at.x, at.z);
+  // at home her family speaks first, the cat after them (the customer 2026-12-14: «Сначала родители»); waited for
+  // before the gift is taken, so that a page closed meanwhile keeps the star for the next launch
+  if (home) await g.world.greeted?.();
   const gift = giftState.held ? 0 : dailyGift(g.save, giftState.at ?? now);
   if (!gift) {
     // at home her family meets her: no «welcome back» of the cat there (the customer 2026-12-14: «Убрать дома»)
-    const at = g.hero.root.position;
-    if (!g.world.indoors?.(at.x, at.z)) await g.speech.line('welcome_back', 'hint', 5000);
+    if (!home) await g.speech.line('welcome_back', 'hint', 5000);
     return;
   }
   g.persist();   // the date of the gift is stored at once: a reload in the middle of the meeting gives no second star

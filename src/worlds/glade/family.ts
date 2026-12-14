@@ -29,6 +29,8 @@ export const HOME_NEAR = 5.5, HOME_LEFT = 9;
 
 export interface Family {
   update(dt: number): void;
+  /** Settles once what they had to say as she is in the room is said (or she has gone out). */
+  met(): Promise<void>;
   tap(screenDist: (p: THREE.Vector3) => number): boolean;
   /** The walkthrough's levers (`__game.family`, ?debug only). */
   readonly levers: { state(): { doing: Doing; mode: Mode; near: boolean; waiting: string[]; said: string[]; at: Record<Who, [number, number]> }; talk(who: Who): string | null };
@@ -131,6 +133,10 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
   let turn = new Date().getDate(), near = false, met = false, wait = 0;
   /** The lines of a scene in the room, said one after another. */
   const queue: FamilyKey[] = [];
+  /** Who waits for them to have had their say (`met`). */
+  let waiters: (() => void)[] = [];
+  const release = () => { const now = waiters; waiters = []; for (const done of now) done(); };
+  o.scope.own(release);
   /** A deed of the day not praised yet: supper is due. */
   const owed = () => (g.save.family && !g.save.family.praised ? praiseOf(deedsOf(g.save, today())) : null);
   const boardWaits = () => !!trainSkills(g.save).length && !homeworkDone(g.save, today());
@@ -203,6 +209,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
         if (inside) comeIn(); else { queue.length = 0; arrange('yard'); }
       }
       if (g.busy || g.paused) return;
+      if (waiters.length && !queue.length && !speaking()) release();
       if (inside) {
         wait -= dt;
         if (queue.length && wait <= 0 && !speaking() && tell(queue[0])) { queue.shift(); wait = 0.6; }
@@ -220,6 +227,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
         if (met) { tell(BYE[turn % BYE.length]); met = false; }
       }
     },
+    met: () => new Promise<void>((done) => { waiters.push(done); }),
     tap(screenDist) {
       if (g.busy || !g.started()) return false;
       let best: Who | null = null, bd = g.touch ? 70 : 46;

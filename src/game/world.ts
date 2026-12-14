@@ -221,6 +221,8 @@ export interface WorldDef<L = unknown, S extends WorldSky = WorldSky> {
   left?(ws: WorldState, save: Save, why: 'tap' | 'entry'): SpokenKey | null;
   /** Is (x, z) indoors at her home there: the cat keeps his «welcome back» to himself (src/ui/welcome.ts). */
   indoors?(x: number, z: number): boolean;
+  /** Settles once those at home there have had their say: the cat's meeting of a new day waits for it. */
+  greeted?(): Promise<void>;
   readonly ground: WorldGround;
   readonly characters: readonly CharacterDef[];
   /**
