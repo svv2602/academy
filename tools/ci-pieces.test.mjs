@@ -1501,10 +1501,10 @@ describe('the job "plan" runs without `npm ci`', () => {
 describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first, and nothing is played less', () => {
   const flat = WORLDS_JOBS.flat();
 
-  it('every part of tools/worlds.mjs is in exactly one job of the probe world: the same 24 parts as a job each', () => {
+  it('every part of tools/worlds.mjs is in exactly one job of the probe world: the same 26 parts as a job each', () => {
     expect([...flat].sort()).toEqual([...PARTS].sort());
     expect(new Set(flat).size).toBe(flat.length);
-    expect(flat).toHaveLength(24);
+    expect(flat).toHaveLength(26);
     for (const job of WORLDS_JOBS) expect(job.length, worldsJobParts(job)).toBeGreaterThan(0);
   });
 
@@ -1632,12 +1632,12 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('"check" counts the parts: 24 of 24, a line each; one missing, failed or played twice fails it; not planned, none may be there', () => {
+  it('"check" counts the parts: 26 of 26, a line each; one missing, failed or played twice fails it; not planned, none may be there', () => {
     const all = PARTS.map((part) => ({ part, ok: true, minutes: 1, job: 'x: attempt 1' }));
     const ok = partsResult(all, 'true');
     expect(ok.ok).toBe(true);
-    expect(ok.lines[0]).toBe(`parts of the probe world: 24 of 24 passed`);
-    expect(ok.lines).toHaveLength(25);
+    expect(ok.lines[0]).toBe(`parts of the probe world: 26 of 26 passed`);
+    expect(ok.lines).toHaveLength(27);
     expect(partsResult(all.slice(1), 'true')).toMatchObject({ ok: false, bad: 'no result of walk' });
     expect(partsResult(all.map((r) => (r.part === 'sea' ? { ...r, ok: false, why: 'exit 1' } : r)), 'true')).toMatchObject({ ok: false, bad: 'failed: sea' });
     expect(partsResult([...all, all[0]], 'true').bad).toBe('played by two jobs: walk');

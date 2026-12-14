@@ -1056,7 +1056,7 @@ describe('node tools/worlds.mjs', () => {
   }, 60000);   // seven starts of node: seconds on a busy machine
 
   it('readArgs: without --only every part is played, in the order of the run', () => {
-    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade']);
+    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade']);
     expect(readArgs([])).toEqual({ dist: null, parts: PARTS });
     expect(readArgs(['dist'])).toEqual({ dist: 'dist', parts: PARTS });
   });
@@ -1072,7 +1072,7 @@ describe('node tools/worlds.mjs', () => {
   it('readArgs: a mistake is said, never guessed around - no part is played by a mistyped name', () => {
     expect(readArgs(['--only']).error).toContain('--only needs a part');
     expect(readArgs(['--only', '--x']).error).toContain('--only needs a part');
-    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, reserve-grey, hub-forest, forest, forest-seasons, sea, sea-seasons, sweet, sweet-seasons, sky, sky-late, budget, sweet-episodes, episodes, episodes-2, tree-final, glade');
+    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, reserve-grey, hub-forest, forest, forest-seasons, sea, sea-seasons, sweet, sweet-seasons, sky, sky-late, sky-seasons, sky-seasons-2, budget, sweet-episodes, episodes, episodes-2, tree-final, glade');
     expect(readArgs(['--only', '']).error).toContain('unknown part ""');
     expect(readArgs(['--only', 'walk', '--only', 'cache']).error).toBe('--only is given twice');
     expect(readArgs(['--frobnicate']).error).toBe('unknown flag "--frobnicate"');
@@ -1194,6 +1194,8 @@ describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)
   // 2026-12-08 (the lead): the sea's and the owlet's in "episodes", the forest's sprouts and the sky's in "episodes-2"
   it('the part of seasons: every season the Sweet Land declares is played, and a report that is not of them is refused', () => {
     for (const p of SEASONS_PASSES) expect(PARTS, p.part).toContain(p.part);
+    // the parts of one world together play its four seasons, each once
+    for (const world of new Set(SEASONS_PASSES.map((p) => p.world))) expect(SEASONS_PASSES.filter((p) => p.world === world).flatMap((p) => p.seasons), world).toEqual(['winter', 'spring', 'summer', 'autumn']);
     const ok = { world: 'sweet', only: 'seasons', online: true, seasons: ['winter', 'spring'] };
     expect(seasonsPassProblems(ok, 'sweet', ['winter', 'spring'])).toEqual([]);
     expect(seasonsPassProblems({ ...ok, seasons: ['winter'] }, 'sweet', ['winter', 'spring'])).toEqual(['the pass played winter, not winter, spring']);

@@ -153,6 +153,8 @@
 //      shots-e2e/worlds-published/seasons-sea/.
 //  15d. The part "forest-seasons": the same for the forest, which its part "forest" leaves to it. Pictures
 //      shots-e2e/worlds-published/seasons-forest/.
+//  15e. The parts "sky-seasons" (winter, spring) and "sky-seasons-2" (summer, autumn): the same for the Sky Islands,
+//      whose seasons its part "sky-late" leaves to them. Pictures shots-e2e/worlds-published/seasons-sky/, -2/.
 //  16. The part "sky" (tools/sky-pass.mjs `passEnv`, `passProblems`): the same for the published Sky Islands
 //      (2026-11-27): their chains with the three tasks in the world (the cloud bridge, the clock, the route of the winds)
 //      and the two rays in it, the tour, Pushok, their four secrets, the finale. Their grey walkthrough (part 11)
@@ -241,7 +243,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -390,12 +392,16 @@ export function episodesPassProblems(report, id, ids = null) {
  * E2E_WORLD_SEASONS=apart, tools/sweet-pass.mjs, tools/sea-pass.mjs and tools/forest-pass.mjs): the Sweet Land's walkthrough with its winter
  * took 25 of the 40 min of a part (CI 48956805695), and three more seasons come; the sea's with all four ran past its
  * 28 min (CI 49094352418); the forest's with three ran past its 35 min on a slow runner (CI 49099705988).
- * `seasons`: every one the world must have played.
+ * The Sky Islands' are two parts of two: in its late steps they took the part "sky-late" past its 25 min (CI
+ * 49164091554, 49164437467: some 9.5 min of late steps and 5 min a season on a slow runner).
+ * `seasons`: the ones the part plays; the parts of a world play every one it declares.
  */
 export const SEASONS_PASSES = [
   { part: 'forest-seasons', world: 'forest', seasons: ['winter', 'spring', 'summer', 'autumn'] },
   { part: 'sea-seasons', world: 'sea', seasons: ['winter', 'spring', 'summer', 'autumn'] },
   { part: 'sweet-seasons', world: 'sweet', seasons: ['winter', 'spring', 'summer', 'autumn'] },
+  { part: 'sky-seasons', world: 'sky', seasons: ['winter', 'spring'] },
+  { part: 'sky-seasons-2', world: 'sky', seasons: ['summer', 'autumn'] },
 ];
 /**
  * The limit of one pass of seasons: ms. The forest's three took 460 s of its walkthrough on a fast runner (CI
@@ -415,7 +421,7 @@ export function seasonsPassProblems(report, id, seasons) {
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1256,8 +1262,8 @@ async function main() {
     await publishedBuild();
     const p = SEASONS_PASSES.find((x) => x.part === part);
     if (!buildWorlds(dist).includes(p.world)) throw new Error(`the published build ${dist} has no "${p.world}" among its next worlds for its seasons`);
-    await worldPass(`the seasons of "${p.world}"`, dist, join('shots-e2e', 'worlds-published', `seasons-${p.world}`),
-      (out) => ({ ...process.env, E2E_WORLD: p.world, E2E_WORLD_ONLY: 'seasons', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' }),
+    await worldPass(`the seasons of "${p.world}"`, dist, join('shots-e2e', 'worlds-published', part.endsWith('-2') ? `seasons-${p.world}-2` : `seasons-${p.world}`),
+      (out) => ({ ...process.env, E2E_WORLD: p.world, E2E_WORLD_ONLY: 'seasons', E2E_WORLD_SEASON_SET: p.seasons.join(), E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' }),
       process.env.E2E_RUN_TIMEOUT_MS ? Number(process.env.E2E_RUN_TIMEOUT_MS) : SEASONS_PASS_MS, (r) => seasonsPassProblems(r, p.world, p.seasons),
       `the seasons ${p.seasons.join(', ')} of "${p.world}" in the published build: played from its save done`);
   };
@@ -1269,6 +1275,12 @@ async function main() {
   } catch (e) { fail(e.message); }
   if (play('sweet-seasons')) try {
     await seasonsPart('sweet-seasons');
+  } catch (e) { fail(e.message); }
+  if (play('sky-seasons')) try {
+    await seasonsPart('sky-seasons');
+  } catch (e) { fail(e.message); }
+  if (play('sky-seasons-2')) try {
+    await seasonsPart('sky-seasons-2');
   } catch (e) { fail(e.message); }
   // ---- the parts "sweet-episodes" and "episodes": the episodes of each world of WORLDS_EPISODES from its save done, in
   // the published build - each part its passes (EPISODES_PASSES `part`): the Sweet Land's, and the other worlds' ----
@@ -1302,7 +1314,7 @@ async function main() {
     const next = buildWorlds(dist);
     if (!next.includes('sky')) throw new Error(`the published build ${dist} has no Sky Islands among its next worlds (worlds.json: ${JSON.stringify(next)})`);
     await worldPass('the late steps of the Sky Islands', dist, join('shots-e2e', 'worlds-published', 'sky-late'), (out) => skyLateEnv(process.env, out), skyLateTimeoutMs(process.env), skyLateProblems,
-      'the Sky Islands of the published build, from their save done: the easel, the potion\'s place, the ask, the wings, the letter, the time of day, the place to sit, the rounds to the hub, the seasons');
+      'the Sky Islands of the published build, from their save done: the easel, the potion\'s place, the ask, the wings, the letter, the time of day, the place to sit, the rounds to the hub');
   } catch (e) { fail(e.message); }
   if (read.parts.every((x) => NO_PROBE_PARTS.includes(x))) end();
 

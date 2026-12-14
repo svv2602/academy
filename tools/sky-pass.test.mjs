@@ -39,7 +39,9 @@ describe('tools/sky-pass.mjs', () => {
   it('the part "sky-late" plays the late steps from the save of the world done, each of them, online', () => {
     const env = lateEnv({ E2E_GL: 'gl', E2E_WORLD_SKIP: 'late' }, '/x/late.json');
     expect(env).toMatchObject({ E2E_WORLD: 'sky', E2E_WORLD_ONLY: 'late', E2E_WORLD_SKIP: '', E2E_WORLD_OUT: '/x/late.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(env.E2E_WORLD_SEASONS).toBe('apart');
     expect(lateProblems(lateReport())).toEqual([]);
+    expect(lateProblems({ ...lateReport(), late: [...LATE_STEPS, 'season:winter'] }).join('; ')).toContain('season:winter');
     expect(lateProblems(null)[0]).toContain('no report');
     expect(lateProblems({ ...lateReport(), only: undefined }).join('; ')).toContain('E2E_WORLD_ONLY=late');
     expect(lateProblems({ ...lateReport(), online: false }).join('; ')).toContain('offline');

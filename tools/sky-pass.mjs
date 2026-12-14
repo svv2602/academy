@@ -17,7 +17,7 @@ export function passTimeoutMs(env) {
 /** The environment of tools/shot.mjs for the walkthrough in the phone size, with the voice, its report written to `out`. */
 // The part "sky" plays the world's items and the checks that read what they did; the steps after them - what needs only
 // the world done - are the part "sky-late"'s, from the save of the world done (2026-12-12: the part "sky" came to 25-26
-// min of its 35 on the runner, 74 %, and the seasons of the world go to its late steps).
+// min of its 35 on the runner, 74 %). Its seasons have parts of their own (tools/worlds.mjs SEASONS_PASSES).
 export function passEnv(base, out) {
   return { ...base, E2E_WORLD: SKY, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: '', E2E_WORLD_SKIP: 'late' };
 }
@@ -25,10 +25,10 @@ export function passEnv(base, out) {
 /**
  * The late steps of the Sky Islands (tools/world-pass.mjs E2E_WORLD_ONLY=late; the report's `late`): the easel, the
  * place of the cloud potion, Veterok's ask of the light potion, Mertsal's wings, Chirika's letter, the time of day, the
- * place to sit, the rounds to the hub - and each season the world declares (`season:<id>`, read from the report).
+ * place to sit, the rounds to the hub.
  */
 export const LATE_STEPS = ['easel', 'potion', 'ask', 'wings', 'letter', 'hours', 'perch', 'rounds'];
-/** The limit of the late steps: E2E_RUN_TIMEOUT_MS when it is set, else 25 min (some 10 on a fast runner with no season). */
+/** The limit of the late steps: E2E_RUN_TIMEOUT_MS when it is set, else 25 min (some 6 on a fast runner). */
 export const LATE_TIMEOUT_MS = 25 * 60000;
 export function lateTimeoutMs(env) {
   return env.E2E_RUN_TIMEOUT_MS ? Number(env.E2E_RUN_TIMEOUT_MS) : LATE_TIMEOUT_MS;
@@ -36,7 +36,7 @@ export function lateTimeoutMs(env) {
 
 /** The environment of tools/shot.mjs for the late steps: the save of the world done (tools/e2e-saves.mjs WORLD_DONE). */
 export function lateEnv(base, out) {
-  return { ...base, E2E_WORLD: SKY, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: 'late', E2E_WORLD_SKIP: '' };
+  return { ...base, E2E_WORLD: SKY, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: 'late', E2E_WORLD_SKIP: '', E2E_WORLD_SEASONS: 'apart' };
 }
 
 /** What is wrong with the report of the late steps: [] when it came to its end online and played every one of LATE_STEPS. */
@@ -49,6 +49,8 @@ export function lateProblems(report, size = 'mobile') {
   if (!report.online) out.push('the late steps were played offline: the part plays them online');
   const ran = report.late ?? [];
   for (const k of LATE_STEPS) if (!ran.includes(k)) out.push(`the late step "${k}" was not played`);
+  const seasons = ran.filter((k) => k.startsWith('season:'));
+  if (seasons.length) out.push(`the late steps played ${seasons.join(', ')}: the seasons have parts of their own (E2E_WORLD_SEASONS=apart)`);
   return out;
 }
 

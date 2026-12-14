@@ -2395,7 +2395,7 @@ export async function playWorld(h, o = {}) {
     const declared = skipLate ? [] : await g((all) => {
       window.__seasonCheck = (s) => window.__game.seasonChecks?.[s] ?? (s === 'winter' ? window.__game.winterCheck : undefined);
       return all.filter((s) => window.__seasonCheck(s));
-    }, CHECKED_SEASONS);
+    }, (process.env.E2E_WORLD_SEASON_SET || CHECKED_SEASONS.join()).split(','));
     for (const season of declared) {
       const check = await g((s) => window.__seasonCheck(s), season);
       // the pictures: the winter keeps the names it had (season-winter, season-task, season-kept)
