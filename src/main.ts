@@ -30,7 +30,7 @@ import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
 import { PACK_LIST, createPackLoader } from './game/pack-load';
 import { SEASONS_PACK, joinSeasons, type SeasonsPack } from './game/season-pack';
-import { PROLOGUE_PACK, bringPrologueEarly, joinPrologue, prologueDebug, type ProloguePack } from './game/prologue';
+import { PROLOGUE_PACK, bringPrologueEarly, joinPrologue, prologueDebug, startPrologueAtHome, type ProloguePack } from './game/prologue';
 import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
@@ -231,6 +231,8 @@ async function boot() {
     scene, camera, renderer, save, touch, debug, speech, rng, shared,
     world: entryOf(world),
   }));
+  // a new game that begins at home sees the prologue in parts on her way out (src/game/prologue.ts), not at "Play"
+  if (atHome) startPrologueAtHome(g);
   applyLook = () => shared.heroRig.setLook(save);
   // her season wear (src/game/wardrobe.ts): put on by the season of her place, told on entering it (src/game/travel.ts
   // openWorld) - the first world was entered before her model was bound, so what it holds is put on here
