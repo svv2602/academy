@@ -76,9 +76,12 @@ export class Actor {
     const a = this.actions.get(name);
     if (!a) return;
     const prev = this.actions.get(this.current);
-    a.reset().setLoop(THREE.LoopOnce, 1).fadeIn(0.15).play();
+    a.reset().setLoop(THREE.LoopOnce, 1);
+    // asked again while it plays: it starts over at its whole weight - faded against itself it would leave her with no clip
+    if (prev !== a) a.fadeIn(0.15);
+    a.play();
     a.clampWhenFinished = true;
-    prev?.fadeOut(0.15);
+    if (prev !== a) prev?.fadeOut(0.15);
     this.current = name;
     const done = (e: { action: THREE.AnimationAction }) => {
       if (e.action !== a) return;

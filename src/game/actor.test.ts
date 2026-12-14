@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Actor, shadowFromBody } from './actor';
+import type { Rig } from '../core/assets';
 
 /** A part of `tris` triangles (unindexed), casting a shadow. */
 const part = (name: string, tris: number) => {
@@ -46,5 +47,28 @@ describe('Actor.face', () => {
     expect(fast).toBeGreaterThan(1);   // it did turn, and not all the way yet
     expect(fast).toBeLessThan(2.45);
     expect(Math.abs(slow - fast)).toBeLessThan(0.002);
+  });
+});
+
+/** A gesture asked again while it plays (a second choice in the shop during her nod): it must not fade itself out. */
+describe('Actor.once', () => {
+  const clip = (name: string, x: number) => new THREE.AnimationClip(name, 1, [new THREE.NumberKeyframeTrack('.position[x]', [0, 1], [x, x])]);
+  const actor = () => {
+    const model = new THREE.Object3D();
+    const a = new Actor({ root: new THREE.Group(), model, clips: new Map([['Idle', clip('Idle', 1)], ['Nod', clip('Nod', 2)]]) } as unknown as Rig);
+    const step = (seconds: number) => { for (let i = 0; i < seconds * 20; i++) a.update(0.05); };
+    return { a, model, step };
+  };
+
+  it('asked again while it plays, keeps its whole weight and still returns to the clip after it', () => {
+    const { a, model, step } = actor();
+    a.play('Idle'); step(0.5);
+    a.once('Nod', 'Idle'); step(0.5);
+    a.once('Nod', 'Idle'); step(0.5);
+    expect(a.action('Nod')!.getEffectiveWeight()).toBe(1);
+    expect(model.position.x).toBeCloseTo(2);   // the nod, not the model's pose without a clip
+    step(1);
+    expect(a.playing).toBe('Idle');
+    expect(model.position.x).toBeCloseTo(1);
   });
 });
