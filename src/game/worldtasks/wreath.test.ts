@@ -12,7 +12,7 @@ import type { Key, SpokenKey } from '../../ui/strings';
 import { createWorldScope } from '../scope';
 import { UNITS } from '../tasks/pattern';
 import type { TaskHooks } from '../taskviews/panel';
-import { WREATH_COLORS, WREATH_WIDTH, generateWreath, wreathMesh, showWreathInWorld, type WorldWreath, type WreathSpec } from './wreath';
+import { WREATH_COLORS, WREATH_KINDS, WREATH_WIDTH, generateWreath, wreathMesh, showWreathInWorld, type WorldWreath, type WreathSpec } from './wreath';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
@@ -181,5 +181,18 @@ describe('«Вінок» in the world', () => {
       expect(Math.max(size.x, size.z)).toBeLessThanOrEqual(1.1);
       expect(WREATH_WIDTH).toBeLessThanOrEqual(1.1);
     }
+  });
+
+  it('every kind of flower built without a warning of three (a warning reddens the walkthrough)', () => {
+    const warn = vi.spyOn(console, 'warn');
+    const seen = new Set<string>();
+    for (let seed = 0; seed < SEEDS; seed++) for (const level of [1, 3, 5]) {
+      const spec = generateWreath(level, createRng(`wreath-warn-${level}-${seed}`), LINES);
+      for (const k of spec.body.ring) for (const kind of WREATH_KINDS) if (String(k).includes(kind)) seen.add(kind);
+      wreathMesh(spec);
+    }
+    expect([...seen].sort()).toEqual([...WREATH_KINDS].sort());
+    expect(warn.mock.calls.map((c) => c.join(' '))).toEqual([]);
+    warn.mockRestore();
   });
 });

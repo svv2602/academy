@@ -153,7 +153,8 @@ function headGeometry(kind: WreathKind, r: number): THREE.BufferGeometry {
     g.rotateX(-Math.PI / 2).translate(0, y, 0);
     const n = g.getAttribute('position').count, c = new Float32Array(n * 3).fill(v);
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    return g.toNonIndexed();
+    // the cornflower's petals are built from points (no index): three warns on toNonIndexed() of those
+    return g.index ? g.toNonIndexed() : g;
   };
   if (kind === 'poppy') {
     for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; parts.push(paint(new THREE.CircleGeometry(r * 0.42, 14).translate(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, 0), 1, 0)); }
