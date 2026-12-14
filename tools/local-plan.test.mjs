@@ -277,7 +277,7 @@ describe('tools/local-plan.mjs: styles and markup in every size, and what to pla
   it('the advice is printed, not played; a model brings its own second command; no row - no advice', () => {
     const models = localPlan(['public/models/nature/tree.glb'], ['shop']);
     expect(models.groups).toEqual(['shop']);
-    expect(models.advice.command).toBe('npm run e2e -- --only world1,world2,finale,shop,collect');
+    expect(models.advice.command).toBe('npm run e2e -- --only world1,world1b,world2,finale,shop,collect');
     expect(models.lines).toContain('and after a model was added or removed: npm run e2e -- --update-models');
     expect(localPlan(['src/core/save.ts']).advice).toBeNull();
     expect(advise(['src/core/save.ts'])).toBeNull();

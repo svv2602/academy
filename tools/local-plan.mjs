@@ -62,7 +62,7 @@ export const HINTS = [
   { files: ['src/core/update.ts', 'tools/update.mjs', 'tools/failures.mjs'], why: 'the update of the game and its failure screens (the steps "update" and "failure screens" go with the mobile size of shop)', only: ['shop'], parts: ['cache', 'transition'] },
   { files: ['src/game/taskviews/'], why: 'the panels of the tasks', only: ['tasks2', 'tasks3'], allSizes: true },
   { files: ['src/ui/book.ts', 'src/ui/wordbook.ts', 'src/ui/cauldron.ts'], why: 'the book and the cauldron, as a whole game fills them (PLAY-67)', only: ['grown', 'finale', 'collect'], allSizes: true },
-  { files: ['models-src/', 'public/models/'], why: 'the models', only: ['world1', 'world2', 'finale', 'collect'], note: 'after a model was added or removed: npm run e2e -- --update-models' },
+  { files: ['models-src/', 'public/models/'], why: 'the models', only: ['world1', 'world1b', 'world2', 'finale', 'collect'], note: 'after a model was added or removed: npm run e2e -- --update-models' },
 ];
 /**
  * The text of each block of the walkthrough (tools/shot.mjs): `if (has('<name>')) {` to the line of its indentation and

@@ -207,7 +207,9 @@ const has = (block) => {
 const listed = (block) => (group ? group.blocks.includes(block) : !PIECES_ONLY.includes(block));   // the same, without counting it as played
 const plays = (friend) => !group || group.friends.includes(friend);
 // The cat's "go on" after a shard is checked on the first two shards a walkthrough gets from friends it plays.
-const shardTalks = !group || group.friends.length >= 2;
+// A piece of one friend checks one of the two presses (tools/e2e-saves.mjs `shard`): while the thanks sound, or after.
+const wantsOnward = !group || group.friends.length >= 2 || group.shard === 'during';
+const wantsOnwardLate = !group || group.friends.length >= 2 || group.shard === 'after';
 const tag = only ? `${mode}-${only}` : mode;   // the start of the names of the pictures and of the list of tasks
 // E2E_WORLD: the progress of the first world the save starts with; the other world must leave it exactly as it is.
 // E2E_WORLD_ONLY=episodes: the save the page starts from is the world done (tools/e2e-saves.mjs WORLD_DONE), its first
@@ -2888,7 +2890,7 @@ try {
             await shot(`shard-${q.id}`);
             // After the first shard: the cat's "go on" comes with its subtitle - after the scene (its end clears the bubble)
             // and after the character's thanks, which still sound when the button is pressed (a hint does not cut them off).
-            if (shardTalks && !onward) {
+            if (wantsOnward && !onward) {
               const fail = (what) => { throw new Error(`after the shard: ${what}`); };
               const during = await sounding();   // false only on a very slow machine: then the order is not put to the test
               const said = await g(() => window.__starts.go_next ?? 0);
@@ -2900,7 +2902,7 @@ try {
               await releaseAch();
               console.log(`after the shard: "go_next" is said with its subtitle (the button was pressed ${during ? 'while the thanks sounded' : 'after the thanks'})`);
               onward = true;
-            } else if (shardTalks && !onwardLate) {
+            } else if (wantsOnwardLate && !onwardLate) {
               // After the second shard the button waits for the end of the thanks: "go on" must still come after the scene,
               // with its subtitle - not inside the scene, whose end would clear its bubble.
               const fail = (what) => { throw new Error(`after the second shard: ${what}`); };
@@ -9823,8 +9825,8 @@ try {
       if (plays('deer') && !hurried) errors.push('the talk right after the fifth star went unchecked');
       if (plays('deer') && !fifthHeard) errors.push('fifth star: the number of the fifth star in silence went unchecked');
       if (plays('deer') && !searchResumed) errors.push('star search after a closed task: went unchecked');
-      if (shardTalks && !onward) errors.push('the cat\'s "go on" after a shard went unchecked');
-      if (shardTalks && !onwardLate) errors.push('the cat\'s "go on" after the thanks of a shard went unchecked');
+      if (wantsOnward && !onward) errors.push('the cat\'s "go on" after a shard went unchecked');
+      if (wantsOnwardLate && !onwardLate) errors.push('the cat\'s "go on" after the thanks of a shard went unchecked');
       console.log('final:', s.worlds.fairy.final, 'quests:', JSON.stringify(s.worlds.fairy.quests), 'stars:', s.stars);
       {
         const frames = await starsKept('by the end of the world');

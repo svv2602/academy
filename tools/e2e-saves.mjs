@@ -225,8 +225,11 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
  * The size decides the rest as it always did (tools/e2e.mjs): desktop is played offline and without the voice.
  */
 export const GROUPS = {
-  // friends 1-2 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
-  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'achievements'], ach: ACH_BASE },
+  // friend 1 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
+  world1: { save: null, friends: ['unicorn'], blocks: ['tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'achievements'], ach: ACH_BASE, shard: 'during' },
+  // friend 2 from the unicorn done, a piece of its own (2026-12-14: the two friends alone took some 1000 s of 1800 on a
+  // slow runner). The cat's "go on" after a shard: world1 presses it while the thanks sound, this one after them.
+  world1b: { save: () => unicornDone(), friends: ['fox'], blocks: ['achievements'], ach: ACH_BASE, shard: 'after' },
   // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the collisions, the
   // creatures, the magic of four shards (the shards its chains gave back) - none of them needs the finished world
   world2: {
@@ -425,11 +428,11 @@ export const GROUPS = {
 };
 
 // Blocks moved between the pieces on 2026-12-13, by their seconds on the slow runner (the gates of that day): no piece is
-// to take more than 69 % of its 1800 s. world1 came to 1602 s - no-debug went to day-problem (with juice,
+// to take more than 69 % of its 1800 s. world1 came to 1602 s (its two friends went apart, world1b, on 12-14) - no-debug went to day-problem (with juice,
 // tasks3's 1353 s; hidden-page stays: it needs a new player), stones and mystery to seasons (with early-bed, fairy-ep2's 1392 s); shop's finds-shop and shop-sign
 // (1353 s) to tasks2b, finale's pet (1295 s) to heroine, pip2's scroll (1273 s) to pip-board. Each sets up what it needs.
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
+export const PIECES = ['world1', 'world1b', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

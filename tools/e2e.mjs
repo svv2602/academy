@@ -83,8 +83,8 @@ whether the whole run passed.
 
 --only <group>[,<group>...]: instead of the whole world each size plays these groups (tools/e2e-saves.mjs), one
 walkthrough per size and group: the page starts from the group's save, "play" is pressed, and only the group's part of
-the world is played; the checks at the end count what it played. Groups: world1 (friends 1-2 from no save, a
-hidden page, the introduction, the cat), world2 (the mushroom king and the queen, "sort" in the
+the world is played; the checks at the end count what it played. Groups: world1 (friend 1 from no save, a
+hidden page, the introduction, the cat), world1b (friend 2, from the unicorn done), world2 (the mushroom king and the queen, "sort" in the
 world, a broken talk, collisions, the creatures, the magic), world2b (the tuning panel, no walking under a taken
 control, the three secrets), finale (the deer and its star search, the finale, the book), parents-code (the parents' section, the save moved by a code, leaving the page, "start again"), shop (the
 shop, what she wears after a reload), heroine (her model, clips, wardrobe, season wear, medallion and

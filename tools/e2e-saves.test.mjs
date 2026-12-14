@@ -139,7 +139,10 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     for (const g of Object.values(GROUPS)) for (const b of g.blocks) expect(BLOCKS).toContain(b);
     // a piece's save has done exactly the friends of the pieces before it, and the shop the whole world
     expect(GROUPS.world1.save).toBeNull();
-    expect(keys(JSON.parse(startSave('world2')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries(GROUPS.world1.friends.map((f) => [f, 1]))));
+    expect(keys(JSON.parse(startSave('world1b')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries(GROUPS.world1.friends.map((f) => [f, 1]))));
+    // the cat's "go on" after a shard is pressed both ways, a way a piece
+    expect([GROUPS.world1.shard, GROUPS.world1b.shard]).toEqual(['during', 'after']);
+    expect(keys(JSON.parse(startSave('world2')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries([...GROUPS.world1.friends, ...GROUPS.world1b.friends].map((f) => [f, 1]))));
     expect(JSON.parse(startSave('shop')).worlds.fairy.final).toBe(true);
     expect(JSON.parse(startSave('finale')).worlds.fairy.final).toBe(false);
   });
