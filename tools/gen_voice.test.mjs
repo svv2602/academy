@@ -392,7 +392,7 @@ print(json.dumps({'calls': calls, 'sent': rec.sent, 'score': res['score']}))`);
     expect(r).toMatch(/^\d+ of \d+ lines to record, model gemini-3\.8-flash-tts/m);
     // the clips made by the other model are kept, never sent again; the count by voice is printed even when it is none
     expect(r).toMatch(/^\d+ recorded clips are of another model or voice and are kept \(not recorded again\)$/m);
-    expect(r).toMatch(/^by voice \(model gemini-3\.8-flash-tts\): (none|(Puck|Charon|Sulafat|Leda|Orus|Gacrux) \d+(, (Puck|Charon|Sulafat|Leda|Orus|Gacrux) \d+)*)$/m);
+    expect(r).toMatch(/^by voice \(model gemini-3\.8-flash-tts\): (none|(Puck|Charon|Sulafat|Leda|Orus|Gacrux|Callirrhoe|Umbriel) \d+(, (Puck|Charon|Sulafat|Leda|Orus|Gacrux|Callirrhoe|Umbriel) \d+)*)$/m);
   });
 });
 
@@ -1238,10 +1238,10 @@ finally:
   }
   const json = (dir, path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
 
-  it('the Ukrainian voices are the five and the prologue\'s storyteller; Zephyr is for English only; Isabella and George are recorded elsewhere', () => {
+  it('the Ukrainian voices are the five, the prologue\'s storyteller, mum and dad; Zephyr is for English only; Isabella and George are recorded elsewhere', () => {
     const r = py('print(json.dumps([list(v.VOICES), list(v.EN_VOICES), list(v.EN_LOCAL), "British English" in v.EN_STYLE]))');
     expect(r.code, r.err).toBe(0);
-    expect(JSON.parse(r.out)).toEqual([['Puck', 'Charon', 'Sulafat', 'Leda', 'Orus', 'Gacrux'], ['Zephyr'], ['Isabella', 'George'], true]);
+    expect(JSON.parse(r.out)).toEqual([['Puck', 'Charon', 'Sulafat', 'Leda', 'Orus', 'Gacrux', 'Callirrhoe', 'Umbriel'], ['Zephyr'], ['Isabella', 'George'], true]);
   });
 
   it('--dry-run counts the lines by voice, sends nothing, reads no key and writes nothing', () => {

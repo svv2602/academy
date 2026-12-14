@@ -8452,5 +8452,221 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_hello_1@Callirrhoe": {
+  "text": "Привіт, сонечко! Як день?",
+  "heard": "Привіт, сонечко! Як день?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_hello_1@Umbriel": {
+  "text": "О, моя мандрівниця вдома!",
+  "heard": "О, моя мандрівниця вдома!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_hello_2@Callirrhoe": {
+  "text": "А я саме чай заварила. Посидиш зі мною?",
+  "heard": "А я саме чай заварила, посидиш зі мною?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_hello_2@Umbriel": {
+  "text": "Привіт! А в мене тут грядка росте — поглянь.",
+  "heard": "Привіт! А в мене тут грядка росте, поглянь!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_praise_help@Callirrhoe": {
+  "text": "Я чула, ти сьогодні допомогла жителю. Я тобою пишаюся!",
+  "heard": "Я чула, ти сьогодні допомогла жителю. Я тобою пишаюся!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_praise_find@Callirrhoe": {
+  "text": "Яка гарна знахідка! Покладемо на полицю?",
+  "heard": "Яка гарна знахідка! Покладемо на полицю.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_praise_stars@Callirrhoe": {
+  "text": "Ти сьогодні стільки зірок зібрала — молодчинка!",
+  "heard": "Ти сьогодні стільки зірок зібрала, молодчинка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_praise_crop@Umbriel": {
+  "text": "Твій урожай — найсмачніший на всій галявині!",
+  "heard": "Твій урожай найсмачніший на всій галявині.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_praise_task@Umbriel": {
+  "text": "Кажуть, ти розв'язала чарівне завдання. Розумниця!",
+  "heard": "Кажуть, ти розв'язала чарівне завдання. Розумниця!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_praise_tried@Umbriel": {
+  "text": "Ти сьогодні дуже старалася. Так тримати!",
+  "heard": "Ти сьогодні дуже старалася. Так тримати!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_praise_mistake@Callirrhoe": {
+  "text": "Нічого, що не все вийшло з першого разу. Головне — ти пробувала.",
+  "heard": "Нічого, що не все вийшло з першого разу. Головне, ти пробувала.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_board_wait@Callirrhoe": {
+  "text": "А чарівна дошка вже чекає на тебе. Зазирнеш сьогодні?",
+  "heard": "А чарівна дошка вже чекає на тебе. Зазирнеш сьогодні?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_board_done@Umbriel": {
+  "text": "Домашку зробила? Ти в мене справжня учениця!",
+  "heard": "Домашку зробила? Ти в мене справжня учениця!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_board_play@Callirrhoe": {
+  "text": "Домашку зроблено — можна й погратися!",
+  "heard": "Домашку зроблено, можна й погратися.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_go_fairy@Umbriel": {
+  "text": "Здається, хтось у Королівстві фей ще чекає на твою допомогу.",
+  "heard": "Здається, хтось у королівстві фей ще чекає на твою допомогу.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_go_forest@Umbriel": {
+  "text": "У Лісі ще не всі зірки знайдені. Може, туди?",
+  "heard": "У лісі ще не всі зірки знайдені. Може туди?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_go_sea@Callirrhoe": {
+  "text": "Морські мешканці скучили за тобою.",
+  "heard": "Морські мешканці скучили за тобою.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_go_sweet@Callirrhoe": {
+  "text": "У Солодкій країні щось цікаве — сходиш подивитися?",
+  "heard": "У солодкій країні щось цікаве. Сходиш подивитися?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_go_sky@Umbriel": {
+  "text": "На небі сьогодні ясно — саме час до Небесного світу.",
+  "heard": "На небі сьогодні ясно, саме час до небесного світу.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_go_cat@Callirrhoe": {
+  "text": "Котик знає, куди далі. Спитай у нього!",
+  "heard": "Котик знає, куди далі, спитай у нього.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_water@Umbriel": {
+  "text": "Поливаю — щоб усе росло, як ти!",
+  "heard": "Поливаю, щоб усе росло, як ти.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_tea@Callirrhoe": {
+  "text": "Чай із мелісою — найкращий.",
+  "heard": "Чай із мелісою найкращий.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_fence@Umbriel": {
+  "text": "Ось і полагодив паркан.",
+  "heard": "Ось і полагодив паркан.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_bye_supper@Callirrhoe": {
+  "text": "Повертайся до вечері!",
+  "heard": "Повертайся до вечері.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_bye_trip@Umbriel": {
+  "text": "Гарних пригод!",
+  "heard": "Гарних пригод!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_bye_care@Callirrhoe": {
+  "text": "Обережно там — і бережи котика.",
+  "heard": "Обережно там і бережи котика.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_bye_wait@Umbriel": {
+  "text": "Ми чекаємо тебе вдома.",
+  "heard": "Ми чекаємо тебе вдома.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

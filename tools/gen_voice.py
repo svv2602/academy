@@ -71,8 +71,9 @@ MODELS = {'old': 'gemini-2.5-flash-preview-tts', 'new': 'gemini-3.8-flash-tts'}
 STYLE_IN = {MODELS['old']: 'text', MODELS['new']: 'field'}
 NARRATOR = 'Puck'
 # The five voices of the whole game (VOICE-10, the customer's choice of 2026-11-15); a sixth only by a new decision:
-# Gacrux, the storyteller of the prologue (the customer, 2026-12-12: «голос - Gacrux»).
-VOICES = ('Puck', 'Charon', 'Sulafat', 'Leda', 'Orus', 'Gacrux')
+# Gacrux, the storyteller of the prologue (the customer, 2026-12-12: «голос - Gacrux»); Callirrhoe and Umbriel, her mum
+# and dad at home (the customer, 2026-12-14, of three probes each: «мама - mom-Callirrhoe.mp3, папа - dad-Umbriel.mp3»).
+VOICES = ('Puck', 'Charon', 'Sulafat', 'Leda', 'Orus', 'Gacrux', 'Callirrhoe', 'Umbriel')
 # English (`--en`, Season 2): Pip's voice is the sixth, Zephyr (the customer, R12) - for voice/phrases-en.json only, never
 # for a Ukrainian line. The book's Isabella and Pip's grandpa George are Kokoro's (recorded free elsewhere): listed,
 # counted, never sent.
@@ -108,6 +109,11 @@ ROLES = {
     # the storyteller of the prologue «Ліра» (2026-12-12): the prompt of its probe of three voices, the customer's choice
     'Gacrux': (BASE + 'Тепло, рівно і спокійно, як добрий оповідач, що читає казку шестирічній дівчинці. Повільно і чітко.',
                  'in the voice of a kind storyteller'),
+    # mum and dad: the prompts of the probe the customer chose by (2026-12-14)
+    'Callirrhoe': (BASE + 'Тепло, лагідно і природно, як мама, що зустрічає вдома свою шестирічну доньку. Повільно і чітко.',
+                   'in the voice of a kind mother'),
+    'Umbriel': (BASE + 'Тепло, весело і спокійно, як тато, що зустрічає вдома свою шестирічну доньку. Повільно і чітко.',
+                'in the voice of a kind father'),
 }
 MOOD = {'warm': ' Тепло і лагідно.', 'joy': ' Радісно і захоплено.', 'calm': ' Спокійно і чітко, рівною інтонацією.'}
 # What the model reads when that is not the line as the screen shows it: the same words, other punctuation. By the key
