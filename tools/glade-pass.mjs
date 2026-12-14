@@ -9,6 +9,9 @@
 //   3. the wicket of a save with the first world not played: no action button (the glade opens with the first world).
 //   4. the first world's wicket (src/worlds/fairy/layout.ts GLADE_WICKET): to the glade, and its wicket home takes her back
 //      to the first world, in front of that wicket - home is where she came from.
+//   5. the room of the family's house (src/worlds/glade/family-room.ts): in by the house's door, the room's picture and
+//      its draw calls, the table laid for supper and cleared; out by its own door. A save whose day begins at home
+//      (lastWorld «glade», its place HOME_START) launches straight into the room.
 // A page error or an error or warning of the console fails it.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,6 +29,12 @@ export const GLADE_SPAWN = { x: 0, z: 6.5 };
 /** The first world's wicket and where she comes back to it (src/worlds/fairy/layout.ts GLADE_WICKET, FROM_GLADE). */
 export const FAIRY_WICKET = { x: -4.5, z: 16 };
 export const FAIRY_BACK = { x: -2.7, z: 16 };
+/** The spot before the door of the family's house (src/worlds/glade/family-house.ts HOUSE_SPOTS.door through houseAt). */
+export const HOUSE_DOOR = { x: -9.46, z: -7.25 };
+/** Inside the room's door (src/game/home-start.ts HOME_START). */
+export const HOME_START = { x: 0, z: -147.5 };
+/** m: the most draw calls of a frame inside the room. */
+export const ROOM_CALLS = 45;
 
 /** Plays the three; returns { problems, told }. `browser`: a playwright browser; `url`: the build served; `shots`: its pictures. */
 export async function gladePass(browser, url, shots, { slow = false } = {}) {
@@ -150,6 +159,61 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
     if (!p.near(back, FAIRY_BACK)) problems.push(`the first world: back from the glade she stands at ${back.x.toFixed(1)},${back.z.toFixed(1)}, not by its wicket (${FAIRY_BACK.x},${FAIRY_BACK.z})`);
     else told.push('the first world\'s wicket: to the glade, and home to the first world by its wicket');
   } finally { await ctx4.close(); }
+
+  // ---- 5. the room of the family's house ----
+  const roomState = () => ({
+    shown: __game.scene.getObjectByName('family-room')?.visible === true,
+    supper: __game.scene.getObjectByName('family-room-supper')?.visible === true,
+    calls: __game.renderer.info.render.calls,
+    button: document.querySelector('#btnAct:not(.hidden)')?.textContent?.trim() ?? null,
+  });
+  const drawn = (p) => p.g(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r())); }));
+  const ctx5 = await ctxOf(GROUPS.grown.save());
+  try {
+    const p = await pageOf(ctx5, 'the house of the family');
+    await p.start('glade');
+    await p.settled('glade');
+    if (!(await p.button(HOUSE_DOOR, true))) throw new Error('the glade: no action button at the door of the family\'s house');
+    await p.until(() => __game.hero.root.position.z < -140 && !__game.busy, null, 'she was not taken into the room');
+    await drawn(p);
+    const inside = await p.g(roomState);
+    if (!inside.shown || inside.supper) problems.push(`the room: ${inside.shown ? 'the table is laid with no supper' : 'it is not shown'}`);
+    if (inside.calls > ROOM_CALLS) problems.push(`the room: ${inside.calls} draw calls in its frame, at most ${ROOM_CALLS}`);
+    await p.page.screenshot({ path: join(shots, 'house-room.png') });
+    await p.g(() => __game.familyRoom.supper(true));
+    await drawn(p);
+    const laid = await p.g(roomState);
+    if (!laid.supper || laid.calls > inside.calls + 2) problems.push(`the room at supper: plates ${laid.supper ? 'shown' : 'not shown'}, ${laid.calls} draw calls against ${inside.calls}`);
+    await p.page.screenshot({ path: join(shots, 'house-supper.png') });
+    await p.g(() => __game.familyRoom.supper(false));
+    if (!(await p.button(HOME_START, true))) throw new Error('the room: no action button at its door');
+    await p.until(() => __game.hero.root.position.z > -20 && !__game.busy, null, 'she did not come out of the room');
+    await drawn(p);
+    const out = await p.g(roomState), at = await p.at();
+    if (out.shown || !p.near(at, HOUSE_DOOR, 3)) problems.push(`out of the room: at ${at.x.toFixed(1)},${at.z.toFixed(1)}, the room ${out.shown ? 'still shown' : 'hidden'}`);
+    told.push(`the house: in by its door, ${inside.calls} draw calls inside (${laid.calls} with supper laid), out by its own`);
+  } finally { await ctx5.close(); }
+  // a day that begins at home: what the launch finds in the save
+  const home = GROUPS.grown.save();
+  home.lastWorld = 'glade';
+  home.worlds.glade = { quests: {}, flags: {}, ...(home.worlds.glade ?? {}), pos: [HOME_START.x, HOME_START.z] };
+  const ctx6 = await ctxOf(home);
+  try {
+    const p = await pageOf(ctx6, 'a day that begins at home');
+    await p.page.goto(`${url}?debug&q=2`);
+    await p.page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) }); /* clock: page-load */
+    await p.g(() => __game.ach.hold());
+    await p.page.click('#play');
+    await p.settled('glade');
+    await drawn(p);
+    const start = await p.g(roomState), at = await p.at();
+    if (!start.shown || !p.near(at, HOME_START) || start.button !== 'Вийти') problems.push(`a day that begins at home: at ${at.x.toFixed(1)},${at.z.toFixed(1)}, the room ${start.shown ? 'shown' : 'hidden'}, the button ${start.button}`);
+    else told.push('a save whose place is HOME_START launches straight into the room, «Вийти» by her');
+    // the camera comes from the start screen to its place behind her: the picture once it has had 3 s of game time
+    const t0 = await p.g(() => __game.time);
+    await p.until((t) => __game.time - t >= 3, t0, 'the game stood still after the launch');
+    await p.page.screenshot({ path: join(shots, 'house-launch.png') });
+  } finally { await ctx6.close(); }
   return { problems, told };
 }
 

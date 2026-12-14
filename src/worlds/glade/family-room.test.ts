@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOR_SPOT, FAMILY_ROOM, GIFT_PLACES, PARENT_PLACES, ROOM_BLOCKS, WORLD_PICTURE, WORLD_PICTURES, WORLD_PICTURE_PLACES, inFamilyRoom, resolveInRoom, roomParts, underFamilyRoom } from './family-room';
+import { DOOR_IN, DOOR_SPOT, FAMILY_ROOM, GIFT_PLACES, PARENT_PLACES, ROOM_BLOCKS, WORLD_PICTURE, WORLD_PICTURES, WORLD_PICTURE_PLACES, atRoomDoor, inFamilyRoom, resolveInRoom, roomParts, supperParts, underFamilyRoom } from './family-room';
 import { GROUND_R } from './look';
 
 /** m: a walker's radius (src/game/player.ts). */
@@ -64,6 +64,26 @@ describe('the room of the family house', () => {
         expect(b.min.y, world).toBeGreaterThanOrEqual(place.y - WORLD_PICTURE.h / 2 - 1e-6);
         expect(b.max.y, world).toBeLessThanOrEqual(place.y + WORLD_PICTURE.h / 2 + 1e-6);
       }
+    }
+  });
+
+  it('takes its door from the point a day at home begins at, inside the door wall', () => {
+    expect(DOOR_SPOT.x).toBe(FAMILY_ROOM.x);
+    expect(DOOR_SPOT.z).toBeCloseTo(FAMILY_ROOM.z + FAMILY_ROOM.half - DOOR_IN);
+    expect(atRoomDoor(DOOR_SPOT.x, DOOR_SPOT.z)).toBe(true);
+    expect(atRoomDoor(FAMILY_ROOM.x, FAMILY_ROOM.z)).toBe(false);
+  });
+
+  it('lays three plates on the table, its middle left free', () => {
+    const t = GIFT_PLACES.table, parts = supperParts();
+    expect(parts).toHaveLength(9);
+    for (const g of parts) {
+      g.computeBoundingBox();
+      const b = g.boundingBox!, x = (b.min.x + b.max.x) / 2 - (t.x - FAMILY_ROOM.x), z = (b.min.z + b.max.z) / 2 - (t.z - FAMILY_ROOM.z);
+      expect(Math.hypot(x, z)).toBeGreaterThan(0.35);
+      expect(Math.hypot(x, z)).toBeLessThan(0.5);
+      expect(b.min.y).toBeGreaterThan(0.75);
+      g.dispose();
     }
   });
 

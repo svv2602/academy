@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../../core/style';
 import { clearLater } from '../../core/voice';
 import type { Game } from '../../game/context';
+import { HOME_START } from '../../game/home-start';
 import { petPlace } from '../../game/pets';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
@@ -34,7 +35,7 @@ export const GIFT_PLACES = {
   table: { ...local(-1.1, -0.9), y: 0.78 },
   shelf: { ...local(1.35, -3.35), y: 1.6 },
   sill: { ...local(-1.1, -3.33), y: 1.08 },
-  chest: { ...local(2.9, -1.3), y: 0.72 },
+  chest: { ...local(2.9, 1.3), y: 0.72 },
 } as const;
 /**
  * Where mum and dad are at times, and the way they look: standing by the table (mom) and by the shelf (dad); sitting in
@@ -44,8 +45,11 @@ export const GIFT_PLACES = {
 export const PARENT_PLACES = {
   mom: { ...local(0.35, -2.1), facing: -0.2 },
   dad: { ...local(1.75, -2.55), facing: -0.35 },
+  // at supper, on the two chairs of the table (seats at SEAT_HEIGHT)
+  tableMom: { ...local(-1.05, -1.85), facing: 0 },
+  tableDad: { ...local(-0.1, -0.85), facing: -Math.PI / 2 },
   armchair: { ...local(-2.35, -1.7), facing: 0.75 },
-  kitchen: { ...local(2.3, 1.3), facing: Math.PI / 2 },
+  kitchen: { ...local(2.3, -1.05), facing: Math.PI / 2 },
 } as const;
 /** The worlds whose pictures hang in the room once passed (the customer 2026-12-14: «картины - ок»), in the places' order. */
 export const WORLD_PICTURES = ['fairy', 'forest', 'sea', 'sweet', 'sky'] as const;
@@ -62,13 +66,15 @@ export const WORLD_PICTURE_PLACES = [
   { ...local(-2.1, 3.5), y: 2, ry: Math.PI },
   { ...local(2.8, -3.5), y: 2.15, ry: 0 },
 ] as const;
-/** Where she stands inside its door. */
-export const DOOR_SPOT = local(0, FAMILY_ROOM.half - DOOR_IN);
+/** Where she stands inside its door (the launch's point of a day that begins at home, src/game/home-start.ts). */
+export const DOOR_SPOT = { x: HOME_START[0], z: HOME_START[1] };
+/** Is she by the door inside: where «Вийти» shows, and what else is offered there. */
+export const atRoomDoor = (x: number, z: number) => Math.hypot(x - DOOR_SPOT.x, z - DOOR_SPOT.z) <= DOOR_IN_R;
 /** The round obstacles of the furniture: x, z, radius. */
 export const ROOM_BLOCKS: readonly { x: number; z: number; r: number }[] = [
-  { ...local(-1.1, -0.9), r: 0.75 }, { ...local(2.95, -1.65), r: 0.45 }, { ...local(2.95, -0.95), r: 0.45 }, { ...local(-3.15, -2.9), r: 0.5 }, { ...local(-3.2, 1.2), r: 0.4 },
+  { ...local(-1.1, -0.9), r: 0.75 }, { ...local(2.95, 0.95), r: 0.45 }, { ...local(2.95, 1.65), r: 0.45 }, { ...local(-3.15, -2.9), r: 0.5 }, { ...local(-3.2, 1.2), r: 0.4 },
   // the armchair, the floor lamp, the kitchen counter in two circles
-  { ...local(-2.35, -1.7), r: 0.55 }, { ...local(-3.15, -0.8), r: 0.3 }, { ...local(3.15, 1), r: 0.45 }, { ...local(3.15, 1.75), r: 0.45 },
+  { ...local(-2.35, -1.7), r: 0.55 }, { ...local(-3.15, -0.8), r: 0.3 }, { ...local(3.15, -1.85), r: 0.45 }, { ...local(3.15, -1.1), r: 0.45 },
 ];
 
 /** Is (x, z) in the room, its walls and a margin round them. */
@@ -173,9 +179,9 @@ export function roomParts(done: readonly WorldPicture[] = []): { room: THREE.Buf
   add(new THREE.CylinderGeometry(0.34, 0.38, 0.06, 12), PALETTE.woodDark, t.x, 0.03, t.z);
   const chair = (x: number, z: number, ry: number) => {
     const n = { x: Math.sin(ry), z: Math.cos(ry) }, side = { x: Math.cos(ry), z: -Math.sin(ry) };
-    add(box(0.46, 0.06, 0.46), PALETTE.wood, x, 0.45, z, ry);
-    add(box(0.38, 0.05, 0.38), PALETTE.lilac, x, 0.5, z, ry);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) add(box(0.06, 0.44, 0.06), PALETTE.woodDark, x + side.x * a * 0.19 + n.x * b * 0.19, 0.22, z + side.z * a * 0.19 + n.z * b * 0.19, ry);
+    add(box(0.46, 0.06, 0.46), PALETTE.wood, x, 0.39, z, ry);
+    add(box(0.38, 0.03, 0.38), PALETTE.lilac, x, 0.435, z, ry);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) add(box(0.06, 0.38, 0.06), PALETTE.woodDark, x + side.x * a * 0.19 + n.x * b * 0.19, 0.19, z + side.z * a * 0.19 + n.z * b * 0.19, ry);
     for (const a of [-1, 1]) add(box(0.06, 0.56, 0.06), PALETTE.woodDark, x + side.x * a * 0.19 - n.x * 0.2, 0.74, z + side.z * a * 0.19 - n.z * 0.2, ry);
     add(box(0.46, 0.18, 0.05), PALETTE.wood, x - n.x * 0.2, 0.93, z - n.z * 0.2, ry);
   };
@@ -222,7 +228,7 @@ export function roomParts(done: readonly WorldPicture[] = []): { room: THREE.Buf
   add(new THREE.CircleGeometry(0.17, 14).rotateX(-Math.PI / 2), SHADE, LAMP.x, LAMP.y + 0.17, LAMP.z);
 
   // the kitchen corner along the right wall: a counter with its doors, a stove of two rings, the kettle
-  const k = { x: S - 0.34, z: 1.38 };
+  const k = { x: S - 0.34, z: -1.45 };
   add(box(0.6, 0.82, 1.6), CUPBOARD, k.x, 0.41, k.z);
   add(box(0.68, 0.07, 1.68), PALETTE.wood, k.x, 0.855, k.z);
   for (const dz of [-0.4, 0.4]) {
@@ -282,7 +288,7 @@ export function roomParts(done: readonly WorldPicture[] = []): { room: THREE.Buf
   };
   // along a wall, seen from inside: the back wall's is x, the left's -z, the front's -x, the right's z
   flowers(LEFT, -1.05, 2.05);     // z = 1.05, over the plant
-  boat(RIGHT, -1.3, 1.9);         // over the chest
+  boat(RIGHT, 1.3, 1.9);          // over the chest
   landscape(FRONT, -2.05, 1.75);  // x = 2.05, right of the door from inside
   // the pictures of the worlds passed, each at its own place (WORLD_PICTURE_PLACES)
   const [w2, h2] = [WORLD_PICTURE.w - 0.14, WORLD_PICTURE.h - 0.14];
@@ -346,10 +352,24 @@ export function roomParts(done: readonly WorldPicture[] = []): { room: THREE.Buf
   return { room: warm(out), back: warm(back) };
 }
 
+/** Three plates of supper round the table, its middle left for what stands there: a mesh of its own, shown at supper. */
+export function supperParts(): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  const t = { x: GIFT_PLACES.table.x - FAMILY_ROOM.x, z: GIFT_PLACES.table.z - FAMILY_ROOM.z };
+  for (const [dx, dz, food] of [[0.42, 0.02, '#e9a35a'], [0.02, -0.42, '#d96a5c'], [-0.05, 0.42, '#f2c45a']] as const) {
+    out.push(part(new THREE.CylinderGeometry(0.15, 0.12, 0.035, 16), CLOTH, at(t.x + dx, 0.78, t.z + dz)));
+    out.push(part(new THREE.RingGeometry(0.1, 0.13, 16).rotateX(-Math.PI / 2), PALETTE.sky, at(t.x + dx, 0.799, t.z + dz)));
+    out.push(part(new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), food, at(t.x + dx, 0.797, t.z + dz)));
+  }
+  return warm(out);
+}
+
 export interface FamilyRoom {
   readonly spots: readonly Spot[];
   /** Whether she is in the room now. */
   inside(): boolean;
+  /** Lays the table for supper, or clears it (hidden as the room is put up). */
+  supper(on: boolean): void;
   update(): void;
 }
 
@@ -361,7 +381,9 @@ export function createFamilyRoom(g: Game, scope: WorldScope, o: { door: { x: num
   const { scene, hero, cat, camera } = g;
   const parts = roomParts(o.passed);
   const room = buildSeasonPack(scene, parts.room, 'family-room'), back = buildSeasonPack(scene, parts.back, 'family-room-back');
-  for (const m of [room, back]) {
+  const supper = buildSeasonPack(scene, supperParts(), 'family-room-supper');
+  let laid = false;
+  for (const m of [room, back, supper]) {
     m.position.set(FAMILY_ROOM.x, FAMILY_ROOM.y, FAMILY_ROOM.z);
     m.visible = false;
     scope.own(() => { scene.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
@@ -397,6 +419,7 @@ export function createFamilyRoom(g: Game, scope: WorldScope, o: { door: { x: num
   const show = (inside: boolean) => {
     wasIn = inside;
     room.visible = inside;
+    supper.visible = inside && laid;
     camera.far = inside ? ROOM_FAR : farOut; camera.updateProjectionMatrix();
     // the words that wait are not said indoors, and a word of the meadow still on the screen goes (./words.ts keeps its
     // own for when she comes out)
@@ -414,6 +437,7 @@ export function createFamilyRoom(g: Game, scope: WorldScope, o: { door: { x: num
       { pos: doorIn, r: DOOR_IN_R, label: 'glade_leave', on: () => !moving, run: () => moveTo(o.out, o.out.facing, false) },
     ],
     inside: () => inFamilyRoom(hp.x, hp.z),
+    supper(on) { laid = on; supper.visible = on && wasIn; },
     update() {
       const inside = inFamilyRoom(hp.x, hp.z);
       back.visible = inside && camera.position.z > FAMILY_ROOM.z - FAMILY_ROOM.half + 0.1;
