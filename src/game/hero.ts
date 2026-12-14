@@ -4,9 +4,10 @@ import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import { createFeet, type Feet } from './hero-feet';
 import { hairBothSides, mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
+import { facePainted, faceTexels, paintFace, type FaceTexels } from './hero-face';
 import { amuletParts, appendWear, boneNames, bootsOn, CUT_FROM, NO_CUT, shownThings, WEAR_FROM, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
 import type { Season } from './season';
-import { outfitOf, type Outfit } from './wardrobe';
+import { faceOf, outfitOf, type Face, type FaceSlot, type Outfit } from './wardrobe';
 
 /**
  * The look the start screen picks, and the wardrobe (./wardrobe.ts): her dress and hairdo, their colours, the shoes.
@@ -297,9 +298,10 @@ export function shownBox(mesh: THREE.SkinnedMesh): void {
  * The new heroine's re-paint (./hero-tint.ts): nothing until a colour is asked for; then her atlas goes into a canvas
  * once, each part's texels are found once, and a change paints only the parts whose colour changed.
  */
-function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
+function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial, rest: () => Float32Array) {
   let canvas: { g: CanvasRenderingContext2D; data: ImageData; orig: Uint8ClampedArray; tex: THREE.CanvasTexture } | null = null;
-  const found = new Map<number, PartTexels>(), now = new Map<number, string | null>();
+  const found = new Map<number, PartTexels>(), now = new Map<number, string | null>(), places = new Map<FaceSlot, FaceTexels>();
+  let faceNow = '';
   const open = () => {
     const source = mat.map!, img = source.image as CanvasImageSource & { width: number; height: number };
     const el = document.createElement('canvas'); el.width = img.width; el.height = img.height;
@@ -327,7 +329,30 @@ function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
     }
     return t;
   };
+  const placeOf = (slot: FaceSlot) => {
+    let t = places.get(slot);
+    if (!t) {
+      const geo = mesh.geometry, { width: w, height: h } = canvas!.data;
+      const uvA = geo.getAttribute('uv'), partA = geo.getAttribute('_part'), n = uvA.count;
+      const uv = new Float32Array(2 * n), of = new Float32Array(n);
+      for (let i = 0; i < n; i++) { uv[2 * i] = uvA.getX(i); uv[2 * i + 1] = uvA.getY(i); of[i] = partA.getX(i); }
+      t = faceTexels(uv, rest(), of, (geo.userData.allIndex ?? geo.index!.array) as ArrayLike<number>, slot, w, h);
+      places.set(slot, t);
+    }
+    return t;
+  };
   return {
+    /** Her make-up (./hero-face.ts): the places of the face as `on` says, the others bare. */
+    face(on: Face) {
+      const painted = facePainted(on), key = painted.join();
+      if (key === faceNow) return;
+      faceNow = key;
+      canvas ??= open();
+      for (const place of places.values()) for (const i of place.texels) for (let c = 0; c < 3; c++) canvas.data.data[4 * i + c] = canvas.orig[4 * i + c];
+      for (const [slot, hex] of painted) paintFace(canvas.data.data, canvas.orig, placeOf(slot), slot, hex);
+      canvas.g.putImageData(canvas.data, 0, 0);
+      canvas.tex.needsUpdate = true;
+    },
     /** The colour of each part named (null - its own, `{ like }` - the own colour of that part); the others as they are. */
     set(colors: readonly [number, TintColor][]) {
       const key = (c: TintColor) => (c !== null && typeof c === 'object' ? `like:${c.like}` : c);
@@ -466,7 +491,15 @@ export async function buildHero(look: Look): Promise<Rig & {
   // how far each coat stands out of her back where the wings are (./gear.ts moves them back by it)
   let coatBack = new Map<SeasonThing, number>();
   let hair = OWN_HAIR;
-  const tint = tintOf(mesh, mat);
+  // where each vertex of her body stands in the rest pose, in the model's metres: the make-up's places (./hero-face.ts)
+  // are measured there; read now, while she is in that pose
+  const restAt = (() => {
+    const partA = mesh.geometry.getAttribute('_part'), n = mesh.geometry.getAttribute('position').count;
+    const out = new Float32Array(3 * n), v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) if (partA && Math.round(partA.getX(i)) === 0) model.worldToLocal(mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld)).toArray(out, 3 * i);
+    return out;
+  })();
+  const tint = tintOf(mesh, mat, () => restAt);
   // her season wear (./hero-season.ts): its table once glued, the things on, the shader's uniforms
   let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], amulet: readonly Season[] | null = null, wearU: WearUniforms | null = null, last = look, free = true;
   const isDress = (p: number) => p === OWN_DRESS || (p >= 10 && p < 30);
@@ -484,6 +517,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
     if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
     tint.set(tintsOf(own, outfit, isDress));
+    tint.face(faceOf(l));
     feet.set(outfit.shoes, outfit.shoeColor, bootsOn(things));
   };
   setLook(look);

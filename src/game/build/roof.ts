@@ -16,7 +16,7 @@ import { edgeAt, edgeClosed, edgePieces, type Edges } from './edges';
 /** The kinds a house is made of, by their role (./pieces.ts `roleOf`: the start of their id, or a world shape's role). */
 export const HOUSE = ['wall', 'door'];
 /** How tall each kind stands, m (the rest one metre). */
-export const TALL: Record<string, number> = { floor: 0.15, path: 0.05, flowerbed: 0.25, bed: 0.1, stump: 0.45, coralbed: 0.2, cloudstep: 0.3, cot: 0.45, table: 0.75, closet: 1,
+export const TALL: Record<string, number> = { floor: 0.15, path: 0.05, flowerbed: 0.25, bed: 0.1, stump: 0.45, coralbed: 0.2, cloudstep: 0.3, cot: 0.45, table: 0.75, closet: 1, vanity: 1.15,
   // the model's of the yard (./yard.ts): their own heights
   ...Object.fromEntries(MODEL_SHAPES.map((m) => [m, SIZE[m][1]])),
   // the reserve's (./reserve-gifts.ts)

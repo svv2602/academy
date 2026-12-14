@@ -106,6 +106,9 @@ export interface WardrobeSave {
   closet?: boolean; gold?: number; news?: string[];
   /** The new heroine's season things taken off in the shop (src/game/wardrobe.ts seasonWear): ids; none - all worn. */
   off?: string[];
+  /** Her make-up from the dressing table (src/game/wardrobe.ts MAKEUP), kept until «Умитися»: the colours (`#rrggbb`) of
+   * the lips, the eyelids and the cheeks, and the powder. None of it - none put on. */
+  face?: { lips?: string; shadow?: string; blush?: string; powder?: boolean };
 }
 
 export interface Save {
@@ -908,6 +911,12 @@ function fromStored(s: Stored, d: Save): Save | null {
       if ('off' in w) { kept.off = ids(w.off); if (!kept.off.length) delete kept.off; }
       if ('closet' in w && w.closet !== true) delete kept.closet;
       if ('gold' in w && !(Number.isInteger(w.gold) && (w.gold as number) > 0)) delete kept.gold;
+      if ('face' in w) {
+        const face: Record<string, unknown> = isObject(w.face) ? { ...w.face } : {};
+        for (const k of ['lips', 'shadow', 'blush']) { const v = text(face[k]); if (v === undefined) delete face[k]; else face[k] = v; }
+        if (face.powder !== true) delete face.powder;
+        if (Object.keys(face).length) kept.face = face; else delete kept.face;
+      }
       out.wardrobe = kept;
     }
   }

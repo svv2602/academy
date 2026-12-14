@@ -32,10 +32,11 @@ export type WorldShape = (typeof WORLD_SHAPES)[number];
  * The shapes of a home (the customer's «да, так» of 2026-12-07 on the lead's plan): the feeder, the gate of a yard
  * (its leaf swings open as she comes near: `gateLeafGeometry`, ./collide.ts lets her through then), a bed to sleep in
  * (`cot`: the garden's is `bed`) and a table - «здесь я сплю» in her house, and her wardrobe (`closet`, step 1в of the
- * wardrobe: «👗 Переодягтися» at it, src/worlds/glade/closet.ts) (./render.ts draws them
+ * wardrobe: «👗 Переодягтися» at it, src/worlds/glade/closet.ts) and her dressing table with a mirror (`vanity`, step 2:
+ * «💄 Причепуритися») (./render.ts draws them
  * in the worlds' batch too). Plain kinds, always hers (PLOT_KINDS); their roles in ROLE.
  */
-export const HOME_SHAPES = ['feeder', 'gate', 'cot', 'table', 'closet'] as const;
+export const HOME_SHAPES = ['feeder', 'gate', 'cot', 'table', 'closet', 'vanity'] as const;
 export type HomeShape = (typeof HOME_SHAPES)[number];
 /**
  * The rare pieces of a home (the customer's «Окно, часы, люстра» of 2026-12-11): one each for a run of days at the magic
@@ -67,7 +68,7 @@ export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldSha
  * she walks under, the coral bed, the cloud step she walks over).
  */
 export const ROLE: Readonly<Record<BatchShape, string>> = {
-  feeder: 'bench', gate: 'gate', cot: 'bench', table: 'bench', closet: 'bench',
+  feeder: 'bench', gate: 'gate', cot: 'bench', table: 'bench', closet: 'bench', vanity: 'bench',
   rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
   starwindow: 'wall', clock: 'bench', chandelier: 'chandelier',
@@ -257,6 +258,20 @@ function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THR
         box(0.74, 0.15, 0.03, 0, 0.11, 0.12, P.lilac), box(0.12, 0.03, 0.02, 0, 0.17, 0.14, P.gold),
         post(0.025, 0.03, -0.05, 0.54, 0.14, P.gold), post(0.025, 0.03, 0.05, 0.54, 0.14, P.gold),
         box(0.5, 0.05, 0.06, 0, 0.87, 0.08, P.lilac), gem(0.05, 0, 0.96, 0.06, P.rose)]) };
+    }
+    case 'vanity': {
+      // her dressing table, its front to +z: a low painted table on four legs with a drawer, a round mirror in a golden
+      // frame standing at its back, a flask of perfume, a box of powder and a lipstick on the top
+      return { body: merge([...[-0.3, 0.3].flatMap((x) => [-0.25, 0.05].map((z) => box(0.06, 0.4, 0.06, x, 0, z, P.woodDark))),
+        box(0.76, 0.12, 0.44, 0, 0.38, -0.1, P.petal), box(0.8, 0.04, 0.48, 0, 0.5, -0.1, P.wood),
+        box(0.34, 0.07, 0.02, 0, 0.4, 0.13, P.lilac), ball(0.02, 0, 0.44, 0.15, P.gold),
+        box(0.1, 0.08, 0.04, 0, 0.54, -0.28, P.gold),
+        coloured(new THREE.TorusGeometry(0.23, 0.035, 4, 14).translate(0, 0.84, -0.28), P.gold),
+        coloured(new THREE.CircleGeometry(0.22, 14).translate(0, 0.84, -0.275), P.sky),
+        coloured(new THREE.CircleGeometry(0.22, 14).rotateY(Math.PI).translate(0, 0.84, -0.285), P.lilac), gem(0.045, 0, 1.11, -0.28, P.rose),
+        ball(0.055, -0.23, 0.59, -0.04, P.rose), post(0.018, 0.05, -0.23, 0.63, -0.04, P.gold),
+        post(0.075, 0.05, 0.2, 0.54, -0.02, P.lilac), ball(0.035, 0.2, 0.61, -0.02, P.white),
+        post(0.022, 0.08, 0.02, 0.54, 0.04, P.gold), post(0.016, 0.05, 0.02, 0.62, 0.04, P.rose)]) };
     }
     case 'starwindow': {
       // a wall of the valley with a round window in it, a star of glass in the window, a golden frame and a gem on both faces

@@ -8393,5 +8393,53 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_vanity_hello": {
+  "text": "А це столик із дзеркальцем! Спробуй щось гарненьке.",
+  "heard": "А це столик із дзеркальцем. Спробуй щось гарненьке.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_scent_rose": {
+  "text": "Пшик! Пахне трояндою.",
+  "heard": "Cíík, páchne trojandrio!",
+  "score": 0.098,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_scent_berry": {
+  "text": "Пшик! Пахне ягідками.",
+  "heard": "Ψήκ, πάχνε γιάγιτκαμε?",
+  "score": 0.103,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_scent_sea": {
+  "text": "Пшик! Пахне морем.",
+  "heard": "Pachnie murin.",
+  "score": 0.069,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_scent_candy": {
+  "text": "Пшик! Пахне цукерками.",
+  "heard": "Přik, páchne cukerekem.",
+  "score": 0.098,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_washed": {
+  "text": "Умилася — і знову як була.",
+  "heard": "Умилася і знову як була.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

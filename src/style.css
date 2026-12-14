@@ -536,6 +536,8 @@ button.it { min-width: 44px; min-height: 44px; }
 /* a world's dress not hers yet: its picture a silhouette (as .sil), the tile as wide as the others (its caption is a short name) */
 #shopItems .tile.shut .wear { filter: brightness(0); opacity: .3; }
 .shop-items .swatches { flex-wrap: wrap; justify-content: center; }
+.face-row { align-items: center; }
+.face-sign { width: 34px; font-size: 26px; text-align: center; }
 .swatches button.own { background: #f6eefc; color: #8a6bb0; font-size: 24px; font-weight: 800; line-height: 1; }   /* «↻» - the new heroine's wear in its own colour */
 .shop-act { min-height: 52px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; color: #8a6bb0; font-size: 18px; }
 .shop-act .big, #shopDone { margin-top: 0; }

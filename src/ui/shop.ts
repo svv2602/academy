@@ -26,6 +26,7 @@ import { buyFind, findPrice, cannotBuyFind, findsForSale, leftToday, markFindsSa
 import { inStash } from '../game/stash';
 import type { CollectKind } from '../game/collections';
 import { findIcon } from './finds';
+import { renderFaceTab, type FaceDid } from './shop-face';
 import { iconHtml, setSignText, signHtml } from './icons';
 import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
@@ -38,9 +39,11 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 /** The free colours of the wings; the first is the one the petals always had (save.ts WING_COLOR). */
 export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0'];
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
-type Tab = 'dress' | 'shoes' | 'hair' | 'season' | Slot | PetWearer | 'potions' | 'finds';
+type Tab = 'dress' | 'shoes' | 'hair' | 'face' | 'season' | Slot | PetWearer | 'potions' | 'finds';
 const TABS: readonly { id: Tab; icon: string }[] = [
   { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' },
+  // the dressing table: make-up and perfumes (./shop-face.ts)
+  { id: 'face', icon: '💄' },
   // the heroine's season wear (src/game/wardrobe.ts SEASON_WEAR)
   { id: 'season', icon: '🧣' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
@@ -81,13 +84,17 @@ export interface ShopHooks {
   pause(on: boolean): void;
   /** The camera comes close to the heroine, or goes back with null (g.camOverride). */
   closeup(dist: number | null): void;
+  /** Within the close-up: the shot of her face (`true`), or of all of her again. */
+  face(on: boolean): void;
   /** Shows a thing on a pet (null: none; src/game/petgear.ts wearPetGear). */
   wearPet?(pet: PetWearer, id: string | null): void;
   /** The worlds as the registry knows them (src/worlds/index.ts WORLDS): which finds she found once (PLAY-40). */
   findWorlds?: FindWorlds;
 }
 
-let opener: ((closet?: boolean) => void) | null = null;
+/** The cat's words at her dressing table at home; a screen without them (the fitting room) is silent there. */
+export type TableLines = Partial<Record<'hello' | Exclude<FaceDid, 'face'>, SpokenKey>>;
+let opener: ((closet?: boolean, table?: TableLines) => void) | null = null;
 /**
  * Opens the shop screen: the button of the book calls it, and the signboard of the first world will. Does nothing
  * before the game has started its screens (initShop). `closet` - her wardrobe at home (step 1в of the wardrobe,
@@ -95,6 +102,10 @@ let opener: ((closet?: boolean) => void) | null = null;
  * no word of the shop.
  */
 export function openShop(closet = false): void { opener?.(closet); }
+/** Her dressing table at home (src/worlds/glade/closet.ts): the same screen with the tab of make-up only. */
+export function openTable(lines: TableLines): void { opener?.(false, lines); }
+/** She stays turned to the camera this long after the dressing table's tab is closed, ms (the lead 2026-12-14). */
+const LOOK_AT_ME = 1000;
 /** The tabs of the wardrobe at home: the dress, the shoes, the hair. */
 export const CLOSET_TABS: readonly string[] = ['dress', 'shoes', 'hair'];
 
@@ -126,11 +137,15 @@ export function wearSavedPets(save: Save, wearPet: ShopHooks['wearPet']): void {
 }
 
 /** Sets up the screen once, before the first frame; returns its opener (the same as openShop). */
-export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: boolean) => void {
+export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: boolean, table?: TableLines) => void {
   const root = $('shop'), tabs = $('shopTabs'), items = $('shopItems'), act = $('shopAct'), sayBox = $('shopSay'), sayText = $('shopSayText');
   let tab: Tab = 'dress';
   /** Opened as the wardrobe at home (`openShop(true)`): its tabs only. */
   let closet = false;
+  /** Opened as her dressing table (`openTable`): the tab of make-up only, with the cat's words; null - not at it. */
+  let table: TableLines | null = null;
+  /** The second she still looks at the camera after the screen is closed. */
+  let leaving: ReturnType<typeof setTimeout> | undefined;
   /** What she tries on and has not bought, by slot: put back to the save's thing when the screen closes. */
   let trial: Partial<Record<Slot, string>> = {};
   /** A silhouette tapped: its caption is shown under the tiles (nothing is put on). */
@@ -474,6 +489,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     tabs.innerHTML = '';
     for (const tb of TABS) {
       if (closet && !CLOSET_TABS.includes(tb.id)) continue;            // the wardrobe at home: its tabs only
+      if (table && tb.id !== 'face') continue;                          // the dressing table: its tab only
       if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
       if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
@@ -485,6 +501,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
         // the season tab: the things of her place's season, or winter's; off it, her place's again
         if (tab === 'season' && was !== 'season') { seasonTry = null; seasonShown = placeSeasonNow() === 'autumn' ? 'autumn' : 'winter'; showSeason(); }
         else if (was === 'season' && tab !== 'season') { seasonTry = null; void putSeason(); }
+        hooks.face(tab === 'face');
         render();
         // the finds' tab: the cat tells of it the first time a day (PLAY-40)
         if (tab === 'finds' && !findsSaid(save, dailyDay())) { markFindsSaid(save, dailyDay()); hooks.persist(); speak('shop_finds_hi'); }
@@ -493,6 +510,17 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       tabs.appendChild(b);
     }
     items.innerHTML = '';
+    if (tab === 'face') {
+      act.innerHTML = '';
+      renderFaceTab(items, act, { save, button, did: (what) => {
+        hooks.persist(); hooks.applyLook(); cheer();
+        hooks.face(what === 'face' || what === 'wash');   // a perfume is seen on all of her
+        if (what === 'face') sfx('chime');
+        else { const line = table?.[what]; if (line) speak(line); else sfx('chime'); }
+        render();
+      } });
+      return;
+    }
     if (tab === 'potions') { renderPotions(); return; }
     if (tab === 'finds') { renderFinds(); return; }
     if (tab === 'season') { renderSeason(); return; }
@@ -541,13 +569,14 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     renderAct(slot);
   }
 
-  const open = (atHome = false) => {
+  const open = (atHome = false, atTable?: TableLines) => {
     if (!root.classList.contains('hidden')) return;
-    trial = {}; petTrial = {}; peek = null; potion = null; find = null; wearTry = null; wearPeek = null; seasonTry = null; tab = 'dress'; drawn = null; closet = atHome;
+    if (leaving !== undefined) release();
+    trial = {}; petTrial = {}; peek = null; potion = null; find = null; wearTry = null; wearPeek = null; seasonTry = null; tab = atTable ? 'face' : 'dress'; drawn = null; closet = atHome; table = atTable ?? null;
     // what her progress earned comes into the wardrobe (src/game/wardrobe.ts, step 1в): its tiles show it now
     if (grantEarned(save).length) hooks.persist();
     // The deal of the day (src/game/deal.ts): the shop opens on its tab, and the cat tells of it once a day; not at home.
-    const deal = closet ? null : dealOf(save), day = dealDay();
+    const deal = closet || table ? null : dealOf(save), day = dealDay();
     if (deal) tab = item(deal.id)?.slot ?? petItem(deal.id)?.pet ?? 'potions';
     const tell = deal !== null && save.deal?.said !== day;
     if (tell) { save.deal = { ...save.deal, said: day }; hooks.persist(); }
@@ -558,7 +587,15 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     hooks.pause(true); hooks.closeup(CLOSEUP);
     // she turns to the one dressing her while the shop is open, and nods at each choice (src/game/hero-acts.ts, 2026-12-08)
     faceCamera(true);
-    if (!closet) speak(tell ? 'shop_deal' : 'shop_hi');
+    hooks.face(tab === 'face');
+    if (table) { if (table.hello) speak(table.hello); }
+    else if (!closet) speak(tell ? 'shop_deal' : 'shop_hi');
+  };
+  /** Lets her and the camera go after the screen: at once, unless a second of the make-up is still shown. */
+  const release = () => {
+    clearTimeout(leaving); leaving = undefined;
+    faceCamera(false);
+    hooks.face(false); hooks.closeup(null); hooks.pause(false);
   };
   const close = () => {
     // What was tried on and not bought comes off: the slot shows the save's thing again.
@@ -569,8 +606,8 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     wearSaved(save, gear);
     wearSavedPets(save, hooks.wearPet);
     root.classList.add('hidden');
-    faceCamera(false);
-    hooks.closeup(null); hooks.pause(false);
+    // off the tab of make-up: she looks at the camera a moment longer
+    if (tab === 'face') leaving = setTimeout(release, LOOK_AT_ME); else release();
   };
   $('shopDone').addEventListener('click', close);
 

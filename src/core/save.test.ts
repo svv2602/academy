@@ -1870,6 +1870,13 @@ describe('the wardrobe: `wardrobe`, a field of version 5 without a new version (
     expect(load({ wardrobe: { v: 1, owned: 'dots' } }).wardrobe).toEqual({ v: 1, owned: [] });
     expect(load({ wardrobe: { v: 1, dress: 'later', hat: 'x' } }).wardrobe).toEqual({ v: 1, dress: 'later', hat: 'x' });
   });
+  it('the make-up (`face`): its colours texts, the powder only true, the rest of a later version kept, empty - no field', () => {
+    expect(load({ wardrobe: { v: 1, face: { lips: '#e8708c', shadow: 3, blush: '', powder: 'yes', glitter: 1 } } }).wardrobe)
+      .toEqual({ v: 1, face: { lips: '#e8708c', glitter: 1 } });
+    expect(load({ wardrobe: { v: 1, face: { powder: false } } }).wardrobe).toEqual({ v: 1 });
+    expect(load({ wardrobe: { v: 1, face: 'red' } }).wardrobe).toEqual({ v: 1 });
+    expect(load({ wardrobe: { v: 1, face: { powder: true } } }).wardrobe).toEqual({ v: 1, face: { powder: true } });
+  });
   it('the wardrobe at home (step 1в): `closet` only true, `gold` a positive whole number, `news` its texts once', () => {
     expect(load({ wardrobe: { v: 1, closet: true, gold: 2, news: ['dots', 'dots', 4, 'bow'] } }).wardrobe)
       .toEqual({ v: 1, closet: true, gold: 2, news: ['dots', 'bow'] });

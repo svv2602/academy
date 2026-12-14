@@ -72,7 +72,7 @@ export function familyOf(kind: string): string {
   if (isReserveShape(base)) return RESERVE_FAMILY;
   if (base === 'scarecrow') return 'scarecrow';
   if ((YARD_SHAPES as readonly string[]).includes(base)) return 'farmyard';
-  return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier', 'pen'] as string[]).includes(base) ? base : roleOf(kind);
+  return (['feeder', 'gate', 'cot', 'table', 'closet', 'vanity', 'clock', 'chandelier', 'pen'] as string[]).includes(base) ? base : roleOf(kind);
 }
 /**
  * The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the
@@ -81,7 +81,7 @@ export function familyOf(kind: string): string {
  */
 export function groupOf(family: string): Group {
   if (family in SEASON_WORD) return 'year';
-  if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet', 'clock', 'chandelier'].includes(family)) return 'house';
+  if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet', 'vanity', 'clock', 'chandelier'].includes(family)) return 'house';
   if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder', 'scarecrow', 'pen'].includes(family)) return 'garden';
   return 'yard';
 }
@@ -92,7 +92,7 @@ export const ICON: Record<string, string> = {
   pysanka: '🥚', snowdrops: '🌼', pond: '🐟', lollyflowers: '🍭', starlinghouse: '🐦', wreath: '💐', berrybasket: '🧺', bigshell: '🐚',
   sheaf: '🌾', kite: '🪁', leafpile: '🍁', bigacorn: '🌰', anchor: '⚓', fairscales: '⚖️', storknest: '🪺',
   // the home's (./pieces.ts HOME_SHAPES)
-  feeder: '🥣', gate: '🚧', cot: '🛏️', table: '🍽️', closet: '👗',
+  feeder: '🥣', gate: '🚧', cot: '🛏️', table: '🍽️', closet: '👗', vanity: '🪞',
   // the worlds' own (./pieces.ts WORLD_SHAPES)
   rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🟤', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
   // the rare ones of a run of days at the board (./pieces.ts RARE_SHAPES)

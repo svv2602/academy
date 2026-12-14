@@ -16,6 +16,7 @@ import { createCamera } from './camera';
 import { createCompanion } from './companion';
 import { createWater } from './water';
 import type { Game } from './context';
+import { createPerfume, spray } from './perfume';
 import { createGuide } from './guide';
 import { createPlayer, spotOrder, type Spot } from './player';
 import { tickPlayTime } from './playtime';
@@ -73,6 +74,8 @@ export interface Loop {
  */
 export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
   const { hero, cat, sparks } = g;
+  const perfume = createPerfume(g.save, sparks);
+  g.onWorld((now) => { if (now === 'leave') spray(null); });   // a perfume lasts until she leaves the world
   // The beacon and the trail before the tap ring: the order they always joined the scene in.
   const guide = createGuide(g);
   const player = createPlayer(g);
@@ -147,6 +150,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     hero.update(dt); cat.update(dt);
     heroPrintsOf(g)?.update(dt, player.grounded);   // her footprints in snow, sand and mud, where her feet now stand (./hero-prints.ts)
     world.animate(dt, time);
+    perfume.update(dt, hp, hero.root.scale.y, g.paused && g.camTask !== null);   // her perfume's trail and the shine of her powder (./perfume.ts)
     sparks.update(dt);
 
     camera.update(dt, time, mag);

@@ -136,6 +136,51 @@ export function giveWear(s: Save, id: string): boolean {
   return write(s, { owned: [...(ours(s)?.owned ?? []), id] });
 }
 
+// ---- the dressing table (step 2, the customer 2026-12-10: «духи…, пудру, румяна», «добавь еще тени, помада») ----
+
+/** The soft colours of the make-up, by where they go: always free, none dark (the lead 2026-12-14). */
+export const MAKEUP = {
+  lips: ['#e8708c', '#cf5f86', '#f28a72'],
+  shadow: ['#b79be8', '#f29cc4', '#8fc0ee'],
+  blush: ['#f4808f', '#f79878', '#e487bc'],
+} as const;
+export type FaceSlot = keyof typeof MAKEUP;
+export const FACE_SLOTS = Object.keys(MAKEUP) as FaceSlot[];
+/** What is on her face: a colour of MAKEUP or null by slot, and the powder. */
+export type Face = Record<FaceSlot, string | null> & { powder: boolean };
+
+/** What she has on her face now (a colour not of the palette is none). */
+export function faceOf(s: Pick<Save, 'wardrobe'>): Face {
+  const f = ours(s)?.face ?? {};
+  const of = (slot: FaceSlot) => ((MAKEUP[slot] as readonly string[]).includes(f[slot] ?? '') ? f[slot]! : null);
+  return { lips: of('lips'), shadow: of('shadow'), blush: of('blush'), powder: f.powder === true };
+}
+
+/**
+ * Puts a colour of MAKEUP on a slot, or the powder (`true`); null or `false` takes it off. False (nothing written) for a
+ * colour of no palette or a wardrobe of a later version.
+ */
+export function setFace(s: Pick<Save, 'wardrobe'>, slot: FaceSlot | 'powder', value: string | boolean | null): boolean {
+  const off = value === null || value === false;
+  if (!off && !(slot === 'powder' ? value === true : (MAKEUP[slot] as readonly unknown[]).includes(value))) return false;
+  const w = ours(s);
+  if (!w) return false;
+  const { [slot]: _, ...rest } = w.face ?? {};
+  const face = off ? rest : { ...rest, [slot]: value };
+  const { face: __, ...others } = w;
+  s.wardrobe = Object.keys(face).length ? { ...others, v: 1, face } : { ...others, v: 1 };
+  return true;
+}
+
+/** «Умитися»: everything off her face. False if there was nothing on it. */
+export function washFace(s: Pick<Save, 'wardrobe'>): boolean {
+  const w = ours(s);
+  if (!w?.face) return false;
+  const { face: _, ...rest } = w;
+  s.wardrobe = { ...rest, v: 1 };
+  return true;
+}
+
 // ---- where the things come from (step 1в, the plan the customer took 2026-12-10: «Да, так»): the wardrobe at home ----
 
 /**
