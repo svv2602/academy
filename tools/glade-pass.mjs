@@ -21,9 +21,9 @@ import { hoursOfDay, hubSettled } from './world-pass.mjs';
 import { VIEWPORTS } from './chrome.mjs';
 
 /** The hub's wicket and where she comes back (src/worlds/hub/layout.ts WICKET, WICKET_ARRIVAL), the glade's (src/worlds/glade/index.ts). */
-const A = ((3 + 4) / 2 / 5) * Math.PI * 2;
-export const HUB_WICKET = { x: Math.sin(A) * 5.5, z: Math.cos(A) * 5.5 };
-export const HUB_BACK = { x: Math.sin(A) * 3.9, z: Math.cos(A) * 3.9 };
+const A = (231 / 180) * Math.PI;
+export const HUB_WICKET = { x: Math.sin(A) * 7.6, z: Math.cos(A) * 7.6 };
+export const HUB_BACK = { x: Math.sin(A) * 6, z: Math.cos(A) * 6 };
 export const GLADE_WICKET = { x: 0, z: 9 };
 export const GLADE_SPAWN = { x: 0, z: 6.5 };
 /** The first world's wicket and where she comes back to it (src/worlds/fairy/layout.ts GLADE_WICKET, FROM_GLADE). */

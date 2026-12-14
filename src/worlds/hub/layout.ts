@@ -38,10 +38,11 @@ export function arrivalAt(shelf: number): { x: number; z: number; facing: number
 export const trunkR = (y: number) => TREE.r * (1.3 - 0.5 * Math.min(1, Math.max(0, y / TREE.h)));
 
 /**
- * The wicket of «Моя галявина» (WORLD-29): by the Tree, between the arches of the sweets and the sky (half way round
- * from them, off the cauldron, the board, the beds and the stump), facing out from the trunk. She arrives back from the
- * glade in front of it, facing the Tree.
+ * The wicket of «Моя галявина» (WORLD-29): out past the roots of the Tree (the customer 2026-12-14: «отодвинуть ее от
+ * дерева»), between the arches of the sweets and the sky, a little to the path of the sweets (off the cauldron, the board,
+ * the beds, the stump and the places of the chapter), facing out from the trunk. She arrives back from the glade in front
+ * of it, facing the Tree.
  */
-const WICKET_A = ((3 + 4) / 2 / 5) * Math.PI * 2, WICKET_D = 5.5;
+const WICKET_A = (231 / 180) * Math.PI, WICKET_D = 7.6;
 export const WICKET = { x: Math.sin(WICKET_A) * WICKET_D, z: Math.cos(WICKET_A) * WICKET_D, facing: WICKET_A, world: 'glade' } as const;
 export const WICKET_ARRIVAL = { x: Math.sin(WICKET_A) * (WICKET_D - 1.6), z: Math.cos(WICKET_A) * (WICKET_D - 1.6), facing: WICKET_A + Math.PI };

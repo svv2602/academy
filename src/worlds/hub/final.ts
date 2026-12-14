@@ -117,7 +117,7 @@ export function glade(): { what: string; x: number; z: number; r: number }[] {
     { what: 'the cauldron', x: CAULDRON.x, z: CAULDRON.z, r: CAULDRON.r },
     { what: 'the board', x: BOARD.x, z: BOARD.z, r: BOARD.r },
     { what: 'the stump', x: s.x, z: s.z, r: STUMP.ring + 0.3 },
-    { what: 'the wicket of the glade', x: WICKET.x, z: WICKET.z, r: 1.1 },
+    { what: 'the wicket of the glade', x: WICKET.x, z: WICKET.z, r: 1.6 },
     ...GARDEN_BEDS.map((b, i) => ({ what: `the bed of ${b.world}`, ...bedAt(i), r: 0.7 })),
   ];
 }
