@@ -42,10 +42,10 @@ export const COLLECT_KINDS = {
   cloudlet: { icon: '☁️', color: '#8ec5ff', world: 'sky', tier: 'common' },
   balloon: { icon: '🎈', color: '#ff4d5e', world: 'sky', tier: 'rare' },
   /**
-   * the reserve's (the customer's word of 2026-12-14): only what nature has left by itself - smooth pebbles and empty
+   * the reserve's (the customer's word of 2026-12-14): only what nature has left by itself - pebbles and empty
    * eggshells the chicks have hatched from
    */
-  pebble: { icon: '🪨', color: '#9fb3c8', world: 'reserve', tier: 'common' },
+  pebble: { icon: '🪨', color: '#8b877f', world: 'reserve', tier: 'common' },
   eggshell: { icon: '🥚', color: '#f5ead2', world: 'reserve', tier: 'rare' },
   /** the feathers of the Great Tree's bird, the hub's find of the day (src/worlds/hub/feathers.ts): the feather, golden
    * (`gold`: drawn gilded wherever its picture is shown, src/ui/finds.ts) - a child knows it for a feather */

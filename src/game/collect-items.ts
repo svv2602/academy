@@ -215,9 +215,21 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
     paint(new THREE.TorusGeometry(0.15 - i * 0.022, 0.012, 3, 12, Math.PI).translate(0, 0.02, 0), c));
   const rainbow = mergeGeometries([...bands, paint(new THREE.SphereGeometry(0.06, 8, 6).translate(0, 0.01, 0), '#e8f6ff'),
     paint(new THREE.ConeGeometry(0.051, 0.09, 8, 1, true).translate(0, 0.085, 0), '#e8f6ff')])!;
-  // the reserve's (the customer's word of 2026-12-14): three smooth pebbles of their own colours lying together
-  const pebble = mergeGeometries(([[0.1, -0.05, 0, 0.01, COLLECT_KINDS.pebble.color], [0.075, 0.09, -0.015, 0.05, '#e0a878'], [0.065, 0.04, -0.022, -0.085, '#8fbf9a']] as const)
-    .map(([r, x, y, z, c], i) => paint(new THREE.DodecahedronGeometry(r, 1).rotateY(i * 1.7).scale(1.15, 0.62, 0.9).translate(x, y, z), c)))!;
+  // the reserve's (the customer's word of 2026-12-14): three pebbles lying together - flat, lumpy, faceted and in the
+  // tones of stone (grey, ochre, brown), so that none is taken for an egg beside the eggshells
+  const stone = (r: number, seed: number) => {
+    const geo = new THREE.DodecahedronGeometry(r, 1), p = geo.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
+    // the lumps go by where a vertex is, so the faces that share it stay joined
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const k = 1 + 0.3 * Math.sin((v.x * 2.3 + v.y * 3.1 + v.z * 1.7) / r + seed * 2.1);
+      p.setXYZ(i, v.x * k, v.y * k, v.z * k);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const pebble = mergeGeometries(([[0.105, -0.05, 0, 0.01, COLLECT_KINDS.pebble.color], [0.08, 0.09, -0.012, 0.055, '#b08a52'], [0.07, 0.04, -0.018, -0.09, '#7a5f4a']] as const)
+    .map(([r, x, y, z, c], i) => paint(stone(r, i).rotateY(i * 1.7).scale(1.2, 0.4, 0.9).translate(x, y, z), c)))!;
   // an empty eggshell: a cup with a broken edge (seen from inside too) and a bit of it beside, speckled
   const cupOf = (r: number) => new THREE.SphereGeometry(r, 9, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 1.15, 1);
   const shellCup = [paint(cupOf(0.11), COLLECT_KINDS.eggshell.color), paint(cupOf(0.103).scale(-1, 1, 1), '#d9c7a4')];

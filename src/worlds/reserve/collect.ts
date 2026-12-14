@@ -3,7 +3,7 @@ import { HOUSE, LANDS } from './layout';
 
 /**
  * The collections of «Заповідник» (PLAY-25, the customer's word of 2026-12-14): only what nature has left by itself -
- * smooth pebbles and empty eggshells, six of each, one of each in every part of the reserve (the yard and the five
+ * flat stony pebbles and empty eggshells, six of each, one of each in every part of the reserve (the yard and the five
  * lands), a few steps off a way; three rainbow drops up high and six pieces of a picture. Two of the eggshells lie on supports to jump up onto:
  * on the stump of the forest and on a flat stone of the steppe. Their places are checked by ./collect.test.ts.
  */
