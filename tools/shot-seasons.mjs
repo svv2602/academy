@@ -67,7 +67,7 @@ export async function seasonsBlock(x) {
   const wreath = await g(() => ({ pack: __game.scene.getObjectByName('summer-pack')?.geometry.attributes.position.count ?? 0, packs: __game.scene.children.filter((o) => o.name === 'summer-pack').length, sticker: __game.save.year?.stickers?.['fairy:summer'] ?? null }));
   if (wreath.sticker !== true) fail(`the sticker of the fairies' summer after the wreath: ${JSON.stringify(wreath)}`);
   if (!(wreath.pack > summer0) || wreath.packs !== 1) fail(`the wreath made is not in the one pack of the summer at once: ${JSON.stringify(wreath)} (${summer0} vertices before)`);
-  // seen from her shore: the wreath floats FLOAT_IN in from it, on the side of the unicorn (the pond at 15, -19: src/worlds/fairy/layout.ts POND)
+  // seen from behind her toward the middle: the wreath floats FLOAT_IN in from her shore and FLOAT_TURN round it, beside her (the pond at 15, -19: src/worlds/fairy/layout.ts POND)
   await g(() => { const u = __game.npcs.find((n) => n.def.id === 'unicorn'), dx = 15 - u.pos.x, dz = -19 - u.pos.z, d = Math.hypot(dx, dz); __game.teleport(u.pos.x - (dx / d) * 1.5, u.pos.z - (dz / d) * 1.5); __game.cam.yaw = Math.atan2(-dx, -dz); });
   await cameraRests(); await calm(); await shot('season-wreath-made');
 

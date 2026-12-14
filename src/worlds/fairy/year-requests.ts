@@ -66,10 +66,15 @@ export const WREATH_AT = 3;
 export const wreathPlace = (q: Place) => ({ x: q.x + Math.sin(q.heading) * WREATH_AT, z: q.z + Math.cos(q.heading) * WREATH_AT, facing: q.heading + Math.PI });
 /** m: how far in from the shore the made wreath floats. */
 export const FLOAT_IN = 1.6;
-/** Where the made wreath floats: on the pond, on the side nearest the unicorn, FLOAT_IN in from its shore. */
+/**
+ * rad: how far round the pond from the unicorn the made wreath floats. Straight before her it lies behind her from
+ * wherever the child comes to her (she stands between the path and the water) - turned, it is seen beside her.
+ */
+export const FLOAT_TURN = 0.5;
+/** Where the made wreath floats: on the pond, on the unicorn's side, FLOAT_IN in from its shore and FLOAT_TURN round. */
 export const wreathMadeAt = (q: Place) => {
-  const dx = q.x - POND.x, dz = q.z - POND.z, d = Math.hypot(dx, dz) || 1, r = SHORE_R - FLOAT_IN;
-  return { x: POND.x + (dx / d) * r, z: POND.z + (dz / d) * r, y: WATER_Y, facing: Math.atan2(dx, dz) };
+  const a = Math.atan2(q.x - POND.x, q.z - POND.z) + FLOAT_TURN, r = SHORE_R - FLOAT_IN;
+  return { x: POND.x + Math.sin(a) * r, z: POND.z + Math.cos(a) * r, y: WATER_Y, facing: a };
 };
 
 export interface YearRequestsCtx {

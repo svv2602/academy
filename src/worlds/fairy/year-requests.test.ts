@@ -69,6 +69,9 @@ describe('the unicorn\'s wreath before her, and on the pond once made', () => {
     // the bow sticks out on one side: the whole width is the reach from its middle
     expect(r + WREATH_WIDTH * FLOAT_SCALE, 'clear of the shore').toBeLessThan(SHORE_R);
     expect(Math.hypot(w.x - u.x, w.z - u.z), 'nearer her than the far shore').toBeLessThan(Math.hypot(POND.x - u.x, POND.z - u.z));
+    // not behind her from the path: seen from her side of the pond the wreath is off the line from her to the middle
+    const ux = POND.x - u.x, uz = POND.z - u.z, ud = Math.hypot(ux, uz), off = Math.abs((w.x - u.x) * uz - (w.z - u.z) * ux) / ud;
+    expect(off, 'beside her, not behind her').toBeGreaterThan(WREATH_WIDTH * FLOAT_SCALE);
   });
 });
 
