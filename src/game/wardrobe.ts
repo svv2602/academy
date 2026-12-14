@@ -140,9 +140,9 @@ export function giveWear(s: Save, id: string): boolean {
 
 /** The soft colours of the make-up, by where they go: always free, none dark (the lead 2026-12-14). */
 export const MAKEUP = {
-  lips: ['#e8708c', '#cf5f86', '#f28a72'],
-  shadow: ['#b79be8', '#f29cc4', '#8fc0ee'],
-  blush: ['#f4808f', '#f79878', '#e487bc'],
+  lips: ['#f04a76', '#d94a92', '#ff6f55'],
+  shadow: ['#a678ee', '#f57ab8', '#58b4f4'],
+  blush: ['#fa6c86', '#ff8258', '#e670c0'],
 } as const;
 export type FaceSlot = keyof typeof MAKEUP;
 export const FACE_SLOTS = Object.keys(MAKEUP) as FaceSlot[];

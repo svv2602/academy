@@ -6,7 +6,7 @@
  * A place is an ellipsoid of her rest pose, in the model's metres (y up, the face looks along +z), measured on
  * hero-new/child.glb: the atlas is Tripo's and scattered, so the texels are found by where their triangle stands on her.
  * Only skin is painted: her eyes, lashes and brows stay. Her mouth is only the line of a smile, so the lips are a shape
- * drawn around it.
+ * of their own drawn around it (`lipOff`): the customer wants them full, not a tinted line (2026-12-14).
  */
 import * as THREE from 'three';
 import type { Face, FaceSlot } from './wardrobe';
@@ -15,14 +15,28 @@ export interface Ellipsoid { c: readonly [number, number, number]; r: readonly [
 
 const Z = 0.1, DEEP = 0.09;   // the front of the face, and how deep a place reaches from it: never the nape
 export const FACE_ZONES: Readonly<Record<FaceSlot, readonly Ellipsoid[]>> = {
-  lips: [{ c: [0.002, 0.697, Z], r: [0.027, 0.0105, DEEP] }],
-  shadow: [{ c: [-0.058, 0.787, Z], r: [0.031, 0.0125, DEEP] }, { c: [0.063, 0.787, Z], r: [0.031, 0.0125, DEEP] }],
+  lips: [{ c: [0.003, 0.697, Z], r: [0.028, 0.016, DEEP] }],   // the box round the lips; their shape is `lipOff`
+  shadow: [{ c: [-0.058, 0.789, Z], r: [0.038, 0.0175, DEEP] }, { c: [0.063, 0.789, Z], r: [0.038, 0.0175, DEEP] }],
   blush: [{ c: [-0.072, 0.722, Z], r: [0.028, 0.022, DEEP] }, { c: [0.077, 0.722, Z], r: [0.028, 0.022, DEEP] }],
 };
 /** How much of the colour a place takes at its middle. */
-const STRENGTH: Readonly<Record<FaceSlot, number>> = { lips: 0.95, shadow: 0.7, blush: 0.85 };
+const STRENGTH: Readonly<Record<FaceSlot, number>> = { lips: 0.95, shadow: 0.92, blush: 0.9 };
 /** Inside this part of an ellipsoid the colour is whole, then it fades to nothing at its edge. */
-const SOFT: Readonly<Record<FaceSlot, number>> = { lips: 0.75, shadow: 0.4, blush: 0.3 };
+const SOFT: Readonly<Record<FaceSlot, number>> = { lips: 0.7, shadow: 0.55, blush: 0.3 };
+
+/** Her smile, measured on the model: the line's lowest point and its rise to the sides; the lips' half width and heights. */
+const SMILE = { x: 0.003, y: 0.6932, rise: 0.009, span: 0.028 }, LIPS = { half: 0.025, up: 0.0108, low: 0.01 };
+
+/** 0 on the line of her smile, 1 at the edge of her lips and above 1 outside: a bow above the line, a fuller lip below. */
+export function lipOff(x: number, y: number): number {
+  const u = (x - SMILE.x) / LIPS.half;
+  if (Math.abs(u) >= 1) return 2;
+  const line = SMILE.y + SMILE.rise * ((x - SMILE.x) / SMILE.span) ** 2;
+  const tall = y > line
+    ? LIPS.up * (1 - u * u) ** 0.5 * (1 - 0.3 * Math.exp(-((u / 0.2) ** 2)))   // the dip in the middle of the upper lip
+    : LIPS.low * (1 - u * u) ** 0.6;
+  return Math.abs(y - line) / tall;
+}
 
 /** The texels of a place and how much of the colour each takes (0-1). */
 export interface FaceTexels { texels: Uint32Array; amount: Float32Array }
@@ -34,7 +48,9 @@ export interface FaceTexels { texels: Uint32Array; amount: Float32Array }
 export function faceTexels(uv: ArrayLike<number>, pos: ArrayLike<number>, part: ArrayLike<number>, index: ArrayLike<number>, slot: FaceSlot, w: number, h: number, zones: readonly Ellipsoid[] = FACE_ZONES[slot]): FaceTexels {
   const found = new Map<number, number>();
   /** 0 at an ellipsoid's middle, 1 at its edge. */
-  const off = (x: number, y: number, z: number) => Math.min(...zones.map(({ c, r }) => Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2])));
+  const off = (x: number, y: number, z: number) => slot === 'lips'
+    ? (Math.abs(z - Z) < DEEP ? lipOff(x, y) : 2)
+    : Math.min(...zones.map(({ c, r }) => Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2])));
   const reach = Math.max(...zones.flatMap((e) => [e.r[0], e.r[1]]));
   for (let t = 0; t < index.length; t += 3) {
     const a = index[t], b = index[t + 1], c = index[t + 2];
