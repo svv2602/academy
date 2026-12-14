@@ -28,15 +28,9 @@ describe('the registry of worlds (ARCH-06, TECH-15)', () => {
     expect(import.meta.env.MODE).toBe('test');
   });
 
-  it.each(['test', 'production', 'development'])('in the mode "%s" the worlds are the Fairy Kingdom, the hub, «Моя галявина», the forest, the sea, the Sweet Land and the Sky Islands', async (mode) => {
+  it.each(['test', 'production', 'development', 'grey'])('in the mode "%s" the worlds are the Fairy Kingdom, the hub, «Моя галявина», the forest, the sea, the Sweet Land, the Sky Islands and «Заповідник»', async (mode) => {
     const { WORLDS, DEFAULT_WORLD } = await registry(mode);
     // the glade (WORLD-29) right after the installed ones: open once the first world is played, downloaded first
-    expect(WORLDS.map((w) => w.id)).toEqual(['fairy', 'hub', 'glade', 'forest', 'sea', 'sweet', 'sky']);
-    expect(DEFAULT_WORLD).toBe('fairy');
-  });
-
-  it('a build or a dev server made with --mode grey lists «Заповідник» of the grey build (WORLD-12) after the Sky Islands, still playing the Fairy Kingdom', async () => {
-    const { WORLDS, DEFAULT_WORLD } = await registry('grey');
     expect(WORLDS.map((w) => w.id)).toEqual(['fairy', 'hub', 'glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
     expect(DEFAULT_WORLD).toBe('fairy');
   });
@@ -44,23 +38,19 @@ describe('the registry of worlds (ARCH-06, TECH-15)', () => {
   it('a build made with --mode probe lists the probe world too, and still plays the Fairy Kingdom by default', async () => {
     const { WORLDS, DEFAULT_WORLD } = await registry('probe');
     // the probe world before the forest: it is the next one downloaded while the fairies are played (tools/worlds.mjs)
-    expect(WORLDS.map((w) => w.id)).toEqual(['fairy', 'hub', 'probe', 'glade', 'forest', 'sea', 'sweet', 'sky']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['fairy', 'hub', 'probe', 'glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
     expect(DEFAULT_WORLD).toBe('fairy');
   });
 
-  it('the grey mode lists «Заповідник» alone, by a dynamic import behind the mode (the published game never has it)', () => {
-    expect([...RAW['./index.ts'].matchAll(/import\.meta\.env\.MODE === 'grey'/g)]).toHaveLength(1);
-    expect(RAW['./index.ts']).toMatch(/import\.meta\.env\.MODE === 'grey' \? \[\{ \.\.\.RESERVE_INFO, code: async \(\) => \(await import\('\.\/reserve'\)\)\.reserve \}\] : \[\]/);
-    expect(RAW['./index.ts']).not.toMatch(/^import [^\n]*['"]\.\/reserve['"]/m);
-  });
-
-  it('the forest, the sea, the Sweet Land and the Sky Islands are published: a dynamic import each (a chunk of its own), behind no mode, made only when she enters them', () => {
+  it('the forest, the sea, the Sweet Land, the Sky Islands and «Заповідник» are published: a dynamic import each (a chunk of its own), behind no mode, made only when she enters them', () => {
     expect(RAW['./index.ts']).toMatch(/^ {2}\{ \.\.\.FOREST_INFO, code: async \(\) => \(await import\('\.\/forest'\)\)\.forest \},$/m);
     expect(RAW['./index.ts']).toMatch(/^ {2}\{ \.\.\.SEA_INFO, code: async \(\) => \(await import\('\.\/sea'\)\)\.sea \},$/m);
     expect(RAW['./index.ts']).toMatch(/^ {2}\{ \.\.\.SWEET_INFO, code: async \(\) => \(await import\('\.\/sweet'\)\)\.sweet \},$/m);
     expect(RAW['./index.ts']).toMatch(/^ {2}\{ \.\.\.SKY_INFO, code: async \(\) => \(await import\('\.\/sky'\)\)\.sky \},$/m);
+    expect(RAW['./index.ts']).toMatch(/^ {2}\{ \.\.\.RESERVE_INFO, code: async \(\) => \(await import\('\.\/reserve'\)\)\.reserve \},$/m);
+    expect(RAW['./index.ts']).not.toMatch(/import\.meta\.env\.MODE === 'grey'/);
     // nothing of a next world is imported at the start but its data (./<id>/meta.ts)
-    expect(RAW['./index.ts']).not.toMatch(/^import [^\n]*['"]\.\/(forest|sea|sweet|sky|probe)['"]/m);
+    expect(RAW['./index.ts']).not.toMatch(/^import [^\n]*['"]\.\/(forest|sea|sweet|sky|reserve|probe)['"]/m);
     expect(RAW['./index.ts']).not.toMatch(/^(?:export )?const [^\n]*= await /m);
   });
 
@@ -175,26 +165,27 @@ describe('nextWorlds: the worlds to download while one is played (TECH-09)', () 
     expect(nextWorlds('nowhere', ORDER, ['fairy'])).toEqual(['ocean', 'space', 'ice']);
   });
 
-  it('the published game: the hub is in the installation with the first world - «Моя галявина» the next, then the forest, the sea, the Sweet Land and the Sky Islands', async () => {
+  it('the published game: the hub is in the installation with the first world - «Моя галявина» the next, then the forest, the sea, the Sweet Land, the Sky Islands and «Заповідник»', async () => {
     const { nextWorlds, INSTALLED, DEFAULT_WORLD } = await registry('production');
     expect(INSTALLED).toEqual([DEFAULT_WORLD, 'hub']);
     // the glade is open as soon as the first world is played (WORLD-29, the customer's «5 - да»): downloaded first, so
     // offline its wicket opens once the first world is done
     expect(nextWorlds('fairy')[0]).toBe('glade');
-    expect(nextWorlds('fairy')).toEqual(['glade', 'forest', 'sea', 'sweet', 'sky']);
-    expect(nextWorlds('hub')).toEqual(['glade', 'forest', 'sea', 'sweet', 'sky']);
-    expect(nextWorlds('glade')).toEqual(['forest', 'sea', 'sweet', 'sky']);
+    expect(nextWorlds('fairy')).toEqual(['glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
+    expect(nextWorlds('hub')).toEqual(['glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
+    expect(nextWorlds('glade')).toEqual(['forest', 'sea', 'sweet', 'sky', 'reserve']);
     // the next world is downloaded while the one before it is played: offline it is there once that one is done
-    expect(nextWorlds('forest')).toEqual(['sea', 'sweet', 'sky', 'glade']);
-    expect(nextWorlds('sea')).toEqual(['sweet', 'sky', 'glade', 'forest']);
-    expect(nextWorlds('sweet')).toEqual(['sky', 'glade', 'forest', 'sea']);
-    expect(nextWorlds('sky')).toEqual(['glade', 'forest', 'sea', 'sweet']);
+    expect(nextWorlds('forest')).toEqual(['sea', 'sweet', 'sky', 'reserve', 'glade']);
+    expect(nextWorlds('sea')).toEqual(['sweet', 'sky', 'reserve', 'glade', 'forest']);
+    expect(nextWorlds('sweet')).toEqual(['sky', 'reserve', 'glade', 'forest', 'sea']);
+    expect(nextWorlds('sky')).toEqual(['reserve', 'glade', 'forest', 'sea', 'sweet']);
+    expect(nextWorlds('reserve')).toEqual(['glade', 'forest', 'sea', 'sweet', 'sky']);
   });
 
   it('the probe build: the probe world is the next one of the first world and of the hub, then the published worlds', async () => {
     const { nextWorlds } = await registry('probe');
-    expect(nextWorlds('fairy')).toEqual(['probe', 'glade', 'forest', 'sea', 'sweet', 'sky']);
-    expect(nextWorlds('hub')).toEqual(['probe', 'glade', 'forest', 'sea', 'sweet', 'sky']);
-    expect(nextWorlds('probe')).toEqual(['glade', 'forest', 'sea', 'sweet', 'sky']);
+    expect(nextWorlds('fairy')).toEqual(['probe', 'glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
+    expect(nextWorlds('hub')).toEqual(['probe', 'glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
+    expect(nextWorlds('probe')).toEqual(['glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
   });
 });

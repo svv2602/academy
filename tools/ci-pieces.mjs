@@ -305,7 +305,7 @@ export const PART_MEASURED = '2026-12-13, ci.yml from 2026-12-12 23:10Z to 2026-
 export const PART_MINUTES = {
   forest: 15.5, sweet: 16.1, 'sweet-grey': 16, 'sky-grey': 17.7, sky: 17.2, 'sky-late': 8.1, 'sky-seasons': 11.2, 'sky-seasons-2': 9.8, sea: 17.8, hub: 8.4, 'hub-forest': 6,
   travel: 6.5, 'hub-grey': 6.1, walk: 6.8, budget: 12.3, transition: 2.5, cache: 0.8,
-  'sweet-episodes': 14.5, episodes: 13.5, 'episodes-2': 10.4, 'tree-final': 3.7, glade: 4.2, 'reserve-grey': 13.4,
+  'sweet-episodes': 14.5, episodes: 13.5, 'episodes-2': 10.4, 'tree-final': 3.7, glade: 4.2, 'reserve-grey': 13.4, reserve: 13.4,
   'sweet-seasons': 11.9, 'sea-seasons': 10.3, 'forest-seasons': 10.5,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
@@ -318,13 +318,13 @@ export const PASS_MEASURED = '2026-12-06, the last 20 green walkthroughs of each
  * 104 %, while none came near 65 % of its limit in CI). Until 2026-12-06 the longer of two runs of 2026-12-04:
  * forest 1003, sea 802, sweet 941, sky 894, sweet-grey 1050, sky-grey 1006.
  */
-// reserve-grey: sky-grey's numbers until its own runs give its (an estimate of 2026-12-11)
-export const PASS_SECONDS = { forest: 759, sea: 773, sweet: 777, sky: 774, 'sweet-grey': 783, 'sky-grey': 802, 'reserve-grey': 802 };
+// reserve-grey: sky-grey's numbers until its own runs give its (an estimate of 2026-12-11); reserve: the same
+export const PASS_SECONDS = { forest: 759, sea: 773, sweet: 777, sky: 774, 'sweet-grey': 783, 'sky-grey': 802, 'reserve-grey': 802, reserve: 802 };
 /**
  * s: the longest walkthrough of a whole world seen, by its part (PASS_MEASURED), on whatever runner it was: within
  * SLOWEST_RUNNER times the shortest (PASS_SECONDS), or the slowest runner is slower than SLOWEST_RUNNER says.
  */
-export const PASS_LONGEST_SECONDS = { forest: 1037, sea: 1021, sweet: 1062, sky: 1088, 'sweet-grey': 1047, 'sky-grey': 1014, 'reserve-grey': 1014 };
+export const PASS_LONGEST_SECONDS = { forest: 1037, sea: 1021, sweet: 1062, sky: 1088, 'sweet-grey': 1047, 'sky-grey': 1014, 'reserve-grey': 1014, reserve: 1014 };
 /** s: the most a part took from its start to its walkthrough (PASS_MEASURED): the limit of the walkthrough and this, within the part's. */
 export const PASS_START_S = 6;
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
@@ -338,7 +338,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['reserve-grey'], ['sky'], ['sky-late'], ['sky-seasons'], ['sky-seasons-2'], ['sea'], ['budget'], ['hub', 'hub-forest'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['forest-seasons', 'hub-grey'], ['sea-seasons', 'transition'], ['sweet-seasons', 'glade'], ['walk', 'travel']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['reserve-grey'], ['reserve'], ['sky'], ['sky-late'], ['sky-seasons'], ['sky-seasons-2'], ['sea'], ['budget'], ['hub', 'hub-forest'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['forest-seasons', 'hub-grey'], ['sea-seasons', 'transition'], ['sweet-seasons', 'glade'], ['walk', 'travel']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

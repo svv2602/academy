@@ -4294,7 +4294,7 @@ async (ids) => {
           await tap('#collectPages [data-page=sets]');
           await until(() => !document.querySelector('#collect').classList.contains('hidden'), null, 'the collections do not open again');
           const row = await g(() => { const r = document.querySelector('#collect .crow.specials'); return r && { cells: r.querySelectorAll('.cell').length, got: r.querySelectorAll('.cell.got').length }; });
-          if (!row || row.cells !== 5) fail(`the row of the special finds: ${JSON.stringify(row)}, five cells expected`);
+          if (!row || row.cells !== 6) fail(`the row of the special finds: ${JSON.stringify(row)}, six cells expected`);
           const over = await clash();
           if (over === null || over > 1) fail(`the collections and the special finds run ${over} px into the line under them`);
           await shot(`30-book-${when}-sets-all`);

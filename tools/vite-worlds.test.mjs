@@ -301,9 +301,9 @@ describe('worldList: the plugin that writes worlds.json into the build', () => {
 describe('vite.config.ts uses all of it', () => {
   const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
 
-  it('the next worlds are the ones of the sources, the probe world by the mode of the build, the forest, the sea, the Sweet Land and the Sky Islands in every build', () => {
-    expect(config).toMatch(/const next = buildWorlds\(mode, \{ \[PROBE_MODE\]: PROBE_MODE, reserve: GREY_MODE \}\);/);
-    expect(config).toMatch(/^const GREY_MODE = 'grey';$/m);   // «Заповідник» (world 6): its grey build only
+  it('the next worlds are the ones of the sources, the probe world by the mode of the build, the forest, the sea, the Sweet Land, the Sky Islands and «Заповідник» in every build', () => {
+    expect(config).toMatch(/const next = buildWorlds\(mode, \{ \[PROBE_MODE\]: PROBE_MODE \}\);/);
+    expect(config).toMatch(/^const GREY_MODE = 'grey';$/m);   // the grey worlds' build (none of the registry is left to it)
   });
 
   it('the sea takes its one file from where it lies: it swims with the probe world\'s clips, no second copy', () => {

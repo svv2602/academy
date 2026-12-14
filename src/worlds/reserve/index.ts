@@ -47,15 +47,11 @@ import CLIPS from './clips.json';
 import type { SpokenKey } from '../../ui/strings';
 
 /**
- * «Заповідник» (world 6, docs/worlds/world-6.md), the grey build (WORLD-12), step 1: the keeper's yard and the five
- * lands round it at their real sizes on flat ground (./layout.ts), their landmarks and a few simple things of each
- * (./scenery.ts), the five residents as figures of their height with their chains by the rule «житель — одна задача»
- * (their own story first, then the deed in the world), the two feathers that lie in the world, the tour, the finale at
- * the keeper's house and the wicket «Додому» back to «Моя галявина» - the way in is a wicket of the glade
- * (src/worlds/glade/), open once the Sky Islands are done. It loads no file and speaks no line of its own: the
- * conversations say the shared recorded lines. The registry lists it only in a build made with `--mode grey`
- * (src/worlds/index.ts): the published game does not change. What the measurements of the grey build read:
- * tools/reserve-grey.mjs.
+ * «Заповідник» (world 6, docs/worlds/world-6.md): the keeper's yard and the five lands round it on flat ground
+ * (./layout.ts), their landmarks and things (./scenery.ts, ./look/), the five residents with their chains by the rule
+ * «житель — одна задача» (their own story first, then the deed in the world), the two feathers that lie in the world,
+ * the tour, the finale at the keeper's house and the wicket «Додому» back to «Моя галявина» - the way in is a wicket of
+ * the glade (src/worlds/glade/), open once the Sky Islands are done. The measures of its draw: tools/reserve-grey.mjs.
  */
 
 /**
@@ -505,7 +501,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   };
 }
 
-/** «Заповідник», the grey build: listed in src/worlds/index.ts for `--mode grey` only. */
+/** «Заповідник»: listed in src/worlds/index.ts, after the Sky Islands. */
 export const reserve: WorldDef<Loaded, WorldSky> = {
   id: 'reserve',
   spawn: SPAWN,

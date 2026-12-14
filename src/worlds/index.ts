@@ -39,10 +39,9 @@ export const WORLDS: readonly WorldMeta[] = [
   { ...SEA_INFO, code: async () => (await import('./sea')).sea },
   { ...SWEET_INFO, code: async () => (await import('./sweet')).sweet },
   { ...SKY_INFO, code: async () => (await import('./sky')).sky },
-  // «Заповідник» (world 6, docs/worlds/world-6.md) in its grey build (WORLD-12): listed only in a build or a dev server
-  // made with `--mode grey` (tools/reserve-grey.mjs), never in the published game, until the customer has taken it; the
-  // way in is a wicket of «Моя галявина», open once the Sky Islands are done
-  ...(import.meta.env.MODE === 'grey' ? [{ ...RESERVE_INFO, code: async () => (await import('./reserve')).reserve }] : []),
+  // «Заповідник» (world 6, docs/worlds/world-6.md): the way in is a wicket of «Моя галявина», open once the Sky Islands
+  // are done - no place on the hub's shelf
+  { ...RESERVE_INFO, code: async () => (await import('./reserve')).reserve },
 ];
 /** The id of the world the published game plays. */
 export const DEFAULT_WORLD = 'fairy';

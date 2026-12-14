@@ -42,7 +42,7 @@ describe('what grows again on a day', () => {
     expect(JSON.stringify(all[0])).not.toBe(JSON.stringify(all[1]));
   });
 
-  it('every world with places grows its own kinds (the five worlds of the valley, not the hub)', async () => {
+  it('every world with places grows its own kinds (the worlds of the valley, not the hub)', async () => {
     const grow: string[] = [];
     for (const def of await loadWorlds()) {
       const list = regrowOf(def, '2026-11-30');
@@ -52,7 +52,7 @@ describe('what grows again on a day', () => {
       const kinds = def.collect ? setKindsOf(def.collect) : [];
       for (const r of list) expect(kinds).toContain(r.kind);
     }
-    expect(grow.sort()).toEqual(['fairy', 'forest', 'sea', 'sky', 'sweet']);
+    expect(grow.sort()).toEqual(['fairy', 'forest', 'reserve', 'sea', 'sky', 'sweet']);
   });
 });
 

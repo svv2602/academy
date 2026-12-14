@@ -185,6 +185,11 @@
 //      of tools/world-pass.mjs after the items (LATE_STEPS: the easel, the potion's place, the ask, the wings, the
 //      letter, the time of day, the place to sit, the rounds to the hub, and 5c the seasons); the part "sky" plays the
 //      world with E2E_WORLD_SKIP=late. Pictures shots-e2e/worlds-published/sky-late/.
+//  23. The part "reserve" (tools/reserve-pass.mjs `passEnv`, `passProblems`): the walkthrough of the published
+//      «Заповідник» by its description, held to the numbers of the template: its five chains with the tasks in the world,
+//      the two feathers, the secrets, Khovrashok, the finale, the days of the sapling and the camera, the way in from
+//      «Моя галявина» and back. Its grey walkthrough (part 11c) stays for the grey build. Pictures
+//      shots-e2e/worlds-published/reserve/.
 // Without "walk" the published build is neither made nor read (1 is the check of that part).
 // Environment: E2E_PORT=<n> (the first port to try, default 4183; a busy one is skipped), E2E_GL, E2E_SLOW, Q,
 // E2E_LEVEL, E2E_STUCK_MS (passed on to tools/shot.mjs), E2E_RUN_TIMEOUT_MS (limit of one walkthrough, default 600000;
@@ -219,6 +224,7 @@ import { lateEnv as skyLateEnv, lateProblems as skyLateProblems, lateTimeoutMs a
 import { passEnv as skyPassEnv, passProblems as skyPassProblems, passTimeoutMs as skyPassTimeoutMs } from './sky-grey.mjs';
 import { passEnv as sweetPassEnv, passProblems as sweetPassProblems, passTimeoutMs as sweetPassTimeoutMs } from './sweet-grey.mjs';
 import { passEnv as reservePassEnv, passProblems as reservePassProblems, passTimeoutMs as reservePassTimeoutMs } from './reserve-grey.mjs';
+import { passEnv as reservePubPassEnv, passProblems as reservePubPassProblems, passTimeoutMs as reservePubPassTimeoutMs } from './reserve-pass.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The id of the probe world (src/worlds/probe/) and the mode of the build that lists it (vite.config.ts). */
@@ -243,7 +249,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'reserve', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -421,7 +427,7 @@ export function seasonsPassProblems(report, id, seasons) {
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'reserve', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1333,6 +1339,14 @@ async function main() {
     if (!next.includes('sky')) throw new Error(`the published build ${dist} has no Sky Islands among its next worlds (worlds.json: ${JSON.stringify(next)})`);
     await worldPass('the late steps of the Sky Islands', dist, join('shots-e2e', 'worlds-published', 'sky-late'), (out) => skyLateEnv(process.env, out), skyLateTimeoutMs(process.env), skyLateProblems,
       'the Sky Islands of the published build, from their save done: the easel, the potion\'s place, the ask, the wings, the letter, the time of day, the place to sit, the rounds to the hub');
+  } catch (e) { fail(e.message); }
+  // ---- the part "reserve": the walkthrough of the published «Заповідник» in the published build (tools/reserve-pass.mjs) ----
+  if (play('reserve')) try {
+    await publishedBuild();
+    const next = buildWorlds(dist);
+    if (!next.includes('reserve')) throw new Error(`the published build ${dist} has no «Заповідник» among its next worlds (worlds.json: ${JSON.stringify(next)})`);
+    await worldPass('«Заповідник»', dist, join('shots-e2e', 'worlds-published', 'reserve'), (out) => reservePubPassEnv(process.env, out), reservePubPassTimeoutMs(process.env), reservePubPassProblems,
+      '«Заповідник» of the published build: played by its description from its entry to its finale, the way in from the glade and back');
   } catch (e) { fail(e.message); }
   if (read.parts.every((x) => NO_PROBE_PARTS.includes(x))) end();
 
