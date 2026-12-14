@@ -1426,7 +1426,7 @@ try {
     }
     // Everything below plays with ?debug: the reloads keep the address.
     await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '') + (resAuto ? '&res=auto' : '') + (warmOn ? '&warm=1' : '')
-      + (worldId ? `&world=${encodeURIComponent(worldId)}` : ''));
+      + (worldId ? `&world=${encodeURIComponent(worldId)}` : ''), { timeout: T(90000) }); /* clock: page-load */
     await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
     // The game's own font (src/style.css, public/fonts/): what Chrome really draws "Play" and a line with two of the
     // signs from Noto with - the font files of the game, not a font of this machine; else every measure of the layout
