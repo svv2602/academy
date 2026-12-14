@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOR_SPOT, FAMILY_ROOM, GIFT_PLACES, PARENT_PLACES, ROOM_BLOCKS, inFamilyRoom, resolveInRoom, roomParts, underFamilyRoom } from './family-room';
+import { DOOR_SPOT, FAMILY_ROOM, GIFT_PLACES, PARENT_PLACES, ROOM_BLOCKS, WORLD_PICTURE, WORLD_PICTURES, WORLD_PICTURE_PLACES, inFamilyRoom, resolveInRoom, roomParts, underFamilyRoom } from './family-room';
 import { GROUND_R } from './look';
 
 /** m: a walker's radius (src/game/player.ts). */
@@ -18,7 +18,8 @@ describe('the room of the family house', () => {
   });
 
   it('leaves the door and the places of mum and dad free to stand at', () => {
-    for (const p of [DOOR_SPOT, PARENT_PLACES.mom, PARENT_PLACES.dad]) {
+    // the armchair is a thing to sit in, its place is under its seat: not a place to walk to
+    for (const p of [DOOR_SPOT, PARENT_PLACES.mom, PARENT_PLACES.dad, PARENT_PLACES.kitchen]) {
       expect(inFamilyRoom(p.x, p.z)).toBe(true);
       expect(free(p, 0.3), JSON.stringify(p)).toBe(true);
     }
@@ -28,6 +29,42 @@ describe('the room of the family house', () => {
     const all = Object.values(GIFT_PLACES);
     expect(all).toHaveLength(4);
     for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(1);
+  });
+
+  it('keeps five places of the walls free for the pictures of the worlds', () => {
+    expect(WORLD_PICTURE_PLACES).toHaveLength(5);
+    const { room, back } = roomParts(), parts = [...room, ...back];
+    for (const place of WORLD_PICTURE_PLACES) {
+      // the place as a thin box before its wall: no thing of the room in it (the wall itself and its beams lie behind)
+      const n = { x: Math.sin(place.ry), z: Math.cos(place.ry) }, c = { x: place.x - FAMILY_ROOM.x + n.x * 0.09, z: place.z - FAMILY_ROOM.z + n.z * 0.09 };
+      const half = { x: Math.abs(n.z) * WORLD_PICTURE.w / 2 + Math.abs(n.x) * 0.05, y: WORLD_PICTURE.h / 2, z: Math.abs(n.x) * WORLD_PICTURE.w / 2 + Math.abs(n.z) * 0.05 };
+      const hit = parts.filter((g) => {
+        g.computeBoundingBox();
+        const b = g.boundingBox!;
+        return b.min.x < c.x + half.x && b.max.x > c.x - half.x && b.min.y < place.y + half.y && b.max.y > place.y - half.y && b.min.z < c.z + half.z && b.max.z > c.z - half.z;
+      });
+      expect(hit, JSON.stringify(place)).toHaveLength(0);
+    }
+    for (const g of parts) g.dispose();
+  });
+
+  it('hangs a picture at its own place once its world is passed, within the place', () => {
+    const count = (p: ReturnType<typeof roomParts>) => p.room.length + p.back.length;
+    const bare = count(roomParts());
+    for (const [i, world] of WORLD_PICTURES.entries()) {
+      const one = roomParts([world]), place = WORLD_PICTURE_PLACES[i];
+      expect(count(one), world).toBeGreaterThan(bare);
+      // the parts it added, all before its wall within the place's frame
+      const added = one.room.slice(one.room.length - (count(one) - bare));
+      for (const g of added) {
+        g.computeBoundingBox();
+        const b = g.boundingBox!, along = Math.abs(Math.sin(place.ry)) > 0.5 ? [b.min.z, b.max.z, place.z - FAMILY_ROOM.z] : [b.min.x, b.max.x, place.x - FAMILY_ROOM.x];
+        expect(along[0], world).toBeGreaterThanOrEqual(along[2] - WORLD_PICTURE.w / 2 - 1e-6);
+        expect(along[1], world).toBeLessThanOrEqual(along[2] + WORLD_PICTURE.w / 2 + 1e-6);
+        expect(b.min.y, world).toBeGreaterThanOrEqual(place.y - WORLD_PICTURE.h / 2 - 1e-6);
+        expect(b.max.y, world).toBeLessThanOrEqual(place.y + WORLD_PICTURE.h / 2 + 1e-6);
+      }
+    }
   });
 
   it('keeps a walker inside the walls', () => {

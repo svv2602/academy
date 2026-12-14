@@ -31,7 +31,7 @@ import { createKitchen } from './kitchen';
 import { createCloset } from './closet';
 import { createGardenPlace } from './garden-place';
 import { HOUSE_SPOTS, buildFamilyHouse, houseAt } from './family-house';
-import { createFamilyRoom, inFamilyRoom, resolveInRoom, underFamilyRoom } from './family-room';
+import { WORLD_PICTURES, createFamilyRoom, inFamilyRoom, resolveInRoom, underFamilyRoom } from './family-room';
 import { moveSeedbed } from './early-move';
 import { doorOf, housesOf, lodge, type Lodger } from './houses';
 import { createFeeders } from './feeders';
@@ -147,7 +147,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   buildFamilyHouse(scene, heightAt, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
   // the room of the family's house (./family-room.ts): in by its door, out by its own
-  const familyRoom = createFamilyRoom(g, scope, { door: houseAt(HOUSE_SPOTS.door.x, HOUSE_SPOTS.door.z), out: { ...houseAt(HOUSE_SPOTS.door.x, HOUSE_OUT), facing: FAMILY_HOUSE.facing } });
+  const familyRoom = createFamilyRoom(g, scope, { door: houseAt(HOUSE_SPOTS.door.x, HOUSE_SPOTS.door.z), out: { ...houseAt(HOUSE_SPOTS.door.x, HOUSE_OUT), facing: FAMILY_HOUSE.facing }, passed: WORLD_PICTURES.filter((id) => (save.worlds[id] as { final?: boolean } | undefined)?.final === true) });
   // the wicket to «Заповідник» (./layout.ts RESERVE_WICKET): only when the registry lists it, open once the sky is done
   const toReserve = knownWorlds().some((w) => w.id === RESERVE_WICKET.to);
   if (toReserve) buildWicket(scene, RESERVE_WICKET.x, RESERVE_WICKET.z, Math.PI, ground.block);
@@ -156,7 +156,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
   // the cat's words of the place (VOICE-19), each once in the game at a quiet moment: hello on the first visit
-  const words = gladeWords(g);
+  const words = gladeWords(g, () => inFamilyRoom(g.hero.root.position.x, g.hero.root.position.z));
   let lastGrid: Grid | null = null, lastNorth: Grid | null = null;
   // the second plot's own state (./layout.ts PLOT_NORTH; the customer's «Розширення», 2026-12-09): its building, edges,
   // beds, flowerbeds and feeders in `worlds.glade.north` - a game of an earlier version keeps the field as it is
@@ -285,7 +285,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
       spots: [...familyRoom.spots, ...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, plot.pushSpot, plotNorth.pushSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, closet.table, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => pets.tap(screenDist) || babies.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); familyRoom.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); familyRoom.update(); words.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,

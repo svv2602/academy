@@ -5,7 +5,8 @@ import type { GuestId } from '../../game/build/guests';
 /**
  * The cat's words of «Моя галявина» (VOICE-19): each once in the whole game, a word of an event said at the next quiet
  * moment (`speech.later`, VOICE-17) while she is in the place - leaving it clears the queue, and a word not said yet is
- * asked for again next time. Said is marked in the place's flags (`said_<key>`) when it starts.
+ * asked for again next time. Said is marked in the place's flags (`said_<key>`) when it starts. While she is indoors (the
+ * room of the family's house) nothing of the place is said: the words wait for her to come out.
  */
 export type GladeWord =
   | 'glade_hello_1' | 'glade_hello_2' | 'glade_first_piece' | 'glade_door' | 'glade_roof' | 'glade_first_bed' | 'glade_sprout'
@@ -16,20 +17,34 @@ export interface GladeWords {
   say(key: GladeWord, hold?: number): void;
   /** Said already (or waiting now)? */
   said(key: GladeWord): boolean;
+  /** Asks again, once she is out, for the words held back indoors. */
+  update(): void;
 }
 
-export function gladeWords(g: Game): GladeWords {
-  const flags = g.ws.flags, waiting = new Set<string>();
+export function gladeWords(g: Game, indoors: () => boolean = () => false): GladeWords {
+  const flags = g.ws.flags, waiting = new Set<string>(), held = new Map<GladeWord, number>();
   const said = (key: GladeWord) => !!flags[`said_${key}`] || waiting.has(key);
+  function say(key: GladeWord, hold = 1500) {
+    if (said(key)) return;
+    if (indoors()) { held.set(key, hold); return; }
+    waiting.add(key);
+    g.speech.later(key as SpokenKey, hold, {
+      life: Infinity,
+      still: () => !indoors(),
+      then: (done) => {
+        waiting.delete(key);
+        if (done) { flags[`said_${key}`] = true; g.persist(); } else if (indoors()) held.set(key, hold);
+      },
+    });
+  }
   return {
-    said,
-    say(key, hold = 1500) {
-      if (said(key)) return;
-      waiting.add(key);
-      g.speech.later(key as SpokenKey, hold, {
-        life: Infinity,
-        then: (done) => { waiting.delete(key); if (done) { flags[`said_${key}`] = true; g.persist(); } },
-      });
+    said: (key) => said(key) || held.has(key),
+    say,
+    update() {
+      if (!held.size || indoors()) return;
+      const all = [...held];
+      held.clear();
+      for (const [key, hold] of all) say(key, hold);
     },
   };
 }
