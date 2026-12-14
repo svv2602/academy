@@ -1827,7 +1827,15 @@ try {
           await g(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           const at = await g(() => __game.flyoverPlayer.elapsed);
           if (Math.abs(at - t) > 0.01) fail(`point ${i + 1}: the tour stands at ${at.toFixed(2)} s, not ${t.toFixed(2)} s`);
-          await shot(`flyover-${i + 1}`);
+          // `shot` with the picture's own clock: a point shows things drawn there for the first time, and a frame of it took
+          // 23 s on the slow runner - a picture waits for one, 30 s by default (desktop world1, 2026-12-14: «page.screenshot:
+          // Timeout 30000ms exceeded»)
+          const n = `flyover-${i + 1}`;
+          for (let k = 0; k < 3; k++) {
+            await entered();
+            await page.screenshot({ path: `${out}/${tag}-${n}.png`, timeout: T(90000) }); /* clock: page-load */
+            if (await checkLayout(n, k === 2)) break;
+          }
         }
         await g(() => { __game.flyoverPlayer.hold(null); __game.flyoverPlayer.skip(); });
         await gameFor(() => !__game.flyoverPlayer.active && !__game.busy, null, 30).catch(() => fail('the debug tour did not end'));
@@ -1837,7 +1845,9 @@ try {
         // and the next block wants that line still sounding.
         const noTour = async (what) => {
           await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
-          await page.click('#play');
+          // the page loaded again: its first frames are slow on the slow runner, as in the block "pet"
+          await within('the page loaded again draws two frames', g(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), T(120000)); /* clock: page-load */
+          await page.click('#play', { timeout: T(90000) }); /* clock: page-load */
           await g(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
           if (await g(() => __game.flyoverPlayer.active)) fail(`${what}: the tour is shown`);
           console.log(`the tour: ${what}: no tour`);
@@ -4802,7 +4812,11 @@ async (ids) => {
             await p2.waitForFunction(() => !!window.__game?.ach, null, { timeout: T(30000) /* clock: page-load */ }).catch(() => fail('no __game in the page loaded again'));
             // the scenes of its "play" would hold her (and the fawn stands while one runs): they wait there too
             await p2.evaluate(() => __game.ach.hold());
-            await p2.click('#play');
+            // Two frames of the page first, then the click with the clock of a page load: Playwright's click waits for two
+            // still frames, 30 s by default, and a first frame of the page loaded again beside the first one took 21-60 s
+            // on the slow runner (desktop heroine, 2026-12-14: three reds, «page.click: Timeout 30000ms exceeded»).
+            await within('the page loaded again draws two frames', p2.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), T(120000)); /* clock: page-load */
+            await p2.click('#play', { timeout: T(90000) }); /* clock: page-load */
             await until2(after, FOLLOW_M, 'the fawn does not walk after her');
             // she is put 5 m on, facing the way she went (the fawn's place behind her, as when she walks): the fawn comes
             // after her. The way is one where she stands clear and the fawn's straight way to its place there is clear of
@@ -7696,7 +7710,10 @@ async (ids) => {
               .catch(async (e) => { await seen2.tell('the page without his model'); fail(`the page without his model did not show "play" in 90 s (${e.message.split('\n')[0]}; see "pip-cold stuck" above)`); })
               .finally(() => seen2.stop());
             const shownIn = ((Date.now() - shown0) / 1000).toFixed(0); /* clock: log-time */
-            await p2.click('#play');
+            // its first frames are slow on the slow runner beside the first page, as in the block "pet": two frames, then
+            // the click with the clock of a page load
+            await within('the page without his model draws two frames', p2.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), T(120000)); /* clock: page-load */
+            await p2.click('#play', { timeout: T(90000) }); /* clock: page-load */
             await w2.gameFor(() => !!window.__game && __game.world === 'fairy' && !__game.transitioning, null, 60).catch(() => fail('the page without his model did not start in the fairies'));
             await p2.evaluate(() => __game.ach.hold());
             if ((await p2.evaluate(() => __game.travel('hub'))) !== true) fail('the page without his model: the change of world to the hub was refused');
