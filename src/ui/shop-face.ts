@@ -5,7 +5,7 @@
  * perfume is not (../game/perfume.ts).
  */
 import type { Save } from '../core/save';
-import { SCENT_IDS, scentNow, spray, type ScentId } from '../game/perfume';
+import { SCENT_IDS, dab, scentNow, spray, type ScentId } from '../game/perfume';
 import { FACE_SLOTS, MAKEUP, faceOf, setFace, washFace, type FaceSlot } from '../game/wardrobe';
 import { signHtml } from './icons';
 import { t, type Key } from './strings';
@@ -47,7 +47,7 @@ export function renderFaceTab(items: HTMLElement, act: HTMLElement, { save, butt
     row.appendChild(b);
     return b;
   };
-  tile(signHtml('face-powder', SIGN.powder), on.powder, 'shop_powder', () => { setFace(save, 'powder', !on.powder); did('face'); }).dataset.face = 'powder';
+  tile(signHtml('face-powder', SIGN.powder), on.powder, 'shop_powder', () => { setFace(save, 'powder', !on.powder); if (!on.powder) dab(); did('face'); }).dataset.face = 'powder';
   for (const id of SCENT_IDS) {
     tile(signHtml(`scent-${id}`, SCENT_SIGN[id]), scentNow() === id, `shop_scent_${id}`, () => { spray(id); did(id); }).dataset.scent = id;
   }

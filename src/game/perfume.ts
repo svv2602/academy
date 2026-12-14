@@ -32,6 +32,9 @@ let puffs = false;
 export const scentNow = (): ScentId | null => scent;
 /** Sprays a perfume on her (the puff shows on the next frame); null - none. */
 export function spray(id: ScentId | null): void { scent = id; puffs = id !== null; }
+let dabbed = false;
+/** The powder put on just now: a small cloud of it by her face on the next frame, close shot or not. */
+export function dab(): void { dabbed = true; }
 
 /** The effects of one game: `update` each frame, with her place and her size (a tiny or a giant heroine). */
 export function createPerfume(save: Pick<Save, 'wardrobe'>, sparks: Pick<Sparks, 'burst'>, rng: () => number = Math.random) {
@@ -46,9 +49,13 @@ export function createPerfume(save: Pick<Save, 'wardrobe'>, sparks: Pick<Sparks,
         puffs = false;
         for (const colour of SCENTS[scent]) sparks.burst(near(p, FACE_HEIGHT * 0.8 * size, 0.2), colour, 14, 1.2);
       }
+      if (dabbed) {
+        dabbed = false;
+        sparks.burst(near(p, FACE_HEIGHT * size, 0.2), '#fff0d8', 12, 0.5);
+      }
       if (scent && moved > 0.002 && (sinceStep += dt) >= STEP) {
         sinceStep = 0;
-        sparks.burst(near(p, (0.25 + rng() * 0.5) * size, 0.45), SCENTS[scent][n++ % 2], 1, 0.3);
+        sparks.burst(near(p, (0.25 + rng() * 0.5) * size, 0.45), SCENTS[scent][n++ % 2], 4, 0.45);
       }
       if ((sinceGlint += dt) >= GLINT) {
         sinceGlint = 0;

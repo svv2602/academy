@@ -20,9 +20,9 @@ export const FACE_ZONES: Readonly<Record<FaceSlot, readonly Ellipsoid[]>> = {
   blush: [{ c: [-0.072, 0.722, Z], r: [0.028, 0.022, DEEP] }, { c: [0.077, 0.722, Z], r: [0.028, 0.022, DEEP] }],
 };
 /** How much of the colour a place takes at its middle. */
-const STRENGTH: Readonly<Record<FaceSlot, number>> = { lips: 0.85, shadow: 0.7, blush: 0.55 };
+const STRENGTH: Readonly<Record<FaceSlot, number>> = { lips: 0.95, shadow: 0.7, blush: 0.85 };
 /** Inside this part of an ellipsoid the colour is whole, then it fades to nothing at its edge. */
-const SOFT: Readonly<Record<FaceSlot, number>> = { lips: 0.75, shadow: 0.4, blush: 0.1 };
+const SOFT: Readonly<Record<FaceSlot, number>> = { lips: 0.75, shadow: 0.4, blush: 0.3 };
 
 /** The texels of a place and how much of the colour each takes (0-1). */
 export interface FaceTexels { texels: Uint32Array; amount: Float32Array }

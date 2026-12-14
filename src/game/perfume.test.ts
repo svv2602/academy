@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave } from '../core/save';
-import { SCENTS, createPerfume, scentNow, spray } from './perfume';
+import { SCENTS, createPerfume, dab, scentNow, spray } from './perfume';
 import { setFace } from './wardrobe';
 
 const made = () => {
@@ -36,5 +36,12 @@ describe('the perfumes of the dressing table', () => {
     setFace(save, 'powder', false);
     for (let i = 0; i < 20; i++) fx.update(0.1, at);
     expect(burst).not.toHaveBeenCalled();
+  });
+  it('powder put on shows a cloud once, in the close shot too', () => {
+    const { burst, fx, at } = made();
+    dab();
+    fx.update(0.016, at, 1, true);
+    fx.update(0.016, at, 1, true);
+    expect(burst).toHaveBeenCalledTimes(1);
   });
 });
