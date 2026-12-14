@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { SKY_LOOK, SKY_RADIUS, VALLEY_FAR, buildSky } from './sky';
+import { MOTES_AIR, SKY_LOOK, SKY_RADIUS, VALLEY_FAR, buildMotes, buildSky } from './sky';
+import { motes } from '../../game/meadow/meadow';
 import { PLANT_SATURATION } from './scenery';
 import { WORLD_R } from './layout';
 
@@ -40,5 +41,22 @@ describe('the haze and the reach of the valley (WORLD-10: the far plan goes into
   it('the purple-leaved plant keeps less than half its colour', () => {
     expect(PLANT_SATURATION).toBeGreaterThan(0);
     expect(PLANT_SATURATION).toBeLessThan(0.5);
+  });
+});
+
+describe('the wind of the first world\'s motes', () => {
+  const air = (scene: THREE.Scene) => (scene.children.find((o) => (o as THREE.Points).isPoints) as THREE.Points).material as THREE.ShaderMaterial;
+  it('carries its motes on the lanterns\' wind', () => {
+    const scene = new THREE.Scene();
+    buildMotes(scene, 10);
+    expect(air(scene).defines?.AIR).toBe(MOTES_AIR.toFixed(3));
+    expect(air(scene).vertexShader).toContain('vec3 airFlow(vec3 p, float t)');
+    expect(air(scene).vertexShader).toContain('p += airFlow(p, uTime) * AIR;');
+  });
+  it('leaves the other worlds\' motes as they were', () => {
+    const scene = new THREE.Scene();
+    motes(scene, 10, 0);
+    expect(air(scene).defines?.AIR).toBeUndefined();
+    expect(air(scene).vertexShader).not.toContain('vec3 airFlow(vec3 p, float t)');
   });
 });

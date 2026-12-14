@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Season } from '../season';
+import { AIR_FLOW } from '../lanterns';
 import { uDawn, uDusk, uNight } from '../daytime';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { staticGeo } from '../../core/assets';
@@ -178,6 +179,11 @@ export interface MotesLook {
   readonly shape?: 'round' | 'petal' | 'leaf';
   /** How many times the world's count (a season's petals and leaves are thicker in the air than the summer's motes; 0 calls). */
   readonly dense?: number;
+  /**
+   * How far the turbulent wind carries them (times the wind of the lanterns, ../lanterns.ts `airFlow`: eddies of a few
+   * metres, some half a metre wide of their way); 0 (when not said): as they were. The first world's.
+   */
+  readonly air?: number;
 }
 /**
  * The motes of a season (WORLD-31, docs/worlds/seasons.md: what falls is the motes in another shape and colour, 0 calls):
@@ -210,7 +216,7 @@ export const MOTES = { color: [1, 0.95, 0.7] as MoteColour, size: [0.1, 0.1] as 
  */
 export function motes(scene: THREE.Scene, worldCount: number, extra: number, look: MotesLook = {}) {
   const count = Math.round(worldCount * (look.dense ?? 1));
-  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1, fall = 0, sway = 0, shape = 'round' } = look;
+  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1, fall = 0, sway = 0, shape = 'round', air = 0 } = look;
   const rnd = mulberry32(seedOf);
   const all = count + Math.round(count * extra);
   const pos = new Float32Array(all * 3), seed = new Float32Array(all);
@@ -227,6 +233,7 @@ export function motes(scene: THREE.Scene, worldCount: number, extra: number, loo
       ...(fall > 0 ? { FALL: fall.toFixed(3), FALL_H: height[1].toFixed(3) } : {}),
       ...(fall > 0 && sway > 0 ? { SWAY: sway.toFixed(3) } : {}),
       ...(shape === 'round' ? {} : { SHAPE: shape === 'leaf' ? '2.4' : '1.5' }),
+      ...(air > 0 ? { AIR: air.toFixed(3) } : {}),
     },
     uniforms: { uTime, uCenter, uScale: { value: 1 }, uColor: { value: moteColour(color) }, uColor2: { value: moteColour(second?.color ?? color) },
       uShare: { value: second?.share ?? 0 }, uSize: { value: new THREE.Vector2(size[0], size[1]) },
@@ -237,6 +244,7 @@ export function motes(scene: THREE.Scene, worldCount: number, extra: number, loo
       #ifdef SHAPE
         varying float vSeed;
       #endif
+      ${air > 0 ? AIR_FLOW : ''}
       void main(){
         #ifdef SHAPE
           vSeed = aSeed;
@@ -253,6 +261,9 @@ export function motes(scene: THREE.Scene, worldCount: number, extra: number, loo
         #endif
         p.xz = uCenter.xz + mod(p.xz - uCenter.xz + 30.0, 60.0) - 30.0;
         p.y += uCenter.y;
+        #ifdef AIR
+          p += airFlow(p, uTime) * AIR;
+        #endif
         vec4 mv = viewMatrix * vec4(p, 1.0);
         // at night they are fireflies: each flashes in its own beat and dims between (vF: how much of a firefly)
         vF = clamp(max(uNight, 0.5 * uDusk) * uFlyK, 0.0, 1.0);

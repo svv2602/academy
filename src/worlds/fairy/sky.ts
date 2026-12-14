@@ -138,6 +138,9 @@ export function buildRainbow(scene: THREE.Scene) {
   return mat.uniforms.uAlpha;
 }
 
+/** How much the wind carries the first world's motes: the fireflies, the fluff, the petals, the leaves and the snow. */
+export const MOTES_AIR = 1;
+
 /** How many more motes, for every one of before, the magic of the world (./magic.ts) lights. */
 export const MAGIC_MOTES = 0.7;
 
@@ -145,7 +148,7 @@ export const MAGIC_MOTES = 0.7;
  * Floating motes of light that always surround the player (../../game/meadow/meadow.ts): `count` of them with no magic, the
  * buffer MAGIC_MOTES times more after them, drawn as the magic comes back.
  */
-export const buildMotes = (scene: THREE.Scene, count: number) => motes(scene, count, MAGIC_MOTES, SEASON_MOTES[season.now] ?? {});
+export const buildMotes = (scene: THREE.Scene, count: number) => motes(scene, count, MAGIC_MOTES, { ...SEASON_MOTES[season.now], air: MOTES_AIR });
 
 /** Drifting clouds; returns an updater (../../game/meadow/meadow.ts). */
 export const buildClouds = clouds;
