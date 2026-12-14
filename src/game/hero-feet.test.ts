@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { BEAT, BOW_PINK, BOW_WHITE, bowColour, bowGeometry, tintOver, wingGeometry } from './hero-feet';
+import { BEAT, BOW_PINK, BOW_WHITE, bowColour, bowGeometry, faceOut, footFrame, tintOver, wingGeometry } from './hero-feet';
 
 const tris = (g: { getAttribute(n: string): { count: number } }) => g.getAttribute('position').count / 3;
 
@@ -40,5 +40,29 @@ describe('the shapes on her shoes (step 1г of the wardrobe)', () => {
     for (let i = 0; i < pos.count; i++) { up += pos.getY(i); back += pos.getX(i); }
     expect(up / pos.count).toBeGreaterThan(0.02);
     expect(back / pos.count).toBeLessThan(0);
+  });
+  it('turns both feet\'s shapes along the foot and out, the second foot by a mirror (no turn gives one)', () => {
+    const fwd = new THREE.Vector3(0.2, 0, 1).normalize(), up = new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+    for (const out of [right, right.clone().negate()]) {
+      const { turn, mirror } = footFrame(fwd, up, out);
+      const m = new THREE.Matrix4().makeRotationFromQuaternion(turn);
+      if (mirror) m.multiply(new THREE.Matrix4().makeScale(1, 1, -1));
+      expect(new THREE.Vector3(1, 0, 0).applyMatrix4(m).distanceTo(fwd)).toBeLessThan(1e-6);
+      expect(new THREE.Vector3(0, 1, 0).applyMatrix4(m).distanceTo(up)).toBeLessThan(1e-6);
+      expect(new THREE.Vector3(0, 0, 1).applyMatrix4(m).distanceTo(out)).toBeLessThan(1e-6);
+      expect(mirror).toBe(out !== right);
+    }
+  });
+  it('a mirrored shape still faces out: each triangle\'s winding agrees with its normals', () => {
+    const g = faceOut(wingGeometry(0.1).applyMatrix4(new THREE.Matrix4().makeScale(1, 1, -1)));
+    const p = g.getAttribute('position'), n = g.getAttribute('normal'), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    let agree = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+      const face = b.sub(a).cross(c.sub(a)), mean = new THREE.Vector3().fromBufferAttribute(n, i).add(new THREE.Vector3().fromBufferAttribute(n, i + 1)).add(new THREE.Vector3().fromBufferAttribute(n, i + 2));
+      if (face.dot(mean) > 0) agree++;
+    }
+    expect(agree).toBe(p.count / 3);
   });
 });

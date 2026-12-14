@@ -61,6 +61,29 @@ export function wingGeometry(size: number): THREE.BufferGeometry {
   return merge([feather(0), feather(1), feather(2)]);
 }
 
+/**
+ * A foot's frame: x along the foot (`fwd`), y up, z to her outer side (`out`) - as a turn and a mirror. The frame of one
+ * foot is the other's in a mirror; no turn gives a mirror (a quaternion of a mirrored basis is garbage: the left shoe's
+ * wing lay across the foot, in to the other leg), so that foot's shapes are turned by the frame with z = fwd x up and
+ * mirrored in z (`mirror`).
+ */
+export function footFrame(fwd: THREE.Vector3, up: THREE.Vector3, out: THREE.Vector3): { turn: THREE.Quaternion; mirror: boolean } {
+  const z = new THREE.Vector3().crossVectors(fwd, up).normalize();
+  return { turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fwd, up, z)), mirror: z.dot(out) < 0 };
+}
+
+/** The shape mirrored by `m` (a matrix of negative determinant) facing out again: each triangle's corners in the other order. */
+export function faceOut(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  for (const name of ['position', 'normal']) {
+    const a = g.getAttribute(name) as THREE.BufferAttribute | undefined;
+    if (!a) continue;
+    for (let i = 0; i + 2 < a.count; i += 3) for (let k = 0; k < 3; k++) {
+      const t = a.getComponent(i + 1, k); a.setComponent(i + 1, k, a.getComponent(i + 2, k)); a.setComponent(i + 2, k, t);
+    }
+  }
+  return g;
+}
+
 function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const flat = parts.map((p) => { const q = p.index ? p.toNonIndexed() : p; q.deleteAttribute('uv'); return q; });
   const n = flat.reduce((k, p) => k + p.getAttribute('position').count, 0), pos = new Float32Array(n * 3);
@@ -85,7 +108,7 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
   const skinIndex = src.getAttribute('skinIndex'), skinWeight = src.getAttribute('skinWeight');
   const count = src.getAttribute('position').count, v = new THREE.Vector3();
   // the pieces: each with its pivot and its shape in the world of the rest pose
-  const pieces: { kind: 'bow' | 'wing'; pivot: THREE.Bone; geo: THREE.BufferGeometry }[] = [];
+  const pieces: { kind: 'bow' | 'wing'; pivot: THREE.Bone; geo: THREE.BufferGeometry; mirror: boolean }[] = [];
   for (const side of ['l', 'r'] as const) {
     const ids = new Set(FOOT[side].map((b) => names.indexOf(b)).filter((i) => i >= 0));
     const foot = bones[FOOT[side][0]], ball = bones[FOOT[side][1]];
@@ -104,26 +127,28 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
     const mid = pts.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(pts.length);
     if (out.dot(mid.clone().sub(mesh.getWorldPosition(new THREE.Vector3())).setY(0)) < 0) out.negate();
     const along = pts.map((p) => p.clone().sub(mid).dot(fwd)), lo = Math.min(...along), hi = Math.max(...along), len = hi - lo;
-    const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fwd, up, out));
+    const { turn, mirror } = footFrame(fwd, up, out);
     const pivot = (name: string, at: THREE.Vector3) => {
       const p = new THREE.Bone(); p.name = name; p.visible = false;
       p.position.copy(at); p.quaternion.copy(turn); p.updateMatrixWorld(true);
       const shape = p.matrixWorld.clone();
+      if (mirror) shape.multiply(new THREE.Matrix4().makeScale(1, 1, -1));
       foot.attach(p);
       return { p, shape };
     };
+    const put = (g: THREE.BufferGeometry, m: THREE.Matrix4) => { g.applyMatrix4(m); return mirror ? faceOut(g) : g; };
     // the bow: on the top of the toe, two thirds of the way to its tip
     const toe = pts.filter((_, i) => along[i] > lo + len * 0.55);
     const top = toe.reduce((t, p) => (p.y > t.y ? p : t), toe[0]);
     const bow = pivot(`hero-bow-${side}`, mid.clone().addScaledVector(fwd, lo + len * 0.7).setY(top.y + len * 0.04));
-    pieces.push({ kind: 'bow', pivot: bow.p, geo: bowGeometry(len * 0.42).applyMatrix4(bow.shape) });
+    pieces.push({ kind: 'bow', pivot: bow.p, geo: put(bowGeometry(len * 0.42), bow.shape), mirror });
     // the wings: at the heel's outer side, half way up the shoe
     const heel = pts.filter((_, i) => along[i] < lo + len * 0.25);
     const outMost = heel.reduce((t, p) => (p.dot(out) > t.dot(out) ? p : t), heel[0]);
     const ys = heel.map((p) => p.y), wingAt = mid.clone().addScaledVector(fwd, lo + len * 0.12).setY((Math.min(...ys) + Math.max(...ys)) / 2);
     wingAt.addScaledVector(out, outMost.clone().sub(mid).dot(out));
     const wing = pivot(`hero-wing-${side}`, wingAt);
-    pieces.push({ kind: 'wing', pivot: wing.p, geo: wingGeometry(len * WING_SIZE).applyMatrix4(wing.shape) });
+    pieces.push({ kind: 'wing', pivot: wing.p, geo: put(wingGeometry(len * WING_SIZE), wing.shape), mirror });
   }
   if (!pieces.length) return none;
   // the bows first, then the wings: each kind's vertices one run, coloured as one
@@ -186,7 +211,8 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
   mesh.geometry = geo;
   tintOver(mat);
 
-  const wings = pieces.filter((p) => p.kind === 'wing').map((p) => ({ b: p.pivot, base: p.pivot.quaternion.clone() }));
+  // a mirrored wing beats the other way about its hinge: up is up on both feet
+  const wings = pieces.filter((p) => p.kind === 'wing').map((p) => ({ b: p.pivot, base: p.pivot.quaternion.clone(), sign: p.mirror ? -1 : 1 }));
   const flap = new THREE.Quaternion(), axis = new THREE.Vector3(1, 0, 0);
   let bowHex = '';
   let beating = false;
@@ -201,8 +227,8 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
     },
     update(time, grounded) {
       if (!beating) return;
-      flap.setFromAxisAngle(axis, Math.sin(time * Math.PI * 2 * (grounded ? BEAT.ground : BEAT.air)) * BEAT.swing);
-      for (const w of wings) w.b.quaternion.copy(w.base).multiply(flap);
+      const a = Math.sin(time * Math.PI * 2 * (grounded ? BEAT.ground : BEAT.air)) * BEAT.swing;
+      for (const w of wings) w.b.quaternion.copy(w.base).multiply(flap.setFromAxisAngle(axis, a * w.sign));
     },
   };
 }
