@@ -49,7 +49,9 @@ export function renderSchool(box: HTMLElement, line: HTMLElement, save: Pick<Sav
         b.setAttribute('aria-label', cardText(c.id));
         b.addEventListener('click', () => { picked = c.id; renderSchool(box, line, save, icon, others, large); large(c.picture); });
       } else b.disabled = true;
-      putArt(b.querySelector<HTMLElement>('.ic'), c.picture);
+      // a picture for a card got only: on its white ground a picture darkened is a grey square, not a silhouette - the one
+      // not got stays its emoji in the dark (and no picture is fetched before she has it); ./book-reserve.ts does the same
+      if (got) putArt(b.querySelector<HTMLElement>('.ic'), c.picture);
       cards.appendChild(b);
     }
     box.appendChild(cards);
