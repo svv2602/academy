@@ -31,3 +31,13 @@
   #book .book-pages.threes ~ .school .sc-n { font-size: 13px; }
   #book .book-pages.threes ~ .school .sc-cards { padding-left: 20px; }
 }
+/* a phone held upright (390x844): the card is about 346 px inside - the seals, the count and the cards smaller (the cards at
+   the least a button may be, 44 px, 4 apart), else the sixth card and «Уроків: 999» ran out of it (2026-12-14) */
+@media (max-aspect-ratio: 5/4) and (max-width: 480px) {
+  #book .sc-row { gap: 6px; }
+  #book .sc-seals { gap: 3px; }
+  #book .sc-seal { width: 26px; height: 26px; font-size: 12px; }
+  #book .sc-n { font-size: 13px; }
+  #book .sc-cards { grid-template-columns: repeat(6, 44px); gap: 4px; padding-left: 32px; }
+  #book .tile.sc-card { width: 44px; height: 44px; }
+}

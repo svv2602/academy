@@ -9216,6 +9216,31 @@ try {
           const day = await g(() => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; });
           lent = await g((d) => { const s = __game.save, was = JSON.stringify({ hard: s.hard ?? null, answers: s.answers ?? null, helps: s.helps ?? null }); Object.assign(s, d); return was; }, parentsData(day));
         }
+        // «Табель» (src/ui/book-school.ts) held upright at its fullest: a seal on each of the last 30 days, «Уроків: 999»,
+        // four cards of six - its rows ran out of the book's card at 390x844 and no piece measured it upright (2026-12-14);
+        // lent for the page's picture and taken back before the parents' section
+        if (only === 'portrait') {
+          const cards = [...readFileSync(new URL('../src/game/school.ts', import.meta.url), 'utf8').matchAll(/\{ id: '([a-z]+)', picture: 'school-/g)].map((m) => m[1]);
+          if (cards.length < 6) throw new Error(`the report card upright: ${cards.length} cards of a school read from src/game/school.ts`);
+          const was = await g((cards) => {
+            const s = __game.save, d = new Date(), p = (n) => String(n).padStart(2, '0'), was = s.school === undefined ? null : JSON.stringify(s.school);
+            const days = Array.from({ length: 30 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() - 29 + i); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`; });
+            s.school = { sea: { days, lessons: 999, cards: cards.slice(0, 4) } };
+            return was;
+          }, cards);
+          try {
+            await page.click('#btnBook'); await calm();
+            await tapOn('#bookTabs [data-tab=shelf]'); await calm();
+            await tapOn('#shelfPages [data-page=school]').catch((e) => { throw new Error(`the report card upright: its page cannot be opened: ${why(e)}`); });
+            await calm();
+            const sc = await g(() => ({ page: document.getElementById('bookShelf').dataset.page, got: document.querySelectorAll('#school .sc-card.got').length, sil: document.querySelectorAll('#school .sc-card.sil').length, text: document.getElementById('school').textContent }));
+            if (sc.page !== 'school' || sc.got !== 4 || sc.sil !== cards.length - 4 || !sc.text.includes('999')) throw new Error(`the report card upright shows ${JSON.stringify(sc)}`);
+            await shot('book-school-upright');
+            await page.click('#bookClose'); await calm();
+          } finally {
+            await g((w) => { const s = __game.save; if (w === null) delete s.school; else s.school = JSON.parse(w); }, was);
+          }
+        }
         await page.click('#btnBook'); await calm();
         // The same "random" number at both openings of the gate: only the memory of the example asked last time can make
         // the second one different.
