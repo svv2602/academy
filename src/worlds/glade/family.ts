@@ -109,9 +109,10 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
       return;
     }
     const places = next === 'supper' ? { mom: PARENT_PLACES.tableMom, dad: PARENT_PLACES.tableDad }
-      : next === 'morning' ? { mom: PARENT_PLACES.mom, dad: PARENT_PLACES.dad }
+      : next === 'morning' ? { mom: PARENT_PLACES.mom, dad: PARENT_PLACES.armchair }
         : { mom: PARENT_PLACES.kitchen, dad: PARENT_PLACES.armchair };
-    const clips: Record<Who, ParentClip> = next === 'supper' ? { mom: 'sit', dad: 'sit' } : next === 'morning' ? { mom: 'idle', dad: 'idle' } : { mom: 'idle', dad: 'sit' };
+    // dad in his armchair by the morning: on the right the door's «Продовжити» would cover him
+    const clips: Record<Who, ParentClip> = next === 'supper' ? { mom: 'sit', dad: 'sit' } : { mom: 'idle', dad: 'sit' };
     for (const w of who) put(w, places[w].x, 0, places[w].z, places[w].facing, clips[w]);
   };
   arrange('yard');
