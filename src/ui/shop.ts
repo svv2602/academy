@@ -93,7 +93,7 @@ export interface ShopHooks {
 }
 
 /** The cat's words at her dressing table at home; a screen without them (the fitting room) is silent there. */
-export type TableLines = Partial<Record<'hello' | Exclude<FaceDid, 'face'>, SpokenKey>>;
+export type TableLines = Partial<Record<Exclude<FaceDid, 'face'>, SpokenKey>>;
 let opener: ((closet?: boolean, table?: TableLines) => void) | null = null;
 /**
  * Opens the shop screen: the button of the book calls it, and the signboard of the first world will. Does nothing
@@ -588,8 +588,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     // she turns to the one dressing her while the shop is open, and nods at each choice (src/game/hero-acts.ts, 2026-12-08)
     faceCamera(true);
     hooks.face(tab === 'face');
-    if (table) { if (table.hello) speak(table.hello); }
-    else if (!closet) speak(tell ? 'shop_deal' : 'shop_hi');
+    if (!closet && !table) speak(tell ? 'shop_deal' : 'shop_hi');
   };
   /** Lets her and the camera go after the screen: at once, unless a second of the make-up is still shown. */
   const release = () => {

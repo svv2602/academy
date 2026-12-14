@@ -21,7 +21,7 @@ export const CLOSET_REACH = 1.5;
 
 /** The cat's words at her dressing table (step 2 of the wardrobe; the lines the customer took 2026-12-14). */
 export const TABLE_LINES: TableLines = {
-  hello: 'glade_vanity_hello', rose: 'glade_scent_rose', berry: 'glade_scent_berry', sea: 'glade_scent_sea', candy: 'glade_scent_candy', wash: 'glade_washed',
+  rose: 'glade_scent_rose', berry: 'glade_scent_berry', sea: 'glade_scent_sea', candy: 'glade_scent_candy', wash: 'glade_washed',
 };
 
 export interface Closet {
@@ -63,7 +63,8 @@ export function createCloset(g: Game, words: GladeWords, closets: () => THREE.Ve
   });
   // the wardrobe: the first time she is at one, the cat's word
   const spot = spotBy(spotAt, closets, 'glade_closet', () => openShop(true), () => words.say('glade_closet_hello'));
-  const table = spotBy(new THREE.Vector3(), vanities, 'glade_vanity', () => openTable(TABLE_LINES));
+  // the dressing table: the cat's word the first time she is at one, as at the wardrobe
+  const table = spotBy(new THREE.Vector3(), vanities, 'glade_vanity', () => openTable(TABLE_LINES), () => words.say('glade_vanity_hello'));
   return {
     spot, table,
     placed(kind) {
