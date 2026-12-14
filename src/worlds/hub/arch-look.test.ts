@@ -76,14 +76,16 @@ describe('the arches of the hub', () => {
     expect(m.isShaderMaterial).toBe(true);
     expect(m.side).toBe(THREE.FrontSide);
     expect(m.transparent).toBe(true); expect(m.depthWrite).toBe(false);
-    expect(m.fragmentShader).not.toMatch(/uniform float uPhase|uniform vec3 uColour/);
+    // nothing of one arch is left a uniform of the shared mesh: an unset one reads 0, and a veil of thickness 0 is not seen
+    expect(m.fragmentShader).not.toMatch(/uniform float (uPhase|uWhite|uThick)|uniform vec3 uColour/);
+    const mix = look.veils!.geometry.getAttribute('aMix');
     const g = look.veils!.geometry, pos = g.getAttribute('position'), col = g.getAttribute('aColour'), ph = g.getAttribute('aPhase'), at = g.getAttribute('aP');
     for (const a of look.arches) {
       const mine = near(look.veils, a);
       expect(mine.length, `arch ${a.shelf}`).toBe(a.world !== null ? 6 : 0);
       if (!mine.length) continue;
       const c = new THREE.Color(a.colour);
-      for (const { i } of mine) { expect(col.getX(i)).toBeCloseTo(c.r); expect(col.getZ(i)).toBeCloseTo(c.b); expect(ph.getX(i)).toBeCloseTo(a.shelf * 1.3); }
+      for (const { i } of mine) { expect(col.getX(i)).toBeCloseTo(c.r); expect(col.getZ(i)).toBeCloseTo(c.b); expect(ph.getX(i)).toBeCloseTo(a.shelf * 1.3); expect(mix.getY(i)).toBeCloseTo(a.veil.thick); }
       // the passage from the ground to the inside of the top, as one veil's plane
       expect(Math.min(...mine.map(({ i }) => at.getY(i)))).toBeCloseTo(0); expect(Math.max(...mine.map(({ i }) => at.getY(i)))).toBeCloseTo(ARCH.spring + ARCH.inner);
       // the front of the triangle (its winding) points to the tree: from outside the arch it is not drawn

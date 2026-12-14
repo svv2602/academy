@@ -12,12 +12,18 @@ export const TREE = { x: 0, z: 0, r: 2.2, h: 13, crown: 15 };
 export const PORTAL_R = 12.5;
 
 /** One arch per place of the shelf (0: the first world, the Fairy Kingdom - to the south, the side of arrival). */
-export interface PortalPlace { shelf: number; x: number; z: number; /** the way it faces: out of the middle */ facing: number; colour: string; icon: string }
-const COLOURS = ['#7fd8ff', '#6ee7a8', '#5cc8d8', '#ff9ed2', '#ffd95e'];   // the crystal, the forest, the sea, the sweets, the sky
+export interface PortalPlace { shelf: number; x: number; z: number; /** the way it faces: out of the middle */ facing: number; colour: string; icon: string; veil: Veil }
+/** How its veil is mixed: how much of the white of its swirl it takes and how thick it hangs (1, 1 - the pale veil). */
+export interface Veil { white: number; thick: number }
+// pale veils let the green behind them through and turned both pinks cream: they hang thicker, the raspberry unwhitened
+const PALE: Veil = { white: 1, thick: 1 };
+const VEILS: Veil[] = [{ white: 0.6, thick: 1.35 }, PALE, PALE, { white: 0.3, thick: 1.6 }, PALE];
+// the fairies' arch is pink, as the prologue and the book tell it, the Sweet Land's raspberry (the customer 2026-12-14)
+const COLOURS = ['#ff86c8', '#6ee7a8', '#5cc8d8', '#c80f52', '#ffd95e'];   // the crystal, the forest, the sea, the sweets, the sky
 const ICONS = ['💎', '💚', '🦪', '♦️', '🌟'];                                // as the places of the shelf (src/ui/book.ts)
 export const PORTALS: readonly PortalPlace[] = COLOURS.map((colour, shelf) => {
   const a = (shelf / 5) * Math.PI * 2;   // 0: +z, the south of the glade
-  return { shelf, x: Math.sin(a) * PORTAL_R, z: Math.cos(a) * PORTAL_R, facing: a, colour, icon: ICONS[shelf] };
+  return { shelf, x: Math.sin(a) * PORTAL_R, z: Math.cos(a) * PORTAL_R, facing: a, colour, icon: ICONS[shelf], veil: VEILS[shelf] };
 });
 
 /**
@@ -38,11 +44,11 @@ export function arrivalAt(shelf: number): { x: number; z: number; facing: number
 export const trunkR = (y: number) => TREE.r * (1.3 - 0.5 * Math.min(1, Math.max(0, y / TREE.h)));
 
 /**
- * The wicket of «Моя галявина» (WORLD-29): out past the roots of the Tree (the customer 2026-12-14: «отодвинуть ее от
- * дерева»), between the arches of the sweets and the sky, a little to the path of the sweets (off the cauldron, the board,
- * the beds, the stump and the places of the chapter), facing out from the trunk. She arrives back from the glade in front
+ * The wicket of «Моя галявина» (WORLD-29): at the edge of the glade (the customer 2026-12-14: «Дальше от Дерева»), just
+ * past the arches' circle beside the path of the sweets, toward the sky's side (off the arches' passages, the winter fir,
+ * the bushes of the edge and the places of the chapter), facing out from the trunk. She arrives back from the glade in front
  * of it, facing the Tree.
  */
-const WICKET_A = (231 / 180) * Math.PI, WICKET_D = 7.6;
+const WICKET_A = (231 / 180) * Math.PI, WICKET_D = 14;
 export const WICKET = { x: Math.sin(WICKET_A) * WICKET_D, z: Math.cos(WICKET_A) * WICKET_D, facing: WICKET_A, world: 'glade' } as const;
 export const WICKET_ARRIVAL = { x: Math.sin(WICKET_A) * (WICKET_D - 1.6), z: Math.cos(WICKET_A) * (WICKET_D - 1.6), facing: WICKET_A + Math.PI };

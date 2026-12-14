@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fadeAtCamera } from '../../core/materials';
 import { staticGeo } from '../../core/assets';
-import { NESTS, PORTALS, trunkR, type PortalPlace } from './layout';
+import { NESTS, PORTALS, trunkR, type PortalPlace, type Veil } from './layout';
 
 /**
  * The look of the arches and the nests of the hub (WORLD-01, docs/worlds/hub.md «Карта», «Модели»; the look after the
@@ -356,6 +356,8 @@ uniform float uTime;
 uniform float uShow;
 uniform float uPhase;
 uniform vec3 uColour;
+uniform float uWhite;
+uniform float uThick;
 varying vec2 vP;
 void main() {
   const float SPRING = ${ARCH.spring.toFixed(4)};
@@ -371,20 +373,22 @@ void main() {
   float glow = mix(swirl, swirl2, 0.45);
   float core = 1.0 - smoothstep(0.0, 1.7, d);
   float rim = 1.0 - smoothstep(0.0, 0.28, inside);
-  vec3 col = mix(uColour, vec3(1.0), clamp(0.4 * core + 0.3 * glow * breathe + 0.35 * rim, 0.0, 1.0));
-  float alpha = (0.26 + 0.2 * glow + 0.22 * core + 0.3 * rim) * (0.7 + 0.3 * breathe);
+  vec3 col = mix(uColour, vec3(1.0), uWhite * clamp(0.4 * core + 0.3 * glow * breathe + 0.35 * rim, 0.0, 1.0));
+  float alpha = uThick * (0.26 + 0.2 * glow + 0.22 * core + 0.3 * rim) * (0.7 + 0.3 * breathe);
   // the very edge melts into the stones
   alpha *= smoothstep(0.0, 0.06, inside);
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.9) * uShow);
   #include <colorspace_fragment>
 }`;
 
+/** The mix of an arch that names none. */
+const PALE_VEIL: Veil = { white: 1, thick: 1 };
 /** The time of every veil: one uniform shared by all, set once a frame. */
 const veilTime = { value: 0 };
 
-function veilMaterial(colour: string, phase: number) {
+function veilMaterial(colour: string, phase: number, veil: Veil = PALE_VEIL) {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: veilTime, uShow: { value: 1 }, uPhase: { value: phase }, uColour: { value: new THREE.Color(colour) } },
+    uniforms: { uTime: veilTime, uShow: { value: 1 }, uPhase: { value: phase }, uColour: { value: new THREE.Color(colour) }, uWhite: { value: veil.white }, uThick: { value: veil.thick } },
     vertexShader: VEIL_VERT,
     fragmentShader: VEIL_FRAG,
     transparent: true,
@@ -410,6 +414,8 @@ export interface ArchSpec {
   /** The arch's turn (as PortalPlace.facing): its local +z points out, away from where she comes up to it. */
   facing: number;
   colour: string; icon: string;
+  /** How its veil is mixed; none - the pale one. */
+  veil?: Veil;
   /** The sign of the world on the keystone (`crestShape`), not yet placed. */
   crest: THREE.BufferGeometry;
   open: boolean;
@@ -492,7 +498,7 @@ export function buildArch(scene: THREE.Scene, a: ArchSpec, stoneMat: THREE.Mater
   stones.castShadow = true; stones.receiveShadow = true;
   group.add(stones);
 
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(ARCH.inner * 2, VEIL_H), veilMaterial(a.colour, a.phase));
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(ARCH.inner * 2, VEIL_H), veilMaterial(a.colour, a.phase, a.veil));
   veil.position.y = VEIL_H / 2; veil.rotation.y = Math.PI; veil.visible = a.open;
   veil.renderOrder = 1;
   group.add(veil);
@@ -530,14 +536,17 @@ const VEILS_VERT = /* glsl */ `
 attribute vec2 aP;
 attribute vec3 aColour;
 attribute float aPhase;
+attribute vec2 aMix;
 varying vec2 vP;
 varying vec3 vColour;
 varying float vPhase;
+varying vec2 vMix;
 void main() {
-  vP = aP; vColour = aColour; vPhase = aPhase;
+  vP = aP; vColour = aColour; vPhase = aPhase; vMix = aMix;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
-const VEILS_FRAG = VEIL_FRAG.replace('uniform float uPhase;\nuniform vec3 uColour;', 'varying float vPhase;\nvarying vec3 vColour;\n#define uPhase vPhase\n#define uColour vColour');
+const VEILS_FRAG = VEIL_FRAG.replace('uniform float uPhase;\nuniform vec3 uColour;\nuniform float uWhite;\nuniform float uThick;',
+  'varying float vPhase;\nvarying vec3 vColour;\nvarying vec2 vMix;\n#define uPhase vPhase\n#define uColour vColour\n#define uWhite vMix.x\n#define uThick vMix.y');
 
 /**
  * The runes of the open arches in one mesh: each arch's colour in its vertices, its light breathing with its phase as
@@ -576,6 +585,8 @@ function openParts(spec: ArchSpec, group: THREE.Object3D, own = archParts(spec))
   veil.setAttribute('aP', new THREE.BufferAttribute(at, 2));
   veil.setAttribute('aColour', filled(n, [colour.r, colour.g, colour.b]));
   veil.setAttribute('aPhase', filled(n, [spec.phase]));
+  const mix = spec.veil ?? PALE_VEIL;
+  veil.setAttribute('aMix', filled(n, [mix.white, mix.thick]));
   veil.deleteAttribute('normal'); veil.deleteAttribute('uv');
   return {
     stones: own.stones.applyMatrix4(group.matrixWorld),
@@ -649,7 +660,7 @@ export function buildArches(scene: THREE.Scene, leadsTo: readonly (string | null
   const wakers: { group: THREE.Group; own: THREE.Mesh[]; sign: THREE.Mesh; veil: THREE.Mesh; runes: THREE.Mesh; glow: THREE.MeshStandardMaterial; phase: number; parts: ReturnType<typeof openParts> }[] = [];
   const arches: Arch[] = PORTALS.map((p) => {
     const world = leadsTo[p.shelf] ?? null, open = world !== null;
-    const spec: ArchSpec = { x: p.x, z: p.z, facing: p.facing, colour: p.colour, icon: p.icon, crest: crestShape(p.shelf), open, seed: 101 + p.shelf * 7919, phase: p.shelf * 1.3 };
+    const spec: ArchSpec = { x: p.x, z: p.z, facing: p.facing, colour: p.colour, icon: p.icon, veil: p.veil, crest: crestShape(p.shelf), open, seed: 101 + p.shelf * 7919, phase: p.shelf * 1.3 };
     const group = archGroup(spec, block);
     group.updateMatrixWorld(true);
     if (open && waking.includes(p.shelf)) {
@@ -669,7 +680,7 @@ export function buildArches(scene: THREE.Scene, leadsTo: readonly (string | null
       group.add(stone);
       const sign = archSign(spec);
       group.add(sign);
-      const veil = new THREE.Mesh(new THREE.PlaneGeometry(ARCH.inner * 2, VEIL_H), veilMaterial(spec.colour, spec.phase));
+      const veil = new THREE.Mesh(new THREE.PlaneGeometry(ARCH.inner * 2, VEIL_H), veilMaterial(spec.colour, spec.phase, spec.veil));
       veil.position.y = VEIL_H / 2; veil.rotation.y = Math.PI; veil.renderOrder = 1; veil.visible = false;
       (veil.material as THREE.ShaderMaterial).uniforms.uShow.value = 0;
       group.add(veil);
