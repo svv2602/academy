@@ -16,7 +16,7 @@ export interface Ellipsoid { c: readonly [number, number, number]; r: readonly [
 const Z = 0.1, DEEP = 0.09;   // the front of the face, and how deep a place reaches from it: never the nape
 export const FACE_ZONES: Readonly<Record<FaceSlot, readonly Ellipsoid[]>> = {
   lips: [{ c: [0.003, 0.697, Z], r: [0.028, 0.016, DEEP] }],   // the box round the lips; their shape is `lipOff`
-  shadow: [{ c: [-0.058, 0.789, Z], r: [0.038, 0.0175, DEEP] }, { c: [0.063, 0.789, Z], r: [0.038, 0.0175, DEEP] }],
+  shadow: [{ c: [-0.058, 0.789, Z], r: [0.038, 0.0175, DEEP] }, { c: [0.059, 0.788, Z], r: [0.033, 0.016, DEEP] }],
   blush: [{ c: [-0.072, 0.722, Z], r: [0.028, 0.022, DEEP] }, { c: [0.077, 0.722, Z], r: [0.028, 0.022, DEEP] }],
 };
 /** How much of the colour a place takes at its middle. */
