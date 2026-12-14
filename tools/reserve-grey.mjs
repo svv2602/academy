@@ -322,6 +322,10 @@ async function cameraWindow(browser, url, size, out) {
     await page.evaluate(() => document.fonts.ready);
     const measure = async (stage) => {
       await page.waitForTimeout(500); /* clock: quiet-window */
+      // the card comes in by `pop`, from scale .7: on slow frames half a second is not its end, and a button of 44 px
+      // measured on its way is 31. Every animation of the window that has an end is waited out (the hint's pulse has none)
+      await page.waitForFunction(() => document.getAnimations().every((a) => !a.effect?.target?.closest('#camShots')
+        || a.effect.getTiming().iterations === Infinity || (a.playState !== 'running' && !a.pending)), null, { timeout: 30000, polling: 100 }); /* clock: ui-settle */
       const found = await page.evaluate(([room]) => {
         const res = [], vw = innerWidth, vh = innerHeight, px = Math.round;
         const box = (e) => e.getBoundingClientRect();
