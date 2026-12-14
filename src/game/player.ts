@@ -19,7 +19,16 @@ import type { Game } from './context';
 import type { WorldFrame } from './loop';
 import type { WorldGround } from './world';
 
+/** m over the ground under her: the glide of her wings turns upright again below it, to land on her feet. */
+export const LAND_UPRIGHT = 1.5;
+/**
+ * The pace of the glide's clip: the library's swimming forward strokes with the arms, at its own pace a breaststroke
+ * plain to see; at half it is a slow beat of a flight (the lead 2026-12-14: slowed, not one still frame).
+ */
+export const GLIDE_PACE = 0.5;
+
 /** A place the heroine can do something at: the last one that fits wins (the world lists them in that order). */
+
 export interface Spot { pos: THREE.Vector3; r: number; label: Key; on: () => boolean; run: () => void; talker?: Talker;
   /** Reached in flight too (a find up high): every other spot waits while she is higher than AIR_SPOTS over the ground. */
   air?: boolean }
@@ -343,7 +352,13 @@ export function createPlayer(g: Game): Player {
       input.jump = false;
       const v = real(hp.x, hp.z, dt);
       if (!g.busy && !sitting && rising <= 0 && !acts.acting) {
-        if (!grounded) hero.play('Jump', 0.12);
+        // in the air: a jump, or the flight of her wings - up and hovering while the button is held, the glide once
+        // it is let go, upright again near the ground to land on her feet (./hero.ts Hover and Glide; a rig without
+        // them jumps)
+        if (!grounded) {
+          const air = flying && hero.has('Hover') ? (input.jumpHeld || hp.y - ground < LAND_UPRIGHT ? 'Hover' : 'Glide') : 'Jump';
+          hero.play(air, flying ? 0.3 : 0.12, air === 'Glide' ? GLIDE_PACE : 1);
+        }
         // the clip by the speed asked for, its pace by the speed she goes at (src/game/stride.ts)
         else if (mag > 0.08) hero.play(speed > tuning.runFrom ? 'Run' : 'Walk', 0.18, pace(v, speed > tuning.runFrom ? GROUND.heroRun : GROUND.heroWalk));
         else hero.play('Idle', 0.25);

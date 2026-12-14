@@ -18,7 +18,10 @@ const KEEP_ANIMS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Jump_Loop', 'Jump
   // sitting on a top up high (src/game/perch.ts; the customer's word of 2026-12-08: the poses of the library, not by code)
   'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Exit',
   // bending down: picking up the find of the day, crouching at a burrow, kneeling at the easel and a fence (src/game/hero-acts.ts)
-  'PickUp_Table', 'Crouch_Idle_Loop', 'Fixing_Kneeling'];
+  'PickUp_Table', 'Crouch_Idle_Loop', 'Fixing_Kneeling',
+  // flying in her wings (src/game/player.ts; the customer's choice of 2026-12-14): up and hovering by the treading of
+  // the water, the glide by the swimming forward - the same clips the sea brings for swimming in its own file
+  'Swim_Idle_Loop', 'Swim_Fwd_Loop'];
 /** The clips taken from the second library (UAL2.glb, the same skeleton): merged into the first's by the names of the bones. */
 const KEEP_ANIMS_2 = [
   // the beds: «Посадити» plants and waters, «Зібрати» picks (src/game/hero-acts.ts)

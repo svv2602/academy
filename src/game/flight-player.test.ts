@@ -6,7 +6,7 @@ import { GRAVITY, tuning } from '../core/tuning';
 import { Actor } from './actor';
 import type { Game } from './context';
 import { OTHER_CEILING, OWN_CEILING } from './flight-wings';
-import { createPlayer, type Spot } from './player';
+import { GLIDE_PACE, LAND_UPRIGHT, createPlayer, type Spot } from './player';
 
 const act: (string | null)[] = [];
 const down = vi.hoisted(() => ({ hidden: true }));
@@ -19,10 +19,10 @@ vi.mock('./ripple', () => ({ createRipple: () => ({ play() {}, update() {} }) })
 
 const clip = (name: string) => new THREE.AnimationClip(name, 1, [new THREE.NumberKeyframeTrack('.position[x]', [0, 1], [0, 1])]);
 
-function makeGame(wings: string | null, world = 'fairy', told: string[] = []) {
+function makeGame(wings: string | null, world = 'fairy', told: string[] = [], names = ['Idle', 'Walk', 'Run', 'Jump']) {
   const model = new THREE.Object3D(), root = new THREE.Group();
   root.add(model);
-  const hero = new Actor({ root, model, clips: new Map(['Idle', 'Walk', 'Run', 'Jump'].map((n) => [n, clip(n)] as const)) });
+  const hero = new Actor({ root, model, clips: new Map(names.map((n) => [n, clip(n)] as const)) });
   const later: string[] = [];
   const g = {
     hero, cat: { root: new THREE.Object3D() }, cam: { yaw: 0, focus: null }, camera: new THREE.PerspectiveCamera(),
@@ -67,6 +67,35 @@ describe('the flight on bought wings in the player', () => {
       input.jump = true; input.jumpHeld = true;
       expect(run(q, 3), String(w)).toBeLessThan(jumpTop + 0.05);
     }
+  });
+
+  it('her flight\'s clips: Hover up and hovering, Glide at half pace let go, Hover again near the ground, Idle landed', () => {
+    const p = makeGame('wings_butterfly', 'fairy', [], ['Idle', 'Walk', 'Run', 'Jump', 'Hover', 'Glide']);
+    input.jump = true; input.jumpHeld = true;
+    run(p, 0.2);
+    expect(p.hero.playing).toBe('Hover');
+    run(p, 6);
+    expect(p.hero.playing).toBe('Hover');
+    input.jumpHeld = false;
+    run(p, 0.5);
+    expect(p.hero.playing).toBe('Glide');
+    expect(p.hero.action('Glide')?.timeScale).toBe(GLIDE_PACE);
+    for (let t = 0; t < 20 && p.hero.root.position.y >= LAND_UPRIGHT - 0.05; t += 1 / 60) p.player.move(1 / 60, true);
+    run(p, 1 / 60);
+    expect(p.player.grounded).toBe(false);
+    expect(p.hero.playing).toBe('Hover');
+    run(p, 8);
+    expect(p.player.grounded).toBe(true);
+    expect(p.hero.playing).toBe('Idle');
+    // a jump with no wings plays Jump, and so does a rig without the flight's clips
+    const q = makeGame(null, 'fairy', [], ['Idle', 'Walk', 'Run', 'Jump', 'Hover', 'Glide']);
+    input.jump = true; input.jumpHeld = true;
+    run(q, 0.2);
+    expect(q.hero.playing).toBe('Jump');
+    const r = makeGame('wings_butterfly');
+    input.jump = true; input.jumpHeld = true;
+    run(r, 1);
+    expect(r.hero.playing).toBe('Jump');
   });
 
   it('the controls taken in the air: she comes down quickly', () => {
