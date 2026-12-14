@@ -48,12 +48,14 @@ CONF = json.loads((ROOT / 'tools' / 'hero' / 'parts.json').read_text())
 BODY_PART, OWN_HAIR, OWN_DRESS, SCALP = 0, 1, 2, 3
 SCALP_GAP = 0.003    # metres between the scalp and the inside of a hairstyle
 NAPE_KEEP = 0.07     # metres above the chin under which the scalp keeps her hair's place (the nape)
-FOREHEAD_AT = 0.176  # metres above the chin: her forehead's top, darker under her fringe
-SCALP_FRONT = -0.08   # metres (UAL looks along -Y): the scalp in front of this is skin
+SKIN_AT = 0.12       # metres above the chin: the texel of her skin the smoothed forehead takes (the bridge of the nose, lit as the brows' line)
+FOREHEAD_AT = 0.15   # metres above the chin: over it her forehead is one texel of skin (the eye shadows' top edge, feathered, goes)
+SCALP_FRONT = -0.05   # metres (UAL looks along -Y): the scalp in front of this is skin
 SCALP_SHRINK = 0.93  # the scalp's ellipsoid, of parts.json's: its front is behind her forehead's skin
 NECK = 0.05          # metres from the neck's axis: the neck above the collar is the body, the collar is the dress
 NAPE = 0.04          # metres above the chin: skin all round is the neck (the nape under the hair too)
 FACE_TOP = 0.2       # metres above the chin: the top of the face (the bow is higher)
+BROW_IN = 0.03      # metres from the middle: the brows begin further out
 BROW_TOP = 0.185     # metres above the chin: the brows' top, on the forehead's surface (on_brow)
 BROW_SURFACE = 1.07  # the forehead's surface: under this, of the scalp's ellipsoid
 FEATURE_TOP = 0.16   # metres above the chin: an island of the face is wholly under it (the brows are)
@@ -142,7 +144,7 @@ light = {f: skin(f, uv) for f in head}
 face = {f for f in head if light[f] and (centre[f].z < chin + FACE_TOP and centre[f].y < FACE_BACK
                                           or centre[f].z < chin + NAPE)}
 # a texel of her forehead's skin: the face triangle in the middle at its top (the cap is lit from above more) (the scalp's front takes it, below)
-brow_skin = min((f for f in face if abs(centre[f].x) < 0.02), key=lambda f: abs(centre[f].z - chin - FOREHEAD_AT))
+brow_skin = min((f for f in face if abs(centre[f].x) < 0.02), key=lambda f: abs(centre[f].z - chin - SKIN_AT))
 FOREHEAD_UV = sum((lp[uv].uv.copy() for lp in brow_skin.loops), Vector((0, 0))) / len(brow_skin.loops)
 # the hair: every other piece above the chin but the islands of the face - a piece inside its oval and wholly under
 # the forehead (the eyes, the brows, the mouth; the fringe goes up)
@@ -192,6 +194,22 @@ for f in head:
         lp[uv].uv = FOREHEAD_UV
     rim += 1
 report['forehead_rim_tris'] = rim
+# over the brows her forehead is the steps her fringe was cut from: under another hairdo they read as a ragged band
+# on a close look (the lead 2026-12-14). One texel of her forehead and the cap's front normal there: a smooth skin
+# that runs on into the cap's front
+brow_up = set()
+for f in head:
+    c = centre[f]
+    if part[f] != BODY_PART or not in_face(c) or c.z < chin + FOREHEAD_AT:
+        continue
+    # the brows (dark, under their line, off the middle) keep their texels; dark slivers elsewhere are strands painted on
+    # the cut fringe (a dark crease over the nose's bridge on a close look)
+    dark = sum(PX[((int(lp[uv].uv.y * H) % H) * W + int(lp[uv].uv.x * W) % W) * 4] for lp in f.loops) / len(f.loops) < 0.5
+    if not dark or c.z > chin + BROW_TOP or abs(c.x) < BROW_IN:
+        brow_up.add(f)
+        for lp in f.loops:
+            lp[uv].uv = FOREHEAD_UV
+report['forehead_smooth_tris'] = len(brow_up)
 
 # the cuff: along the left arm, the first slice past the widest that is under 70 % of its depth
 verts = [mw @ v.co for v in bm.verts]
@@ -230,11 +248,31 @@ report['body'] = {'hair_pieces': hair_n, 'chin_m': round(chin, 3), 'cuff_m': rou
 # split the seams: a vertex of one part only (the layer is written first: split_edges replaces the wrappers too)
 for f in bm.faces:
     f[layer] = part[f]
+bm.faces.index_update()
+up = [f in brow_up for f in bm.faces]
+fh = bm.faces.layers.int.new('fh')   # a new layer makes new wrappers: by index
+bm.faces.ensure_lookup_table()
+for i, f in enumerate(bm.faces):
+    f[fh] = up[i]
 seams = [e for e in bm.edges if len({f[layer] for f in e.link_faces}) > 1]
 bmesh.ops.split_edges(bm, edges=seams)
 
 bm.to_mesh(body.data)
 bm.free()
+FOREHEAD_N = Vector((0, -1, 0.25)).normalized()   # the front of her forehead and of the cap under a hairdo, lit alike
+# lit alike over the brows: the steps of the cut fringe are not drawn by their normals; eased in at the line
+fn = (mw.inverted().to_3x3() @ FOREHEAD_N).normalized()
+bp, ns = body.data.attributes['part'].data, []
+for p in body.data.polygons:
+    face_skin = bp[p.index].value == BODY_PART and in_face(mw @ p.center)
+    for li in p.loop_indices:
+        n = Vector(body.data.corner_normals[li].vector)
+        if face_skin:
+            w = smooth((((mw @ body.data.vertices[body.data.loops[li].vertex_index].co).z - chin - FOREHEAD_AT) + 0.015) / 0.03)
+            n = (n * (1 - w) + fn * w).normalized()
+        ns.append(tuple(n))
+body.data.normals_split_custom_set(ns)
+body.data.attributes.remove(body.data.attributes['fh'])
 
 
 # 2. the parts
@@ -481,7 +519,7 @@ bm.to_mesh(scalp.data)
 bm.free()
 # lit as her forehead: the cap faces up there and took the sky's grey light
 pa = scalp.data.attributes['part'].data
-fwd = (smw.inverted().to_3x3() @ Vector((0, -1, 0.25))).normalized()
+fwd = (smw.inverted().to_3x3() @ FOREHEAD_N).normalized()
 scalp.data.normals_split_custom_set([tuple(fwd) if pa[p.index].value == BODY_PART else tuple(scalp.data.corner_normals[li].vector)
                                      for p in scalp.data.polygons for li in p.loop_indices])
 report['scalp_front_tris'] = front
