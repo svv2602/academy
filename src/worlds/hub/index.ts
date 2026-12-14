@@ -29,6 +29,7 @@ import { CAULDRON, callGeometry, cauldronGeometry, paintCall } from './cauldron-
 import { openCauldron } from '../../ui/cauldron';
 import { runRecipeTask } from '../../game/recipe-day';
 import { brewable, shownRecipes } from '../../game/cauldron';
+import { wingsWish } from '../../game/potion-wish';
 import { SUPPLY_LOOK } from '../../ui/supplies';
 import { BOARD, boardGeometry, paintBoard } from './board-look';
 import { boardDots, boardState, chooseFind, openBoard } from '../../ui/trainer';
@@ -294,9 +295,13 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   buildWicket(scene, WICKET.x, WICKET.z, WICKET.facing, ground.block).name = 'glade-wicket';
   ground.block(CAULDRON.x, CAULDRON.z, CAULDRON.r);
   const cauldronAt = new THREE.Vector3(CAULDRON.x, 0, CAULDRON.z);
-  const openPot = () => openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); },
+  // the wings of a world short of their potion (src/game/potion-wish.ts `wingsWish`, the customer's «ок, делаем» of
+  // 2026-12-14): the sparkles lead to the cauldron first, before the arches, until she opens it in this visit
+  let potSeen = false;
+  const wingsCall = () => !potSeen && Object.keys(save.worlds).some((w) => wingsWish(save, w));
+  const openPot = () => { potSeen = true; return openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); },
     // the recipe of the day (LEARN-39): its button on the card gives it as a task to read
-    recipe: (r) => { void runRecipeTask(g, r); } });
+    recipe: (r) => { void runRecipeTask(g, r); } }); };
   // the magic board by the roots (src/game/trainer.ts, ./board-look.ts): drawn in the nests' call too; its card picks a
   // skill, the session plays as a scene of the hub (the controls held, the task panel over it)
   ground.block(BOARD.x, BOARD.z, BOARD.r);
@@ -512,7 +517,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     // its spring and autumn (not made yet: its summer shown) only the Tree's green crown
     buildHubSummer(scene, ground.block);
   }
-  const frameGoal = () => open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
+  const frameGoal = () => (wingsCall() ? cauldronAt : null) ?? open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
   return {
     frame: {
       spots: [...open.map((p): Spot => ({ pos: p.at, r: PORTAL_SPOT, label: 'open', on: () => true, run: () => { void travel(p.world!); } })),

@@ -282,7 +282,9 @@ async function boot() {
   // nothing in the scene: not made inside shared() (src/game/scope.test.ts counts those)
   installExploreLead(g, { glimmer: () => travel.built?.glimmer?.() ?? [], 
     // the characters where they stand (each world gives them to window.__game as `debug.npcs`, def.id and pos)
-    npcs: () => (travel.built?.debug.npcs as readonly { def: { id: string }; pos: import("three").Vector3 }[] | undefined) ?? [] });
+    npcs: () => (travel.built?.debug.npcs as readonly { def: { id: string }; pos: import("three").Vector3 }[] | undefined) ?? [],
+    // the arch back to the Great Tree: its spot's label ends `to_tree` (src/worlds/*/hub-way.ts, the fairies' tree-way)
+    treeWay: () => travel.built?.frame?.spots.find((s) => s.label.endsWith('to_tree'))?.pos ?? null });
 
   // ---------- the funny word problem of the day (src/game/riddle-day.ts, PLAY-63): the cat's card in the hub and the first world ----------
   installRiddleDay(g);

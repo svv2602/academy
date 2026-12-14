@@ -14,8 +14,13 @@ export interface Recipe {
    * fairy flower counts as a butterfly. Only the mixed recipes, only for the find of another world than the potion's.
    */
   readonly alt?: Readonly<Partial<Record<CollectKind, CollectKind>>>;
-  /** How many potions it makes (a strong recipe, PLAY-41: 3); unset - one. */
+  /** How many potions it makes (a strong recipe, PLAY-41: 3); unset - one. Set only on a strong recipe: it is what makes one strong. */
   readonly makes?: number;
+  /**
+   * How many potions a plain recipe makes, when more than one: the plain potions of the worlds make two (the lead's way to
+   * the wings, the customer's «ок, делаем» of 2026-12-14) - one for a place or a resident who asks it, one for the wings.
+   */
+  readonly brews?: number;
 }
 
 /**
@@ -32,11 +37,12 @@ export const RECIPES: readonly Recipe[] = [
   // the first recipe of two worlds (the customer's word of 2026-11-21): a potion the shop has not - the rainbow
   { id: 'rainbow', gives: 'rainbow', need: { butterfly: 1, acorn: 1, treefeather: 1 }, alt: { butterfly: 'fairyflower' } },
   // the potions of the worlds (part C2 of the cauldron, the customer's word of 2026-11-28): two finds of its own world,
-  // one of the world before it and a star dust (src/game/mystery-stars.ts); each opens a place of its world
-  { id: 'firefly', gives: 'firefly', need: { berry: 2, butterfly: 1, stardust: 1 }, alt: { butterfly: 'fairyflower' } },
-  { id: 'bubbles', gives: 'bubbles', need: { shell: 2, cone: 1, stardust: 1 }, alt: { cone: 'wildberry' } },
-  { id: 'light', gives: 'light', need: { marmalade: 2, coral: 1, stardust: 1 }, alt: { coral: 'seaberry' } },
-  { id: 'cloud', gives: 'cloud', need: { cloudlet: 2, lollipop: 1, stardust: 1 }, alt: { lollipop: 'sugarflower' } },
+  // one of the world before it and a star dust (src/game/mystery-stars.ts); each opens a place of its world. Two of each:
+  // the same potion opens the place or is asked by a resident, and buys the world's wings (./world-wings.ts)
+  { id: 'firefly', gives: 'firefly', brews: 2, need: { berry: 2, butterfly: 1, stardust: 1 }, alt: { butterfly: 'fairyflower' } },
+  { id: 'bubbles', gives: 'bubbles', brews: 2, need: { shell: 2, cone: 1, stardust: 1 }, alt: { cone: 'wildberry' } },
+  { id: 'light', gives: 'light', brews: 2, need: { marmalade: 2, coral: 1, stardust: 1 }, alt: { coral: 'seaberry' } },
+  { id: 'cloud', gives: 'cloud', brews: 2, need: { cloudlet: 2, lollipop: 1, stardust: 1 }, alt: { lollipop: 'sugarflower' } },
   // the strong recipes (PLAY-41, the customer's word of 2026-12-01): two common finds of a world, one rare and its special
   // find make three of its potion (the fairies' - the rainbow); after the plain ones, so the cat calls to a plain one first
   { id: 'rainbow3', gives: 'rainbow', makes: 3, need: { acorn: 2, feather: 1, clover: 1 } },
@@ -46,6 +52,6 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'cloud3', gives: 'cloud', makes: 3, need: { cloudlet: 2, balloon: 1, kite: 1 } },
 ];
 /** How many potions a recipe makes. */
-export const makesOf = (r: Recipe): number => r.makes ?? 1;
+export const makesOf = (r: Recipe): number => r.makes ?? r.brews ?? 1;
 /** The kinds a recipe asks, in its order. */
 export const kindsOfRecipe = (r: Recipe) => Object.keys(r.need) as CollectKind[];

@@ -32,6 +32,8 @@ import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade, openWingsAsk } from '../ui/trade';
 import { setMark } from './marks';
 import { offerNow, takeWings, wingsGiven, wingsNow, type WingsOffer } from './world-wings';
+import { wishWings } from './potion-wish';
+import { stock } from './shop';
 import { sowFirst } from './garden';
 import { COLLECT_KINDS, setKindsOf, tierOf } from './collections';
 import { addToStash, leastInStash } from './stash';
@@ -418,8 +420,19 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
    */
   async function wingsWith(n: Npc, o: WingsOffer) {
     const q = n.def;
+    // its potion short (the customer's «ок, делаем» of 2026-12-14): the wings wish it (./potion-wish.ts - the cauldron calls
+    // to it, the sparkles lead to the way to the Tree and there to the cauldron, the book opens on its recipe) and the cat
+    // says once, over the card, where such a potion is made
+    if (stock(save, o.potion) === 0) {
+      wishWings(ws);
+      const tell = ws.flags.wings_where !== true;
+      if (tell) ws.flags.wings_where = true;
+      persist();
+      if (tell) void line('wings_where', 'story');
+    }
     if (!await openWingsAsk(save, q.emoji, o)) return;
     if (!takeWings(save, o)) return;
+    wishWings(ws, false);
     setMark(ws, 'wings', 'given', dailyDay());      // what she has from this world since today: a tile of the book (./changes.ts)
     sfx('chime'); sparks.burst(above(hero.root.position, 1.6), '#ffd36b', 40, 4);
     refreshHud(); persist();

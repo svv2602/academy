@@ -32,9 +32,11 @@ export interface BookThing {
 /**
  * Which new thing the book opens on, first to last: an achievement, a pet, the shelf (an artifact back, chains done),
  * the picture, the collections, the secrets, a story solved, a change in the worlds, a word. Among the same, the newest.
+ * Before all of them, the recipe of a potion she wants (a place told of, a world's wings short of it).
  */
 const RANK: readonly string[] = ['ach', 'pets', 'shelf/shelf', 'picture', 'collect', 'secrets', 'shelf/riddles', 'shelf/changes', 'words'];
-const rankOf = (x: BookThing) => { const i = RANK.indexOf(`${x.tab}/${x.page ?? ''}`); return i >= 0 ? i : RANK.indexOf(x.tab); };
+// before them all, the recipe of a potion she wants (`wish:`, ./book.ts): the cat has just sent her to the book for it
+const rankOf = (x: BookThing) => { if (x.key.startsWith('wish:')) return -1; const i = RANK.indexOf(`${x.tab}/${x.page ?? ''}`); return i >= 0 ? i : RANK.indexOf(x.tab); };
 
 /** The keys the book has shown (a damaged field is none). */
 export const seenOf = (s: Pick<Save, 'bookSeen'>): Set<string> => new Set(Array.isArray(s.bookSeen) ? s.bookSeen.filter((k) => typeof k === 'string') : []);

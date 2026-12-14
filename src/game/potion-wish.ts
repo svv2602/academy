@@ -6,6 +6,9 @@
  * wished potion first: one nearest step from the place to the cauldron and back.
  * Its memory is a flag of the world's part of the save, `ws.flags.potion_<world>_wish` - no new version; a place taken
  * (`ws.flags.potion_<world>`) wishes nothing any more.
+ * The wings of a world (./world-wings.ts) wish its potion too: the card of the wings opened with the potion short marks
+ * `ws.flags.wings_wish` (./dialogue.ts), and the potion is wished while her stock has none of it and the wings are not
+ * hers - the cauldron calls to it, its card opens with it, the book's page «Рецепти» marks its recipe (src/ui/book.ts).
  * No import of the cauldron or of the place here: both read it.
  */
 import type { Save, WorldState } from '../core/save';
@@ -21,10 +24,25 @@ export function wishPlace(ws: WorldState, world: string): void {
   ws.flags[wishFlag(world)] = true;
 }
 
-/** The potions wished now - their places told of and not taken -, in the order of the worlds' potions. */
-export function wishedPotions(s: Pick<Save, 'worlds'>): WorldPotionId[] {
+/** The flag of a world's wings wishing its potion: the card of the wings showed it short. */
+export const WINGS_WISH = 'wings_wish';
+
+/** The wings of `ws`'s world wish its potion (the card showed it short); `false` - no more (the wings are hers). */
+export function wishWings(ws: WorldState, on = true): void {
+  if (on) ws.flags[WINGS_WISH] = true;
+  else delete ws.flags[WINGS_WISH];
+}
+
+/** Whether the wings of `world` wish its potion now: marked, and none of it in her stock. */
+export function wingsWish(s: Pick<Save, 'worlds'> & { supplies?: Save['supplies'] }, world: string): boolean {
+  const p = WORLD_POTION_IDS.find((x) => WORLD_OF_POTION[x] === world);
+  return !!p && s.worlds?.[world]?.flags[WINGS_WISH] === true && !(s.supplies?.[p] ?? 0);
+}
+
+/** The potions wished now - their places told of and not taken, or wished by the wings -, in the order of the worlds' potions. */
+export function wishedPotions(s: Pick<Save, 'worlds'> & { supplies?: Save['supplies'] }): WorldPotionId[] {
   return WORLD_POTION_IDS.filter((p) => {
     const w = WORLD_OF_POTION[p], f = s.worlds?.[w]?.flags;
-    return !!f && f[wishFlag(w)] === true && f[placeFlag(w)] !== true;
+    return !!f && ((f[wishFlag(w)] === true && f[placeFlag(w)] !== true) || wingsWish(s, w));
   });
 }

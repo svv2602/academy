@@ -643,6 +643,10 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .recipe .ic { font-size: 28px; line-height: 1.1; }
 #book .recipe.got { background: #fff7d6; box-shadow: 0 0 0 3px #ffd95e; }
 #book .recipe.sil .ic { filter: brightness(0); opacity: .28; }
+/* the recipe of a potion she wants (src/ui/book.ts renderRecipes): its potion in colour, a glowing ring */
+#book .recipe.wish { box-shadow: 0 0 0 3px #ff9fd0; animation: recipewish 1.4s ease-in-out infinite; }
+#book .recipe.wish .ic { filter: none; opacity: 1; }
+@keyframes recipewish { 50% { box-shadow: 0 0 0 5px #ff9fd0, 0 0 14px #ffc2e3; } }
 #book .recipe.promise { background: #f1ecfb; box-shadow: 0 0 0 2px #d9c8f2 inset; }
 /* The shelf's two pages (PLAY-54, src/ui/book.ts): the shelf, and «Що змінилось у світах» - a tile a thing she changed in
    the worlds (src/game/changes.ts), its world's badge in a corner, ✨ the day it changed; the page buttons as the

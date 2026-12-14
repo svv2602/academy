@@ -12,7 +12,7 @@
  */
 import type { Save } from '../core/save';
 import { COLLECT_KINDS, type CollectKind } from '../game/collections';
-import { brewReady, canBrew, finishBrew, haveFor, kindsOfRecipe, putIn, shownRecipes, startBrew, wishedRecipe, type Brew, type Recipe } from '../game/cauldron';
+import { brewReady, canBrew, finishBrew, haveFor, kindsOfRecipe, makesOf, putIn, shownRecipes, startBrew, wishedRecipe, type Brew, type Recipe } from '../game/cauldron';
 import { inStash } from '../game/stash';
 import { SUPPLY_LOOK } from './supplies';
 import { findIcon } from './finds';
@@ -149,7 +149,7 @@ export function openCauldron(h: CauldronHooks): void {
         b.appendChild(n);
       }
       const gives = make('span', 'gives');
-      gives.innerHTML = `${SUPPLY_LOOK[r.gives].icon}${r.makes ? `<sup class="x3">×${r.makes}</sup>` : ''}`;
+      gives.innerHTML = `${SUPPLY_LOOK[r.gives].icon}${makesOf(r) > 1 ? `<sup class="x3">×${makesOf(r)}</sup>` : ''}`;
       b.appendChild(gives);
       if (r === wished && brew?.recipe === r) b.classList.add('wish');
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); pick(r); draw(); });

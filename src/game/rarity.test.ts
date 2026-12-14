@@ -163,7 +163,8 @@ describe('the strong recipes', () => {
       expect(r.gives).toBe(POTION_OF[world]);
       expect(makesOf(r)).toBe(3);
     }
-    expect(RECIPES.filter((r) => !r.makes).every((r) => makesOf(r) === 1)).toBe(true);
+    // the plain ones: one potion, the plain potions of the worlds two (one for the wings, ./wings-lead.test.ts)
+    expect(RECIPES.filter((r) => !r.makes).every((r) => makesOf(r) === (r.brews ?? 1) && makesOf(r) < 3)).toBe(true);
   });
 
   it('brewed: three into the stock, the four finds spent; no room for three - refused, nothing spent', () => {

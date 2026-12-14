@@ -11,6 +11,8 @@ import { cardsHeld } from '../ui/choice-card';
 import { calmScreen } from './say-later';
 import { askOf, askStage, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
+import { wingsNow } from './world-wings';
+import { wingsLead } from './wings-lead';
 
 /**
  * The explorer's key in the world played (PLAY-36, ./explore.ts): once its final is played and too little of it is
@@ -21,6 +23,11 @@ import type { SpokenKey } from '../ui/strings';
  *
  * A resident's ask of a potion (./potion-ask.ts): as she comes into its world once the potion can be brewed, after a
  * hint, the cat reminds her (`remember_<who>`, once) and the sparkles lead to the resident until it has asked.
+ *
+ * The wings of the world (./world-wings.ts) short of their potion (./potion-wish.ts `wingsWish`, the customer's «ок, делаем»
+ * of 2026-12-14): the sparkles lead to the way to the Tree (its arch, where the world has one - the sea has none) - the
+ * cauldron is there, the hub leads on to it; first to a mysterious star while the star dust of its recipe is short
+ * (./wings-lead.ts); the potion in her stock, they lead back to the resident with the wings.
  */
 
 /** The flags of the three words (the world's own part of the save) - also the keys of the lines. */
@@ -55,6 +62,8 @@ export interface ExploreWorld {
   glimmer(): readonly THREE.Vector3[];
   /** The world's characters where they stand (BuiltWorld.npcs): the sparkles lead to a resident with an ask. */
   npcs?(): readonly { def: { id: string }; pos: THREE.Vector3 }[];
+  /** Where the way back to the Great Tree is (its arch's spot, `*to_tree`); null - the world has none. */
+  treeWay?(): THREE.Vector3 | null;
 }
 
 const installed = new WeakMap<Game, ExploreLead>();
@@ -148,6 +157,14 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
         const n = world.npcs?.().find((x) => x.def.id === a.who);
         if (n) return near.copy(n.pos);
       }
+      // the wings short of their potion (./wings-lead.ts): a mysterious star for the star dust, the way to the Tree, or
+      // the potion got - back to the resident with the wings
+      const o = wingsNow.offer;
+      const w = o && wingsLead(g.save, g.worldId, o, {
+        hero: g.hero.root.position, mysteries: g.mystery.unsolved(), tree: world.treeWay?.() ?? null,
+        resident: world.npcs?.().find((x) => x.def.id === o.who)?.pos ?? null,
+      });
+      if (w) return near.copy(w);
       if (!dozing()) return null;
       if (goals.goal) return near.copy(goals.goal.pos);
       const hp = g.hero.root.position;

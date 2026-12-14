@@ -22,7 +22,8 @@ import { PETS, choosePet, foundPets } from '../game/pets';
 import { COLLECT_KINDS, foundOf, gotFlag, isHigh, isSpecial, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf, type CollectKind } from '../game/collections';
 import { inStash } from '../game/stash';
 import { achGame } from './achieve';
-import { kindsOfRecipe, shownRecipes, wasBrewed } from '../game/cauldron';
+import { kindsOfRecipe, makesOf, shownRecipes, wasBrewed } from '../game/cauldron';
+import { wishedPotions } from '../game/potion-wish';
 import { promises } from '../game/potion-ask';
 import { SUPPLY_LOOK } from './supplies';
 import { showPicture } from './picture';
@@ -186,6 +187,10 @@ export function bookThings(save: Save, world: WorldEntry | null = achGame?.world
     if (save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true) out.push({ key: `spec:${k}`, tab: 'collect', page: 'sets' });
   }
   for (const r of shownRecipes(save)) if (wasBrewed(save, r)) out.push({ key: `rec:${r.id}`, tab: 'collect', page: r.makes ? 'strong' : 'recipes' });
+  // the recipe of a potion she wants (src/game/potion-wish.ts): the book opens on it, once (src/ui/book-new.ts RANK)
+  const want = wishedPotions(save) as readonly string[];
+  const wish = shownRecipes(save).find((r) => !r.makes && want.includes(r.gives));
+  if (wish) out.push({ key: `wish:${wish.id}`, tab: 'collect', page: 'recipes' });
   if (hasSatchel(save)) out.push({ key: 'satchel', tab: 'collect', page: 'satchel' });
   for (const w of save.words) out.push({ key: `word:${w}`, tab: 'words' });
   return out;
@@ -589,13 +594,16 @@ function renderSatchel(save: Save, persist: () => void) {
  */
 function renderRecipes(save: Save, strong = false) {
   const box = $('recipes'), list = shownRecipes(save).filter((r) => !!r.makes === strong);
+  // the recipe of a potion she wants (src/game/potion-wish.ts: a place told of, the wings' card short of it) glows, its
+  // potion in colour: the card's 🏮 and the book's recipe are one picture
+  const want = wishedPotions(save), wish = list.find((r) => (want as readonly string[]).includes(r.gives));
   box.innerHTML = '';
   for (const r of list) {
     const done = wasBrewed(save, r), d = document.createElement('div');
-    d.className = 'recipe' + (done ? ` got${lit(`rec:${r.id}`)}` : ' sil');
+    d.className = 'recipe' + (done ? ` got${lit(`rec:${r.id}`)}` : ' sil') + (r === wish ? ' wish' : '');
     d.dataset.recipe = r.id;
     d.title = t(`supn_${r.gives}` as Key);
-    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${r.makes ? `<sup class="x3">×${r.makes}</sup>` : ''}</span>`;
+    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${makesOf(r) > 1 ? `<sup class="x3">×${makesOf(r)}</sup>` : ''}</span>`;
     box.appendChild(d);
   }
   // the promises (src/game/potion-ask.ts): a resident hinted at a potion of a world not open yet - its picture over the

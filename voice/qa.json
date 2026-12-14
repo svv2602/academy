@@ -8444,5 +8444,13 @@
   "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wings_where": {
+  "text": "Таке зілля варять у чарівному казані біля Великого Дерева. Рецепт є в книжці!",
+  "heard": "Таке зілля варять у чарівному казані біля великого дерева. Рецепт є в книжці.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
