@@ -21,7 +21,7 @@ export const HOUSE_SPOTS = { door: { x: 0, z: 2.05 }, bench: { x: 1.75, z: 1.85 
 /** The middle of the fence beside the house, in its own frame. */
 export const FENCE = { x: -2.6, z: 0.2 } as const;
 /** The bench's seat above the ground, m. */
-export const BENCH_SEAT = 0.45;
+export const BENCH_SEAT = 0.41;
 /** The round obstacles of the house and the bench, in its own frame: x, z, radius. */
 export const HOUSE_BLOCKS: readonly (readonly [number, number, number])[] = [[-0.95, 0, 1.6], [0.95, 0, 1.6], [HOUSE_SPOTS.bench.x, HOUSE_SPOTS.bench.z, 0.45],
   [HOUSE_SPOTS.bed.x, HOUSE_SPOTS.bed.z, 0.45],

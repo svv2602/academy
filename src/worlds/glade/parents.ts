@@ -30,7 +30,12 @@ export interface Parent {
 /** Their heights: the files are made to them (tools/hero/fit_adult.py <height_m>). */
 export const MOM_HEIGHT = 1.72, DAD_HEIGHT = 1.82;
 /** The seat height 'sit' is posed for, metres over the ground under the figure. */
-export const SEAT_HEIGHT = 0.45;
+export const SEAT_HEIGHT = 0.41;
+/**
+ * The pelvis joint behind the figure's place when sitting, m: the place is the middle of the seat, and the knees of the
+ * pose come some 0.38 m ahead of the pelvis - at the seat's front edge, the shins before it.
+ */
+export const SIT_BACK = 0.05;
 const FADE = 0.25;
 
 export async function loadParent(file: 'mom' | 'dad', height: number): Promise<Parent> {
@@ -59,14 +64,15 @@ export async function loadParent(file: 'mom' | 'dad', height: number): Promise<P
     for (const t of clip.tracks) if (t.name === 'pelvis.position') t.values = t.values.map((v) => v * by);
     actions.set(c, mixer.clipAction(clip));
   }
-  // sitting: the pelvis of the seated pose rests SEAT_HEIGHT over the ground (the figure lifted or lowered as a whole)
-  const sitLift = (() => {
+  // sitting: the pelvis of the seated pose rests SEAT_HEIGHT over the ground and SIT_BACK behind the figure's place (the
+  // figure moved as a whole - the clip's own pelvis sits far behind its feet, behind the seat)
+  const sit = (() => {
     const a = actions.get('sit');
-    if (!a) return 0;
+    if (!a) return { lift: 0, ahead: 0 };
     a.play(); mixer.update(0); model.updateMatrixWorld(true);
-    const y = model.getObjectByName('pelvis')!.getWorldPosition(new THREE.Vector3()).y;
+    const at = model.getObjectByName('pelvis')!.getWorldPosition(new THREE.Vector3());
     a.stop();
-    return SEAT_HEIGHT + SIT_PELVIS * height - y;
+    return { lift: SEAT_HEIGHT + SIT_PELVIS * height - at.y, ahead: -SIT_BACK - at.z };
   })();
   let now: THREE.AnimationAction | null = null, nowName: ParentClip | null = null, done: (() => void) | null = null;
   function start(c: ParentClip, once: boolean) {
@@ -78,7 +84,7 @@ export async function loadParent(file: 'mom' | 'dad', height: number): Promise<P
     if (now && now !== a) a.crossFadeFrom(now, FADE, false);
     a.play();
     now = a; nowName = c;
-    model.position.y = c === 'sit' ? sitLift : 0;
+    model.position.set(0, c === 'sit' ? sit.lift : 0, c === 'sit' ? sit.ahead : 0);
   }
   start('idle', false);
   return {

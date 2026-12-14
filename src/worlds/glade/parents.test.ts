@@ -23,12 +23,12 @@ vi.mock('../../core/assets', () => {
       if (path !== 'hero/anims') return { scene: skeleton(path === 'glade/mom' ? 0.86 : 0.84), animations: [] };
       // every clip one second long, its pelvis 1 m up but in 'sit' (half)
       const animations = Object.entries(shared.clips).map(([k, name]) => new THREE.AnimationClip(name, 1, [
-        new THREE.VectorKeyframeTrack('pelvis.position', [0, 1], k === 'sit' ? [0, 0.5, 0, 0, 0.5, 0] : [0, 1, 0, 0, 1, 0])]));
+        new THREE.VectorKeyframeTrack('pelvis.position', [0, 1], k === 'sit' ? [0, 0.5, -0.3, 0, 0.5, -0.3] : [0, 1, 0, 0, 1, 0])]));
       return { scene: skeleton(ANIMS_PELVIS), animations };
     },
   };
 });
-const { CLIP_OF, DAD_HEIGHT, loadParent, loadParents, MOM_HEIGHT, PARENT_CLIPS, SEAT_HEIGHT } = await import('./parents');
+const { CLIP_OF, DAD_HEIGHT, loadParent, loadParents, MOM_HEIGHT, PARENT_CLIPS, SEAT_HEIGHT, SIT_BACK } = await import('./parents');
 shared.clips = { ...CLIP_OF };
 
 describe('parents of the glade', () => {
@@ -48,7 +48,7 @@ describe('parents of the glade', () => {
       p.object.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) expect(((o as THREE.SkinnedMesh).material as THREE.MeshStandardMaterial).metalness).toBe(0); });
     }
   });
-  it('scales the clips\' pelvis to the legs, and sits the pelvis just over the seat', async () => {
+  it('scales the clips\' pelvis to the legs, and sits the pelvis just over the seat and a little behind its middle', async () => {
     const p = await loadParent('mom', MOM_HEIGHT);
     const pelvis = p.object.getObjectByName('pelvis')!, at = () => { p.object.updateMatrixWorld(true); return pelvis.getWorldPosition(new THREE.Vector3()).y; };
     p.update(0.1);
@@ -57,6 +57,10 @@ describe('parents of the glade', () => {
     p.update(1);
     expect(at()).toBeGreaterThan(SEAT_HEIGHT);
     expect(at()).toBeLessThan(SEAT_HEIGHT + 0.2);
+    expect(pelvis.getWorldPosition(new THREE.Vector3()).z).toBeCloseTo(-SIT_BACK, 3);
+    await p.play('idle');
+    p.update(1);
+    expect(pelvis.getWorldPosition(new THREE.Vector3()).z).toBeCloseTo(0, 3);
   });
   it('resolves a clip played once at its end and goes back to standing; a loop at once', async () => {
     const p = await loadParent('dad', DAD_HEIGHT);

@@ -179,10 +179,10 @@ export function roomParts(done: readonly WorldPicture[] = []): { room: THREE.Buf
   add(new THREE.CylinderGeometry(0.34, 0.38, 0.06, 12), PALETTE.woodDark, t.x, 0.03, t.z);
   const chair = (x: number, z: number, ry: number) => {
     const n = { x: Math.sin(ry), z: Math.cos(ry) }, side = { x: Math.cos(ry), z: -Math.sin(ry) };
-    add(box(0.46, 0.06, 0.46), PALETTE.wood, x, 0.39, z, ry);
-    add(box(0.38, 0.03, 0.38), PALETTE.lilac, x, 0.435, z, ry);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) add(box(0.06, 0.38, 0.06), PALETTE.woodDark, x + side.x * a * 0.19 + n.x * b * 0.19, 0.19, z + side.z * a * 0.19 + n.z * b * 0.19, ry);
-    for (const a of [-1, 1]) add(box(0.06, 0.56, 0.06), PALETTE.woodDark, x + side.x * a * 0.19 - n.x * 0.2, 0.74, z + side.z * a * 0.19 - n.z * 0.2, ry);
+    add(box(0.46, 0.06, 0.46), PALETTE.wood, x, 0.35, z, ry);
+    add(box(0.38, 0.03, 0.38), PALETTE.lilac, x, 0.395, z, ry);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) add(box(0.06, 0.34, 0.06), PALETTE.woodDark, x + side.x * a * 0.19 + n.x * b * 0.19, 0.17, z + side.z * a * 0.19 + n.z * b * 0.19, ry);
+    for (const a of [-1, 1]) add(box(0.06, 0.6, 0.06), PALETTE.woodDark, x + side.x * a * 0.19 - n.x * 0.2, 0.72, z + side.z * a * 0.19 - n.z * 0.2, ry);
     add(box(0.46, 0.18, 0.05), PALETTE.wood, x - n.x * 0.2, 0.93, z - n.z * 0.2, ry);
   };
   chair(t.x + 1, t.z + 0.05, -Math.PI / 2);
@@ -213,11 +213,12 @@ export function roomParts(done: readonly WorldPicture[] = []): { room: THREE.Buf
     const n = { x: Math.sin(ry), z: Math.cos(ry) }, side = { x: Math.cos(ry), z: -Math.sin(ry) };
     const piece = (w: number, h: number, d: number, col: string, across: number, y: number, ahead: number) =>
       add(box(w, h, d), col, p.x + side.x * across + n.x * ahead, y, p.z + side.z * across + n.z * ahead, ry);
-    piece(0.74, 0.3, 0.68, CHAIR, 0, 0.23, 0);
-    piece(0.6, 0.09, 0.56, CHAIR_SEAT, 0, 0.41, 0.05);
-    piece(0.8, 0.8, 0.18, CHAIR, 0, 0.75, -0.36);
-    for (const a of [-1, 1]) { piece(0.16, 0.3, 0.72, CHAIR, a * 0.39, 0.51, 0); piece(0.19, 0.07, 0.74, CHAIR_SEAT, a * 0.39, 0.695, 0); }
-    for (const a of [-1, 1]) for (const b of [-1, 1]) piece(0.08, 0.09, 0.08, PALETTE.woodDark, a * 0.3, 0.045, b * 0.27);
+    // shallow: its seat ends where the knees of the one in it bend (./parents.ts SIT_BACK), so the shins hang before it
+    piece(0.74, 0.26, 0.6, CHAIR, 0, 0.21, -0.1);
+    piece(0.6, 0.09, 0.44, CHAIR_SEAT, 0, 0.37, 0);
+    piece(0.8, 0.8, 0.18, CHAIR, 0, 0.75, -0.31);
+    for (const a of [-1, 1]) { piece(0.16, 0.3, 0.6, CHAIR, a * 0.39, 0.51, -0.1); piece(0.19, 0.07, 0.62, CHAIR_SEAT, a * 0.39, 0.695, -0.09); }
+    for (const a of [-1, 1]) for (const z of [-0.36, 0.15]) piece(0.08, 0.09, 0.08, PALETTE.woodDark, a * 0.3, 0.045, z);
     add(new THREE.CircleGeometry(0.75, 20).rotateX(-Math.PI / 2), CLOTH, p.x + n.x * 0.55, 0.01, p.z + n.z * 0.55);
   }
 
