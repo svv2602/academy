@@ -75,16 +75,17 @@ export const OLD_REST: Readonly<Record<string, readonly [number, number, number]
 /** Her size by the old heroine's about each bone: the head by its height over the head bone, the rest by her height. */
 export const FIT: Readonly<Record<string, number>> = { Head: 0.71, hand_r: 0.83, spine_03: 0.83, spine_01: 0.83 };
 /** An item's own correction after FIT, found by its picture on her: m of her model space (y up, she faces +z), and size. */
-export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number, number, number]; size?: number }>>> = {
+export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number, number, number]; size?: number; shown?: number }>>> = {
   // her ears are nearer her head's middle than the old heroine's under her wide bob: the pair drawn in to them
   earrings_star: { size: 0.68, at: [0, 0.045, 0] },
   // the clips on her hair, not beside it
   fairy_flower_clip: { at: [-0.06, 0, -0.02] }, key_clip: { at: [-0.06, 0, -0.02] },
   // what stands on her head, down onto her hair (her crown of hair is lower round its middle than the old bob's); the
   // rings round it narrower (her head is narrower than the old bob)
-  crown: { at: [0, -0.02, -0.01] }, wizard_hat: { at: [0, -0.06, 0] }, wizard_cap: { at: [0, -0.05, 0] },
+  // the crowns stand on her crown of hair, their bands low in it: more of them shown on a hairdo than HAIR_SHOWN
+  crown: { at: [0, -0.02, -0.01], shown: 0.9 }, wizard_hat: { at: [0, -0.06, 0] }, wizard_cap: { at: [0, -0.05, 0] },
   acorn_cap: { at: [0, -0.02, 0] }, mushroom_hat: { at: [0, -0.02, 0] },
-  wreath: { size: 0.9 }, sugar_wreath: { size: 0.9 }, feather_crown: { size: 0.9 }, shell_tiara: { size: 0.9 }, tiara: { size: 0.9 },
+  wreath: { size: 0.9 }, sugar_wreath: { size: 0.9 }, feather_crown: { size: 0.9, shown: 0.9 }, shell_tiara: { size: 0.9 }, tiara: { size: 0.9 },
   // the satchel out of her wide skirt, at her waist
   satchel: { at: [0.05, 0.03, -0.03] },
 };
@@ -104,8 +105,106 @@ export const UPRIGHT: ReadonlySet<ModelId> = new Set<ModelId>(['wreath', 'crown'
  */
 export const WAND_AIM: readonly [number, number, number] = [-0.35, 0.85, 0.42];
 
-/** A modelled item hung under its bone (hidden until worn), and that bone. */
-export interface GearPart { readonly object: THREE.Object3D; readonly bone: THREE.Bone }
+/** A modelled item hung under its bone (hidden until worn), and that bone; an item on top of her head also its fit to each hairdo, wings their way back out of a coat. */
+export interface GearPart { readonly object: THREE.Object3D; readonly bone: THREE.Bone; readonly onHair?: { node: THREE.Object3D; by: ReadonlyMap<number, HairFit> };
+  /** Wings: their place on her back, and a metre back of her model in the bone's space (moved out of a coat by it). */
+  readonly onCoat?: { at: THREE.Vector3; back: THREE.Vector3 } }
+
+/** How an item on her head sits on a hairdo: lifted by `dy` (m of her model space) and grown by `s` about its base. */
+export interface HairFit { dy: number; s: number }
+/** Her own hair's part (tools/hero/parts.py): the items are fitted on it (FIT_ITEM). */
+export const OWN_HAIR_PART = 1;
+/** The hair parts: her own and the hairdos. */
+export const isHairPart = (p: number) => p === OWN_HAIR_PART || (p >= 30 && p < 50);
+/** The most an item is lifted and grown on a hairdo: the buns' tops would throw a wreath off her head. */
+export const HAIR_FIT_MAX: HairFit = { dy: 0.08, s: 1.6 };
+
+/**
+ * 400 points of an item's surface in her model space (before it is hung: it has no parent) for hairFits, spread by area:
+ * by its vertices a crown was its pearls (round, many vertices) and not its band, hidden in a hairdo.
+ */
+function itemPoints(object: THREE.Object3D): number[] {
+  object.updateMatrixWorld(true);
+  const tris: number[] = [], area: number[] = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  object.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const p = m.geometry.getAttribute('position'), idx = m.geometry.index, n = idx ? idx.count : p.count;
+    for (let i = 0; i + 2 < n; i += 3) {
+      const [i0, i1, i2] = idx ? [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)] : [i, i + 1, i + 2];
+      a.fromBufferAttribute(p, i0).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(p, i1).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(p, i2).applyMatrix4(m.matrixWorld);
+      tris.push((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3);
+      area.push(b.clone().sub(a).cross(c.clone().sub(a)).length() / 2 + (area.at(-1) ?? 0));
+    }
+  });
+  const total = area.at(-1) ?? 0, out: number[] = [];
+  if (!total) return out;
+  for (let j = 0, t = 0; j < 400; j++) {
+    const at = (j + 0.5) / 400 * total;
+    while (area[t] < at) t++;
+    out.push(tris[t * 3], tris[t * 3 + 1], tris[t * 3 + 2]);
+  }
+  return out;
+}
+
+/** The hair's reach for hairFits: bins of a turn about the item's middle by height, the farthest hair from it in each. */
+const TURN_BINS = 32, Y_BIN = 0.006;
+/** The least of an item on her head a hairdo leaves seen (its points outside the hair). */
+export const HAIR_SHOWN = 0.8;
+
+/**
+ * The fit of an item standing on her head to each hair part (the customer 2026-12-14: «по головным уборам - дорабатываем»:
+ * on a fuller hairdo they sank into it, the wizard hat's brim had the hair through it). `pos` are the vertices of her
+ * mesh in her model space in the rest pose, `part` their parts; `base` the middle of the item's base, `item` points of
+ * the item (x, y, z) in the same space. A point of it is hidden in a hair when that hair reaches farther from the
+ * item's middle at its turn and height. On her own hair it sits as fitted; on another it is lifted (dy) and grown about
+ * its base (s) the least that shows as much of it as her own hair does, and `least` of it (HAIR_SHOWN, FIT_ITEM's `shown`) at least.
+ */
+export function hairFits(pos: ArrayLike<number>, part: ArrayLike<number>, base: THREE.Vector3, item: ArrayLike<number>, least = HAIR_SHOWN): Map<number, HairFit> {
+  const bin = (x: number, z: number) => Math.floor(((Math.atan2(z - base.z, x - base.x) / (2 * Math.PI)) + 1) % 1 * TURN_BINS) % TURN_BINS;
+  const y0 = base.y - 0.15;
+  const reachOf = new Map<number, Map<number, number>>();
+  for (let i = 0; i < part.length; i++) {
+    const p = Math.round(part[i]);
+    if (!isHairPart(p)) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    if (y < y0) continue;
+    let m = reachOf.get(p);
+    if (!m) reachOf.set(p, (m = new Map()));
+    const k = Math.floor((y - y0) / Y_BIN) * TURN_BINS + bin(x, z), r = Math.hypot(x - base.x, z - base.z);
+    if (r > (m.get(k) ?? 0)) m.set(k, r);
+  }
+  const shown = (m: Map<number, number>, dy: number, s: number) => {
+    let n = 0;
+    for (let i = 0; i < item.length; i += 3) {
+      const x = base.x + (item[i] - base.x) * s, y = base.y + (item[i + 1] - base.y) * s + dy, z = base.z + (item[i + 2] - base.z) * s;
+      const k = Math.floor((y - y0) / Y_BIN) * TURN_BINS + bin(x, z);
+      if (y < y0 || Math.hypot(x - base.x, z - base.z) > (m.get(k) ?? 0)) n++;
+    }
+    return n / (item.length / 3);
+  };
+  const own = reachOf.get(OWN_HAIR_PART);
+  // as much as on her own hair, and at least `least` (on her own a wreath showed half of it: hidden on a fuller one)
+  const want = Math.max(least, own ? shown(own, 0, 1) : 1);
+  const out = new Map<number, HairFit>();
+  for (const [p, m] of reachOf) {
+    let best: HairFit = { dy: 0, s: 1 }, cost = Infinity;
+    if (p !== OWN_HAIR_PART && shown(m, 0, 1) < want - 0.02) {
+      for (let dy = 0; dy <= HAIR_FIT_MAX.dy + 1e-6; dy += 0.005) {
+        for (let s = 1; s <= HAIR_FIT_MAX.s + 1e-6; s += 0.05) {
+          const c = dy / HAIR_FIT_MAX.dy + (s - 1) / (HAIR_FIT_MAX.s - 1);
+          if (c >= cost) break;
+          if (shown(m, dy, s) >= want - 0.02) { best = { dy, s }; cost = c; break; }
+        }
+      }
+      // none shows as much: the most
+      if (cost === Infinity) best = { ...HAIR_FIT_MAX };
+    }
+    out.set(p, best);
+  }
+  return out;
+}
 export type GearModels = Readonly<Record<ModelId, GearPart>>;
 
 /**
@@ -123,6 +222,32 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
   model.updateMatrixWorld(true);
   const toModel = model.matrixWorld.clone().invert();
   const parts = {} as Record<ModelId, GearPart>;
+  // her hair in her model space in the first frame of the idle, as the items are seen on her (the idle leans her head
+  // some 25°, the items stand upright on it); then her bones back in the rest pose
+  let hairPos: Float32Array | null = null, hairPart: ArrayLike<number> | null = null;
+  const headTurn = new THREE.Matrix4();   // her head bone's move from the rest pose to the idle's, in model space
+  const idle = rig.clips.get('Idle');
+  model.traverse((o) => {
+    const m = o as THREE.SkinnedMesh, pa = m.isSkinnedMesh ? m.geometry.getAttribute('_part') : undefined;
+    if (!pa || hairPos) return;
+    const all: THREE.Object3D[] = [];
+    model.traverse((b) => { if ((b as THREE.Bone).isBone) all.push(b); });
+    const kept = all.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()] as const);
+    const head = bones.Head, restHead = toModel.clone().multiply(head.matrixWorld);
+    let mixer: THREE.AnimationMixer | null = null;
+    if (idle) { mixer = new THREE.AnimationMixer(model); mixer.clipAction(idle).play(); mixer.update(0); model.updateMatrixWorld(true); }
+    if (head) headTurn.copy(toModel.clone().multiply(head.matrixWorld)).multiply(restHead.invert());
+    const p = m.geometry.getAttribute('position'), to = toModel.clone().multiply(m.matrixWorld), v = new THREE.Vector3();
+    hairPos = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      if (!isHairPart(Math.round(pa.getX(i)))) continue;
+      m.getVertexPosition(i, v).applyMatrix4(to).toArray(hairPos, i * 3);
+    }
+    hairPart = pa.array as ArrayLike<number>;
+    if (mixer) { mixer.stopAllAction(); mixer.uncacheRoot(model); }
+    all.forEach((b, i) => { b.position.copy(kept[i][0]); b.quaternion.copy(kept[i][1]); b.scale.copy(kept[i][2]); });
+    model.updateMatrixWorld(true);
+  });
   MODEL_IDS.forEach((id, i) => {
     const bone = bones[GEAR[id].bone];
     const object = BUILT[id]?.() ?? loaded[i]!.scene.clone();
@@ -142,6 +267,7 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
     object.applyMatrix4(fit);
     object.name = id;
     const wand = GEAR[id].slot === 'wand';
+    let onHair: GearPart['onHair'], onCoat: GearPart['onCoat'];
     if (UPRIGHT.has(id) || wand) {
       // the point that follows the bone, in her model space - a hat's base's middle, a wand's grip (its lowest end) -;
       // the item hangs from it in her model's axes; a wand turned about its grip to WAND_AIM
@@ -159,11 +285,22 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
         object.applyMatrix4(new THREE.Matrix4().makeTranslation(grip.x, grip.y, grip.z));
         base = grip;
       }
+      const pts = wand ? null : itemPoints(object);
       object.position.sub(base);
       const holder = new THREE.Group();
       holder.name = `${id}-upright`;
       holder.position.copy(base).applyMatrix4(rest.clone().invert());
-      holder.add(object);
+      // on her head: lifted and grown about its base for the hairdo she wears (hairFits)
+      const node = new THREE.Group();
+      node.name = `${id}-on-hair`;
+      holder.add(node);
+      node.add(object);
+      if (pts && hairPos && hairPart) {
+        // the item where the idle carries it: its base moved with the head bone, upright
+        const shift = base.clone().applyMatrix4(headTurn).sub(base);
+        for (let k = 0; k < pts.length; k += 3) { pts[k] += shift.x; pts[k + 1] += shift.y; pts[k + 2] += shift.z; }
+        onHair = { node, by: hairFits(hairPos, hairPart, base.clone().add(shift), pts, FIT_ITEM[id]?.shown) };
+      }
       object.visible = false;   // (the holder stays shown: the item's own visibility is the worn flag)
       bone.add(holder);
       holdUpright(holder, bone, model, object);
@@ -171,8 +308,13 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
       object.applyMatrix4(rest.clone().invert());   // inverse rest matrix of the bone in model space
       object.visible = false;
       bone.add(object);
+      // wings: moved back out of a coat by its thickness (hero.ts backOut) along her model's -z, in the bone's space
+      if (GEAR[id].slot === 'wings') {
+        const inv = rest.clone().invert(), o = new THREE.Vector3().applyMatrix4(inv);
+        onCoat = { at: object.position.clone(), back: new THREE.Vector3(0, 0, -1).applyMatrix4(inv).sub(o) };
+      }
     }
-    parts[id] = { object, bone };
+    parts[id] = { object, bone, ...(onHair ? { onHair } : {}), ...(onCoat ? { onCoat } : {}) };
   });
   return parts;
 }
@@ -223,7 +365,7 @@ const wetHidden = (id: GearId | null) => id === 'wings_petals' || (id !== null &
  * declares it, src/game/player.ts `swimming`): the wand and the petals stay worn but hidden, and show again as she
  * leaves the water. It is read as the gear is made and after every move (`update`).
  */
-export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'> }, parts: GearModels, petals: readonly THREE.Object3D[], sparks: Sparks, water: () => boolean = () => false): Gear {
+export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): number; backOut?(): number }, parts: GearModels, petals: readonly THREE.Object3D[], sparks: Sparks, water: () => boolean = () => false): Gear {
   const worn: Record<GearSlot, GearId | null> = { ...DEFAULT_GEAR };
   let wet = water();
   const show = (id: GearId | null, on: boolean) => {
@@ -257,6 +399,33 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'> }, parts: Ge
     own.push({ mat, base: mat.color.clone() });
   });
   let color = '';
+  // the items on her head sit on the hairdo she wears (hairFits): set again when it changes
+  let hair = -1;
+  const fitHair = () => {
+    const h = rig.hairOn?.() ?? OWN_HAIR_PART;
+    if (h === hair) return;
+    hair = h;
+    for (const id of MODEL_IDS) {
+      const on = parts[id].onHair;
+      if (!on) continue;
+      const f = on.by.get(h) ?? { dy: 0, s: 1 };
+      on.node.position.set(0, f.dy, 0);
+      on.node.scale.setScalar(f.s);
+    }
+  };
+  fitHair();
+  // the wings out of the coat she wears (hero.ts backOut), set again when it changes
+  let coat = -1;
+  const fitCoat = () => {
+    const d = rig.backOut?.() ?? 0;
+    if (d === coat) return;
+    coat = d;
+    for (const id of MODEL_IDS) {
+      const on = parts[id].onCoat;
+      if (on) parts[id].object.position.copy(on.at).addScaledVector(on.back, d);
+    }
+  };
+  fitCoat();
 
   return {
     parts,
@@ -281,9 +450,13 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'> }, parts: Ge
       show(worn[slot], false);
       worn[slot] = id;
       show(id, true);
+      fitHair();
+      fitCoat();
     },
     update(time, grounded) {
       rig.feet?.update(time, grounded);    // the winged shoes' wings beat (./hero-feet.ts)
+      fitHair();
+      fitCoat();
       if (water() !== wet) { wet = !wet; for (const slot of ['wand', 'wings', 'side'] as const) show(worn[slot], true); }
       const dt = lastTime < 0 ? 0 : Math.min(0.1, time - lastTime);
       lastTime = time;
