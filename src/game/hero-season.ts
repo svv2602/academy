@@ -110,6 +110,14 @@ export function appendWear(her: THREE.BufferGeometry, herBones: readonly string[
   join('skinIndex', 4, 'index');
   join('skinWeight', 4, 'float');
   join('_part', 1, 'float');
+  // the shapes' colours on her shoes (./hero-feet.ts feetTint): none on the wear's vertices. Left short, the draw found
+  // its buffer too small and drew nothing of her (her material keeps their tint since it is chained, wearMaterial)
+  const tint = her.getAttribute('feetTint') as THREE.BufferAttribute | undefined;
+  if (tint) {
+    const out = new (tint.array.constructor as Uint8ArrayConstructor)((n0 + n1) * tint.itemSize);
+    out.set(tint.array as ArrayLike<number>);
+    her.setAttribute('feetTint', new THREE.BufferAttribute(out, tint.itemSize, tint.normalized));
+  }
   const all = (her.userData.allIndex ?? her.index!.array) as ArrayLike<number>;
   const add = wear.index!.array;
   const index = new Uint32Array(all.length + add.length);
@@ -130,10 +138,13 @@ export const NO_CUT = -1e3;
  */
 export function wearMaterial(mat: THREE.MeshStandardMaterial, map: THREE.Texture): WearUniforms {
   const u: WearUniforms = { seasonMap: { value: map }, ankle: { value: NO_CUT } };
-  mat.onBeforeCompile = (sh) => {
+  const own = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (sh, renderer) => {
+    own(sh, renderer);   // the shapes' tint on her shoes (./hero-feet.ts) and her hair from both sides (./hero-tint.ts) stay
     Object.assign(sh.uniforms, u);
+    const part = sh.vertexShader.includes('attribute float _part;') ? '' : '\nattribute float _part;';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float _part;\nvarying float vWear;\nvarying float vCut;\nuniform float ankle;')
+      .replace('#include <common>', `#include <common>${part}\nvarying float vWear;\nvarying float vCut;\nuniform float ankle;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWear = step(50.0, _part) * (1.0 - step(70.0, _part));\nvCut = (1.0 - step(0.5, _part)) * step(position.y, ankle);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D seasonMap;\nvarying float vWear;\nvarying float vCut;')
@@ -145,7 +156,7 @@ export function wearMaterial(mat: THREE.MeshStandardMaterial, map: THREE.Texture
         '#endif',
       ].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'hero-season';
+  mat.customProgramCacheKey = () => `${key()}|hero-season`;
   mat.needsUpdate = true;
   return u;
 }

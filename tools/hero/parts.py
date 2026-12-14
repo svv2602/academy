@@ -48,12 +48,16 @@ CONF = json.loads((ROOT / 'tools' / 'hero' / 'parts.json').read_text())
 BODY_PART, OWN_HAIR, OWN_DRESS, SCALP = 0, 1, 2, 3
 SCALP_GAP = 0.003    # metres between the scalp and the inside of a hairstyle
 NAPE_KEEP = 0.07     # metres above the chin under which the scalp keeps her hair's place (the nape)
+FOREHEAD_AT = 0.176  # metres above the chin: her forehead's top, darker under her fringe
+SCALP_FRONT = -0.08   # metres (UAL looks along -Y): the scalp in front of this is skin
+SCALP_SHRINK = 0.93  # the scalp's ellipsoid, of parts.json's: its front is behind her forehead's skin
 NECK = 0.05          # metres from the neck's axis: the neck above the collar is the body, the collar is the dress
 NAPE = 0.04          # metres above the chin: skin all round is the neck (the nape under the hair too)
 FACE_TOP = 0.2       # metres above the chin: the top of the face (the bow is higher)
+BROW_TOP = 0.185     # metres above the chin: the brows' top, on the forehead's surface (on_brow)
+BROW_SURFACE = 1.07  # the forehead's surface: under this, of the scalp's ellipsoid
 FEATURE_TOP = 0.16   # metres above the chin: an island of the face is wholly under it (the brows are)
 FACE_BACK = 0.04     # metres: the face and the ears are in front of this (the bow's tails hang behind, as low)
-BROW_Y = -0.135      # metres: the brows on the forehead are in front of this, the fringe's tips behind
 FACE = (0.105, -0.1)  # the face's oval: |x| under this, y under this (UAL looks along -Y)
 LEG = 0.05           # metres from a leg's axis: a leg under the hem is the body
 SKIN = ((0.95, 0.08), (0.45, 0.9), 0.3)   # her skin in HLS, blush and lips too: hue (through red), lightness, least
@@ -137,12 +141,22 @@ light = {f: skin(f, uv) for f in head}
 # in pieces with no edge between some of them, so this goes by place, not by connection
 face = {f for f in head if light[f] and (centre[f].z < chin + FACE_TOP and centre[f].y < FACE_BACK
                                           or centre[f].z < chin + NAPE)}
+# a texel of her forehead's skin: the face triangle in the middle at its top (the cap is lit from above more) (the scalp's front takes it, below)
+brow_skin = min((f for f in face if abs(centre[f].x) < 0.02), key=lambda f: abs(centre[f].z - chin - FOREHEAD_AT))
+FOREHEAD_UV = sum((lp[uv].uv.copy() for lp in brow_skin.loops), Vector((0, 0))) / len(brow_skin.loops)
 # the hair: every other piece above the chin but the islands of the face - a piece inside its oval and wholly under
 # the forehead (the eyes, the brows, the mouth; the fringe goes up)
 
 
 def in_face(c):
     return abs(c.x) < FACE[0] and c.y < FACE[1] and c.z < chin + FACE_TOP
+
+
+def on_brow(c):
+    """On her forehead's surface, not the fringe hanging in front of it: by the ellipsoid of the scalp."""
+    d = c - Vector(CONF['scalp']['centre'])
+    r = CONF['scalp']['radii']
+    return Vector((d.x / r[0], d.y / r[1], d.z / r[2])).length < BROW_SURFACE
 
 
 rest = set(f for f in head if f not in face)
@@ -156,10 +170,28 @@ while rest:
         continue
     for f in piece:
         c = centre[f]
-        # the brows are painted on the forehead, the surface that turns into the fringe: in front of the fringe's tips
-        if not (in_face(c) and c.z < chin + FEATURE_TOP and c.y < BROW_Y):
+        # the brows are painted on the forehead, the surface that turns into the fringe: everything of it in the face's
+        # oval under the forehead's line stays the face, the brows and the few tips of the fringe there (a brow left to
+        # the hair was a hole in her face under every other hairstyle, 2026-12-14)
+        if not (in_face(c) and (c.z < chin + FEATURE_TOP or c.z < chin + BROW_TOP and on_brow(c))):
             part[f] = OWN_HAIR
     hair_n += 1
+
+# the forehead's edge, where her fringe was cut off it: a white ragged rim under any other hairstyle (the texels round
+# the fringe's island) - one texel of her forehead's skin; the brows (dark) keep theirs
+rim = 0
+for f in head:
+    c = centre[f]
+    if part[f] != BODY_PART or not in_face(c) or c.z < chin + FEATURE_TOP - 0.02:
+        continue
+    if not any(part[g] == OWN_HAIR for e in f.edges for g in e.link_faces):
+        continue
+    if sum(PX[((int(lp[uv].uv.y * H) % H) * W + int(lp[uv].uv.x * W) % W) * 4] for lp in f.loops) / len(f.loops) < 0.5:
+        continue
+    for lp in f.loops:
+        lp[uv].uv = FOREHEAD_UV
+    rim += 1
+report['forehead_rim_tris'] = rim
 
 # the cuff: along the left arm, the first slice past the widest that is under 70 % of its depth
 verts = [mw @ v.co for v in bm.verts]
@@ -381,10 +413,13 @@ for i, c in enumerate(CONF['hair']):
     report['parts'].append(r)
 
 # the scalp: Tripo's head has no skin under her hair, so a hairstyle hiding her own hair leaves the head open where it
-# does not reach (the face opening, between the fringe and the brows); a copy of her own hair closes it, in her own
-# hair's colour, drawn with any other hairstyle: each vertex of it outside the ellipsoid of parts.json comes onto it
-# (but the nape's), and no farther from the middle of the head than the inside of the nearest hairstyle along that
-# line, less SCALP_GAP; then it is decimated (nothing of it shows but through the hairstyles' openings)
+# does not reach (the face opening, between the fringe and the brows); a copy of her own hair closes it, in the
+# hairstyle's colour, drawn with any other hairstyle: a smooth cap - each vertex of it comes onto the ellipsoid of
+# parts.json shrunk by SCALP_SHRINK (but the nape's), and no farther from the middle of the head than the inside of the
+# nearest hairstyle along that line, less SCALP_GAP; then it is decimated. Her own fringe kept its shape over her
+# forehead before (only the vertices outside the ellipsoid came onto it), and under a hairstyle with another fringe it
+# showed at the brow (the customer 2026-12-14: «проступает другая прическа под новой»); the shrunk cap is behind her
+# forehead's skin.
 scalp = body.copy()
 scalp.data = body.data.copy()
 bpy.context.scene.collection.objects.link(scalp)
@@ -400,20 +435,56 @@ bm.free()
 sc = CONF['scalp']
 cen, rad = Vector(sc['centre']), Vector(sc['radii'])
 trees = [BVHTree.FromObject(o, bpy.context.evaluated_depsgraph_get()) for o, pid, c in parts if pid >= 30]
+# and behind her face's skin: in front of it the cap hid a brow and the forehead under it
+fb = bmesh.new()
+fb.from_mesh(body.data)
+fl = fb.faces.layers.int['part']
+bmesh.ops.delete(fb, geom=[f for f in fb.faces if f[fl] != BODY_PART or (mw @ f.calc_center_median()).z < chin], context='FACES')
+fb.transform(mw)
+trees.append(BVHTree.FromBMesh(fb))
+fb.free()
 inv = mw.inverted()
 for v in scalp.data.vertices:
     p = mw @ v.co
     d = p - cen
-    # the nape stays where her hair hangs (the ellipsoid would lift it off the neck), inside the hairstyles still
-    e = 1.0 if p.z < chin + NAPE_KEEP else max(1.0, Vector((d.x / rad.x, d.y / rad.y, d.z / rad.z)).length)
+    # the nape stays where her hair hangs (the ellipsoid would lift it off the neck)
+    nape = p.z < chin + NAPE_KEEP
+    e = 1.0 if nape else Vector((d.x / rad.x, d.y / rad.y, d.z / rad.z)).length / SCALP_SHRINK
     r = d.length / e
     n = d.normalized()
-    for t in trees:
+    # the nape is not drawn in to a hairstyle along the line: that line meets the braids' lower edge, and the neck
+    # between them and her collar was open (the customer 2026-12-14: «косички ... сзади»)
+    for t in ([] if nape else trees):
         hit = t.ray_cast(cen, n, r + 1.0)
         if hit[0] is not None:
             r = min(r, hit[3] - SCALP_GAP)
     v.co = inv @ (cen + n * max(r, 0.0))
 decimate(scalp, sc.get('tris', 1500))
+# its front is skin: there it closes the head between a hairstyle's fringe and the brows, and the edge of her own
+# fringe it was cut from must not show as another hairdo's (the customer 2026-12-14); the body's part, one texel of
+# her forehead, so it takes the skin's tint
+bm = bmesh.new()
+bm.from_mesh(scalp.data)
+pl, uvl = bm.faces.layers.int['part'], bm.loops.layers.uv.active
+smw = scalp.matrix_world
+front = 0
+for f in bm.faces:
+    c = smw @ f.calc_center_median()
+    if c.y < SCALP_FRONT and c.z > chin + NAPE_KEEP:
+        f[pl] = BODY_PART
+        front += 1
+        for lp in f.loops:
+            lp[uvl].uv = FOREHEAD_UV
+# a vertex of one part only (the game reads the part by vertex): the skin split off the cap, at a corner too
+bmesh.ops.split(bm, geom=[f for f in bm.faces if f[pl] == BODY_PART], use_only_faces=False)
+bm.to_mesh(scalp.data)
+bm.free()
+# lit as her forehead: the cap faces up there and took the sky's grey light
+pa = scalp.data.attributes['part'].data
+fwd = (smw.inverted().to_3x3() @ Vector((0, -1, 0.25))).normalized()
+scalp.data.normals_split_custom_set([tuple(fwd) if pa[p.index].value == BODY_PART else tuple(scalp.data.corner_normals[li].vector)
+                                     for p in scalp.data.polygons for li in p.loop_indices])
+report['scalp_front_tris'] = front
 weigh_head(scalp)
 
 # 3. the atlas: the body in one quarter at the game's size of her texture now, the dresses in cells of a quarter of

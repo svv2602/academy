@@ -110,3 +110,28 @@ export function paintPart(rgba: Uint8ClampedArray, orig: ArrayLike<number>, part
     rgba[4 * i] = o >> 16; rgba[4 * i + 1] = (o >> 8) & 255; rgba[4 * i + 2] = o & 255;
   }
 }
+
+/** The parts drawn from both sides: her own hair (1), the hairdos (30-49) and her hair's copy under a helmet (70). */
+export const HAIR_SIDES = [[1, 1], [30, 49], [70, 70]] as const;
+
+/**
+ * Her hair seen from behind too: the hairdos are open shells with slits between their locks, and the world showed through
+ * them (the customer 2026-12-14: «сквозь прическу виден мир»). The material is drawn from both sides and a back face of
+ * any other part is dropped, so the body and the dresses look as before. Chained into the material's own onBeforeCompile.
+ */
+export function hairBothSides(m: THREE.Material): void {
+  const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+  m.side = THREE.DoubleSide;
+  const hair = HAIR_SIDES.map(([a, b]) => `(_part > ${(a - 0.5).toFixed(1)} && _part < ${(b + 0.5).toFixed(1)})`).join(' || ');
+  m.onBeforeCompile = (sh, renderer) => {
+    own(sh, renderer);
+    const part = sh.vertexShader.includes('attribute float _part;') ? '' : '\nattribute float _part;';
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>${part}\nvarying float vHairSide;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvHairSide = ${hair} ? 1.0 : 0.0;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vHairSide;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (!gl_FrontFacing && vHairSide < 0.5) discard;');
+  };
+  m.customProgramCacheKey = () => `${key()}|hairSides`;
+}

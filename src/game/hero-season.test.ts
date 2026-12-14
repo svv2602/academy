@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import SEASON from '../../tools/hero/season.json';
+import { tintOver } from './hero-feet';
 import { amuletParts, appendWear, bootsOn, CUT_FROM, NO_CUT, SEASON_THINGS, shownThings, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
 
 // The table season.py writes into the model: a row per thing (season.json), then the smooth cap of hair under the hat
@@ -87,6 +88,28 @@ describe('her season wear on her one mesh (src/game/hero-season.ts)', () => {
     expect(() => appendWear(tri(0, 0, 0), ['root'], tri(50, 0, 0), ['tail'])).toThrow(/tail/);
   });
 
+  it('grows the shoes\' tint with her vertices, none on the wear\'s (a short buffer drew nothing of her)', () => {
+    const tri = (part: number) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
+      g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(new Array(12).fill(0), 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+      g.setAttribute('_part', new THREE.Float32BufferAttribute([part, part, part], 1));
+      g.setIndex([0, 1, 2]);
+      return g;
+    };
+    const her = tri(0);
+    her.setAttribute('feetTint', new THREE.BufferAttribute(new Uint8Array([9, 9, 9, 255, 0, 0, 0, 0, 0, 0, 0, 0]), 4, true));
+    appendWear(her, ['root'], tri(50), ['root']);
+    const t = her.getAttribute('feetTint') as THREE.BufferAttribute;
+    expect(t.count).toBe(6);
+    expect(t.normalized).toBe(true);
+    expect(Array.from(t.array).slice(0, 4)).toEqual([9, 9, 9, 255]);
+    expect(Array.from(t.array).slice(12)).toEqual(new Array(12).fill(0));
+  });
+
   it('teaches her material the second sampler and the cut below the ankles, the cut off at first', () => {
     const mat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
     const u = wearMaterial(mat, new THREE.Texture());
@@ -97,6 +120,18 @@ describe('her season wear on her one mesh (src/game/hero-season.ts)', () => {
     expect(sh.vertexShader).toMatch(/attribute float _part;[\s\S]*vWear = step\(50\.0, _part\)/);
     expect(sh.fragmentShader).toMatch(/texture2D\(seasonMap, vMapUv\)/);
     expect(sh.fragmentShader).not.toMatch(/#include <map_fragment>/);
-    expect(mat.customProgramCacheKey()).toBe('hero-season');
+    expect(mat.customProgramCacheKey()).toMatch(/\|hero-season$/);
+  });
+
+  it('keeps what her material did before it: the shoes\' shapes keep their tint over the wear (a lost tint, 2026-12-14)', () => {
+    const mat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    tintOver(mat);
+    wearMaterial(mat, new THREE.Texture());
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms;
+    mat.onBeforeCompile(sh, {} as THREE.WebGLRenderer);
+    expect(sh.vertexShader).toMatch(/attribute vec4 feetTint;/);
+    expect(sh.vertexShader).toMatch(/vWear = step/);
+    expect(sh.vertexShader.match(/attribute float _part;/g) ?? []).toHaveLength(1);
+    expect(mat.customProgramCacheKey()).toMatch(/\|feetTint\|hero-season$/);
   });
 });

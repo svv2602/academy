@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { mainHue, paintPart, partCover } from './hero-tint';
+import { HAIR_SIDES, hairBothSides, mainHue, paintPart, partCover } from './hero-tint';
+import { wearMaterial } from './hero-season';
 import { tintsOf } from './hero';
 import { outfitOf, setWearColor, wear, giveWear } from './wardrobe';
 import { defaultSave } from '../core/save';
@@ -110,5 +111,29 @@ describe('the scalp under a hairdo (the customer 2026-12-14: «под новой
   it('her own hair: in its own colour or the one chosen, as before', () => {
     expect(tintsOf([0, 1, 2], { cutColor: null, hairColor: null }, isDress)).toEqual([[2, null], [1, null]]);
     expect(tintsOf([0, 1, 2], { cutColor: null, hairColor: '#3b2a3a' }, isDress)).toEqual([[2, null], [1, '#3b2a3a']]);
+  });
+});
+
+describe('her hair from both sides (./hero-tint.ts hairBothSides)', () => {
+  const compile = (mat: THREE.Material) => {
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms;
+    mat.onBeforeCompile(sh, {} as THREE.WebGLRenderer);
+    return sh;
+  };
+  it('draws both sides and drops a back face of all but the hair parts (her own, the hairdos, the cap)', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    hairBothSides(mat);
+    expect(mat.side).toBe(THREE.DoubleSide);
+    const sh = compile(mat);
+    expect(sh.vertexShader).toMatch(/attribute float _part;/);
+    for (const [a, b] of HAIR_SIDES) expect(sh.vertexShader).toContain(`(_part > ${(a - 0.5).toFixed(1)} && _part < ${(b + 0.5).toFixed(1)})`);
+    expect(sh.fragmentShader).toMatch(/if \(!gl_FrontFacing && vHairSide < 0\.5\) discard;/);
+    expect(mat.customProgramCacheKey()).toMatch(/\|hairSides$/);
+  });
+  it('declares the part once under the season wear\'s shader', () => {
+    const mat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    hairBothSides(mat);
+    wearMaterial(mat, new THREE.Texture());
+    expect(compile(mat).vertexShader.match(/attribute float _part;/g) ?? []).toHaveLength(1);
   });
 });

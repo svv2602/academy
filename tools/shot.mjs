@@ -2171,6 +2171,60 @@ try {
             return out;
           }, want.map(([id]) => id));
           for (const [h, color, what] of shades) wardrobeFail(`${h} in ${color ?? 'its own colour'}: her hair under it not in its colour - ${what}`);
+          // her head under each hairdo, after another one, from the front, the side and behind, on a plain background and
+          // nothing else drawn: no holes in her (background not reached from the frame's edge: the world through the slits
+          // of the locks, the neck open under the braids) and, from the front, little of the scalp (the pixels that change
+          // with it left out: her own fringe's shape over her forehead under another hairdo) - the customer 2026-12-14:
+          // «проступает другая прическа под новой или сквозь прическу виден мир». At 192² the old model had 2902 such
+          // pixels of holes (the braids behind) and up to 4857 of scalp in front (the curls); the fixed one 634 and 251
+          const heads = await g(
+async (ids) => {
+              const { hero, scene, renderer, THREE } = __game, W = __game.wardrobe;
+              let mesh; hero.model.traverse((o) => { if (o.isSkinnedMesh && o.geometry.getAttribute('_part')) mesh = o; });
+              const N = 192, rt = new THREE.WebGLRenderTarget(N, N), buf = new Uint8Array(N * N * 4), cam = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
+              const hidden = [];
+              for (const o of scene.children) if (o !== hero.root && o.visible && !o.isLight) { o.visible = false; hidden.push(o); }
+              hero.root.traverse((o) => { if ((o.isMesh || o.isPoints || o.isSprite) && o !== mesh && o.visible) { o.visible = false; hidden.push(o); } });
+              const bg = scene.background, fog = scene.fog; scene.background = new THREE.Color(1, 0, 1); scene.fog = null;
+              const read = () => { renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, N, N, buf); renderer.setRenderTarget(null); return buf.slice(); };
+              const isBg = (p, i) => p[i] > 230 && p[i + 1] < 25 && p[i + 2] > 230;
+              const out = [];
+              const hairs = ids.filter((id) => id.startsWith('hair-') && id !== 'hair-own');
+              for (const [k, h] of hairs.entries()) {
+                W.wear(hairs[(k + hairs.length - 1) % hairs.length]); W.wear(h);
+                hero.model.updateMatrixWorld(true);
+                const head = hero.model.getObjectByName('Head').getWorldPosition(new THREE.Vector3()), s = hero.model.scale.x;
+                for (const [view, turn] of [['front', 0], ['side', Math.PI / 2], ['back', Math.PI]]) {
+                  const a = hero.root.rotation.y + turn, at = head.clone().add(new THREE.Vector3(0, 0.1 * s, 0));
+                  cam.position.set(at.x + Math.sin(a) * 0.55 * s, at.y + 0.02 * s, at.z + Math.cos(a) * 0.55 * s); cam.lookAt(at); cam.updateMatrixWorld();
+                  const p = read();
+                  // the scalp left out of the index: what changes is where it shows
+                  const g = mesh.geometry, pa = g.getAttribute('_part'), idx = g.index, ia = idx.array, keep = [];
+                  for (let i = 0; i < idx.count; i += 3) if (Math.round(pa.getX(ia[i])) !== 3) keep.push(ia[i], ia[i + 1], ia[i + 2]);
+                  g.setIndex(keep); const q = read(); g.setIndex(idx);
+                  // holes: background pixels not reached from the frame's edge through background
+                  const seen = new Uint8Array(N * N), todo = [];
+                  for (let i = 0; i < N; i++) for (const j of [i, (N - 1) * N + i, i * N, i * N + N - 1]) if (isBg(p, j * 4) && !seen[j]) { seen[j] = 1; todo.push(j); }
+                  while (todo.length) { const j = todo.pop(), x = j % N, y = (j / N) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue; const n = ny * N + nx; if (!seen[n] && isBg(p, n * 4)) { seen[n] = 1; todo.push(n); } } }
+                  let her = 0, holes = 0, scalp = 0;
+                  for (let j = 0; j < N * N; j++) {
+                    const i = j * 4;
+                    if (!isBg(p, i)) her++; else if (!seen[j]) holes++;
+                    if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 30) scalp++;
+                  }
+                  out.push([h, view, her, holes, scalp]);
+                }
+              }
+              scene.background = bg; scene.fog = fog; for (const o of hidden) o.visible = true; rt.dispose();
+              W.wear('hair-own');
+              return out;
+            }, want.map(([id]) => id));
+          for (const [h, view, her, holes, scalp] of heads) {
+            if (her < 5000) wardrobeFail(`${h} from the ${view}: her head is ${her} pixels of 192², not in the frame`);
+            if (holes > 1000) wardrobeFail(`${h} from the ${view}: ${holes} pixels of holes in her head (the background through it)`);
+            if (view === 'front' && scalp > 600) wardrobeFail(`${h} from the front: the scalp under it shows on ${scalp} pixels (another hairdo's shape)`);
+          }
+          console.log(`heroine: her head under ${heads.length / 3} hairdos - the most holes ${Math.max(...heads.map((x) => x[3]))} px, the most scalp in front ${Math.max(...heads.filter((x) => x[1] === 'front').map((x) => x[4]))} px`);
           for (const [id, parts] of want) if (worn.out[id].parts !== parts) wardrobeFail(`${id} draws the parts ${worn.out[id].parts}, not ${parts}`);
           if (worn.out.own.parts !== '0,1,2') wardrobeFail(`her own dress and hair again draw ${worn.out.own.parts}, not 0,1,2`);
           const most = Math.max(...want.map(([id]) => worn.out[id].tris));

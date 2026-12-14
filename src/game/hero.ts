@@ -3,8 +3,8 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import { createFeet, type Feet } from './hero-feet';
-import { mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
-import { amuletParts, appendWear, boneNames, bootsOn, CUT_FROM, NO_CUT, WEAR_FROM, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
+import { hairBothSides, mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
+import { amuletParts, appendWear, boneNames, bootsOn, CUT_FROM, NO_CUT, shownThings, WEAR_FROM, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
 import type { Season } from './season';
 import { outfitOf, type Outfit } from './wardrobe';
 
@@ -319,7 +319,10 @@ function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
       const uvA = geo.getAttribute('uv'), partA = geo.getAttribute('_part'), n = uvA.count;
       const uv = new Float32Array(2 * n), of = new Float32Array(n);   // read through the attributes: they may be packed
       for (let i = 0; i < n; i++) { uv[2 * i] = uvA.getX(i); uv[2 * i + 1] = uvA.getY(i); of[i] = partA.getX(i); }
-      t = mainHue(canvas!.orig, partCover(uv, of, index, [part], w, h), part === OWN_HAIR || part === SCALP || (part >= 30 && part < WEAR_FROM) || part === CUT_FROM);
+      const cover = partCover(uv, of, index, [part], w, h);
+      // the cap under the helmet was cut from her hair with its brows: their texels are her face's now (parts.py), not painted
+      if (part === CUT_FROM) { const face = partCover(uv, of, index, [BODY], w, h); for (let i = 0; i < cover.length; i++) if (face[i]) cover[i] = 0; }
+      t = mainHue(canvas!.orig, cover, part === OWN_HAIR || part === SCALP || (part >= 30 && part < WEAR_FROM) || part === CUT_FROM);
       if (t.texels.length) found.set(part, t);   // a part glued on later (the season wear) is not cached as empty
     }
     return t;
@@ -344,6 +347,33 @@ function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
       return `#${sum.map((x) => Math.round(x / n).toString(16).padStart(2, '0')).join('')}`;
     },
   };
+}
+
+/**
+ * How far each coat of the season wear (./hero-season.ts COATS) stands out of her back where the wings hang (spine_03 in
+ * her bind pose): her backmost own dress or body there less the coat's backmost, in the mesh's space (she faces +z). The
+ * wings on the coat sank their roots in it (the customer 2026-12-14: «куртку на крыльях ... делаем»).
+ */
+export function coatsOut(mesh: THREE.SkinnedMesh, table: readonly WearRow[]): Map<SeasonThing, number> {
+  const out = new Map<SeasonThing, number>();
+  const i = mesh.skeleton.bones.findIndex((b) => b.name === 'spine_03');
+  if (i < 0) return out;
+  const at = new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert());
+  const pos = mesh.geometry.getAttribute('position'), part = mesh.geometry.getAttribute('_part');
+  const back = new Map<number, number>();
+  for (let v = 0; v < pos.count; v++) {
+    if (Math.abs(pos.getY(v) - at.y) > 0.04 || Math.abs(pos.getX(v) - at.x) > 0.08) continue;
+    const p = Math.round(part.getX(v)), z = pos.getZ(v);
+    if (z < (back.get(p) ?? Infinity)) back.set(p, z);
+  }
+  // her back as the wings were fitted on it (./gear.ts FIT): her body and her own dress
+  const under = Math.min(...[...back].filter(([p]) => p === 0 || p === 2).map(([, z]) => z));
+  for (const t of ['jacket', 'raincoat'] as const) {
+    const p = table.find((r) => r.id === t && r.part >= WEAR_FROM && r.part < CUT_FROM)?.part;
+    const z = p === undefined ? undefined : back.get(p);
+    if (z !== undefined && Number.isFinite(under)) out.set(t, Math.max(0, under - z));
+  }
+  return out;
 }
 
 /**
@@ -377,6 +407,10 @@ export async function buildHero(look: Look): Promise<Rig & {
    * mean of their texels as painted); null with her own hair.
    */
   hairShades?(): { hair: string; scalp: string; cap: string } | null;
+  /** The new heroine only: the part of the hair she wears now - 1 her own, 30+ a hairdo (./gear.ts sits her hats on it). */
+  hairOn?(): number;
+  /** The new heroine only: how far (m of her model) the coat she wears stands out of her back at her wings; 0 without one. */
+  backOut?(): number;
   /**
    * The new heroine only: the medallion of the Wheel of the Year on her chest (./hero-season.ts amuletParts) - null none,
    * [] its stones dim, else these seasons' stones lit; over a scarf or a coat it hangs in front of them. Brings the wear's
@@ -391,6 +425,7 @@ export async function buildHero(look: Look): Promise<Rig & {
   const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
   mesh.material = mat;
   mat.metalness = 0;
+  hairBothSides(mat);
   mesh.castShadow = true; mesh.frustumCulled = false;
   const bones = boneMap(model);
 
@@ -428,6 +463,9 @@ export async function buildHero(look: Look): Promise<Rig & {
   mat.map!.anisotropy = 4;
   const table = JSON.parse(String(mesh.userData.parts ?? '[]')) as PartRow[];
   let shown = OWN_PARTS.join();
+  // how far each coat stands out of her back where the wings are (./gear.ts moves them back by it)
+  let coatBack = new Map<SeasonThing, number>();
+  let hair = OWN_HAIR;
   const tint = tintOf(mesh, mat);
   // her season wear (./hero-season.ts): its table once glued, the things on, the shader's uniforms
   let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], amulet: readonly Season[] | null = null, wearU: WearUniforms | null = null, last = look, free = true;
@@ -442,6 +480,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     last = l;
     const held = free ? things : things.filter((t) => t !== 'umbrella');
     const outfit = outfitOf(l), own = partsOf(table, outfit), parts = [...new Set([...wearParts(own, wearTable, held, isDress), ...amuletParts(wearTable, things, amulet)])].sort((a, b) => a - b);
+    hair = own.find((p) => p === OWN_HAIR || (p >= 30 && p < 50)) ?? OWN_HAIR;
     if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
     if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
     tint.set(tintsOf(own, outfit, isDress));
@@ -460,6 +499,7 @@ export async function buildHero(look: Look): Promise<Rig & {
       appendWear(mesh.geometry, boneNames(mesh), wear.geometry, boneNames(wear));
       wearTable = JSON.parse(String(wear.userData.parts ?? '[]')) as WearRow[];
       wearU = wearMaterial(mat, map);
+      coatBack = coatsOut(mesh, wearTable);
       shown = '';
       return true;
     } catch { glued = null; return false; }
@@ -486,5 +526,6 @@ export async function buildHero(look: Look): Promise<Rig & {
     const hair = partsOf(table, outfitOf(last)).find((p) => p >= 30);
     return hair === undefined ? null : { hair: tint.shown(hair), scalp: tint.shown(OWN_HAIR), cap: tint.shown(CUT_FROM) };
   };
-  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet, hairShades };
+  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet, hairShades, hairOn: () => hair,
+    backOut: () => Math.max(0, ...shownThings(things).map((t) => coatBack.get(t) ?? 0)) };
 }
