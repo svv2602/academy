@@ -491,7 +491,7 @@
  "glade_vanity_hello": ["А це столик із дзеркальцем! Спробуй щось гарненьке.", "warm", "cat", "glade"],
  "glade_scent_rose": ["Пшик! Пахне трояндою.", "joy", "cat", "glade"],
  "glade_scent_berry": ["Пшик! Пахне ягідками.", "joy", "cat", "glade"],
- "glade_scent_sea": ["Пшик! Пахне морем.", "joy", "cat", "glade"],
+ "glade_scent_sea": ["Пшик! Пахне морським вітерцем!", "joy", "cat", "glade"],
  "glade_scent_candy": ["Пшик! Пахне цукерками.", "joy", "cat", "glade"],
  "glade_washed": ["Умилася — і знову як була.", "calm", "cat", "glade"],
  "glade_closet_dress": ["У шафі нова сукня!", "joy", "cat", "glade"],

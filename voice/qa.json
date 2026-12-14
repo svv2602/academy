@@ -8420,10 +8420,9 @@
   "model": "gemini-2.5-flash-preview-tts"
  },
  "glade/glade_scent_sea": {
-  "text": "Пшик! Пахне морем.",
-  "heard": "Psyk, páchne len!",
-  "score": 0.129,
-  "said": "Пшик! Па́хне мо́рем.",
+  "text": "Пшик! Пахне морським вітерцем!",
+  "heard": "Пшик! Пахне морським вітерцем!",
+  "score": 1.0,
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"

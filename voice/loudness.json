@@ -2650,9 +2650,9 @@
   "sha256": "e00430fc26ba9dc7e1766765ce5af57f0a8a248f5ef9897ee071b8f060a6e7ef"
  },
  "worlds-data/glade/voice/glade/glade_scent_sea.mp3": {
-  "lufs": -17.96,
-  "tp": -4.34,
-  "sha256": "984aa065e8a8fe84c857d399edecdd0ccddd4bd2b8154113d018ff93852995f0"
+  "lufs": -17.93,
+  "tp": -3.44,
+  "sha256": "ac1a672170a53cbca59b4bda84d397912c3a89be6ff5e4102be89f1813eb9587"
  },
  "worlds-data/glade/voice/glade/glade_sprout.mp3": {
   "lufs": -18.05,

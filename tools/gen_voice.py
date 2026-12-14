@@ -143,7 +143,6 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
           'unicorn_wreath_ask': 'Сьогодні Купа\u0301ла! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?',
           # the dressing table: the customer's ear heard them mispronounced (2026-12-14), the words stressed for the model
           'glade_vanity_hello': 'А це сто\u0301лик із дзе\u0301ркальцем! Спро\u0301буй щось гарне\u0301ньке.',
-          'glade_scent_sea': 'Пшик! Па\u0301хне мо\u0301рем.',
           'glade_scent_candy': 'Пшик! Па\u0301хне цуке\u0301рками.'}
 # A word for the model to say before the line, cut out of the clip (LEARN-33). The model may give the very first sound
 # of its audio eaten: «Прочитай…» came with no «П», «Ось…» with its «О» begun from the middle (the customer's ear,
