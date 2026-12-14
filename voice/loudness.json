@@ -3329,6 +3329,36 @@
   "tp": -3.79,
   "sha256": "34a7642dc0251eac9bf3ac0ff909f6f8d10500ac9f2656411ddde079109f925c"
  },
+ "worlds-data/reserve/voice/reserve/reserve_story_back_1.mp3": {
+  "lufs": -17.98,
+  "tp": -2.73,
+  "sha256": "e6898d7e9ab9f40aacfb1a6466d12dabf7343f29c95193d4cdff4ca99dcf9aa0"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_story_back_2.mp3": {
+  "lufs": -18.01,
+  "tp": -3.26,
+  "sha256": "01db8eaeed60ad840e9cdcec7f1afc792704318e3418d36bb56bd997467123cc"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_story_back_3.mp3": {
+  "lufs": -18.0,
+  "tp": -1.72,
+  "sha256": "522759a53802ba96cb0b03a9f62d5bc8e44cf0e82653aef9d04df1d250fc9f24"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_story_intro_1.mp3": {
+  "lufs": -18.21,
+  "tp": -2.84,
+  "sha256": "a9c9263005abe61f12d990e22efa988e7b48de1c994cb418ceb02639d6701136"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_story_intro_2.mp3": {
+  "lufs": -17.96,
+  "tp": -3.64,
+  "sha256": "b5e7c6462a01b008d524f15362116f0a24075fd0c10266b53e5a4d3296981594"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_story_intro_3.mp3": {
+  "lufs": -17.98,
+  "tp": -2.14,
+  "sha256": "92aa98aa10ef9b266a3404c0b056807301bfe9c89f66aa783d5f830711b8b4c4"
+ },
  "worlds-data/reserve/voice/reserve/reserve_tracks_hint_1.mp3": {
   "lufs": -18.02,
   "tp": -2.37,

@@ -12,6 +12,7 @@ const ENTRY = { home: true, glade: true, closed: true, open: true, back: true };
 /** A report of a walkthrough that came to its end: every chain, the tour, both feathers, the finale, the tasks, the days, the way in. */
 function report() {
   const items = [
+    { id: 'story_intro', kind: 'scene', how: 'tap' }, { id: 'story_feather', kind: 'scene', how: 'tap' },
     ...['burmylo', 'leleka', 'shustriachka', 'povilna', 'kovzanchyk'].map((id) => ({ id, kind: 'chain', how: 'act' })),
     { id: 'toured', kind: 'flyover', how: 'auto' }, { id: 'feather_clock', kind: 'part', how: 'act' }, { id: 'feather_rink', kind: 'part', how: 'act' },
     // the secrets and the pet of piece 8 and piece 6

@@ -181,6 +181,19 @@ world) — generated with the model Seedream 5.5 through the Magnific service on
 frames of our own models of the game, the third of three tries; dedicated to the public domain under CC0 1.0; viewed and
 accepted by the customer on 2026-12-14. Scaled to 960×536.
 
+The frames of the reserve's cut-scenes (world 6, WORLD-13; `worlds-data/reserve/story/reserve/`, in a build that has the
+world) `w6_intro_1.webp`, `w6_intro_2.webp`, `w6_intro_3.webp`, `w6_back_1.webp`, `w6_back_2.webp`, `w6_back_3.webp` —
+generated with the model Seedream 5.5 through the Magnific service on 2026-12-14 (paid Plus subscription) after a frame of
+the Sky Islands' cut-scenes for the style, a shot of the reserve and the picture of its easel as references; prompt storage
+accepted by the customer (2026-12-10); no studio or artist was named in any prompt. Retouched locally: a girl and an animal
+the model added painted out of `w6_intro_2.webp`; the fennec of `w6_back_2.webp` and `w6_back_3.webp` recoloured pale sandy; `w6_intro_3.webp` and
+`w6_back_2.webp` moved up by 8 % (the bottom rows mirrored below), so that a phone held sideways does not cut them.
+The five feathers are the player's lights, not in the files. Scaled to 960×536. Viewed and accepted by the customer on
+2026-12-14. Dedicated to the public domain under CC0 1.0.
+Their depth maps `w6_intro_1_depth.webp`, `w6_intro_2_depth.webp`, `w6_intro_3_depth.webp`, `w6_back_1_depth.webp`,
+`w6_back_2_depth.webp`, `w6_back_3_depth.webp` — computed from those frames on 2026-12-14 with Depth Anything V2 Small
+(Apache-2.0, the ONNX export of onnx-community) by `tools/depth.py`, locally; the model is not part of the game. CC0 1.0.
+
 The characters of the reserve (world 6, «Заповідник»; sources in `models-src/reserve/`, shipped as
 `worlds-data/reserve/models/reserve/` in a build that has the world, loaded by `src/worlds/reserve/residents.ts`): Burmylo the badger (`burmylo.glb`), Shustriachka the ground squirrel (`shustriachka.glb`), Babtsia
 Povilna the tortoise (`povilna.glb`), Titka Leleka the stork (`leleka.glb`) and a polar bear cub of the Polar edge

@@ -130,6 +130,14 @@ const uk = {
   reserve_saved_shore: 'Чайченя вже літає! Візьмемо його додому, у вольєр.',
   reserve_saved_desert: 'Фенек вушками махає — він згоден переїхати до нас!',
   reserve_saved_polar: 'Тюленятко їде на галявину! Там зробимо йому ставочок.',
+  // the cut-scenes (WORLD-13, ./story.ts; the lines accepted by the customer 2026-12-14), and their names in the book
+  reserve_story_intro_1: 'Є такий куточок, де звірів не кривдять, а бережуть. Це заповідник.',
+  reserve_story_intro_2: 'Налетів сильний вітер і розніс пірʼїни Лелеки по всіх краях.',
+  reserve_story_intro_3: 'Допоможімо тим, хто тут живе, — і зберемо пірʼїни!',
+  reserve_story_back_1: 'Пірʼїни злетілися на дах хатинки і розкрилися віялом!',
+  reserve_story_back_2: 'Дивись: звірі вийшли з усіх країв, а в небі грає сяйво!',
+  reserve_story_back_3: 'Тепер тут усі здорові, а малеча їде жити на нашу галявину!',
+  reserve_story_title_intro: 'Початок історії заповідника', reserve_story_title_feather: 'Перо Лелеки повернулося',
 };
 
 export const strings = { id: 'reserve', table: { uk }, spoken: {
@@ -228,6 +236,8 @@ export const strings = { id: 'reserve', table: { uk }, spoken: {
   reserve_saved_shore: 'warm',
   reserve_saved_desert: 'warm',
   reserve_saved_polar: 'warm',
+  reserve_story_intro_1: 'calm', reserve_story_intro_2: 'calm', reserve_story_intro_3: 'joy',
+  reserve_story_back_1: 'joy', reserve_story_back_2: 'joy', reserve_story_back_3: 'warm',
 } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

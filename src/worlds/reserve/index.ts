@@ -15,6 +15,7 @@ import { loadOwnPets } from '../../game/pets';
 import { buildWicket } from '../../game/meadow/wicket';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
+import { playStory, setStories } from '../../game/story';
 import { playScene } from '../../game/stage';
 import { travel } from '../../game/travel';
 import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
@@ -37,6 +38,7 @@ import { createGathering } from './gather';
 import { PART_MAGIC, followMagic, partsMagic } from '../../game/magic';
 import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
+import { RESERVE_STORIES } from './story';
 import { loadFlora, type Flora } from './look/flora';
 import { CLEAR_DAY, createLandSky } from './land-sky';
 import { createLandSound } from './land-sound';
@@ -328,7 +330,9 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   // the chain past the clock (a save played on): it stands done, its animals at the feeder
   feeding.opened((ws.quests.povilna ?? 0) > FRIENDS.find((c) => c.id === 'povilna')!.steps.indexOf(FEED_STEP));
 
-  // ----- the tour, the finale -----
+  // ----- the cut-scenes, the tour, the finale -----
+  // the cut-scenes (WORLD-13, ./story.ts): the way in at the first entry (src/game/start.ts enterWorld), the Feather after the finale
+  const story = setStories(g, RESERVE_STORIES, scope);
   const flyover = setTour(g, { path: RESERVE_FLYOVER, visited: () => ws.flags[TOUR] === true, mark: () => { ws.flags[TOUR] = true; g.persist(); } });
   const fanSpot = point(FAN_SPOT);
   // the five feathers of the finale: they fly from in front of the house up onto its roof and open there into the fan
@@ -347,7 +351,11 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   const all = [...before, finaleItem];
   // the secrets are found on the way, the finale does not wait for them
   const secretItems = RESERVE_SECRETS.map((id) => marked(ws, { kind: 'secret', id, how: SECRET_HOW[id], at: secrets.at[id], active: () => secrets.active(id) }));
-  const own: readonly WorldItem[] = [tourItem, ...featherItems, ...secretItems, finaleItem];
+  // a scene goes on frame by frame with a tap (src/game/story.ts): the child's taps, the walkthrough's too
+  const sceneOn = (id: string) => () => story.active && story.id === id;
+  const introItem = marked(ws, { kind: 'scene', id: 'story_intro', how: 'tap', active: sceneOn('story_intro') });
+  const featherStoryItem = marked(ws, { kind: 'scene', id: 'story_feather', how: 'tap', after: [FINALE], active: sceneOn('story_feather') });
+  const own: readonly WorldItem[] = [introItem, tourItem, ...featherItems, ...secretItems, finaleItem, featherStoryItem];
   const restore = () => playScene(stage, 'reserve finale', async () => {
     finaleOn = true;
     g.cam.focus = g.above(fanSpot, 8);
@@ -368,7 +376,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
     await whole;
     await g.speech.line('reserve_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  }).then(() => g.speech.line('reserve_go_home', 'hint', 6000));
+  }).then(() => playStory(g, 'story_feather')).then(() => g.speech.line('reserve_go_home', 'hint', 6000));
   const featherSpots = feathers.map((f): Spot => ({ pos: point(f.spot), r: FEATHER_R, label: f.label, on: () => waiting(f), run: () => take(f) }));
 
   return {
@@ -456,7 +464,8 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
     debug: {
       npcs,
       more: {
-        flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: RESERVE_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+        // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/reserve-grey.mjs)
+        story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: RESERVE_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/reserve-grey.mjs): its lands, the route, the
         // landmarks, the wicket home, and the land a point stands in
         // the sapling's days (./sapling.ts): its walk by the day's lever is the world's own pass of piece 10

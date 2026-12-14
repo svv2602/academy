@@ -8756,5 +8756,53 @@
   "style": "joy",
   "voice": "Callirrhoe",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_story_intro_1": {
+  "text": "Є такий куточок, де звірів не кривдять, а бережуть. Це заповідник.",
+  "heard": "Є такий куточок, де звірів не кривдять, а бережуть. Це заповідник.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_story_intro_2": {
+  "text": "Налетів сильний вітер і розніс пірʼїни Лелеки по всіх краях.",
+  "heard": "Налетів сильний вітер і розніс пір’їни лелеки по всіх краях.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_story_intro_3": {
+  "text": "Допоможімо тим, хто тут живе, — і зберемо пірʼїни!",
+  "heard": "Допоможімо тим, хто тут живе, і зберемо пір’їни.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_story_back_1": {
+  "text": "Пірʼїни злетілися на дах хатинки і розкрилися віялом!",
+  "heard": "Пір’їни злетілися на дах хатинки і розкрилися віялом.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_story_back_2": {
+  "text": "Дивись: звірі вийшли з усіх країв, а в небі грає сяйво!",
+  "heard": "Дивись, звірі вийшли з усіх країв, а в небі грає сяйво.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_story_back_3": {
+  "text": "Тепер тут усі здорові, а малеча їде жити на нашу галявину!",
+  "heard": "Тепер тут усі здорові, а малеча їде жити на нашу галявину.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

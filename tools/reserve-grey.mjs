@@ -47,7 +47,7 @@ export const REACHED = 3.5;
  * 1 had none but these; the pet came with piece 6 and the secrets with piece 8; no cut-scenes yet. The feathers that lie in the world are done on the way, inside their
  * chains (the pass takes them as the chain's step `part`): the report must list PARTS_IN_WORLD of them.
  */
-export const PASS_KINDS = ['chain', 'flyover', 'secret', 'pet', 'finale'];
+export const PASS_KINDS = ['chain', 'scene', 'flyover', 'secret', 'pet', 'finale'];
 /** How many parts of the artifact lie in the world (src/worlds/reserve/index.ts FEATHERS; GREY_BUILD.part). */
 export const PARTS_IN_WORLD = 2;
 
