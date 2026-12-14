@@ -9474,13 +9474,15 @@ async (ids) => {
           // ?debug only), no new build is published here (tools/update.mjs does that, with real workers) ----
           {
             const upd = (what) => { throw new Error(`update button: ${what}`); };
-            const idle = () => page.waitForFunction(() => !__game.update.info().checking, null, { timeout: T(30000) }).catch(() => upd('a check of the site did not end')); /* clock: page-load */
+            const idle = () => page.waitForFunction(() => !__game.update.info().checking, null, { timeout: T(90000) }).catch(() => upd('a check of the site did not end')); /* clock: page-load */
             if (!(await visible('#pUpd'))) upd('the parents\' section has no button of the update in the title\'s line');
             await idle();
             // a new version waits: the button is marked, the version line says so; the section measured with both
             await g(() => __game.update.pretend({ state: 'ready', waiting: true }));
             await calm();
-            const due = await g(() => ({ mark: document.querySelector('#pUpd')?.dataset.due, line: document.querySelector('#pUpdate')?.dataset.state }));
+            // (pretended again and read in one go: between two calls the real updater - a check retried without network -
+            // draws its own state over the pretence, on the slow runner with seconds between them)
+            const due = await g(() => { __game.update.pretend({ state: 'ready', waiting: true }); return { mark: document.querySelector('#pUpd')?.dataset.due, line: document.querySelector('#pUpdate')?.dataset.state }; });
             if (due.mark !== '1' || due.line !== 'ready') upd(`a new version waits: the button's mark is "${due.mark}", the version line "${due.line}"`);
             await shot('31-parents-update');
             // Nothing in the title's line is placed by a width measured in one font: another device draws the words wider
@@ -9542,12 +9544,13 @@ async (ids) => {
             for (const [name, info, action, held] of STATES) {
               await g((i) => __game.update.pretend(i), info);
               await calm();
-              const v = await g(() => { const e = document.querySelector('#pUpdSay'), b = document.querySelector('#pUpdDo');
+              // (pretended again in the same call as the reading, as above)
+              const v = await g((i) => { __game.update.pretend(i); const e = document.querySelector('#pUpdSay'), b = document.querySelector('#pUpdDo');
                 // the lines of diagnosis are read out from the phone: whole inside the section and the window, nothing cut or scrolled away
                 const d = document.querySelector('#pUpdDiag'), r = d?.getBoundingClientRect(), box = document.querySelector('#pBody').getBoundingClientRect();
                 const diagIn = !!r && r.height > 0 && r.left >= Math.max(0, box.left) - 0.5 && r.right <= Math.min(innerWidth, box.right) + 0.5 && r.top >= Math.max(0, box.top) - 0.5 && r.bottom <= Math.min(innerHeight, box.bottom) + 0.5
                   && d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1;
-                return { text: (e?.textContent ?? '').trim(), action: b?.dataset.action, held: !!b?.disabled, label: (b?.textContent ?? '').trim(), diag: (d?.innerText ?? '').trim(), diagIn }; });
+                return { text: (e?.textContent ?? '').trim(), action: b?.dataset.action, held: !!b?.disabled, label: (b?.textContent ?? '').trim(), diag: (d?.innerText ?? '').trim(), diagIn }; }, info);
               if (!v.text || !v.label || !v.diag) upd(`"${name}": the view says "${v.text}", its button "${v.label}", the diagnosis "${v.diag}"`);
               if (!v.diagIn) upd(`"${name}": the lines of diagnosis are not whole inside the section: "${v.diag}"`);
               // the build, both scripts, both workers, the last asking and the last return - each named
@@ -9746,7 +9749,8 @@ async (ids) => {
             try {
               again.on('pageerror', (e) => errors.push(`controls, the page opened anew: pageerror: ${e.message}`));
               await again.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : ''));
-              await again.waitForFunction(() => !!window.__game?.tuning, null, { timeout: T(90000) }); /* clock: page-load */
+              // (loaded beside the first page, which goes on drawing: on the runner at 2 s a frame more than 90 s, 2026-12-14)
+              await again.waitForFunction(() => !!window.__game?.tuning, null, { timeout: T(300000), polling: 500 }); /* clock: page-load */
               const r = await read(again);
               if (off(r.t, want).length) errors.push(`controls: a page opened anew does not have them: ${off(r.t, want).join(', ')}`);
               else console.log(`controls: "fast" and "further" applied at once and in a page opened anew (speed ${+r.t.speed.toFixed(2)}, run from ${+r.t.runFrom.toFixed(2)}, camera ${+r.t.camDist.toFixed(2)})`);
@@ -10416,7 +10420,7 @@ async (ids) => {
         const fail = (what) => { throw new Error(`code: ${what}`); };
         const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
         // what a tap's own (async) handler does to the page
-        const handled = (pred, arg, what) => page.waitForFunction(pred, arg, { timeout: T(15000) }).catch(() => fail(what)); /* clock: input-event */
+        const handled = (pred, arg, what) => page.waitForFunction(pred, arg, { timeout: T(90000) }).catch(() => fail(what)); /* clock: input-event */
         const stored = (key = 'amw-save') => g((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
         // the game a save holds (what a code must carry); not the minutes of play or the spot, which move as she plays
         const game = (s) => s && JSON.stringify({ stars: s.stars, name: s.name, dress: s.dress, hair: s.hair, wingColor: s.wingColor, gear: s.gear,
@@ -10452,7 +10456,7 @@ async (ids) => {
           const onLine = await g(() => navigator.onLine);
           if (networkOff && onLine) fail(`${what}: the offline walkthrough - the page is online (navigator.onLine true) after the reload`);
           console.log(`reload: ${what}: ${seen.summary()}${networkOff ? `, navigator.onLine ${onLine}` : ''}`);
-          await page.waitForFunction(() => !!window.__game?.ach, null, { timeout: T(30000) }).catch(() => fail(`no __game after ${what}`)); /* clock: page-load */
+          await page.waitForFunction(() => !!window.__game?.ach, null, { timeout: T(90000) }).catch(() => fail(`no __game after ${what}`)); /* clock: page-load */
           await g(() => __game.ach.hold());
         };
         // "play" and into the world (a new player's tour skipped: it is the block "flyover"'s)
