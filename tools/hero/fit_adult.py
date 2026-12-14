@@ -18,7 +18,7 @@ Steps:
 3. each UAL bone moves to its joint keeping its rest orientation (the clips' rotations stay valid); the fingers are
    scaled about the wrist to the length of the hand;
 4. merge the seams' split vertices, decimate, automatic (heat) weights, then: the head over the neck is the head only; a skirt hangs from the pelvis with
-   a share of both thighs; the legs under it are weighed along their own chain by height (fit.py's rules);
+   a share of both thighs, its front wholly theirs from just under the hips (the lap when she sits); the legs under it are weighed along their own chain by height (fit.py's rules);
 5. the texture down to <texture_px>, export.
 """
 import bpy, bmesh, json, sys
@@ -273,7 +273,11 @@ for v in mesh.data.vertices:
     near = min(((p.x - s * leg_x) ** 2 + (p.y - leg_y) ** 2) ** 0.5 for s in (1, -1))
     if hem is not None and hem - 0.01 * H <= p.z < hip_z + 0.02 * H and near > leg_r * 1.15:
         d = max(0.0, min(1.0, (hip_z - p.z) / max(hip_z - hem, 1e-3)))
-        share = SKIRT_THIGHS * d
+        # the front goes with the thighs from just under the hips - it is her lap when she sits: left to the pelvis it
+        # hung straight down from the waist, an empty hollow over the knees; the back hangs on the pelvis as before
+        lap = smooth((hip_z + 0.02 * H - p.z) / (0.06 * H))
+        ahead = smooth(0.5 - (p.y - leg_y) / (0.07 * H))
+        share = SKIRT_THIGHS * d + (lap - SKIRT_THIGHS * d) * ahead
         t = smooth(0.5 + p.x / (4 * leg_x))
         put(v, {'pelvis': 1 - share, 'thigh_l': share * t, 'thigh_r': share * (1 - t)})
         fixed_skirt += 1
