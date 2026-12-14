@@ -6,7 +6,7 @@ import { findPrice } from './findshop';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
 import { wishedPotions } from './potion-wish';
-import { clipFor, dropped, inTask, laterLog, musicPlaying, soundHeld, speaking, voiceLog, waitingLines } from '../core/audio';
+import { clipFor, dropped, inTask, keepLine, letLine, laterLog, musicPlaying, soundHeld, speaking, voiceLog, waitingLines } from '../core/audio';
 import { voiceNow } from '../core/voice';
 import { shardsSettled } from './dialogue';
 import { tuning } from '../core/tuning';
@@ -223,6 +223,9 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     later: laterLog,
     /** Says a line as a story does, with its subtitle: the walkthrough's own way to have the cat speaking when an event comes. */
     say(key: SpokenKey) { return g.speech.line(key, 'story'); },
+    /** The line sounding now does not end until `letLine()` (src/core/voice.ts keepLine): neither clip nor timer of real time ends it. */
+    keepLine: () => keepLine(),
+    letLine: () => letLine(),
     /** Draws the counters again from the save (the walkthrough's: stars it set itself, the bubble kept clear of the row). */
     hud() { g.refreshHud(); },
     /** What holds the voice (src/core/voice.ts voiceNow, src/core/audio.ts soundHeld) and whether the picture is lost: for a report of a chain that stands. */

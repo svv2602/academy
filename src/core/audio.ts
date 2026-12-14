@@ -5,7 +5,7 @@ import { pauseVoice, resumeVoice, voiceVolume } from './voice';
 import { installEnVoice, pauseEn, resumeEn } from './voice-en';
 
 export {
-  CLIP_RETRIES, CLIP_SILENT_MS, LATER_LIFE, beginTask, borrowed, clearLater, clipFor, dropped, endTask, inTask, laterLog, mayStart, say, sayLater,
+  CLIP_RETRIES, CLIP_SILENT_MS, LATER_LIFE, beginTask, borrowed, clearLater, clipFor, dropped, endTask, inTask, keepLine, laterLog, letLine, mayStart, say, sayLater,
   setCast, speaking, stopVoice, tickLater, voiceLog, voiceText, waitingLines, willSay,
   type ClipTrouble, type Priority, type Spoken,
 } from './voice';

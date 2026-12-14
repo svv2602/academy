@@ -8609,6 +8609,9 @@ try {
           if (firstAcorn) {
             await g(() => { void __game.say('story_crystal_1'); });
             await until(() => __game.speaking, null, 'the line said over the find did not start', 5);
+            // kept until the acorn is taken: its clip and its safety timer run by the wall clock, the jump by the frames
+            // (on a runner with frames of 3-7 s the line was over before the acorn was hers)
+            if (!(await g(() => __game.keepLine()))) fail('the line said over the find could not be kept');
           }
           await page.keyboard.press('Space');
           await until((id) => __game.collect.items[id].taken, acorn.id, 'a jump under an acorn did not take it', 3);
@@ -8617,6 +8620,7 @@ try {
             if (!w1.speaking) fail('the line said over the find ended before the acorn was taken: the wait cannot be seen');
             if (!w1.waiting.includes('collect_first') || w1.starts !== w0.starts) fail(`the word of the first acorn, taken while a line sounds, does not wait: waiting ${JSON.stringify(w1.waiting)}, started ${w1.starts - w0.starts} time(s)`);
             if (w1.turned.length) fail(`the planner turned away ${w1.turned.join(', ')} when the acorn was taken while a line sounds`);
+            await g(() => __game.letLine());
             await until((n) => (window.__starts.collect_first ?? 0) > n, w0.starts, 'the word of the first acorn was not said after the line that sounded', 30);
             // what the queue did since this acorn (__game.later counts from the page's load: a whole session brings words of
             // blocks before this one; a word lost there is the session's end check's - "words of events never said")

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CLIPS from './clips.json';
 import type { SpokenKey } from '../ui/strings';
 import {
-  LATER_LIFE, LATER_MAX, LATER_QUIET, beginTask, clearLater, dropped, endTask, laterLog, say, sayLater, speaking, stopVoice,
+  LATER_LIFE, LATER_MAX, LATER_QUIET, beginTask, clearLater, dropped, endTask, keepLine, laterLog, letLine, say, sayLater, speaking, stopVoice,
   tickLater, waitingLines,
 } from './voice';
 
@@ -238,5 +238,48 @@ describe('the world left', () => {
     // a line of the new world, in its quiet: at once
     later('c');
     expect(log.slice(2)).toEqual(['then c true', 'start c']);
+  });
+});
+
+describe('a line the walkthrough keeps (keepLine)', () => {
+  /** The clip that plays now ends, as the browser would tell it. */
+  let clips: FakeAudio[] = [];
+  beforeEach(() => {
+    clips = [];
+    vi.stubGlobal('Audio', class extends FakeAudio { constructor(src: string) { super(src); clips.push(this); } });
+    vi.useFakeTimers();
+  });
+  afterEach(() => { letLine(); vi.useRealTimers(); });
+
+  it('outlasts its clip and its safety timer, a word waits behind it, and it ends when let go', () => {
+    settle();
+    void say(LINE, 'a line of a talk', 'story');
+    expect(keepLine()).toBe(true);
+    later('first_find');
+    clips[0].onended?.();
+    vi.advanceTimersByTime(60_000);
+    frames(3);
+    expect([speaking(), waitingLines()]).toEqual([true, ['first_find']]);
+    letLine();
+    expect(speaking()).toBe(false);
+    frames(LATER_QUIET + 0.1);
+    expect(log).toEqual(['then first_find true', 'start first_find']);
+  });
+
+  it('let go before its end it sounds on to its end', () => {
+    void say(LINE, 'a line of a talk', 'story');
+    keepLine();
+    letLine();
+    expect(speaking()).toBe(true);
+    clips[0].onended?.();
+    expect(speaking()).toBe(false);
+  });
+
+  it('is still taken away by stopVoice, and there is nothing to keep in silence', async () => {
+    const line = say(LINE, 'a line of a talk', 'story');
+    keepLine();
+    stopVoice();
+    await line;
+    expect([speaking(), keepLine()]).toEqual([false, false]);
   });
 });

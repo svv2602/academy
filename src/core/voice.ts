@@ -295,6 +295,17 @@ export function say(id: SpokenKey, text: string, priority: Priority, speaker?: s
   return begin(priority, (finish, live) => { sound(id, text, finish, live, speaker); });
 }
 
+/** The line that must not end yet (`keepLine`), and whether its end came meanwhile. */
+let kept: (() => void) | null = null, keptDue = false;
+/**
+ * The walkthrough's (`__game.keepLine`, ?debug only): the line sounding now does not end - neither with its clip nor by
+ * its safety timer, both of real time - until `letLine`; another line still takes it away as ever. For a check of what
+ * waits behind a line where a frame lasts seconds. False - nothing sounds.
+ */
+export function keepLine(): boolean { kept = endLine; keptDue = false; return kept !== null; }
+/** Lets the kept line end: at once if its end came meanwhile, else as it would. */
+export function letLine(): void { const line = kept; kept = null; if (line && keptDue && endLine === line) line(); }
+
 /** Starts a line of `priority`: `body` makes it sound, on a shown page; the line ends with `finish`, `live` says it still may. */
 function begin(priority: Priority, body: (finish: () => void, live: () => boolean) => void): Spoken {
   stopVoice();
@@ -304,7 +315,7 @@ function begin(priority: Priority, body: (finish: () => void, live: () => boolea
     // Safe to call again: Chrome reports a cancelled utterance through its own onend / onerror after stopVoice() has settled the line.
     // Only the line that still sounds leaves silence behind: a late call of an interrupted one must not hide its successor.
     // The awaiting code goes on only on a shown page: an end that comes while it is hidden is held until the return.
-    const finish = () => { if (endLine === finish) { endLine = null; sounding = null; } done = true; whenShown(resolve); };
+    const finish = () => { if (kept === finish && endLine === finish) { keptDue = true; return; } if (endLine === finish) { endLine = null; sounding = null; } done = true; whenShown(resolve); };
     const live = () => !done;
     endLine = finish;
     // A line asked for while the page is hidden starts when it is shown again (unless it is stopped before).
