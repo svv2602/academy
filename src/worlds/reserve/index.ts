@@ -20,7 +20,7 @@ import { travel } from '../../game/travel';
 import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
-import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf, printAt } from './layout';
+import { CLOCK, EASEL, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf, printAt } from './layout';
 import { createCamera } from './camera';
 import { COLLECT, DAILY_PLACES, STEP_UP, SUPPORTS, support } from './collect';
 import { FEED_STEP, createFeeding } from './feeding';
@@ -446,7 +446,8 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         if (f) return f.mesh.position;
         const n = npcs.find((x) => !finished(x));
         if (n) return n.pos;
-        return finaleItem.done() ? null : fanSpot;
+        // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
+        return g.easel.goal() ?? (finaleItem.done() ? null : fanSpot);
       },
       animate: (_dt, time) => { flies.update(time); player.update(time); },
       focusDist: () => 6.5,
@@ -524,5 +525,6 @@ export const reserve: WorldDef<Loaded, WorldSky> = {
   chest: CHEST_FLAG,
   collect: COLLECT,                  // pebbles, eggshells and the drops up high (PLAY-25, ./collect.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
+  easel: EASEL,                      // where she sets the pieces of the picture (./layout.ts)
   pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'reserve_pet_found', follow: 'reserve_pet_follow' },
 };

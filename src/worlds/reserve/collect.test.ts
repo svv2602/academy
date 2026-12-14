@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
+import { existsSync } from 'node:fs';
 import { COLLECT_KINDS, collectProblems, isHigh } from '../../game/collections';
+import { easelStand } from '../../game/easel-place';
 import { COLLECT, DAILY_PLACES, STEP_UP, SUPPORTS, support } from './collect';
 import { colliders, ground } from './index';
-import { HOMES, HOUSE, LANDS, landOf, type LandId } from './layout';
+import { EASEL, HOMES, HOUSE, LANDS, landOf, type LandId } from './layout';
 import { Batch } from './look/batch';
 import { onPath, toPath } from './look/ground';
 import { desert, forest, shore, type Block } from './look/lands';
@@ -45,6 +47,19 @@ describe('the collections of the reserve (PLAY-25, the customer\'s word of 2026-
     }
     expect(COLLECT.items.filter((i) => isHigh(i.kind))).toHaveLength(3);
     expect(DAILY_PLACES.map((p) => landOf(p.x, p.z, 0)).sort()).toEqual([...PARTS].sort());
+  });
+
+  it('the picture (PLAY-29): six pieces of a 3 x 2 frame, one in every part; the easel in the yard, off the ways and clear', () => {
+    expect(COLLECT.items.filter((i) => i.kind === 'piece').map((i) => landOf(i.x, i.z, 0)).sort()).toEqual([...PARTS].sort());
+    expect(COLLECT.picture).toMatchObject({ cols: 3, rows: 2 });
+    expect(existsSync(`worlds-data/reserve/${COLLECT.picture!.image}.webp`)).toBe(true);
+    const walls = solid(), busy = reserved().filter((k) => k.x !== EASEL.x || k.z !== EASEL.z);
+    for (const p of [EASEL, easelStand(EASEL)]) {
+      expect(landOf(p.x, p.z, 0)).toBe('yard');
+      expect(onPath(p.x, p.z, 0.8)).toBe(false);
+      for (const k of [...walls, ...busy]) expect(near(k, p), `(${k.x}, ${k.z})`).toBeGreaterThanOrEqual(k.r + 0.5);
+      for (const f of [...sets, ...DAILY_PLACES]) expect(near(f, p)).toBeGreaterThanOrEqual(2.5);
+    }
   });
 
   it('seen from a way and a few steps aside, clear of the things of the tasks, the secrets, the people and the obstacles', () => {

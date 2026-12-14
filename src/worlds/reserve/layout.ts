@@ -51,6 +51,9 @@ export const HOUSE = { x: 0, z: -5, w: 6, d: 4.5, h: 3.2 } as const;
 /** Where the finale is started: in front of the house's door. */
 export const FAN_SPOT: Place = { x: HOUSE.x, z: HOUSE.z + HOUSE.d / 2 + 1.8 };
 
+/** The easel (PLAY-29, src/game/easel.ts): in the yard's east, south of the pen; its picture turned to the yard's middle. */
+export const EASEL = { x: 6.5, z: 2.5, facing: Math.atan2(-6.5, -2.5) } as const;
+
 /** The residents' places (docs/worlds/world-6.md «Персонажи»): Бурмило at the edge of the forest by the yard. */
 export const HOMES: Record<string, Place & { heading: number }> = {
   burmylo: { x: LANDS.forest.x + 8, z: LANDS.forest.z + 5, heading: 2.0 },

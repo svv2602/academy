@@ -176,6 +176,11 @@ dedicated to the public domain under CC0 1.0; the pictures and the models viewed
 charge of 2026-12-11 («да, делай задел декора»; 2026-12-10: «принимай решение по моделям самостоятельно - у нас уже
 согласован основной стиль»). Joined into one model over one atlas by `tools/yard-atlas.mjs`.
 
+The picture of the reserve's easel (world 6; `worlds-data/reserve/story/reserve/w6_picture.webp`, in a build that has the
+world) — generated with the model Seedream 5.5 through the Magnific service on 2026-12-14 (paid Plus subscription) after
+frames of our own models of the game, the third of three tries; dedicated to the public domain under CC0 1.0; viewed and
+accepted by the customer on 2026-12-14. Scaled to 960×536.
+
 The characters of the reserve (world 6, «Заповідник»; sources in `models-src/reserve/`, shipped as
 `worlds-data/reserve/models/reserve/` in a build that has the world, loaded by `src/worlds/reserve/residents.ts`): Burmylo the badger (`burmylo.glb`), Shustriachka the ground squirrel (`shustriachka.glb`), Babtsia
 Povilna the tortoise (`povilna.glb`), Titka Leleka the stork (`leleka.glb`) and a polar bear cub of the Polar edge

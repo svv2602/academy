@@ -9,5 +9,5 @@ import type { WorldInfo } from '../../game/world';
 export const RESERVE_INFO: WorldInfo = {
   id: 'reserve', secrets: ['reserve_chest', 'aurora', 'nest_cam', 'oasis_mirage'],   // ./secrets.ts RESERVE_SECRETS
   // the kinds of the finds of ./collect.ts COLLECT, in its order (src/worlds/meta.test.ts holds them equal)
-  collect: { items: [...Array(6).fill({ kind: 'pebble' }), ...Array(6).fill({ kind: 'eggshell' }), ...Array(3).fill({ kind: 'rainbow' })] },
+  collect: { items: [...Array(6).fill({ kind: 'pebble' }), ...Array(6).fill({ kind: 'eggshell' }), ...Array(3).fill({ kind: 'rainbow' }), ...Array(6).fill({ kind: 'piece' })] },
 };
