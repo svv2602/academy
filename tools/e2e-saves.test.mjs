@@ -8,8 +8,9 @@ import { ERA, SAVE_VERSION, defaultSave, defaultWorld, loadSave } from '../src/c
 import { QUESTS } from '../src/worlds/fairy/quests';
 import { LATE_SKILLS } from '../src/game/skills';
 import { settleOldParts } from '../src/worlds/fairy/parts';
+import { shownCharacters } from '../src/game/in-order';
 import { RESERVE_SHAPES } from '../src/game/build/reserve-gifts';
-import { RESERVE_PIECES } from './e2e-saves.mjs';
+import { NOT_IN_ORDER, OUT_OF_ORDER, RESERVE_PIECES } from './e2e-saves.mjs';
 import { ALL_PIECES, BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_UNSEEN, PROLOGUE_WORLD, UPRIGHT, UPRIGHT_PIECES, baseSave, parentsData, piecesOf, startSave } from './e2e-saves.mjs';
 import { BED_MARK as GAME_BED_MARK, BED_MAX } from '../src/worlds/fairy/bed';
 
@@ -117,10 +118,22 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
   it.each(withSave)('the save of "%s" has done every friend the group does not play before it, and none it plays', (group) => {
     const { friends } = GROUPS[group];
     const s = JSON.parse(startSave(group));
-    const done = Object.keys(s.worlds.fairy.quests);
+    // a game not in order (its friends all in the world, src/game/in-order.ts) has the deer begun besides, and nothing else
+    const out = NOT_IN_ORDER.includes(group);
+    const quests = Object.fromEntries(Object.entries(s.worlds.fairy.quests).filter(([id, n]) => !(out && OUT_OF_ORDER[id] === n)));
+    if (out) expect(Object.keys(quests).length).toBe(Object.keys(s.worlds.fairy.quests).length - Object.keys(OUT_OF_ORDER).length);
+    const done = Object.keys(quests);
     for (const id of friends) expect(done).not.toContain(id);
     // the friends before the group's own in the order of the world, and every one of them finished
-    for (const [id, n] of Object.entries(s.worlds.fairy.quests)) expect(n).toBe(QUESTS.find((q) => q.id === id).steps.length);
+    for (const [id, n] of Object.entries(quests)) expect(n).toBe(QUESTS.find((q) => q.id === id).steps.length);
+    // a save done in the order of the world (the first ones) has those and the next one in the world, and its group plays
+    // its friends in that order; any other has them all (finale: the deer after the queen) - as NOT_IN_ORDER's
+    const seen = shownCharacters(QUESTS, s.worlds.fairy.quests), ids = QUESTS.map((q) => q.id);
+    const prefix = !out && done.every((id) => ids.indexOf(id) < done.length);
+    if (prefix) {
+      expect(seen).toEqual(ids.slice(0, Math.min(ids.length, done.length + 1)));
+      expect(friends).toEqual(ids.slice(done.length, done.length + friends.length));
+    } else expect(seen).toEqual(ids);
     // a save of the game of now: the first world does not move it on as a save from before the hidden parts
     expect(settleOldParts(structuredClone(s.worlds.fairy))).toBe(false);
     expect(s.played).toBe(true);
@@ -144,7 +157,7 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     expect(keys(JSON.parse(startSave('world1b')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries(GROUPS.world1.friends.map((f) => [f, 1]))));
     // the cat's "go on" after a shard is pressed both ways, a way a piece
     expect([GROUPS.world1.shard, GROUPS.world1b.shard]).toEqual(['during', 'after']);
-    expect(keys(JSON.parse(startSave('world2')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries([...GROUPS.world1.friends, ...GROUPS.world1b.friends].map((f) => [f, 1]))));
+    expect(keys(JSON.parse(startSave('world2')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries([...GROUPS.world1.friends, ...GROUPS.world1b.friends, ...Object.keys(OUT_OF_ORDER)].map((f) => [f, 1]))));
     expect(JSON.parse(startSave('shop')).worlds.fairy.final).toBe(true);
     expect(JSON.parse(startSave('finale')).worlds.fairy.final).toBe(false);
   });

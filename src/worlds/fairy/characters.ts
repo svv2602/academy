@@ -10,6 +10,8 @@ import { wearRegalia } from '../../game/regalia';
 import { KING_HIDDEN, KING_REGALIA, KING_TINT } from './king-look';
 import { QUEEN_REGALIA, QUEEN_WINGS } from './queen-look';
 import { QUESTS, chainDone, type QuestDef } from './quests';
+import { shownCharacters } from '../../game/in-order';
+import { colliders, type Collider } from './terrain';
 
 /** A friend of the first world: its quest and the greeting it says the first time (`<id>_hi`, src/worlds/fairy/strings.ts). */
 export type Friend = QuestDef & { hi: `${QuestDef['id']}_hi`; asks: readonly (`${QuestDef['id']}_tale` | null)[] };
@@ -20,7 +22,12 @@ export type Friend = QuestDef & { hi: `${QuestDef['id']}_hi`; asks: readonly (`$
 export const FRIENDS: readonly Friend[] = QUESTS.map((q) => ({ ...q, hi: `${q.id}_hi` as const,
   asks: q.steps.map((s) => (s === 'tale' ? `${q.id}_tale` as const : null)) }));
 
-export interface Npc extends WorldNpc { def: Friend }
+/**
+ * `here` - in the world now (WorldDef.inOrder: in a game that goes in order only the next friend is; ./index.ts sets the
+ * world's rule): out of it, the figure, its mark and its horn are not drawn, its talk is off and its place lets her
+ * through (`body.away`), while the stars and glades laid out still keep clear of it.
+ */
+export interface Npc extends WorldNpc { def: Friend; here: boolean; body: Collider }
 
 export interface Characters {
   /** The quest characters in the order of QUESTS; the same array for the whole game (window.__game reads it). */
@@ -34,7 +41,7 @@ export interface Characters {
   readonly gear: Gear;
   /** After the heroine has moved: her wings beat fast in the air (and her trail sparkles), the queen's slowly. */
   wings(time: number, grounded: boolean): void;
-  /** The characters, their marks, the unicorn's horn and the queen's crown. */
+  /** The characters, their marks, the unicorn's horn and the queen's crown; the next friend appears with a sparkle. */
   update(dt: number, time: number): void;
 }
 
@@ -42,8 +49,8 @@ export interface Characters {
  * The heroine's wings and items, and the quest characters (ARCH-05). `searching` is read in every frame: while the stars are
  * searched for, the deer's mark is hidden.
  */
-export function createCharacters(g: Game, L: FairyLoads, searching: () => boolean, scope: WorldScope): Characters {
-  const { scene, hero, ws, ground, groundY } = g;
+export function createCharacters(g: Game, L: FairyLoads, searching: () => boolean, scope: WorldScope, inOrder = false): Characters {
+  const { scene, hero, ws, groundY } = g;
   const { uniRig, foxRig, kingRig, deerRig, queenRig, starGeo } = L;
   // Fairy wings: two translucent petals behind the shoulders.
   const wingShape = new THREE.Shape();
@@ -80,11 +87,24 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
     actor.root.position.copy(pos); actor.heading = def.heading; actor.root.rotation.y = def.heading;
     scene.add(actor.root);
     actor.play('Idle');
-    ground.block(def.x, def.z, 0.8);
+    // its place in the colliders in the order it always took (the order decides where the ground stars lie)
+    const body: Collider = { x: def.x, z: def.z, r: 0.8 };
+    colliders.push(body);
     const mark = new THREE.Mesh(starGeo, starMat);
     scene.add(mark);
-    return { def, actor, pos, mark, idle: 'Idle', timer: 3 + Math.random() * 5 };
+    return { def, actor, pos, mark, idle: 'Idle', timer: 3 + Math.random() * 5, here: true, body };
   });
+  /** Who is in the world by the chains done (WorldDef.inOrder); `sparkle` - one who comes in now does so with a burst. */
+  const place = (sparkle: boolean) => {
+    const ids = inOrder ? shownCharacters(FRIENDS, ws.quests) : null;
+    for (const n of npcs) {
+      const here = ids === null || ids.includes(n.def.id);
+      if (here === n.here) continue;
+      n.here = here; n.actor.root.visible = here; n.body.away = !here;
+      if (here && sparkle) g.sparks.burst(n.pos.clone().setY(n.pos.y + 1), '#fff2a8', 40, 3);
+    }
+  };
+  place(false);
   const npc = (id: QuestDef['id']) => npcs.find((n) => n.def.id === id)!;
   // the queen's own look (./queen-look.ts): lilac wings behind her mantle, the mantle, her loose hair and her crown on her bones
   const queenWings = addWings(queenRig.root, QUEEN_WINGS.color, 1.25, 1.0, QUEEN_WINGS.opacity, -0.24);
@@ -111,7 +131,9 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
     // quest characters: turn to the heroine when she is close, otherwise live their own life
     update: (dt, time) => {
       const hp = hero.root.position;
+      place(true);
       for (const n of npcs) {
+        if (!n.here) { n.mark.visible = false; continue; }
         const d = Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z);
         n.actor.face(d < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
         if (!g.busy && (n.timer -= dt) < 0) {
@@ -124,6 +146,7 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
         n.mark.rotation.y = time * 2; n.mark.position.set(n.pos.x, n.pos.y + (n.def.id === 'unicorn' ? 3 : n.def.id === 'fox' ? 1.7 : 2.6) + Math.sin(time * 2.5) * 0.15, n.pos.z);
         n.actor.update(dt);
       }
+      horn.visible = npc('unicorn').here;
       if (uniHead) {
         // The head bone points along the muzzle; the horn sits on the forehead and leans back a little.
         const hb = uniHead as THREE.Object3D;

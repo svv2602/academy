@@ -91,7 +91,8 @@ export interface CharacterDef {
   plays?: readonly Step[];
 }
 
-export interface Npc { def: CharacterDef; actor: Actor; pos: THREE.Vector3; mark: THREE.Mesh; idle: string; timer: number }
+/** `here` false: not in the world now (WorldDef.inOrder); absent - it is. */
+export interface Npc { def: CharacterDef; actor: Actor; pos: THREE.Vector3; mark: THREE.Mesh; idle: string; timer: number; here?: boolean }
 
 /** The lines of the shared conversation that belong to a world. */
 export interface WorldLines { intro?: SpokenKey; partGiven: SpokenKey; allParts: SpokenKey; partTitle: Key; partText: Key }
@@ -220,6 +221,19 @@ export interface WorldDef<L = unknown, S extends WorldSky = WorldSky> {
   left?(ws: WorldState, save: Save, why: 'tap' | 'entry'): SpokenKey | null;
   readonly ground: WorldGround;
   readonly characters: readonly CharacterDef[];
+  /**
+   * The characters one at a time, in the order of `characters` (./in-order.ts; the customer's words of 2026-12-14 for the
+   * first world, «Строго по одному»): in a game that goes in order only the next one whose chain is not done is in the
+   * world, the next appears once it is. Absent: every character is there from the start (a free choice).
+   */
+  readonly inOrder?: boolean;
+  /**
+   * Where the world's opening scene (`story_intro`) waits for her when the prologue was shown at the same "Play"
+   * (src/game/intro-wait.ts; the customer's word of 2026-12-14: she runs to the broken Crystal herself): the cat's
+   * sparkles lead there, the scene starts as she comes near, after a while, or as she comes up to a character, and is
+   * played without the frames of the lines `without`. Absent: the scene is played at once, as before.
+   */
+  readonly introAt?: { readonly x: number; readonly z: number; readonly without?: readonly SpokenKey[] };
   /**
    * The place of the world's artifact on the shelf of the book (0-4, src/ui/book.ts): a world with one brings an
    * artifact back with its final (src/game/artifacts.ts); absent - the world has none (the hub). The probe world has

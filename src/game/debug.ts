@@ -14,6 +14,7 @@ import { createRng } from '../core/rng';
 import { canvasText } from '../core/canvas-text';
 import { CAT_TAP_Y } from './companion';
 import { uTime } from '../core/materials';
+import { introState } from './intro-wait';
 import { cheatTask, runTask, showTask, type TaskResult } from './taskviews/panel';
 import { riddleExample } from './tasks/riddle';
 import { measureOf, type MeasureMode } from './tasks/measure';
@@ -137,7 +138,7 @@ export interface DebugExtras {
 /** The change of world as window.__game shows it (src/game/travel.ts). */
 export interface DebugTravel { readonly world: string; readonly active: boolean; go(id: string): Promise<boolean>; readonly built?: DebugBuilt | null }
 /** What the world played built, as far as window.__game reads it (null between two worlds): its own items of the world description, if it hands any in. */
-export interface DebugBuilt { items?(): readonly WorldItem[] }
+export interface DebugBuilt { items?(): readonly WorldItem[]; readonly frame?: { goal(): { x: number; z: number } | null } }
 
 /**
  * Test/debug hook (ARCH-11): window.__game, only with ?debug or on the development server. The walkthrough
@@ -176,6 +177,12 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   const described = (): WorldItem[] | null => { const built = travel.built; return built?.items ? describeWorld(g, built.items()) : null; };
   const game: Record<string, unknown> = {
     hero, cat, cam, save, flies, scene, camera, renderer, THREE, npcs: world.npcs, voice: voiceLog, dropped, tuning,
+    // the world's scene waiting after the prologue (src/game/intro-wait.ts): the walkthrough reads it and moves its clock
+    intro: introState,
+    /** She walks to (x, z) by herself, as after a tap on the ground there (src/game/player.ts `auto`). */
+    walkTo: (x: number, z: number) => { g.auto = { x, z, stuck: 0, last: 1e9 }; },
+    /** She is walking by herself to a place (`walkTo`, a tap on the ground). */
+    get walking() { return g.auto !== null; },
     get busy() { return g.busy; },
     /** The picture is lost (src/core/contextloss.ts): the game stands. */
     get dark() { return g.dark; },
@@ -487,6 +494,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get state() { const { show, a, fresh, quiet, asked, choice } = guideState; return { show, a, fresh, quiet, asked, choice }; },
       choice: (c: HintsChoice) => { if (c === 'world') delete g.save.hints; else g.save.hints = c; },
       ask: () => guideState.ask(),
+      /** Where the world's own sparkles lead now (BuiltWorld.goal), as x and z; null - nowhere. */
+      goal: () => { const v = travel.built?.frame?.goal(); return v ? { x: v.x, z: v.z } : null; },
     },
     /**
      * The steps «things → picture → numbers» of the number tasks (src/game/tasks/cpa.ts): `step(level)` - the one a task

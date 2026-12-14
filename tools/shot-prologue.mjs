@@ -12,9 +12,21 @@
 /**
  * The prologue «Ліра» at "Play" of a new game (src/game/prologue.ts; the piece prologue plays it whole): waits for it to
  * come or for the game to start without it (its pack not here - offline - or the save saw it), then closes it by its skip
- * button as a tap would. Resolves once nothing of it lies over the game.
+ * button as a tap would. Resolves once nothing of it lies over the game - and the first world's introduction, which then
+ * waits for the Crystal, has started (as it did right after the prologue before).
  */
 export async function passPrologue(page, T = (ms) => Math.round(ms * Number(process.env.E2E_SLOW || 1))) {
+  await closePrologue(page, T);
+  // the first world's introduction then waits for the Crystal (src/game/intro-wait.ts; the pieces world1 and prologue
+  // play that wait): here its 45 s are over at once, and it comes as it came right after the prologue before
+  if (await page.evaluate(() => window.__game?.intro?.waiting === true)) {
+    await page.evaluate(() => { __game.intro.seconds = 1e9; });
+    await page.waitForFunction(() => !__game.intro.waiting, null, { timeout: T(60000), polling: 200 }) /* clock: page-load */
+      .catch(() => { throw new Error('the waiting introduction of the first world did not start when its time was over'); });
+  }
+}
+
+async function closePrologue(page, T) {
   // a game without the prologue (a stand-in page of the tests) has nothing of it to wait for
   if (!(await page.evaluate(() => !!window.__game?.prologue))) return;
   // a save that saw it never meets it again - but "seen" is also the mark of one just begun: with its pack brought by the
@@ -126,8 +138,20 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       for (const f of shown.log) if (f.mode !== '25d') left.push(`frame ${f.index + 1} (${f.image}) shown ${f.mode === 'none' ? 'without its picture' : 'flat, its depth map did not load'}`);
       if (shown.ended !== 'end') left.push(`it ended by "${shown.ended}", not by the taps`);
       if (left.length) fail(`a new save: ${left.join('; ')}`);
-      // then the introduction of the first world, as for every new save
-      await s.until(() => __game.story?.active && __game.story.id === 'story_intro', null, 'a new save: no introduction of the first world after the prologue');
+      // then the introduction of the first world waits for the Crystal (src/game/intro-wait.ts): a reload while it waits
+      // has no prologue, puts her at the spawn and counts its seconds anew; the first friend's approach starts it
+      await s.until(() => __game.intro.waiting && !__game.story.active, null, 'a new save: the introduction does not wait for the Crystal after the prologue');
+      await s.p.evaluate(() => { __game.intro.seconds = 30; });
+      await s.load();
+      await s.play();
+      await s.none('a reload while the introduction waits');
+      await s.until(() => __game.intro.waiting && !__game.busy, null, 'a reload while the introduction waits: it waits no more', 120000);
+      const back = await s.p.evaluate(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z, seconds: __game.intro.seconds, on: __game.story.active }));
+      if (Math.hypot(back.x, back.z - 14) > 2 || back.seconds > 15 || back.on) fail(`a reload while the introduction waits: ${JSON.stringify(back)}, not at the spawn with its seconds anew`);
+      await s.p.evaluate(() => { const n = __game.npcs.find((x) => x.here); __game.teleport(n.pos.x + 1.4, n.pos.z + 1.4); });
+      await s.until(() => __game.story?.active && __game.story.id === 'story_intro', null, 'a new save: the first friend\'s approach did not start the introduction');
+      const why = await s.p.evaluate(() => ({ why: __game.intro.why, count: __game.story.count }));
+      if (why.why !== 'character' || why.count !== 4) fail(`the first friend's approach: the introduction came by "${why.why}" with ${why.count} frames, not by the friend with 4`);
       // the new heroine's frame of the introduction, from the pack (src/worlds/fairy/story.ts `hers`), in 2.5D
       await s.until(() => __game.story.index === 0 && !__game.story.fading, null, 'a new save: the first frame of the introduction did not come', 120000);
       const first = await s.p.evaluate(() => __game.story.log.at(-1));
@@ -137,7 +161,7 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       const voice = await s.p.evaluate(() => ({ synth: [...new Set(__game.voice.synth)].filter((k) => k.startsWith('prologue_')), dropped: __game.dropped.filter((k) => k.startsWith('prologue_')) }));
       if (voice.synth.length) fail(`its lines left to the synthesizer: ${voice.synth.join(' ')}`);
       if (voice.dropped.length) fail(`its lines turned away: ${voice.dropped.join(' ')}`);
-      console.log(`prologue: a new save sees no name to type, then the prologue - ${n} frames by taps, in 2.5D, every line from its clip - then the introduction in her frames`);
+      console.log(`prologue: a new save sees no name to type, then the prologue - ${n} frames by taps, in 2.5D, every line from its clip - then the introduction waits for the Crystal (a reload: at the spawn, its seconds anew), the first friend's approach starts it, 4 frames in hers`);
       // a reload: no prologue; the book has it, its skip button closes it
       await s.load();
       await s.play();

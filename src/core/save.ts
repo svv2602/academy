@@ -36,6 +36,12 @@ export interface WorldState {
   starsTaken: number[];             // ids of collected world stars
   flags: Record<string, boolean>;   // the world's own one-off things by its names (the first world: `chest` is open)
   pos: [number, number] | null;     // where the heroine stood
+  /**
+   * The world's opening scene after the prologue (src/game/intro-wait.ts, WorldDef.introAt): 'waits' - the prologue was
+   * shown and the scene waits for her at its place (a reload starts her at the spawn again and the wait anew); 'short' -
+   * it was shown there, without the frames of its `without` (the book shows it so). Absent: as before the prologue.
+   */
+  intro?: 'waits' | 'short';
   /** The mysterious stars of the day (src/game/mystery.ts): absent until the first of them is shown; mended where read. */
   mystery?: { day: string; solved: number[]; told?: boolean };
   /**

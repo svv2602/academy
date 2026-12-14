@@ -207,7 +207,7 @@ import { WORLDS_LIST } from './vite-worlds.mjs';
 import { isVoice, worldOf } from './world-files.mjs';
 import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
 import { hoursOfDay } from './world-pass.mjs';
-import { HUB_SAVES, seenPrologue } from './e2e-saves.mjs';
+import { CHAINS_FLAG, HUB_SAVES, OUT_OF_ORDER, baseSave, seenPrologue } from './e2e-saves.mjs';
 import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, HUB_BUDGET, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
 import { treeFinal } from './tree-final.mjs';
 import { gladePass } from './glade-pass.mjs';
@@ -2131,11 +2131,21 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
      * and only they. `saving` - the browser asks to save data (navigator.connection.saveData): "Play" downloads no next
      * world in the background, so only the change of world itself can bring the probe world into the cache.
      */
+    const travelSave = () => {
+      const s = seenPrologue(baseSave());
+      s.played = true; s.launches = 1;
+      s.worlds.fairy.quests = { ...OUT_OF_ORDER };
+      s.worlds.fairy.flags = { ...s.worlds.fairy.flags, [CHAINS_FLAG]: true };
+      return s;
+    };
     const open = async (name, lost, saving = false) => {
       const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
       // R61: the gift of a new day (PLAY-21) is held, as in tools/shot.mjs: the stars counted here are the tasks' alone.
       await ctx.addInitScript(() => { sessionStorage.setItem('amw-gift-hold', '1'); sessionStorage.setItem('amw-mystery-hold', '1'); });
       await ctx.route((u) => !own(u.href), (route) => route.abort());   // nothing leaves for the internet
+      // A game played before, not in order (the deer begun, src/game/in-order.ts): every friend of the first world is
+      // there - the unicorn greets, the fox gives her task - and the prologue seen (the part walk plays a new game).
+      await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); }, JSON.stringify(travelSave()));
       if (saving) await ctx.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }); });
       // The page says when it starts to go away; the requests of it cut off then are no failure (leavingGuard).
       const guard = leavingGuard();

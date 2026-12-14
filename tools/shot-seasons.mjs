@@ -80,6 +80,8 @@ export async function seasonsBlock(x) {
   if (!spring0) fail('no pack of the spring ("spring-pack") once the spring is set');
   if (!(await gameUntil(() => !__game.speaking && !__game.busy, null, 40))) fail('the game kept speaking 40 s after the spring was set');
   await g(() => { __game.save.worlds.fairy.quests.queen = 1; });
+  // the first world goes in order (src/game/in-order.ts): a chain finished out of turn shows every friend - from the next frame
+  if (!(await gameUntil((id) => __game.npcs.find((n) => n.def.id === id).here, 'queen', 5))) fail('the queen is not in the world once her chain is finished');
   await g(() => { const q = __game.npcs.find((n) => n.def.id === 'queen'); __game.teleport(q.pos.x + 2, q.pos.z + 2); });
   await g(() => __game.talk('queen'));
   await gameFor(() => __game.worldTask?.state?.kind === 'half', null, 60)
@@ -268,6 +270,7 @@ export async function seasonsBlock(x) {
   // the piece's save has the fox's chain done only (tools/e2e-saves.mjs foxDone): the deer's is finished here, as a
   // request of a season comes once its resident's chain is (src/game/dialogue.ts) - her two steps, «stars» and «tale»
   await g(() => { __game.save.worlds.fairy.quests.deer = 2; });
+  if (!(await gameUntil((id) => __game.npcs.find((n) => n.def.id === id).here, 'deer', 5))) fail('the deer is not in the world once her chain is finished');
   await g(() => { const d = __game.npcs.find((n) => n.def.id === 'deer'); __game.teleport(d.pos.x + 2, d.pos.z + 2); });
   await g(() => __game.talk('deer'));
   await gameFor(() => __game.worldTask?.state?.kind === 'sort', null, 60)

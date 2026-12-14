@@ -199,13 +199,18 @@ export function buildTerrain(segments: number) {
   return mesh;
 }
 
-/** A round obstacle; with `top`, one she can be up on: from her feet at `top` and above it does not keep her out. */
-export interface Collider { x: number; z: number; r: number; top?: number }
+/**
+ * A round obstacle; with `top`, one she can be up on: from her feet at `top` and above it does not keep her out.
+ * `away` - the place of a character not in the world yet (./characters.ts, WorldDef.inOrder): a walker (a point with
+ * its height) passes it, a place being laid out (a point without one: a star, a glade) still keeps clear of it.
+ */
+export interface Collider { x: number; z: number; r: number; top?: number; away?: boolean }
 export const colliders: Collider[] = [];
 
 /** Keeps a walker out of props, deep water and the hills around the valley. */
 export function resolve(p: { x: number; z: number; y?: number }, radius: number) {
   for (const c of colliders) {
+    if (c.away && p.y !== undefined) continue;
     if (c.top !== undefined && p.y !== undefined && p.y >= c.top) continue;
     const dx = p.x - c.x, dz = p.z - c.z, min = c.r + radius;
     const d2 = dx * dx + dz * dz;

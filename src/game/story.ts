@@ -184,6 +184,8 @@ export interface StoryPlayer {
   /** The scene on screen and its frame, null / -1 when none. */
   readonly id: string | null;
   readonly index: number;
+  /** The frames of the scene shown now (fewer than its own when some were left out), 0 - none shown. */
+  readonly count: number;
   /** Seconds of game time since the start of the frame's pass, and the seconds of the pass. */
   readonly elapsed: number;
   readonly pass: number;
@@ -193,8 +195,11 @@ export interface StoryPlayer {
   readonly log: readonly ShownFrame[];
   /** Debug: every frame flat, as if its 2.5D had broken. */
   flat: boolean;
-  /** Shows the scene `id` (nothing recorded); settles with how it ended. 'busy': another scene holds the controls. */
-  play(id: string): Promise<'end' | 'skip' | 'busy' | 'none'>;
+  /**
+   * Shows the scene `id` (nothing recorded); settles with how it ended. 'busy': another scene holds the controls.
+   * `without` - the lines whose frames are left out (the first world's introduction at the Crystal has no greeting).
+   */
+  play(id: string, o?: { without?: readonly string[] }): Promise<'end' | 'skip' | 'busy' | 'none'>;
   /** A tap: the next frame, or the end after the last one. */
   next(): void;
   /** The skip button: the end of the whole scene. */
@@ -512,17 +517,21 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
     get active() { return active !== null; },
     get id() { return active?.id ?? null; },
     get index() { return index; },
+    get count() { return active?.shots.length ?? 0; },
     get elapsed() { return elapsed; },
     get pass() { return pass; },
     get fading() { return fade < 1; },
     get flat() { return flat; },
     set flat(v: boolean) { flat = v; },
-    play(id) {
+    play(id, o = {}) {
       const story = stories.find((s) => s.id === id);
       if (!story) return Promise.resolve('none');
       if (active || g.busy) return Promise.resolve('busy');
       // the new heroine's frames, when the scene has them and she is the one playing (asked as it starts)
-      active = story.hers && hers() ? { ...story, shots: story.hers } : story;
+      const all = story.hers && hers() ? story.hers : story.shots;
+      const shots = o.without?.length ? all.filter((f) => !o.without!.includes(f.line)) : all;
+      if (!shots.length) return Promise.resolve('none');
+      active = { ...story, shots };
       // Meanwhile the heroine stands and the joystick and the jump button are hidden; the overlay lies over the rest.
       g.busy = true; g.auto = null; setAct(null);
       g.speech.caption(null);
@@ -566,12 +575,12 @@ export const storyOf = (g: Game): StoryPlayer | null => players.get(g) ?? null;
  * shows it anyway and marks nothing. Meanwhile the heroine stands (`g.busy`); the tap that goes on reaches neither the
  * canvas (no walk) nor a button: the overlay lies over them. True when it was shown.
  */
-export async function playStory(g: Game, id: string, o: { record?: boolean } = {}): Promise<boolean> {
+export async function playStory(g: Game, id: string, o: { record?: boolean; without?: readonly string[] } = {}): Promise<boolean> {
   const p = players.get(g), record = o.record ?? true;
   if (!p || p.active || g.busy || !p.stories.some((s) => s.id === id)) return false;
   if (record && g.ws.flags[id]) return false;
   if (record) { g.ws.flags[id] = true; g.persist(); }
-  await p.play(id);
+  await p.play(id, { without: o.without });
   return true;
 }
 

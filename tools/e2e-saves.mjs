@@ -212,6 +212,12 @@ const foxDone = () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { coun
  * src/game/playtime.ts dayKey): a piece started at midnight may still meet it.
  */
 /** Today as the game keeps it (local time, src/game/playtime.ts dayKey). */
+// A game not played in order (WorldDef.inOrder, src/game/in-order.ts): the deer begun out of turn - every friend is in the
+// first world, as in a game played before the rule. For the pieces that play or meet a friend after the next one.
+export const OUT_OF_ORDER = { deer: 1 };
+const outOfOrder = (s) => { Object.assign(s.worlds.fairy.quests, OUT_OF_ORDER); return s; };
+/** The groups whose save is a game not in order (`outOfOrder`): world2 plays the queen, fairy-ep2 her crown. */
+export const NOT_IN_ORDER = ['world2', 'fairy-ep2'];
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const fairiesDay = () => { const s = foxDone(); s.worlds.fairy.daily = todayKey(); return s; };
 /**
@@ -238,8 +244,10 @@ export const GROUPS = {
   // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the collisions, the
   // creatures, the magic of four shards (the shards its chains gave back) - none of them needs the finished world
   world2: {
-    save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }),
-    friends: ['mushking', 'queen'], blocks: ['world-sort', 'broken-talk', 'collisions', 'creatures', 'magic', 'achievements'], ach: ACH_BASE,
+    // a game not in order (the deer begun): the queen is in the world before the deer's chain is done - played first: with
+    // the king done the deer begun would be next in turn, the queen not yet
+    save: () => outOfOrder(played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } })),
+    friends: ['queen', 'mushking'], blocks: ['world-sort', 'broken-talk', 'collisions', 'creatures', 'magic', 'achievements'], ach: ACH_BASE,
   },
   // the tuning panel, the stand (no walking under a taken control) and the three secrets: the second half of world2
   // (2026-12-08: world2 came to 1377-1389 s of its 1800 on desktop, offline and silent, 77 % - its two chains 356-438 s,
@@ -422,7 +430,8 @@ export const GROUPS = {
   // queues is said in the calm of the block after it); the early bed last
   'fairy-ep': { save: () => fairiesDay(), friends: [], blocks: ['drawing', 'niche', 'castle-door', 'butterfly5', 'firefly'] },
   // the fox's hiding place is by the drawing's tree: the piece starts with it found
-  'fairy-ep2': { save: () => drawingFound(), friends: [], blocks: ['fox-cache', 'crown'] },
+  // (a game not in order: the crown is the queen's, and she is in the world before the deer's chain is done)
+  'fairy-ep2': { save: () => outOfOrder(drawingFound()), friends: [], blocks: ['fox-cache', 'crown'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
   // A phone held upright is a tab of the browser: the installed game is always lying (the manifest's «landscape»). Upright

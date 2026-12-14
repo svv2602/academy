@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { introWaits } from './intro-wait';
 import { tint } from '../core/assets';
 import { beginTask, endTask, say, sfx } from '../core/audio';
 import { tuning } from '../core/tuning';
@@ -194,6 +195,12 @@ export interface WorldEntry {
   left?: WorldDef['left'];
   /** The places of its mysterious stars (WorldDef.mystery); absent: none. */
   mystery?: WorldDef['mystery'];
+  /** Where its opening scene waits after the prologue (WorldDef.introAt, ./intro-wait.ts); absent: played at once. */
+  introAt?: WorldDef['introAt'];
+  /** Its characters one at a time (WorldDef.inOrder, ./in-order.ts); absent: all of them. */
+  inOrder?: WorldDef['inOrder'];
+  /** Its characters where they stand, `here` false while not in the world (the built world's `debug.npcs`); absent: none. */
+  npcs?(): readonly { pos: THREE.Vector3; here?: boolean }[];
   /** The places a command of Pip can send her to (WorldDef.enPlaces, src/game/worldtasks/en-go.ts); absent: none. */
   enPlaces?: WorldDef['enPlaces'];
   /** The places a signpost or a scroll of the day can name (WorldDef.readPlaces, src/game/worldtasks/signpost.ts); absent: none. */
@@ -219,6 +226,8 @@ export function worldPart(save: Save, w: WorldEntry, from: string | null = null)
   const came = from !== null ? w.arrive?.(from) ?? null : null;
   const start = came
     ? { x: came.x, z: came.z, facing: came.facing ?? ENTRY_HEADING }
+    // the world's scene still waits at its place (./intro-wait.ts): from the spawn again, not standing at the place
+    : introWaits(ws) ? { x: w.spawn.x, z: w.spawn.z, facing: ENTRY_HEADING }
     : { x: ws.pos?.[0] ?? w.spawn.x, z: ws.pos?.[1] ?? w.spawn.z, facing: ENTRY_HEADING };
   return { worldId: w.id, ws, ground: w.ground, world: w, start, crystals: w.crystals };
 }

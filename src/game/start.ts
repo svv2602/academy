@@ -14,6 +14,7 @@ import { tour } from './flyover';
 import { atPlay } from './stops';
 import { playStory, seenStories } from './story';
 import { prologueAtPlay, prologueInBook } from './prologue';
+import { deferIntro, introWaits, introWithout, watchIntro } from './intro-wait';
 import { setPuzzleWorld } from './tasks/puzzle';
 import { setCpaWorld } from './tasks/cpa';
 import type { Gear } from './gear';
@@ -28,7 +29,12 @@ import type { BookInfo, WorldLines } from './world';
  * game with the cat's first hint - "run after the sparkles to a new friend", so only in a world with characters (the hub
  * has none, R5). The world's old welcome (`lines.intro`) is no longer said here.
  */
-export async function enterWorld(g: Game, first: boolean, via: 'launch' | 'travel' = 'launch'): Promise<void> {
+export async function enterWorld(g: Game, first: boolean, via: 'launch' | 'travel' = 'launch', o: { prologue?: boolean } = {}): Promise<void> {
+  // the prologue shown at this "Play": the world's scene waits at its place (./intro-wait.ts), the tour and the first
+  // day after it; the cat says nothing now - his sparkles lead her there (the customer's «Нет, хватит искорок»)
+  if (first && o.prologue && deferIntro(g)) { watchIntro(g); return; }
+  // the scene still waits from an earlier game: again from the spawn (./context.ts worldPart), after the meeting
+  if (!first && introWaits(g.ws)) { if (via === 'launch') await meet(g); watchIntro(g); return; }
   if (first) await playStory(g, 'story_intro');
   await tour(g);
   if (first) {
@@ -116,8 +122,8 @@ export function initStartScreen(g: Game, o: {
     cam.yaw = 0; cam.target.copy(hero.root.position);
     hero.once('Wave', 'Idle');
     // the prologue «Ліра» (./prologue.ts): once, before the entry, with its pack here
-    if (o.bringPrologue) await prologueAtPlay(g, o.bringPrologue);
-    await enterWorld(g, first);
+    const prologue = o.bringPrologue ? await prologueAtPlay(g, o.bringPrologue) : false;
+    await enterWorld(g, first, 'launch', { prologue });
     if (o.launched.refused) o.launched.refuse();
     // PLAY-08: the day of play is counted, then a stop point - at once, not when a chunk has loaded; the world's own word
     // for where she stopped after it, so an achievement's scene at the point does not cut it off
@@ -166,7 +172,7 @@ export function initStartScreen(g: Game, o: {
     // the world's cut-scenes already seen (WORLD-13): shown again from the book, nothing recorded
     // the prologue first, once seen (./prologue.ts)
     stories: () => [...[prologueInBook(g)].filter((p) => p !== null),
-      ...seenStories(g).map((s) => ({ id: s.id, icon: s.icon, title: s.title, play: () => { void playStory(g, s.id, { record: false }); } }))],
+      ...seenStories(g).map((s) => ({ id: s.id, icon: s.icon, title: s.title, play: () => { void playStory(g, s.id, { record: false, without: introWithout(g, s.id) }); } }))],
   });
   initInput(el.canvas, el.joy, el.knob, el.btnJump, el.btnAct, el.btnDown);
   el.bubble.addEventListener('click', speech.repeat);

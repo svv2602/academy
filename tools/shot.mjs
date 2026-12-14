@@ -1597,7 +1597,8 @@ try {
         console.log(`the prologue: ${groupSave ? 'the save' : 'a new save'} sees it at "Play", its skip button closes it`);
       }
       // A new save starts with its introduction (WORLD-13): its frames wait for a tap, its subtitle is its own.
-      await gameFor(() => !document.querySelector('#bubble').classList.contains('hidden') || !!window.__game.story?.active, null, 20);
+      // (after the prologue the introduction waits for the Crystal, src/game/intro-wait.ts: nothing to wait for here)
+      if (!(await g(() => __game.intro.waiting))) await gameFor(() => !document.querySelector('#bubble').classList.contains('hidden') || !!window.__game.story?.active, null, 20);
       // E2E_ONLY: the game plays from the group's save - or the group would pass playing something else.
       if (group) {
         // what the group declares (not the text written above: a save lost on its way must not agree with itself)
@@ -1642,8 +1643,8 @@ try {
       // (pages.yml before a publication, nightly) has a limit of its own; everywhere else the frames go on by taps and are
       // checked the same way (shown, in 2.5D, the heroine still).
       const storyPictures = mode === 'mobile-portrait' && !!only;
-      const storyFrames = async (id, { upTo = Infinity } = {}) => {
-        const n = await g((id) => __game.story.stories.find((s) => s.id === id).shots.length, id);
+      const storyFrames = async (id, { upTo = Infinity, n: count } = {}) => {
+        const n = count ?? await g((id) => __game.story.stories.find((s) => s.id === id).shots.length, id);
         await storyFrame(0);
         const from = await g((id) => __game.story.log.findLastIndex((f) => f.story === id && f.index === 0), id);
         const at = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
@@ -1707,15 +1708,46 @@ try {
         // the sheets of the scenes for the customer (WORLD-13): the frames in their order, each with its line, next to their pictures
         if (mode === 'mobile' && !groupSave) console.log(`the cut-scenes: the sheets ${(await storySheets(out)).map((p) => p.split('/').pop()).join(', ')}`);
         if (!groupSave) {
+          // The prologue shown at this "Play": the world's introduction waits at the broken Crystal (src/game/intro-wait.ts,
+          // the customer's word of 2026-12-14) - no scene, no tour, the cat silent; his sparkles lead there, only the first
+          // friend of the order is in the world and does not talk yet. She runs there: the scene comes within 4 m, without
+          // its greeting frame (WorldDef.introAt.without), and the tour after it.
+          // where she stood after "Play": the blocks after this one play from the spawn, as before (a tap of the block "cat"
+          // near the Crystal reached the easel)
+          const atSpawn = await g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z, heading: __game.hero.heading, yaw: __game.cam.yaw }));
+          const w0 = await g(() => ({ waiting: __game.intro.waiting, on: __game.story.active, tour: !!__game.flyoverPlayer?.active,
+            goal: __game.guide.goal(), here: __game.npcs.filter((n) => n.here).map((n) => n.def.id), shown: __game.npcs.filter((n) => n.actor.root.visible).length,
+            stored: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.intro ?? null, seen: !!__game.save.worlds.fairy?.flags?.story_intro }));
+          if (!w0.waiting || w0.on || w0.tour || w0.seen) storyFail(`a new save after the prologue: the introduction does not wait for the Crystal: ${JSON.stringify(w0)}`);
+          if (w0.stored !== 'waits') storyFail(`the waiting introduction is not in the save: ${w0.stored}`);
+          if (!w0.goal || Math.hypot(w0.goal.x - 22.5, w0.goal.z + 8) > 0.5) storyFail(`the sparkles do not lead to the Crystal: ${JSON.stringify(w0.goal)}`);
+          if (w0.here.length !== 1 || w0.shown !== 1) storyFail(`not only the first friend is in the world: ${w0.here.join(', ')} (${w0.shown} drawn)`);
+          // a talk asked from afar (the debug command, as a tap on the friend's place) is refused while the scene waits
+          await g((id) => { __game.talk(id); }, w0.here[0]);
+          await gameSeconds(0.5);
+          const w1 = await g(() => ({ busy: __game.busy, on: __game.story.active }));
+          if (w1.busy || w1.on) storyFail(`the first friend talked before the introduction: ${JSON.stringify(w1)}`);
+          // on foot from the spawn (the friend's own approach would start it too: the block "intro-wait" plays that)
+          for (let i = 0; i < 20 && !(await g(() => __game.story.active)); i++) {
+            await g(() => { if (!__game.walking) __game.walkTo(22.5, -8); });
+            await gameFor(() => __game.story.active || !__game.walking, null, 30).catch(() => {});
+          }
+          const why = await g(() => __game.intro.why);
+          if (!(await g(() => __game.story.active))) storyFail(`she ran to the Crystal and no introduction came: ${JSON.stringify(await g(() => ({ ...__game.intro, at: [__game.hero.root.position.x, __game.hero.root.position.z] })))}`);
+          const at = await g(() => Math.hypot(__game.hero.root.position.x - 22.5, __game.hero.root.position.z + 8));
+          if (why !== 'place' || at > 4.5) storyFail(`the introduction came by "${why}", ${at.toFixed(1)} m from the Crystal`);
+          await shot('story-intro-at-crystal');
           const s0 = await storyNow();
-          if (!s0.on || s0.id !== 'story_intro') storyFail('a new save: no introduction after "play"');
+          if (!s0.on || s0.id !== 'story_intro') storyFail('a new save: no introduction at the Crystal');
           if (!s0.busy) storyFail('the heroine is free to walk during the introduction');
           if (s0.joy || s0.jump) storyFail('the joystick or the jump button shows during the introduction');
           if (await g(() => __game.flyoverPlayer?.active)) storyFail('the tour flies during the introduction');
           const flags = await g(() => ({ now: __game.save.worlds.fairy?.flags?.story_intro, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.flags?.story_intro }));
           if (flags.now !== true || flags.stored !== true) storyFail(`the introduction is not marked seen as it starts: ${JSON.stringify(flags)}`);
           // two frames by taps, then the skip button on the third closes the whole scene: the tour comes next
-          const shown = await storyFrames('story_intro', { upTo: 3 });
+          const frames = await g(() => __game.story.count);
+          if (frames !== 4) storyFail(`the introduction at the Crystal has ${frames} frames, not 4 (no greeting)`);
+          const shown = await storyFrames('story_intro', { upTo: 3, n: frames });
           await tapOn('#storySkip').catch((e) => storyFail(`the skip button cannot be pressed: ${why(e)}`));
           await gameFor(() => !__game.story.active, null, 10).catch(() => storyFail('the skip button did not close the introduction'));
           const logged = await g(() => __game.story.log.length);
@@ -1723,7 +1755,8 @@ try {
           if ((await g(() => __game.story.log.length)) !== logged) storyFail('a frame was shown after the skip');
           await gameFor(() => __game.flyoverPlayer?.active || __game.save.worlds.fairy?.flags?.toured, null, 10)
             .catch(() => storyFail('the tour did not follow the introduction'));
-          console.log(`the cut-scenes: a new save plays the introduction first; taps went on through ${shown.length} frames, the skip button closed it, the tour follows`);
+          await g((p) => { __game.teleport(p.x, p.z); __game.hero.heading = p.heading; __game.cam.yaw = p.yaw; }, atSpawn);
+          console.log(`the cut-scenes: a new save after the prologue: the introduction waits, the sparkles lead to the Crystal, only the first friend is there and does not talk; she ran there and it started ${at.toFixed(1)} m from it, ${frames} frames without the greeting; taps went on through ${shown.length} frames, the skip button closed it, the tour follows`);
         } else {
           // a save already played: no introduction (a second of game time after "play")
           const t0 = await g(() => __game.time);
@@ -1736,7 +1769,14 @@ try {
           if (await g(() => __game.save.worlds.fairy?.flags?.story_intro)) storyFail('a save already played is marked as having seen the introduction');
           console.log('the cut-scenes: a save already played has no introduction');
         }
-      } else if (await g(() => __game.story?.active)) {
+      } else if (await g(() => __game.story?.active || __game.intro.waiting)) {
+        // the introduction waiting for the Crystal after the prologue (src/game/intro-wait.ts): its 45 s run out a second on
+        if (await g(() => __game.intro.waiting)) {
+          await g(() => { __game.intro.seconds = 44; });
+          await gameFor(() => __game.story.active, null, 10).catch(() => { throw new Error('the waiting introduction did not start when its 45 s were over'); });
+          const why = await g(() => ({ why: __game.intro.why, count: __game.story.count }));
+          if (why.why !== 'time' || why.count !== 4) throw new Error(`the waiting introduction came by "${why.why}" with ${why.count} frames, not by its time with 4`);
+        }
         await g(() => __game.story.skip());
         await gameFor(() => !__game.story.active && (__game.flyoverPlayer?.active || __game.save.worlds.fairy?.flags?.toured), null, 10);
       }
@@ -2846,7 +2886,11 @@ try {
         if (st.kind === 'stones') await bridgeSeen();
       };
       let crystalsWrong = false;
-      for (const q of quests.filter((x) => plays(x.id))) {
+      // in the order of the group's friends (tools/e2e-saves.mjs): world2 plays the queen before the mushroom king, so that
+      // its game stays one not in order (the deer begun) to the end - done, the king would leave the deer next in turn
+      const order = (id) => (group ? group.friends.indexOf(id) : FAIRY_ORDER.indexOf(id));
+      for (const q of quests.filter((x) => plays(x.id)).sort((a, b) => order(a.id) - order(b.id))) {
+        if (!(await g((id) => __game.npcs.find((n) => n.def.id === id).here, q.id))) errors.push(`one at a time: ${mode}: the friend "${q.id}" to be played is not in the world`);
         // "Stuck" is no progress, not a long chain: the clock starts again at every step of the chain. A chain whose tasks are
         // met for the first time (closed with the cross, then three deliberate mistakes each) outlasts one limit on the slow
         // CI runner while every step of it moves on (the deer's chain of a new kind, 2026-11-16).
@@ -3159,6 +3203,16 @@ try {
           if (a.done < a.all && a.said) errors.push(`all shards: ${mode}: "all_shards" was said with ${a.done} of ${a.all} friends done`);
           if (a.done === a.all && !a.said) errors.push(`all shards: ${mode}: "all_shards" was not said after the last shard`);
         }
+      }
+      // One at a time (WorldDef.inOrder, src/game/in-order.ts): in a game played in order the friends done and the next
+      // one are in the first world, none of those after it - so the next appeared as the last chain played was done
+      {
+        const w = await g(() => ({ quests: { ...__game.save.worlds.fairy.quests }, here: __game.npcs.map((n) => [n.def.id, n.here, n.actor.root.visible, n.def.steps.length]) }));
+        const k = w.here.findIndex(([id, , , n]) => (w.quests[id] ?? 0) < n);
+        const inOrder = k >= 0 && w.here.every(([id], i) => i < k || i === k || !(w.quests[id] ?? 0));
+        const wrong = w.here.filter(([id, here, seen], i) => here !== seen || here !== (!inOrder || i <= k)).map(([id]) => id);
+        if (wrong.length) errors.push(`one at a time: ${mode}: with the quests ${JSON.stringify(w.quests)} the friends ${wrong.join(', ')} are where they should not be (${JSON.stringify(w.here)})`);
+        else if (inOrder) console.log(`one at a time: the friends done and the next one (${w.here[k][0]}) are in the world, ${w.here.length - k - 1} not yet`);
       }
       {
         // Each kind closed at its first meeting was met again and played: its quest went past the step it was closed at.

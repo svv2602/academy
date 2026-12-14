@@ -64,7 +64,14 @@ import { buildWicket } from '../../game/meadow/wicket';
 import { loadFairy, type FairyLoads, type FairyOwnLoads } from './load';
 import { createMagic } from './magic';
 import { uSway } from '../../core/materials';
-import { QUESTS, TASK_STEPS, WORLD_TASKS, chainDone, OLD_STEPS, type QuestDef } from './quests';
+import { QUESTS, TASK_STEPS, WORLD_TASKS, chainDone, OLD_STEPS, SHRINE, type QuestDef } from './quests';
+import { introWaits } from '../../game/intro-wait';
+
+/**
+ * The friends one at a time (WorldDef.inOrder; the customer's words of 2026-12-14 «Строго по одному»): in a game that
+ * goes in order only the unicorn at first, the next as each chain is done (./characters.ts).
+ */
+const IN_ORDER = true;
 import { buildShrine, createFinale, shardCount } from './shrine';
 import { FROM_HUB, HUB, TREE_WAY_OPEN, createTreeWay, hubVisited, treeCalls } from './tree-way';
 import { travel } from '../../game/travel';
@@ -105,12 +112,13 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const { motes, updateClouds, starGeo } = L;
   // The heroine's wings and the quest characters, then the shrine, then the chest and the stars on the ground, then
   // the ambient butterflies: the order they always joined the scene (and the colliders) in.
-  const characters = createCharacters(g, L, () => starSearch.search.active, scope);
+  const characters = createCharacters(g, L, () => starSearch.search.active, scope, IN_ORDER);
   // Pip on his feeder (Season 2, src/game/pip-world.ts): no resident, his model lazy - he stands there once it comes;
   // a tap on him is his request, his commands given at EN_GIVEN (src/game/pip-request.ts)
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN);
   const { npcs, npc, starMat } = characters;
   const shrine = buildShrine(g, L, sky);
+  const introSpot = shrine.pos;
   // The magic of the world (WORLD-09): from the shards in the save; before the ambient butterflies (its own come first).
   const magic = createMagic(g, L, sky);
   // the wind of the plants is shared by every world: back to as it always swayed when this one is left
@@ -329,7 +337,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     ...npcs.map((n) => {
       const s = talkSpot(n, () => chainDone(ws, n.def), () => { void talk(n); });
       // the fox's talk only at home; the queen's, the fox's and the deer's off while the crown's scene moves them
-      return { ...s, on: () => (n.def.id !== 'fox' || foxCache.home()) && !crown.moves(n.def.id) && s.on() };
+      // a friend not in the world yet, or the world's scene still waiting at the Crystal (src/game/intro-wait.ts): no talk
+      return { ...s, on: () => n.here && !introWaits(ws) && (n.def.id !== 'fox' || foxCache.home()) && !crown.moves(n.def.id) && s.on() };
     }),
     pip.spot(),
     { pos: shrine.pos, r: 2.6, label: 'place', on: () => shardCount(ws) === 5 && !ws.final, run: () => { void restoreCrystal(); } },
@@ -359,6 +368,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     return at && throughTheDoor(at, secrets.inRoom(), secrets);
   }
   function target(): THREE.Vector3 | null {
+    // the world's scene waits at the broken Crystal (src/game/intro-wait.ts): the sparkles lead there first
+    if (introWaits(ws)) return introSpot; // the story of the world waits by the broken crystal
     if (search.active) return starSearch.goal();
     const shard = parts.goal();
     if (shard) return shard;
@@ -483,7 +494,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       // Pip's notes (src/game/notes-world.ts): shown, found (save.notes), the bookmark waiting, their places; read(id) taps
       // one, find(id) - she has come to its bookmark
       notes: notes.debug },
-    talk: (id) => { void talk(npc(id as QuestDef['id'])); },
+    // as a tap would: none with a friend not in the world, or before the world's scene (src/game/intro-wait.ts)
+    talk: (id) => { const n = npc(id as QuestDef['id']); if (n.here && !introWaits(ws)) void talk(n); },
     cheatWorld: () => {
       if (worldTaskDoor(g).solve()) return 'world task';
       if (bf.active && !bf.demo) { (el.answers.children[bf.n - 1] as HTMLElement).dispatchEvent(new PointerEvent('pointerdown')); return 'butterflies'; }
@@ -656,6 +668,10 @@ export const fairy: WorldDef<FairyOwnLoads, FairySky> = {
   left: (ws, save) => treeCalls(ws, save),
   ground,
   characters: FRIENDS,
+  inOrder: IN_ORDER,
+  // after the prologue the world's scene waits at the broken Crystal, without the frame of the greeting (the customer's
+  // word of 2026-12-14: «Да, без кадра 4»)
+  introAt: { x: SHRINE.x, z: SHRINE.z, without: ['story_intro_4'] },
   secrets: ['chest', 'glade', 'house'],
   worldTasks: WORLD_TASKS,
   chest: 'chest',

@@ -208,6 +208,8 @@ async function boot() {
     pet: world.pet, characters: world.characters, secrets: world.secrets, chest: world.chest, groundStars: world.groundStars,
     move: world.move, worldTasks: world.worldTasks, noSkill: world.noSkill, arrive: world.arrive?.bind(world), left: world.left?.bind(world), mystery: world.mystery, collect: world.collect,
     daily: world.daily, easel: world.easel, enPlaces: world.enPlaces, readPlaces: world.readPlaces,
+    introAt: world.introAt, inOrder: world.inOrder,
+    npcs: () => (travel.built?.debug.npcs as ReturnType<NonNullable<WorldEntry['npcs']>> | undefined) ?? [],
   });
   // shared(): the heroine, the cat, the sparks and the butterflies - and the guide and the tap ring of the loop below -
   // join the scene after the world's sky and load, and are not the world's.
