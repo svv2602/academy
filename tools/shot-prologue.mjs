@@ -7,6 +7,10 @@
 //  2. a first launch without network (the pack not here): the game goes on as it is, nothing marked; the network back,
 //     the pack comes in the background, and the next launch - a save already played - shows the prologue once:
 //     «Пропустити» closes it, and a reload has none.
+//  3. a new game begun at home (?morning: a debug launch has its morning only so): "Play" opens the family room with no
+//     prologue, marked begun at home; its parts come on her way out - the bridge as she leaves the glade, the Tree as
+//     she arrives in the hub (its flyover not shown, marked seen), the arch as she leaves the hub - each by taps, in
+//     2.5D; then the introduction of the first world.
 // Its time: the frames gone through by taps, not their passes.
 
 /**
@@ -82,9 +86,9 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
     p.on('requestfailed', (r) => console.log(`prologue (${name}): request failed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
     const until = (fn, arg, what, ms = 60000) => p.waitForFunction(fn, arg, { timeout: T(ms), polling: 200 }).catch(() => fail(`${name}: ${what}`)); /* clock: helper */
     let loads = 0;
-    const load = async () => {
+    const load = async (more = '') => {
       loads++;
-      await p.goto(`${url}?debug${q}`, { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
+      await p.goto(`${url}?debug${q}${more}`, { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
       await p.waitForSelector('#play', { state: 'visible', timeout: T(90000) }).catch(async () => { /* clock: page-load */
         // which load of the part, and what the page is: still loading, held by the service worker, the game's code run
         const at = await p.evaluate(() => ({ ready: document.readyState, sw: !!navigator.serviceWorker?.controller, online: navigator.onLine,
@@ -241,6 +245,55 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.play();
       await s.none('a reload of a save already played');
       console.log('prologue: the save already played sees it once at the next launch, «Пропустити» closes it, a reload has none');
+    }
+
+    for (const c of contexts.splice(0)) await c.close().catch(() => {});
+
+    // ---- 3. a new game begun at home (src/game/prologue.ts startPrologueAtHome, src/game/travel.ts PART_ON_WAY) ----
+    {
+      const s = await open('a new game begun at home');
+      await s.load('&morning');
+      const st = await s.p.evaluate(() => __game.prologuePack.ensure());
+      if (st !== 'ready') fail(`a new game begun at home: the pack did not come (${st})`);
+      await s.play();
+      await s.until(() => !document.querySelector('#start') || document.querySelector('#start').classList.contains('hidden'), null, 'the start screen did not close', 90000);
+      await s.none('the family room of a new game');
+      const home = await s.p.evaluate(() => ({ world: __game.world?.id ?? __game.world, home: __game.prologue.home(), seen: __game.prologue.seen(),
+        parts: __game.prologue.parts(), stored: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.flags?.prologue_home }));
+      if (home.world !== 'glade') fail(`a new game begun at home: "Play" opened ${home.world}, not the glade`);
+      if (!home.home || !home.seen || home.stored !== true) fail(`a new game begun at home: not marked begun at home: ${JSON.stringify(home)}`);
+      if (Object.values(home.parts).some(Boolean)) fail(`a new game begun at home: parts seen before her way: ${JSON.stringify(home.parts)}`);
+      /** One part of the prologue, every frame by taps: the frames shown, each in 2.5D. */
+      const part = async (which, n) => {
+        await s.until(() => __game.prologue.player()?.active === true, null, `the part "${which}" did not come`, 120000);
+        for (let i = 0; i < n; i++) {
+          await s.until((i) => { const pl = __game.prologue.player(); return pl && pl.index === i && !pl.fading; }, i, `the part "${which}": frame ${i + 1} did not come`, 120000);
+          await s.tap();
+        }
+        await s.until(() => __game.prologue.player() === null, null, `the part "${which}": a tap on its last frame did not end it`, 120000);
+        const log = await s.p.evaluate(() => __game.prologue.log());
+        const left = [];
+        if (log.length !== n) left.push(`${log.length} frames shown, not ${n}`);
+        for (const f of log) if (f.mode !== '25d') left.push(`frame ${f.index + 1} (${f.image}) shown ${f.mode}`);
+        if (left.length) fail(`the part "${which}": ${left.join('; ')}`);
+        const seen = await s.p.evaluate((w) => __game.prologue.parts()[w], which);
+        if (!seen) fail(`the part "${which}" is not marked seen`);
+      };
+      await s.until(() => !__game.busy, null, 'the family room did not come to rest', 120000);
+      const toHub = s.p.evaluate(() => __game.travel('hub'));
+      await part('bridge', 2);
+      if ((await toHub) !== true) fail('the way to the hub after the bridge did not end in the hub');
+      await part('tree', 3);
+      await s.until(() => !__game.busy, null, 'the hub did not come to rest after the Tree', 120000);
+      const tour = await s.p.evaluate(() => ({ on: !!__game.flyoverPlayer?.active, marked: __game.save.worlds.hub?.flags?.toured ?? null }));
+      if (tour.on || tour.marked !== true) fail(`the hub after the Tree: its flyover ${JSON.stringify(tour)}, not marked seen without a showing`);
+      const toFairy = s.p.evaluate(() => __game.travel('fairy'));
+      await part('arch', 2);
+      if ((await toFairy) !== true) fail('the way to the first world after the arch did not end in it');
+      await s.until(() => __game.intro?.waiting || (__game.story?.active && __game.story.id === 'story_intro'), null, 'a new game begun at home: no introduction of the first world after the arch', 120000);
+      const book = await s.p.evaluate(() => __game.prologue.book()?.id ?? null);
+      if (book !== 'story_prologue') fail(`a new game begun at home: the book offers no prologue (${book})`);
+      console.log('prologue: a new game begun at home opens the family room with no prologue; on her way out the bridge (2 frames), the Tree in the hub (3, its flyover marked seen), the arch (2), each by taps in 2.5D; then the introduction of the first world');
     }
   } finally {
     for (const c of contexts) await c.close().catch(() => {});
