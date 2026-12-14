@@ -200,6 +200,22 @@ function played({ done, stars, tasks, final = false }) {
 const ACH_BASE = ['first_shard', 'first_task', 'try_again'];
 /** The skills of a save with the first world done (the pieces tasks2 and pip, pip2). */
 const PIP_TASKS = { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 };
+/**
+ * The world as the piece world1 leaves it (its save written out by a local run before its chains, 2026-12-14, phone and
+ * desktop alike): the cut-scenes, the prologue and the tour seen, the short introduction told, the star its blocks pick up
+ * (index 2), the regrowth told today, a few launches, standing where the tour leaves her. The piece world1u starts
+ * from it, so its blocks meet the world they met when world1 played them right after its own.
+ */
+const introDone = () => {
+  const s = played({ done: [], stars: 1, tasks: {} });
+  s.launches = 3;
+  Object.assign(s.worlds.fairy, {
+    starsTaken: [2], pos: [0, 14], intro: 'short',
+    flags: { ...s.worlds.fairy.flags, story_prologue: true, story_intro: true, toured: true },
+    regrow: { day: todayKey(), taken: [], told: true },
+  });
+  return s;
+};
 /** The unicorn's chain done: the save of the pieces collect and wide. */
 const unicornDone = () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } });
 /** The hub visited: its tour seen, the forest's arch awake (its flags as the hub marks them, tools/worlds.mjs part hub). */
@@ -237,8 +253,13 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
  * The size decides the rest as it always did (tools/e2e.mjs): desktop is played offline and without the voice.
  */
 export const GROUPS = {
-  // friend 1 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
-  world1: { save: null, friends: ['unicorn'], blocks: ['tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'achievements'], ach: ACH_BASE, shard: 'during' },
+  // a new player, no friend: the published game without ?debug, the introduction of the cut-scenes, the tour of the
+  // world, a hidden page, the introduction, the cat
+  world1: { save: null, friends: [], blocks: ['tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat'], ach: [] },
+  // friend 1 from the start of the world played (2026-12-14: world1 came to 1356-1385 s of its 1800 on the slow desktop
+  // runner, 75-77 % - the unicorn's chain 606-608 s and the bed 94-97 s of them): the flower bed its butterflies open, the
+  // first task's praise before the first shard
+  world1u: { save: () => introDone(), friends: ['unicorn'], blocks: ['bed', 'achievements'], ach: ACH_BASE, shard: 'during' },
   // friend 2 from the unicorn done, a piece of its own (2026-12-14: the two friends alone took some 1000 s of 1800 on a
   // slow runner). The cat's "go on" after a shard: world1 presses it while the thanks sound, this one after them.
   world1b: { save: () => unicornDone(), friends: ['fox'], blocks: ['achievements'], ach: ACH_BASE, shard: 'after' },
@@ -447,7 +468,7 @@ export const GROUPS = {
 // tasks3's 1353 s; hidden-page stays: it needs a new player), stones and mystery to seasons (with early-bed, fairy-ep2's 1392 s); shop's finds-shop and shop-sign
 // (1353 s) to tasks2b, finale's pet (1295 s) to heroine, pip2's scroll (1273 s) to pip-board. Each sets up what it needs.
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world1b', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
+export const PIECES = ['world1', 'world1u', 'world1b', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

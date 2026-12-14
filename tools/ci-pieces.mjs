@@ -250,10 +250,12 @@ export const MEASURED = '2026-12-13, the walkthrough jobs of ci.yml from 2026-12
  * times the fastest of the same piece - look at the slowest, not at these. "mobile glade" and "mobile glade-gifts" are
  * reckoned by the seconds of the blocks moved between them on 2026-12-13, until their gates give their own. The other
  * pieces blocks moved between that day (tools/e2e-saves.mjs PIECES) still carry their minutes from before the move. "world1" and "world1b" are estimates since the two friends
- * went apart on 2026-12-14.
+ * went apart on 2026-12-14, "world1" and "world1u" since the unicorn went apart of the new player's blocks the same day
+ * (the desktop job of world1 then: 14.6-23.7 min, median 20).
  */
 export const WALK_MINUTES = {
-  'desktop world1': 10, 'mobile world1': 9,
+  'desktop world1': 9.5, 'mobile world1': 6,
+  'desktop world1u': 11.5, 'mobile world1u': 7,
   'desktop world1b': 9, 'mobile world1b': 8.5,
   'desktop world2': 14, 'mobile world2': 9.6,
   'desktop world2b': 13.2, 'mobile world2b': 7.5,

@@ -86,8 +86,11 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(keys(stored.worlds)).toEqual(group === 'pip-board' ? ['fairy', 'forest', 'hub'] : group === 'pip2' || group === 'grown' ? ['fairy', 'hub'] : group === 'glade' ? ['fairy', 'glade', 'reserve'] : ['fairy']);
       if (group === 'pip-board') { expect(stored.worlds.forest.pos).not.toBeNull(); expect(stored.worlds.forest.regrow).toMatchObject({ taken: [], told: true }); }
       // the marks of what she changed (src/game/marks.ts) beside: the unicorn done has its flower bed (PLAY-49); and the
-      // day of the find of the day taken (src/game/daily-find.ts) - the fairies' episodes start with it taken today
-      expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks' && k !== 'daily')).toEqual(keys(defaultWorld()));
+      // day of the find of the day taken (src/game/daily-find.ts) - the fairies' episodes start with it taken today;
+      // world1u starts where world1 leaves the world: its short introduction told, its regrowth told today
+      const w1uOwn = group === 'world1u' ? ['intro', 'regrow'] : [];
+      expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks' && k !== 'daily' && !w1uOwn.includes(k))).toEqual(keys(defaultWorld()));
+      if (group === 'world1u') { expect(stored.worlds.fairy.intro).toBe('short'); expect(stored.worlds.fairy.regrow).toMatchObject({ taken: [], told: true }); }
       expect('daily' in stored.worlds.fairy).toBe(group.startsWith('fairy-ep'));
       expect(!!stored.worlds.fairy.marks?.flowerbed).toBe((stored.worlds.fairy.quests.unicorn ?? 0) > 0);
       // what the game holds is what the save says: nothing replaced by a default
@@ -154,10 +157,12 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     for (const g of Object.values(GROUPS)) for (const b of g.blocks) expect(BLOCKS).toContain(b);
     // a piece's save has done exactly the friends of the pieces before it, and the shop the whole world
     expect(GROUPS.world1.save).toBeNull();
-    expect(keys(JSON.parse(startSave('world1b')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries(GROUPS.world1.friends.map((f) => [f, 1]))));
+    expect(GROUPS.world1.friends).toEqual([]);
+    expect(keys(JSON.parse(startSave('world1u')).worlds.fairy.quests)).toEqual([]);
+    expect(keys(JSON.parse(startSave('world1b')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries(GROUPS.world1u.friends.map((f) => [f, 1]))));
     // the cat's "go on" after a shard is pressed both ways, a way a piece
-    expect([GROUPS.world1.shard, GROUPS.world1b.shard]).toEqual(['during', 'after']);
-    expect(keys(JSON.parse(startSave('world2')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries([...GROUPS.world1.friends, ...GROUPS.world1b.friends, ...Object.keys(OUT_OF_ORDER)].map((f) => [f, 1]))));
+    expect([GROUPS.world1u.shard, GROUPS.world1b.shard]).toEqual(['during', 'after']);
+    expect(keys(JSON.parse(startSave('world2')).worlds.fairy.quests)).toEqual(keys(Object.fromEntries([...GROUPS.world1u.friends, ...GROUPS.world1b.friends, ...Object.keys(OUT_OF_ORDER)].map((f) => [f, 1]))));
     expect(JSON.parse(startSave('shop')).worlds.fairy.final).toBe(true);
     expect(JSON.parse(startSave('finale')).worlds.fairy.final).toBe(false);
   });

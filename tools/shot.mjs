@@ -1617,7 +1617,8 @@ try {
         console.log(`group "${only}": the game plays from ${groupSave ? `its save (${JSON.stringify(got)})` : 'no save'}`);
         // "Play" is a stop point (src/game/start.ts): a save with friends done earns its achievements there (none of the
         // saves holds one), and the first one's scene comes at once - before the first block, which it would stand over.
-        if (want) {
+        // A save with no friend done (world1u's: the world as world1 leaves it) has nothing to earn there.
+        if (want && Object.keys(w?.quests ?? {}).length) {
           await gameFor(() => __game.ach.scene !== null || Object.keys(__game.save.achievements).length > 0, null, 30)
             .catch(() => { throw new Error(`group "${only}": the stop point of "Play" earned nothing from the save`); });
           await fanfareUp('the stop point of "Play"');
@@ -10183,7 +10184,7 @@ async (ids) => {
         if (now.earned.join() !== want.join()) left.push(`earned ${now.earned.join(', ') || 'none'}; expected ${want.join(', ')}`);
         if (now.stored.join() !== now.earned.join()) left.push('the achievements are not stored as earned');
         // From no save the first task's praise is a stop point of its own, before the card of the first part.
-        if (!only || only === 'world1') {
+        if (!only || only === 'world1u') {
           if (!(now.times.first_task < now.times.first_shard)) left.push(`"first_task" (${now.times.first_task}) did not come before "first_shard" (${now.times.first_shard}): no stop point after the praise`);
         }
         // on open ground (the block before may leave her against a character), as the block "leave" puts her
