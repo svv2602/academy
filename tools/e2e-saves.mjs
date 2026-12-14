@@ -621,6 +621,9 @@ export const RESERVE_DONE_FLAGS = [ CHAINS_FLAG,
   'reserve_chest', 'aurora', 'nest_cam', 'oasis_mirage', 'pet',
 ];
 
+/** The words of «Моя галявина» a child who reached the reserve has heard (src/worlds/glade/words.ts). */
+export const RESERVE_GLADE_SAID = ['glade_hello_1', 'glade_hello_2', 'glade_pet'];
+
 /**
  * A world of the registry done, as the part "episodes" of tools/worlds.mjs starts it (tools/shot.mjs E2E_WORLD_ONLY):
  * the shop's save (the first world done) with that world done too - its chains, its finale, every mark, its pet found -, so that what
@@ -637,6 +640,10 @@ export const WORLD_DONE = {
     const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     s.worlds.reserve = { quests: { ...RESERVE_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(RESERVE_DONE_FLAGS.map((f) => [f, true])), pos: null, marks: { sapling: { v: '1:ok', day } } };
     s.pets = [...new Set([...(s.pets ?? []), RESERVE_PET])];
+    // she has been on «Моя галявина» long before: its cat has said hello and told of her pets, so the way in from the
+    // glade brings no queue of first words that the pass walks away from (speech holds three, the oldest gives its place)
+    const glade = s.worlds.glade ?? { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+    s.worlds.glade = { ...glade, flags: { ...glade.flags, ...Object.fromEntries(RESERVE_GLADE_SAID.map((k) => [`said_${k}`, true])) } };
     return s;
   },
   sweet: ({ mute = false } = {}) => {

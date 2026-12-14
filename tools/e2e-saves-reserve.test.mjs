@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FRIENDS, FEATHERS, FINALE } from '../src/worlds/reserve/index';
 import { RESERVE_INFO } from '../src/worlds/reserve/meta';
 import { SAPLING_MARK, readSapling } from '../src/worlds/reserve/sapling';
-import { RESERVE_CHAINS, RESERVE_DONE_FLAGS, RESERVE_PET, WORLD_DONE } from './e2e-saves.mjs';
+import { RESERVE_CHAINS, RESERVE_DONE_FLAGS, RESERVE_GLADE_SAID, RESERVE_PET, WORLD_DONE } from './e2e-saves.mjs';
 
 vi.mock('../src/game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
@@ -20,6 +20,13 @@ describe('the reserve done', () => {
     for (const id of RESERVE_INFO.secrets) expect(RESERVE_DONE_FLAGS).toContain(id);
     expect(readFileSync('src/worlds/reserve/index.ts', 'utf8')).toContain(`species: '${RESERVE_PET}'`);
     expect(FINALE).toBe('final');
+  });
+
+  it('has the first words of the glade said', () => {
+    const words = readFileSync('src/worlds/glade/words.ts', 'utf8');
+    for (const k of RESERVE_GLADE_SAID) expect(words).toContain(`'${k}'`);
+    const { flags } = WORLD_DONE.reserve().worlds.glade;
+    for (const k of RESERVE_GLADE_SAID) expect(flags[`said_${k}`]).toBe(true);
   });
 
   it('has the sapling planted today and answered, its days not begun', () => {
