@@ -9,7 +9,7 @@ import { FAIRY_STORIES } from '../worlds/fairy/story';
 import { strings } from '../worlds/fairy/strings';
 import type { Game } from './context';
 import {
-  AFTER_LINE, GLOW_PULSE, GLOW_TINTS, GLOWS_MAX, LINE_DELAY, PAN_MAX, PARALLAX_MAX, SAFE, ZOOM, fitOf, glowPulse, moveKind, passSeconds, playStory, poseAt, seenStories,
+  AFTER_LINE, NEAR_HOLD, holdNear, GLOW_PULSE, GLOW_TINTS, GLOWS_MAX, LINE_DELAY, PAN_MAX, PARALLAX_MAX, SAFE, ZOOM, fitOf, glowPulse, moveKind, passSeconds, playStory, poseAt, seenStories,
   setStories, storyOf, storyProblems, type Shot, type StoryDef,
 } from './story';
 
@@ -347,5 +347,41 @@ describe('a scene is shown once, marked by its flag, and again from the book', (
     g.busy = false;
     expect(await playStory(g, 'story_none')).toBe(false);
     expect(player.active).toBe(false);
+  });
+});
+
+describe('holdNear: the near things of a depth map moved whole', () => {
+  /** An RGBA map of w x h from a depth function (0..255). */
+  const map = (w: number, h: number, d: (x: number, y: number) => number) => {
+    const px = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; px[i] = px[i + 1] = px[i + 2] = d(x, y); px[i + 3] = 255; }
+    return px;
+  };
+  const at = (px: Uint8ClampedArray, w: number, x: number, y: number) => px[(y * w + x) * 4];
+
+  it('a small near thing lying on the soft slope of the map comes out flat inside: the pass moves it as one piece', () => {
+    // a face 17 pixels across (the prologue's frame 8 on its map): the model made it a cone, 120 at its edge, 200 in the middle
+    const w = 80, h = 60, cx = 40, cy = 30, R = 8.5;
+    const px = map(w, h, (x, y) => { const r = Math.hypot(x - cx, y - cy); return r > R ? 40 : Math.round(200 - (80 * r) / R); });
+    const slope = (p: Uint8ClampedArray) => Math.max(...[-4, -2, 0, 2, 4].map((o) => at(p, w, cx + o, cy))) - Math.min(...[-4, -2, 0, 2, 4].map((o) => at(p, w, cx + o, cy)));
+    expect(slope(px)).toBeGreaterThan(30);
+    holdNear(px, w, h);
+    expect(slope(px)).toBeLessThanOrEqual(12);
+    // still nearer than what lies behind it, and the far ground far away from it untouched
+    expect(at(px, w, cx, cy)).toBeGreaterThan(150);
+    expect(at(px, w, 2, 2)).toBe(40);
+  });
+
+  it('an even map stays as it is; every channel carries the held depth, alpha untouched', () => {
+    const w = 20, h = 10, px = map(w, h, () => 90);
+    holdNear(px, w, h);
+    for (let i = 0; i < w * h; i++) expect([px[i * 4], px[i * 4 + 1], px[i * 4 + 2], px[i * 4 + 3]]).toEqual([90, 90, 90, 255]);
+  });
+
+  it('the near side spreads by at most its reach (and the blur): a step moves no farther than 2 x NEAR_HOLD', () => {
+    const w = 60, h = 4, px = map(w, h, (x) => (x < 30 ? 255 : 0));
+    holdNear(px, w, h);
+    expect(at(px, w, 30 + 2 * NEAR_HOLD + 1, 1)).toBe(0);
+    expect(at(px, w, 29, 1)).toBe(255);
   });
 });

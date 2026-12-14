@@ -283,6 +283,41 @@ const FRAG = `
     gl_FragColor = vec4(mix(a, b, mixB), 1.0);
   }`;
 
+/** The reach of `holdNear` in pixels of a depth map (480 wide): a little more than the soft edge of its near things. */
+export const NEAR_HOLD = 5;
+/**
+ * A depth map with its near things held whole (red channel of RGBA `px`, in place): every pixel takes the nearest
+ * depth within `r` pixels (a max filter), then a box blur of `r` smooths the step it leaves. The model's map is soft at
+ * the edge of a near thing, and a small one (a face some 17 pixels across in the map) lies whole on that slope: the pass
+ * moved its parts by different amounts and pulled it apart (a face of the prologue on a large screen, 2026-12-15). Held
+ * so, a near thing moves as one piece, and the stretch goes into what lies behind its edge.
+ */
+export function holdNear(px: Uint8ClampedArray, w: number, h: number, r = NEAR_HOLD): void {
+  const a = new Uint8Array(w * h), b = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) a[i] = px[i * 4];
+  const pass = (src: Uint8Array, dst: Uint8Array, dx: boolean, max: boolean) => {
+    const n = dx ? w : h, lines = dx ? h : w;
+    const at = (l: number, j: number) => (dx ? l * w + j : j * w + l);
+    for (let l = 0; l < lines; l++) {
+      // the blur by a running sum of the window; the max over it (r is small)
+      let s = 0;
+      for (let j = 0; j < Math.min(n, r); j++) s += src[at(l, j)];
+      for (let i = 0; i < n; i++) {
+        if (i + r < n) s += src[at(l, i + r)];
+        if (i - r - 1 >= 0) s -= src[at(l, i - r - 1)];
+        if (max) {
+          let m = 0;
+          for (let j = Math.max(0, i - r); j <= Math.min(n - 1, i + r); j++) { const v = src[at(l, j)]; if (v > m) m = v; }
+          dst[at(l, i)] = m;
+        } else dst[at(l, i)] = Math.round(s / (Math.min(n - 1, i + r) - Math.max(0, i - r) + 1));
+      }
+    }
+  };
+  pass(a, b, true, true); pass(b, a, false, true);
+  pass(a, b, true, false); pass(b, a, false, false);
+  for (let i = 0; i < w * h; i++) px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = a[i];
+}
+
 /**
  * The share of the frame the window shows: the frame covers a window held sideways (cut at the top and the bottom
  * on a phone); in an upright window it is shown whole, with bands above and below.
@@ -366,7 +401,7 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
     let p = loaded.get(shot.image);
     if (!p) {
       p = Promise.all([loadImage(`${base}${shot.image}.webp`), loadImage(`${base}${shot.image}_depth.webp`)]).then(([im, dm]) => {
-        const tex = (i: HTMLImageElement | null, color: boolean) => {
+        const tex = (i: HTMLImageElement | HTMLCanvasElement | null, color: boolean) => {
           if (!i || !renderer) return null;
           const x = new THREE.Texture(i);
           if (color) x.colorSpace = THREE.SRGBColorSpace;
@@ -375,17 +410,22 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
           renderer.initTexture(x);
           return x;
         };
-        let focus = 0.5;
+        let focus = 0.5, depth: THREE.Texture | null = null;
         if (dm) {
           const c = document.createElement('canvas');
           c.width = dm.naturalWidth; c.height = dm.naturalHeight;
-          const x = c.getContext('2d');
+          const x = c.getContext('2d', { willReadFrequently: true });
           if (x) {
             x.drawImage(dm, 0, 0);
-            focus = x.getImageData(Math.round(shot.aim[0] * (c.width - 1)), Math.round(shot.aim[1] * (c.height - 1)), 1, 1).data[0] / 255;
-          }
+            // its near things held whole (holdNear), and the aim's depth read from the map the pass uses
+            const d = x.getImageData(0, 0, c.width, c.height);
+            holdNear(d.data, c.width, c.height);
+            x.putImageData(d, 0, 0);
+            focus = d.data[(Math.round(shot.aim[1] * (c.height - 1)) * c.width + Math.round(shot.aim[0] * (c.width - 1))) * 4] / 255;
+            depth = tex(c, false);
+          } else depth = tex(dm, false);
         }
-        return { img: tex(im, true), depth: tex(dm, false), focus, bitmap: im };
+        return { img: tex(im, true), depth, focus, bitmap: im };
       });
       loaded.set(shot.image, p);
     }
