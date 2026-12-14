@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { HAIR_SIDES, hairBothSides, mainHue, paintPart, partCover } from './hero-tint';
+import { HAIR_SIDES, hairBothSides, hatClip, mainHue, paintPart, partCover } from './hero-tint';
 import { wearMaterial } from './hero-season';
 import { tintsOf } from './hero';
 import { outfitOf, setWearColor, wear, giveWear } from './wardrobe';
@@ -135,5 +135,20 @@ describe('her hair from both sides (./hero-tint.ts hairBothSides)', () => {
     hairBothSides(mat);
     wearMaterial(mat, new THREE.Texture());
     expect(compile(mat).vertexShader.match(/attribute float _part;/g) ?? []).toHaveLength(1);
+  });
+  it('cuts the hair under a closed hat by its uniforms, only with them given, in a program of its own', () => {
+    const plain = new THREE.MeshStandardMaterial(), cut = new THREE.MeshStandardMaterial(), clip = hatClip();
+    hairBothSides(plain);
+    hairBothSides(cut, clip);
+    expect(compile(plain).fragmentShader).not.toMatch(/hatR/);
+    const sh = compile(cut);
+    expect(sh.uniforms.hatInv).toBe(clip.inv);
+    expect(sh.uniforms.hatR).toBe(clip.r);
+    expect(sh.uniforms.hatFloor).toBe(clip.floor);
+    expect(sh.uniforms.hatIn).toBe(clip.inner);
+    expect(sh.vertexShader).toMatch(/vHatP = \(hatInv \* modelMatrix \* vec4\(transformed, 1\.0\)\)\.xyz;/);
+    expect(sh.fragmentShader).toMatch(/if \(vHairSide > 0\.5 && hatR > 0\.0 && vHatP\.y > .*\) discard;/);
+    expect(clip.r.value).toBe(0);   // no hat: nothing cut
+    expect(cut.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey());
   });
 });

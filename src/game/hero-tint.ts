@@ -119,7 +119,18 @@ export const HAIR_SIDES = [[1, 1], [30, 49], [70, 70]] as const;
  * them (the customer 2026-12-14: «сквозь прическу виден мир»). The material is drawn from both sides and a back face of
  * any other part is dropped, so the body and the dresses look as before. Chained into the material's own onBeforeCompile.
  */
-export function hairBothSides(m: THREE.Material): void {
+/**
+ * The hair cut under a closed hat (./gear.ts HAT_CLIP): her hair is not drawn inside an upright cylinder over the hat's
+ * `floor` (within `inner` of its middle; RIM_SHARE of it outside) over the hat's lowest point, in the hat's space (`inv`: world -> the hat's base, its middle at 0) - locks and buns through a cone,
+ * a brim or a cap's top (the lead 2026-12-14). `r` 0: no hat, nothing cut.
+ */
+export interface HatClip { readonly inv: { value: THREE.Matrix4 }; readonly r: { value: number }; readonly floor: { value: number }; readonly inner: { value: number } }
+export function hatClip(): HatClip { return { inv: { value: new THREE.Matrix4() }, r: { value: 0 }, floor: { value: 0 }, inner: { value: 0 } }; }
+/** How high over the hat's lowest point the cut begins under a tall hat (m of the hat's space): the hair under its rim stays. */
+export const HAT_FLOOR = 0.004;
+/** Outside `inner` the cut begins this share of `floor` up (a bun stood out of a low cap's bulging side; from its rim, the hair beside it showed hollow). */
+export const RIM_SHARE = 0.5;
+export function hairBothSides(m: THREE.Material, clip?: HatClip): void {
   const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
   m.side = THREE.DoubleSide;
   const hair = HAIR_SIDES.map(([a, b]) => `(_part > ${(a - 0.5).toFixed(1)} && _part < ${(b + 0.5).toFixed(1)})`).join(' || ');
@@ -127,11 +138,19 @@ export function hairBothSides(m: THREE.Material): void {
     own(sh, renderer);
     const part = sh.vertexShader.includes('attribute float _part;') ? '' : '\nattribute float _part;';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>${part}\nvarying float vHairSide;`)
+      .replace('#include <common>', `#include <common>${part}\nvarying float vHairSide;${clip ? '\nuniform mat4 hatInv;\nvarying vec3 vHatP;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvHairSide = ${hair} ? 1.0 : 0.0;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vHairSide;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (!gl_FrontFacing && vHairSide < 0.5) discard;');
+      .replace('#include <common>', `#include <common>\nvarying float vHairSide;${clip ? '\nuniform float hatR;\nuniform float hatFloor;\nuniform float hatIn;\nvarying vec3 vHatP;' : ''}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (!gl_FrontFacing && vHairSide < 0.5) discard;${clip
+        ? `\nif (vHairSide > 0.5 && hatR > 0.0 && vHatP.y > (length(vHatP.xz) < hatIn ? hatFloor : hatFloor * ${RIM_SHARE.toFixed(2)} + ${HAT_FLOOR.toFixed(4)}) && dot(vHatP.xz, vHatP.xz) < hatR * hatR) discard;` : ''}`);
+    if (clip) {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHatP = (hatInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.uniforms.hatInv = clip.inv;
+      sh.uniforms.hatR = clip.r;
+      sh.uniforms.hatFloor = clip.floor;
+      sh.uniforms.hatIn = clip.inner;
+    }
   };
-  m.customProgramCacheKey = () => `${key()}|hairSides`;
+  m.customProgramCacheKey = () => `${key()}|hairSides${clip ? '|hatClip' : ''}`;
 }

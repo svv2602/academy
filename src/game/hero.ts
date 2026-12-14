@@ -3,7 +3,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import { createFeet, type Feet } from './hero-feet';
-import { hairBothSides, mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
+import { hairBothSides, hatClip, mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
 import { facePainted, faceTexels, paintFace, type FaceTexels } from './hero-face';
 import { amuletParts, appendWear, boneNames, bootsOn, CUT_FROM, NO_CUT, shownThings, WEAR_FROM, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
 import type { Season } from './season';
@@ -434,6 +434,9 @@ export async function buildHero(look: Look): Promise<Rig & {
   hairShades?(): { hair: string; scalp: string; cap: string } | null;
   /** The new heroine only: the part of the hair she wears now - 1 her own, 30+ a hairdo (./gear.ts sits her hats on it). */
   hairOn?(): number;
+  /** The new heroine only: the closed hat on her head (its base's space), the radius her hair is cut in under it, the
+   * height over its base the cut begins within `inner` of its middle (lower outside); null none. */
+  hatOn?(node: THREE.Object3D | null, r: number, floor: number, inner: number): void;
   /** The new heroine only: how far (m of her model) the coat she wears stands out of her back at her wings; 0 without one. */
   backOut?(): number;
   /**
@@ -450,7 +453,11 @@ export async function buildHero(look: Look): Promise<Rig & {
   const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
   mesh.material = mat;
   mat.metalness = 0;
-  hairBothSides(mat);
+  // her hair is cut under a closed hat (./gear.ts): the hat's space taken each time she is drawn
+  const hatU = hatClip();
+  let hatNode: THREE.Object3D | null = null;
+  hairBothSides(mat, hatU);
+  mesh.onBeforeRender = () => { if (hatNode) hatU.inv.value.copy(hatNode.matrixWorld).invert(); };
   mesh.castShadow = true; mesh.frustumCulled = false;
   const bones = boneMap(model);
 
@@ -561,5 +568,6 @@ export async function buildHero(look: Look): Promise<Rig & {
     return hair === undefined ? null : { hair: tint.shown(hair), scalp: tint.shown(OWN_HAIR), cap: tint.shown(CUT_FROM) };
   };
   return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet, hairShades, hairOn: () => hair,
+    hatOn: (node, r, floor, inner) => { hatNode = node; hatU.r.value = node ? r : 0; hatU.floor.value = floor; hatU.inner.value = inner; },
     backOut: () => Math.max(0, ...shownThings(things).map((t) => coatBack.get(t) ?? 0)) };
 }

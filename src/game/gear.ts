@@ -4,6 +4,7 @@ import { gltf, type Rig } from '../core/assets';
 import type { Sparks } from './fx';
 import { BUILT, SATCHEL_MESH, satchelGeometry } from './gear-shapes';
 import type { CollectKind } from './collections';
+import { HAT_FLOOR } from './hero-tint';
 
 /** Where an item is worn on the heroine (PLAY-04, PLAY-05). Each slot holds one item or none. */
 export type GearSlot = 'head' | 'wand' | 'wings' | 'trail' | 'side';
@@ -95,6 +96,20 @@ export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number,
  * its point on her head (the middle of its base) that follows the bone. What is on the sides of her head - the ears, the
  * clips, the earrings - turns with it.
  */
+/**
+ * The closed hats: her hair is not drawn in an upright cylinder over the hat's lowest point as wide as the hat
+ * (./hero-tint.ts hairBothSides) - locks of the bob and the curls came through the wizard hat's cone and brim, the buns
+ * through its side and through the acorn's and the mushroom's top, the curls out of the cap's rim behind (the lead
+ * 2026-12-14). Not the open ones (crowns, tiaras, wreaths): her hair shows inside them.
+ */
+export const HAT_CLIP: ReadonlySet<ModelId> = new Set<ModelId>(['wizard_hat', 'wizard_cap', 'acorn_cap', 'mushroom_hat']);
+/** The low closed hats, their hair cut from LOW_CUT of their height up (the others from their rim, HAT_FLOOR). */
+export const LOW_HATS: ReadonlySet<ModelId> = new Set<ModelId>(['acorn_cap', 'mushroom_hat']);
+export const LOW_CUT = 0.45;
+/** ... and a little wider than the cap: the buns' sides stood out of its rim over it. */
+export const LOW_WIDE = 1.3;
+/** ... lower outside this share of their radius (./hero-tint.ts RIM_SHARE): a bun stood out of the cap's bulging side. */
+export const LOW_IN = 0.7;
 export const UPRIGHT: ReadonlySet<ModelId> = new Set<ModelId>(['wreath', 'crown', 'wizard_hat', 'feather_crown', 'acorn_cap', 'mushroom_hat', 'shell_tiara', 'sugar_wreath', 'tiara', 'wizard_cap']);
 
 /**
@@ -106,7 +121,7 @@ export const UPRIGHT: ReadonlySet<ModelId> = new Set<ModelId>(['wreath', 'crown'
 export const WAND_AIM: readonly [number, number, number] = [-0.35, 0.85, 0.42];
 
 /** A modelled item hung under its bone (hidden until worn), and that bone; an item on top of her head also its fit to each hairdo, wings their way back out of a coat. */
-export interface GearPart { readonly object: THREE.Object3D; readonly bone: THREE.Bone; readonly onHair?: { node: THREE.Object3D; by: ReadonlyMap<number, HairFit> };
+export interface GearPart { readonly object: THREE.Object3D; readonly bone: THREE.Bone; readonly onHair?: { node: THREE.Object3D; by: ReadonlyMap<number, HairFit> }; readonly clip?: { node: THREE.Object3D; r: number; floor: number; inner: number };
   /** Wings: their place on her back, and a metre back of her model in the bone's space (moved out of a coat by it). */
   readonly onCoat?: { at: THREE.Vector3; back: THREE.Vector3 } }
 
@@ -267,7 +282,7 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
     object.applyMatrix4(fit);
     object.name = id;
     const wand = GEAR[id].slot === 'wand';
-    let onHair: GearPart['onHair'], onCoat: GearPart['onCoat'];
+    let onHair: GearPart['onHair'], onCoat: GearPart['onCoat'], clip: GearPart['clip'];
     if (UPRIGHT.has(id) || wand) {
       // the point that follows the bone, in her model space - a hat's base's middle, a wand's grip (its lowest end) -;
       // the item hangs from it in her model's axes; a wand turned about its grip to WAND_AIM
@@ -299,7 +314,22 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
         // the item where the idle carries it: its base moved with the head bone, upright
         const shift = base.clone().applyMatrix4(headTurn).sub(base);
         for (let k = 0; k < pts.length; k += 3) { pts[k] += shift.x; pts[k + 1] += shift.y; pts[k + 2] += shift.z; }
-        onHair = { node, by: hairFits(hairPos, hairPart, base.clone().add(shift), pts, FIT_ITEM[id]?.shown) };
+        const by = hairFits(hairPos, hairPart, base.clone().add(shift), pts, FIT_ITEM[id]?.shown);
+        // the wizard hat's brim is wider than any hairdo and cuts the hair under it (HAT_CLIP): it sits as on her own
+        // hair, not lifted over a hairdo it hides (the smaller closed hats stay lifted: lower, a fuller hairdo hid their sides)
+        const own = by.get(OWN_HAIR_PART);
+        if (own) for (const [k, f] of by) {
+          if (id === 'wizard_hat') by.set(k, own);
+          else if (HAT_CLIP.has(id)) by.set(k, { dy: own.dy, s: f.s });
+        }
+        onHair = { node, by };
+      }
+      if (pts && HAT_CLIP.has(id)) {
+        let r = 0, top = 0;
+        for (let k = 0; k < pts.length; k += 3) { r = Math.max(r, Math.hypot(pts[k] - base.x, pts[k + 2] - base.z)); top = Math.max(top, pts[k + 1] - base.y); }
+        // under a low cap the hair is cut only from its middle up in its middle (lower, the open underside showed an
+        // empty bowl), lower nearer the rim, and a little wider than the cap (LOW_IN, LOW_WIDE)
+        clip = LOW_HATS.has(id) ? { node, r: LOW_WIDE * r, floor: LOW_CUT * top, inner: LOW_IN * r } : { node, r, floor: HAT_FLOOR, inner: 0 };
       }
       object.visible = false;   // (the holder stays shown: the item's own visibility is the worn flag)
       bone.add(holder);
@@ -314,7 +344,7 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
         onCoat = { at: object.position.clone(), back: new THREE.Vector3(0, 0, -1).applyMatrix4(inv).sub(o) };
       }
     }
-    parts[id] = { object, bone, ...(onHair ? { onHair } : {}), ...(onCoat ? { onCoat } : {}) };
+    parts[id] = { object, bone, ...(onHair ? { onHair } : {}), ...(onCoat ? { onCoat } : {}), ...(clip ? { clip } : {}) };
   });
   return parts;
 }
@@ -365,7 +395,7 @@ const wetHidden = (id: GearId | null) => id === 'wings_petals' || (id !== null &
  * declares it, src/game/player.ts `swimming`): the wand and the petals stay worn but hidden, and show again as she
  * leaves the water. It is read as the gear is made and after every move (`update`).
  */
-export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): number; backOut?(): number }, parts: GearModels, petals: readonly THREE.Object3D[], sparks: Sparks, water: () => boolean = () => false): Gear {
+export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): number; backOut?(): number; hatOn?(node: THREE.Object3D | null, r: number, floor: number, inner: number): void }, parts: GearModels, petals: readonly THREE.Object3D[], sparks: Sparks, water: () => boolean = () => false): Gear {
   const worn: Record<GearSlot, GearId | null> = { ...DEFAULT_GEAR };
   let wet = water();
   const show = (id: GearId | null, on: boolean) => {
@@ -426,6 +456,9 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
     }
   };
   fitCoat();
+  // her hair cut under the closed hat she wears (HAT_CLIP)
+  const clipHair = () => { const c = worn.head && worn.head in parts ? parts[worn.head as ModelId].clip : undefined; rig.hatOn?.(c?.node ?? null, c?.r ?? 0, c?.floor ?? 0, c?.inner ?? 0); };
+  clipHair();
 
   return {
     parts,
@@ -452,6 +485,7 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
       show(id, true);
       fitHair();
       fitCoat();
+      clipHair();
     },
     update(time, grounded) {
       rig.feet?.update(time, grounded);    // the winged shoes' wings beat (./hero-feet.ts)
