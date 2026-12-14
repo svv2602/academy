@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FEATHER_KINDS, ONE_FEATHER, PARTS_IN_WORLD, feathersProblems, heardProblems, reserveSpoken, UNHEARD_OK, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
+import { FEATHER_KINDS, LATE_LINES, ONE_FEATHER, PARTS_IN_WORLD, feathersProblems, heardProblems, reserveSpoken, UNHEARD_OK, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
 
 const DAYS = { sapling: { stages: [2, 3], measures: 2, mark: '3:ok', under: true }, camera: { lands: ['forest', 'polar'], compares: 2, mark: 'polar:seen' } };
 const ENTRY = { home: true, glade: true, closed: true, open: true, back: true };
@@ -14,16 +14,16 @@ describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', (
   });
 
   it('plays the reserve by its description, as a grey build, with its own report', () => {
-    expect(passEnv({ A: '1' }, 'r.json')).toEqual({ A: '1', E2E_WORLD: RESERVE, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: 'r.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(passEnv({ A: '1' }, 'r.json')).toEqual({ A: '1', E2E_WORLD: RESERVE, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: 'r.json', E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: '', E2E_WORLD_SKIP: 'late' });
     expect(passTimeoutMs({})).toBe(PASS_TIMEOUT_MS);
     expect(passTimeoutMs({ E2E_RUN_TIMEOUT_MS: '1000' })).toBe(1000);
     expect(PASS_KINDS).toEqual(['chain', 'scene', 'flyover', 'secret', 'pet', 'finale']);
     expect(passProblems(null).length).toBeGreaterThan(0);
     // step 1 plays no task in the world: a whole pass without one is right; fewer feathers in the description is not
     const items = [...['burmylo', 'leleka'].map((id) => ({ id, kind: 'chain' })), { id: 'intro', kind: 'scene' }, { id: 'flyover', kind: 'flyover' }, { id: 'aurora', kind: 'secret' }, { id: 'pet', kind: 'pet' }, { id: 'final', kind: 'finale' }, { id: 'f1', kind: 'part' }, { id: 'f2', kind: 'part' }];
-    const check = { days: DAYS, entry: ENTRY };
-    const heard = reserveSpoken().map((k) => `reserve/${k}`);
-    const report = { world: RESERVE, size: 'mobile', online: true, items, order: items.map((i) => i.id), worldTasks: [], check, heard };
+    const heard = reserveSpoken().filter((k) => !LATE_LINES.includes(k)).map((k) => `reserve/${k}`);
+    const report = { world: RESERVE, size: 'mobile', online: true, items, order: items.map((i) => i.id), worldTasks: [], skipped: 'late', late: [], heard };
+    expect(passProblems({ ...report, late: ['days'] })).toEqual(['the walkthrough played the late steps days: they are the part "reserve-late"\'s']);
     expect(passProblems(report)).toEqual([]);
     expect(passProblems({ ...report, items: items.slice(0, -1) })).toEqual(['the description has 1 part(s) of the artifact in the world, 2 expected']);
   });
@@ -69,6 +69,9 @@ describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', (
     for (const [k, why] of Object.entries(UNHEARD_OK)) { expect(spoken, k).toContain(k); expect(why.length, k).toBeGreaterThan(10); }
     const all = spoken.map((k) => `reserve/${k}`);
     expect(heardProblems(all)).toEqual([]);
+    // the late steps' own lines are the world's, and the whole walkthrough does not wait for them
+    for (const k of LATE_LINES) expect(spoken).toContain(k);
+    expect(heardProblems(all.filter((c) => !LATE_LINES.includes(c.split('/').pop())))).toEqual([]);
     // a resident's clip is its line: the voice is cut off by the walkthrough (tools/shot.mjs __clip)
     expect(heardProblems(null)).toHaveLength(1);
     const left = spoken.find((k) => !(k in UNHEARD_OK));

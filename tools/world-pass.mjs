@@ -3318,7 +3318,7 @@ export async function playWorld(h, o = {}) {
   // lever brings it (`ready`), and the pictures are laid out again. The report's `check.days`; after the reload both marks
   // stand (step 6).
   let reserveDays = null;
-  {
+  if (!skipLate) {
     const levers = await g(() => (window.__game.sapling && window.__game.trailCamera ? { at: window.__game.sapling.at, under: window.__game.sapling.under, table: window.__game.trailCamera.table, away: window.__game.reserveMap?.spawn ?? null } : null));
     if (levers) {
       reserveDays = { sapling: null, camera: null };
@@ -3398,6 +3398,7 @@ export async function playWorld(h, o = {}) {
         if (kept?.v !== 'polar:seen') errors.push(`days: ${mode} ${worldId}: ${where}: the stored mark is ${JSON.stringify(kept)}, "polar:seen" expected`);
         console.log(`days: the trail camera - the forest's pictures at once, the polar land's a day later; laid out and answered both times («Порівняння» +${c1 - c0}); the mark "${kept?.v}"`);
       }
+      lateRan.push('days');
     }
   }
 
@@ -3406,7 +3407,7 @@ export async function playWorld(h, o = {}) {
   // one has no button until the Sky Islands are done, and one once they are; pressed, it takes her back here. The
   // report's `check.entry`.
   let reserveEntry = null;
-  {
+  if (!skipLate) {
     const map = await g(() => window.__game.reserveMap ?? null);
     if (map?.wicket?.to === 'glade') {
       const where = 'the way in from the glade (piece 10)';
@@ -3436,6 +3437,7 @@ export async function playWorld(h, o = {}) {
         if (!(await comesClosingCards((id) => window.__game.world === id && !window.__game.transitioning && !window.__game.busy, worldId, 90, where))) fail(`${where}: the glade's wicket did not take her back: ${JSON.stringify(await g(() => ({ world: window.__game.world, transitioning: window.__game.transitioning })))}`);
         reserveEntry.back = true;
         console.log(`entry: the wicket home took her to the glade, in front of its wicket to the reserve; closed before the Sky Islands are done, open once they are; through it back to «${worldId}»`);
+        lateRan.push('entry');
       } finally {
         await g((v) => { const s = window.__game.save.worlds.sky; if (v === null) { if (s) s.final = false; } else if (s) s.final = v; }, skyWas).catch(() => {});
       }

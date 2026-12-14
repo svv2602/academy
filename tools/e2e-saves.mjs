@@ -608,6 +608,19 @@ export const SKY_DONE_FLAGS = [ CHAINS_FLAG,
   'sky_chest', 'rainbow_slide', 'cloud_shapes', 'dragon_nest', 'pet', 'edge_said',
 ];
 
+/** The reserve's pet: Khovrashok (src/worlds/reserve/index.ts `pet`). */
+export const RESERVE_PET = 'khovrashok';
+/** The reserve's steps of each chain (src/worlds/reserve/index.ts FRIENDS; the unit test compares). */
+export const RESERVE_CHAINS = { burmylo: 2, leleka: 2, shustriachka: 2, povilna: 3, kovzanchyk: 3 };
+/**
+ * The marks of the reserve done (the unit test compares with the world): the two feathers in the world with their hints,
+ * the tour, both cut-scenes, the four secrets, the pet found.
+ */
+export const RESERVE_DONE_FLAGS = [ CHAINS_FLAG,
+  'povilna_hint', 'feather_clock', 'kovzanchyk_hint', 'feather_rink', 'toured', 'story_intro', 'story_feather',
+  'reserve_chest', 'aurora', 'nest_cam', 'oasis_mirage', 'pet',
+];
+
 /**
  * A world of the registry done, as the part "episodes" of tools/worlds.mjs starts it (tools/shot.mjs E2E_WORLD_ONLY):
  * the shop's save (the first world done) with that world done too - its chains, its finale, every mark, its pet found -, so that what
@@ -615,6 +628,17 @@ export const SKY_DONE_FLAGS = [ CHAINS_FLAG,
  * voice volume 0 (a walkthrough without the voice). The 20 stars of a world's walkthrough on top.
  */
 export const WORLD_DONE = {
+  // the reserve done today: Shustriachka's sapling stands planted and answered (stage 1 of today - an earlier day would
+  // have it grown as she enters), the trail camera not asked yet, no piece of the easel found (the part "reserve-late")
+  reserve: ({ mute = false } = {}) => {
+    const s = GROUPS.shop.save();
+    s.stars += 20;
+    if (mute) s.vol.voice = 0;
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    s.worlds.reserve = { quests: { ...RESERVE_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(RESERVE_DONE_FLAGS.map((f) => [f, true])), pos: null, marks: { sapling: { v: '1:ok', day } } };
+    s.pets = [...new Set([...(s.pets ?? []), RESERVE_PET])];
+    return s;
+  },
   sweet: ({ mute = false } = {}) => {
     const s = GROUPS.shop.save();
     s.stars += 20;

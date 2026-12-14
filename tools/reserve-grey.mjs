@@ -85,8 +85,17 @@ export function passTimeoutMs(env) {
 
 /** The environment of the walkthrough of the reserve by its description (tools/shot.mjs): `base` and the file of its report. */
 export function passEnv(base, out) {
-  return { ...base, E2E_WORLD: RESERVE, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' };
+  return { ...base, E2E_WORLD: RESERVE, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: '', E2E_WORLD_SKIP: 'late' };
 }
+
+/**
+ * The steps the walkthrough leaves to the part "reserve-late" (2026-12-14: the whole walkthrough came to 1226-1633 s of
+ * its 30 min on the runner): the easel, the days by their lever, the way in from the glade, the time of day, the rounds
+ * to the hub - tools/world-pass.mjs plays them from the save of the world done (E2E_WORLD_ONLY=late).
+ */
+export const LATE_STEPS = ['easel', 'days', 'entry', 'hours', 'rounds'];
+/** The spoken lines only those steps bring: the trail camera's and the sapling's later days. The late part hears them. */
+export const LATE_LINES = ['burmylo_cam_set', 'burmylo_cam_ready', 'burmylo_cam_most', 'burmylo_cam_done', 'shustriachka_tree_grew', 'shustriachka_tree_shade'];
 
 /**
  * What is wrong with the report of the walkthrough (`report`: the parsed E2E_WORLD_OUT, null - none): [] when it came to
@@ -99,7 +108,7 @@ export function passProblems(report, size = 'mobile') {
   if (!report) return out;
   const parts = (report.items ?? []).filter((i) => i.kind === 'part').length;
   if (parts < PARTS_IN_WORLD) out.push(`the description has ${parts} part(s) of the artifact in the world, ${PARTS_IN_WORLD} expected`);
-  out.push(...daysProblems(report.check?.days), ...entryProblems(report.check?.entry), ...heardProblems(report.heard));
+  out.push(...skippedProblems(report), ...heardProblems(report.heard));
   return out;
 }
 
@@ -134,11 +143,20 @@ export const UNHEARD_OK = {
  * Every spoken line of the reserve but UNHEARD_OK started as a clip in the pass (`heard`: the report's clip names,
  * `reserve/<key>`, a resident's voice cut off): [] when each was heard.
  */
-export function heardProblems(heard, spoken = reserveSpoken()) {
+export function heardProblems(heard, spoken = reserveSpoken().filter((k) => !LATE_LINES.includes(k))) {
   if (!heard) return ['the walkthrough reported no clips it heard (tools/world-pass.mjs `heard`)'];
   const got = new Set(heard.map((c) => c.split('/').pop()));
   const missing = spoken.filter((k) => !(k in UNHEARD_OK) && !got.has(k));
   return missing.length ? [`${missing.length} line(s) of the reserve were never heard in the pass: ${missing.join(' ')}`] : [];
+}
+
+/** What is wrong with a whole walkthrough's leaving the late steps to their part: [] when it said so and played none. */
+export function skippedProblems(report) {
+  const out = [];
+  if (report.skipped !== 'late') out.push('the walkthrough did not leave the late steps to the part "reserve-late" (E2E_WORLD_SKIP=late)');
+  const twice = (report.late ?? []).filter((k) => LATE_STEPS.includes(k));
+  if (twice.length) out.push(`the walkthrough played the late steps ${twice.join(', ')}: they are the part "reserve-late"'s`);
+  return out;
 }
 
 /**
