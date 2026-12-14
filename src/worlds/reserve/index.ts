@@ -4,7 +4,7 @@ import { sfx } from '../../core/audio';
 import type { Save } from '../../core/save';
 import { Actor } from '../../game/actor';
 import { createStage, type Game } from '../../game/context';
-import { declared, marked, ready } from '../../game/describe';
+import { declared, finaleWaits, marked, ready } from '../../game/describe';
 import { createDialogue } from '../../game/dialogue';
 import { setCast, worldClips } from '../../core/voice';
 import { speaking, willSay } from '../../core/audio';
@@ -345,7 +345,8 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   let finaleOn = false, finaleLeft = 0, finaleEnd: (() => void) | null = null;
   const tourItem = marked(ws, { kind: 'flyover', id: TOUR, how: 'auto', active: () => flyoverOf(g)?.active === true });
   const featherItems = FEATHERS.map((f) => marked(ws, { kind: 'part', id: f.flag, how: 'act', at: { x: f.spot.x, z: f.spot.z } }));
-  const before = [...declared(g), tourItem, ...featherItems];
+  // the finale waits for the chains, the tour and the feathers; the pet and the easel are the child's own, never needed
+  const before = [...declared(g).filter(finaleWaits), tourItem, ...featherItems];
   const finaleItem = marked(ws, { kind: 'finale', id: FINALE, how: 'act', at: { ...FAN_SPOT }, after: before.map((i) => i.id), active: () => finaleOn });
   const all = [...before, finaleItem];
   // the secrets are found on the way, the finale does not wait for them
