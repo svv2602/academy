@@ -4,7 +4,8 @@
  * with nothing of a gift on them yet - one place, one thing (GIFT_PLACES) - and mum or dad stand in it at times
  * (PARENT_PLACES). The room is far past the meadow (FAMILY_ROOM), one mesh of vertex colours, shown only with her in
  * it; inside the camera sees ROOM_FAR m at most. No ceiling: the camera behind her sees through a wall it stands
- * behind, so whatever hangs on a wall is flat to it and the door's wall holds the door alone.
+ * behind, so the door's wall holds the door alone, and what hangs on the back wall is a mesh of its own, hidden while
+ * the camera is behind that wall.
  */
 import * as THREE from 'three';
 import { PALETTE } from '../../core/style';
@@ -61,15 +62,19 @@ export function resolveInRoom(p: { x: number; z: number }, radius: number) {
   p.x = Math.min(FAMILY_ROOM.x + m, Math.max(FAMILY_ROOM.x - m, p.x)); p.z = Math.min(FAMILY_ROOM.z + m, Math.max(FAMILY_ROOM.z - m, p.z));
 }
 
+/** Cream, not white: lit white blurs in the bloom at the best quality. */
+const CLOTH = '#e6d3bd';
 const WALL = '#ffe9c9', WALL_SIDE = '#fbdfbd', PLANK = '#c99a6e', PLANK_SEAM = '#a97d55', GLASS = '#bfe4ff', RUG = '#e98a8f', BRICK = '#c4745a', FIRE = '#ffae3c';
 
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 
 /** The parts of the room in its own frame (its middle, its floor at 0): the door's wall at +z. */
-export function roomParts(): THREE.BufferGeometry[] {
-  const out: THREE.BufferGeometry[] = [], S = FAMILY_ROOM.half, H = ROOM_H;
+export function roomParts(): { room: THREE.BufferGeometry[]; back: THREE.BufferGeometry[] } {
+  const out: THREE.BufferGeometry[] = [], back: THREE.BufferGeometry[] = [], S = FAMILY_ROOM.half, H = ROOM_H;
   const add = (g: THREE.BufferGeometry, color: string, x: number, y: number, z: number, ry = 0, rx = 0) => out.push(part(g, color, at(x, y, z, ry, 1, 1, 1, rx)));
   const flat = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
+  // what hangs on the back wall: hidden while the camera looks through that wall
+  const hang = (g: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => back.push(part(g, color, at(x, y, z)));
 
   // the floor of planks, their seams along the room
   add(flat(S * 2, S * 2).rotateX(-Math.PI / 2), PLANK, 0, 0, 0);
@@ -93,33 +98,33 @@ export function roomParts(): THREE.BufferGeometry[] {
 
   // the window of the back wall, its curtains on a rod, and its sill (a place of a gift)
   const w = GIFT_PLACES.sill.x - FAMILY_ROOM.x;
-  add(flat(1.56, 1.3), PALETTE.woodDark, w, 1.75, -S + 0.02);
-  add(flat(1.38, 1.14), GLASS, w, 1.75, -S + 0.028);
-  add(new THREE.CircleGeometry(0.16, 14), PALETTE.gold, w + 0.38, 2.08, -S + 0.034);
-  add(new THREE.CircleGeometry(0.42, 12, 0, Math.PI), PALETTE.moss, w - 0.25, 1.18, -S + 0.036);
-  add(box(0.05, 1.16, 0.03), PALETTE.woodDark, w, 1.75, -S + 0.045);
-  add(box(1.4, 0.05, 0.03), PALETTE.woodDark, w, 1.75, -S + 0.045);
-  add(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 6).rotateZ(Math.PI / 2), PALETTE.woodDark, w, 2.52, -S + 0.1);
+  hang(flat(1.56, 1.3), PALETTE.woodDark, w, 1.75, -S + 0.02);
+  hang(flat(1.38, 1.14), GLASS, w, 1.75, -S + 0.028);
+  hang(new THREE.CircleGeometry(0.16, 14), PALETTE.gold, w + 0.38, 2.08, -S + 0.034);
+  hang(new THREE.CircleGeometry(0.42, 12, 0, Math.PI), PALETTE.moss, w - 0.25, 1.18, -S + 0.036);
+  hang(box(0.05, 1.16, 0.03), PALETTE.woodDark, w, 1.75, -S + 0.045);
+  hang(box(1.4, 0.05, 0.03), PALETTE.woodDark, w, 1.75, -S + 0.045);
+  hang(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 6).rotateZ(Math.PI / 2), PALETTE.woodDark, w, 2.52, -S + 0.1);
   for (const s of [-1, 1]) {
-    for (let k = 0; k < 3; k++) add(new THREE.CylinderGeometry(0.06, 0.085, 1.36, 7), k % 2 ? PALETTE.petal : PALETTE.rose, w + s * (0.76 + k * 0.11), 1.82, -S + 0.11);
+    for (let k = 0; k < 3; k++) hang(new THREE.CylinderGeometry(0.06, 0.085, 1.36, 7), k % 2 ? PALETTE.petal : PALETTE.rose, w + s * (0.76 + k * 0.11), 1.82, -S + 0.11);
   }
-  add(box(1.56, 0.08, 0.34), PALETTE.wood, w, GIFT_PLACES.sill.y - 0.04, -S + 0.17);
+  hang(box(1.56, 0.08, 0.34), PALETTE.wood, w, GIFT_PLACES.sill.y - 0.04, -S + 0.17);
 
   // the shelf of the back wall with its two brackets (a place of a gift), a picture of a heart over it
   const h = GIFT_PLACES.shelf.x - FAMILY_ROOM.x;
-  add(box(1.35, 0.07, 0.3), PALETTE.wood, h, GIFT_PLACES.shelf.y - 0.035, -S + 0.15);
-  for (const s of [-1, 1]) add(box(0.07, 0.2, 0.2), PALETTE.woodDark, h + s * 0.52, GIFT_PLACES.shelf.y - 0.16, -S + 0.1);
-  add(flat(0.62, 0.5), PALETTE.woodDark, h, 2.35, -S + 0.02);
-  add(flat(0.5, 0.38), PALETTE.white, h, 2.35, -S + 0.028);
-  for (const s of [-1, 1]) add(new THREE.CircleGeometry(0.07, 12), PALETTE.rose, h + s * 0.055, 2.385, -S + 0.036);
-  add(new THREE.CircleGeometry(0.112, 3, -Math.PI / 2), PALETTE.rose, h, 2.325, -S + 0.037);
+  hang(box(1.35, 0.07, 0.3), PALETTE.wood, h, GIFT_PLACES.shelf.y - 0.035, -S + 0.15);
+  for (const s of [-1, 1]) hang(box(0.07, 0.2, 0.2), PALETTE.woodDark, h + s * 0.52, GIFT_PLACES.shelf.y - 0.16, -S + 0.1);
+  hang(flat(0.62, 0.5), PALETTE.woodDark, h, 2.35, -S + 0.02);
+  hang(flat(0.5, 0.38), CLOTH, h, 2.35, -S + 0.028);
+  for (const s of [-1, 1]) hang(new THREE.CircleGeometry(0.07, 12), PALETTE.rose, h + s * 0.055, 2.385, -S + 0.036);
+  hang(new THREE.CircleGeometry(0.112, 3, -Math.PI / 2), PALETTE.rose, h, 2.325, -S + 0.037);
 
   // the table with its cloth (a place of a gift) and two chairs, on a round rug
   const t = { x: GIFT_PLACES.table.x - FAMILY_ROOM.x, z: GIFT_PLACES.table.z - FAMILY_ROOM.z };
   add(new THREE.CircleGeometry(1.6, 28).rotateX(-Math.PI / 2), RUG, t.x + 0.3, 0.012, t.z + 0.2);
-  add(new THREE.RingGeometry(1.15, 1.3, 28).rotateX(-Math.PI / 2), PALETTE.plaster, t.x + 0.3, 0.014, t.z + 0.2);
+  add(new THREE.RingGeometry(1.15, 1.3, 28).rotateX(-Math.PI / 2), CLOTH, t.x + 0.3, 0.014, t.z + 0.2);
   add(new THREE.CylinderGeometry(0.68, 0.68, 0.07, 20), PALETTE.wood, t.x, 0.71, t.z);
-  add(new THREE.CylinderGeometry(0.42, 0.42, 0.014, 20), PALETTE.white, t.x, 0.753, t.z);
+  add(new THREE.CylinderGeometry(0.42, 0.42, 0.014, 20), CLOTH, t.x, 0.753, t.z);
   add(new THREE.CylinderGeometry(0.08, 0.11, 0.66, 8), PALETTE.woodDark, t.x, 0.34, t.z);
   add(new THREE.CylinderGeometry(0.34, 0.38, 0.06, 12), PALETTE.woodDark, t.x, 0.03, t.z);
   const chair = (x: number, z: number, ry: number) => {
@@ -147,12 +152,12 @@ export function roomParts(): THREE.BufferGeometry[] {
   add(box(0.95, 0.12, 1.14), PALETTE.stone, f.x + 0.04, 1.16, f.z);
   add(box(0.04, 0.62, 0.6), PALETTE.ink, f.x + 0.4, 0.36, f.z);
   for (const [dz, r, tall, col] of [[-0.14, 0.09, 0.28, FIRE], [0.03, 0.12, 0.42, PALETTE.gold], [0.17, 0.08, 0.24, FIRE]] as const) add(new THREE.ConeGeometry(r, tall, 6), col, f.x + 0.42, 0.1 + tall / 2, f.z + dz);
-  add(box(0.45, H - 1.2, 0.6), BRICK, f.x - 0.14, 1.2 + (H - 1.2) / 2, f.z);
+  hang(box(0.45, H - 1.2, 0.6), BRICK, f.x - 0.14, 1.2 + (H - 1.2) / 2, f.z);
 
   // a pot with a plant by the left wall
   add(new THREE.CylinderGeometry(0.26, 0.19, 0.42, 10), BRICK, -3.2, 0.21, 1.2);
   for (const [dx, y, dz, r] of [[0, 0.72, 0, 0.3], [0.14, 0.95, 0.06, 0.2], [-0.1, 0.98, -0.1, 0.17]] as const) add(new THREE.IcosahedronGeometry(r, 0), PALETTE.leaf, -3.2 + dx, y, 1.2 + dz);
-  return out;
+  return { room: out, back };
 }
 
 export interface FamilyRoom {
@@ -168,10 +173,13 @@ export interface FamilyRoom {
  */
 export function createFamilyRoom(g: Game, scope: WorldScope, o: { door: { x: number; z: number }; out: { x: number; z: number; facing: number } }): FamilyRoom {
   const { scene, hero, cat, camera } = g;
-  const room = buildSeasonPack(scene, roomParts(), 'family-room');
-  room.position.set(FAMILY_ROOM.x, FAMILY_ROOM.y, FAMILY_ROOM.z);
-  room.visible = false;
-  scope.own(() => { scene.remove(room); room.geometry.dispose(); (room.material as THREE.Material).dispose(); });
+  const parts = roomParts();
+  const room = buildSeasonPack(scene, parts.room, 'family-room'), back = buildSeasonPack(scene, parts.back, 'family-room-back');
+  for (const m of [room, back]) {
+    m.position.set(FAMILY_ROOM.x, FAMILY_ROOM.y, FAMILY_ROOM.z);
+    m.visible = false;
+    scope.own(() => { scene.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+  }
   const hp = hero.root.position;
 
   // the short fade to and from white over the change of place, as the other rooms of the game
@@ -218,6 +226,7 @@ export function createFamilyRoom(g: Game, scope: WorldScope, o: { door: { x: num
     inside: () => inFamilyRoom(hp.x, hp.z),
     update() {
       const inside = inFamilyRoom(hp.x, hp.z);
+      back.visible = inside && camera.position.z > FAMILY_ROOM.z - FAMILY_ROOM.half + 0.1;
       if (inside === wasIn) return;
       show(inside);
       // brought in or out not by its doors (the walkthrough's teleport): the camera's distance follows

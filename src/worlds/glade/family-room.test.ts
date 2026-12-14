@@ -39,7 +39,8 @@ describe('the room of the family house', () => {
   });
 
   it('is built of parts that stay within the walls', () => {
-    const parts = roomParts();
+    const { room, back } = roomParts(), parts = [...room, ...back];
+    expect(back.length).toBeGreaterThan(0);
     for (const g of parts) {
       g.computeBoundingBox();
       const b = g.boundingBox!;
