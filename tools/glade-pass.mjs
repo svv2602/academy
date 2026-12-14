@@ -21,7 +21,7 @@ import { hoursOfDay, hubSettled } from './world-pass.mjs';
 import { VIEWPORTS } from './chrome.mjs';
 
 /** The hub's wicket and where she comes back (src/worlds/hub/layout.ts WICKET, WICKET_ARRIVAL), the glade's (src/worlds/glade/index.ts). */
-const A = (231 / 180) * Math.PI;
+const A = ((3 + 4) / 2 / 5) * Math.PI * 2;
 export const HUB_WICKET = { x: Math.sin(A) * 14, z: Math.cos(A) * 14 };
 export const HUB_BACK = { x: Math.sin(A) * 12.4, z: Math.cos(A) * 12.4 };
 export const GLADE_WICKET = { x: 0, z: 9 };

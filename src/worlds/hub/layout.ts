@@ -45,10 +45,10 @@ export const trunkR = (y: number) => TREE.r * (1.3 - 0.5 * Math.min(1, Math.max(
 
 /**
  * The wicket of «Моя галявина» (WORLD-29): at the edge of the glade (the customer 2026-12-14: «Дальше от Дерева»), just
- * past the arches' circle beside the path of the sweets, toward the sky's side (off the arches' passages, the winter fir,
- * the bushes of the edge and the places of the chapter), facing out from the trunk. She arrives back from the glade in front
+ * past the arches' circle, half way round between the arches of the sweets and the sky (the customer: «на одинаковом
+ * расстоянии между двумя арками»), facing out from the trunk. She arrives back from the glade in front
  * of it, facing the Tree.
  */
-const WICKET_A = (231 / 180) * Math.PI, WICKET_D = 14;
+const WICKET_A = ((3 + 4) / 2 / 5) * Math.PI * 2, WICKET_D = 14;
 export const WICKET = { x: Math.sin(WICKET_A) * WICKET_D, z: Math.cos(WICKET_A) * WICKET_D, facing: WICKET_A, world: 'glade' } as const;
 export const WICKET_ARRIVAL = { x: Math.sin(WICKET_A) * (WICKET_D - 1.6), z: Math.cos(WICKET_A) * (WICKET_D - 1.6), facing: WICKET_A + Math.PI };

@@ -50,9 +50,10 @@ export function dressHubWinter(scene: THREE.Scene, sun: THREE.DirectionalLight, 
 
 /**
  * The fir tree (ялинка, «Ялинка за закономірністю», a later step plays its garland): between the arches of the sweets
- * and the sky, past the wicket of the glade (./layout.ts WICKET), seen as she walks in from the fairies' arch.
+ * and the sky, just past the roots, between the Tree and the wicket of the glade (./layout.ts WICKET) and off the place
+ * she arrives at from the glade, seen as she walks in from the fairies' arch.
  */
-export const FIR = { a: ((3 + 4) / 2 / 5) * Math.PI * 2, d: 9.6, h: 3.3, r: 1.25, tiers: 4 } as const;
+export const FIR = { a: (249 / 180) * Math.PI, d: 7.8, h: 3.3, r: 1.25, tiers: 4 } as const;
 export const firAt = () => ({ x: Math.sin(FIR.a) * FIR.d, z: Math.cos(FIR.a) * FIR.d });
 /** m: the fir's collider. */
 export const FIR_BLOCK = 1.0;
