@@ -48,7 +48,7 @@ import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { ART_BANK, CLIP_BANKS, artRevisions, clipRevisions } from './clip-revisions.mjs';
 import { failedRequest } from './cancelled.mjs';
-import { PROLOGUE_WORLD, PROLOGUE_ID } from './e2e-saves.mjs';
+import { OUT_OF_ORDER, PROLOGUE_WORLD, PROLOGUE_ID } from './e2e-saves.mjs';
 
 const [distArg = 'dist'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[update] ${msg}\nUsage: node tools/update.mjs [distDir]`); process.exit(2); };
@@ -199,10 +199,13 @@ try {
 
   // The prologue (src/game/prologue.ts) plays at "Play" for a save that has not seen it, over the buttons this script
   // taps: every "Play" here goes with the mark of it seen, as every save of tools/e2e-saves.mjs but its own piece's.
-  const prologueSeen = (p) => p.evaluate(([w, id]) => {
+  // The first world goes in order (src/game/in-order.ts: only the friends done and the next one are in it): this step
+  // talks to TALK_TO and NEXT_TO at once, so its save has a chain begun out of turn, as world2's has - every friend is in it.
+  const prologueSeen = (p) => p.evaluate(([w, id, out]) => {
     const s = __game.save, x = (s.worlds[w] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
     x.flags = { ...x.flags, [id]: true };
-  }, [PROLOGUE_WORLD, PROLOGUE_ID]);
+    x.quests = { ...x.quests, ...out };
+  }, [PROLOGUE_WORLD, PROLOGUE_ID, OUT_OF_ORDER]);
 
   // ---- 1. build A: the worker takes the page, "Play" ----
   step = '1. build A';
@@ -245,7 +248,13 @@ try {
   await prologueSeen(page);
   await page.click('#play');
   // A new save's introduction (WORLD-13, played through in the walkthrough's piece world1) comes first: skipped here.
-  await page.waitForFunction(() => !!window.__game && (!!__game.story?.active || !document.querySelector('#bubble').classList.contains('hidden')), null, { timeout: T(30000) }); /* clock: page-load */
+  // After the prologue it waits for the heroine at the Crystal (src/game/intro-wait.ts): its time is over at once here.
+  await page.waitForFunction(() => !!window.__game && (__game.intro?.waiting === true || !!__game.story?.active || !document.querySelector('#bubble').classList.contains('hidden')), null, { timeout: T(30000) }); /* clock: page-load */
+  if (await page.evaluate(() => __game.intro?.waiting === true)) {
+    await page.evaluate(() => { __game.intro.seconds = 1e9; });
+    await page.waitForFunction(() => !!__game.story?.active, null, { timeout: T(60000), polling: 200 }) /* clock: page-load */
+      .catch(() => fail('build A: the waiting introduction did not start when its time was over'));
+  }
   if (await page.evaluate(() => !!__game.story?.active)) {
     await page.evaluate(() => __game.story.skip());
     await gameFor(() => !__game.story.active, null, 10).catch(() => fail('build A: the introduction of a new save did not end on its skip'));
