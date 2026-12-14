@@ -17,7 +17,7 @@ Steps:
    legs by their centre under the hem, the spine between the pelvis and the neck by the UAL skeleton's own fractions;
 3. each UAL bone moves to its joint keeping its rest orientation (the clips' rotations stay valid); the fingers are
    scaled about the wrist to the length of the hand;
-4. decimate, automatic (heat) weights, then: the head over the neck is the head only; a skirt hangs from the pelvis with
+4. merge the seams' split vertices, decimate, automatic (heat) weights, then: the head over the neck is the head only; a skirt hangs from the pelvis with
    a share of both thighs; the legs under it are weighed along their own chain by height (fit.py's rules);
 5. the texture down to <texture_px>, export.
 """
@@ -212,21 +212,23 @@ for b in eb:
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # 4. decimate, weigh
-mesh.data.calc_loop_triangles()
-tris_before = len(mesh.data.loop_triangles)
 bpy.ops.object.select_all(action='DESELECT')
 bpy.context.view_layer.objects.active = mesh
 mesh.select_set(True)
-if TRIS and tris_before > TRIS:
-    dec = mesh.modifiers.new('Decimate', 'DECIMATE')
-    dec.ratio = TRIS / tris_before
-    dec.use_collapse_triangulate = True
-    bpy.ops.object.modifier_apply(modifier=dec.name)
+# merged before the decimation: the model comes split along its texture's seams, and each side decimated on its own left
+# cracks in the shirt and the skirt
 bm = bmesh.new()
 bm.from_mesh(mesh.data)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
 bm.to_mesh(mesh.data)
 bm.free()
+mesh.data.calc_loop_triangles()
+tris_before = len(mesh.data.loop_triangles)
+if TRIS and tris_before > TRIS:
+    dec = mesh.modifiers.new('Decimate', 'DECIMATE')
+    dec.ratio = TRIS / tris_before
+    dec.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=dec.name)
 mesh.select_set(True)
 skel.select_set(True)
 bpy.context.view_layer.objects.active = skel
