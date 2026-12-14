@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { PALETTE } from '../../core/style';
+import { clearLater } from '../../core/voice';
 import type { Game } from '../../game/context';
 import { petPlace } from '../../game/pets';
 import type { Spot } from '../../game/player';
@@ -397,7 +398,9 @@ export function createFamilyRoom(g: Game, scope: WorldScope, o: { door: { x: num
     wasIn = inside;
     room.visible = inside;
     camera.far = inside ? ROOM_FAR : farOut; camera.updateProjectionMatrix();
-    // a word of the meadow still on the screen goes (the rest wait for her to come out, ./words.ts)
+    // the words that wait are not said indoors, and a word of the meadow still on the screen goes (./words.ts keeps its
+    // own for when she comes out)
+    if (inside) clearLater();
     if (inside && g.speech.shown?.key.startsWith('glade_')) g.speech.caption(null);
     scene.background = inside ? beyond : behind;
   };

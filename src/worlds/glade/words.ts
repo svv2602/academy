@@ -6,7 +6,8 @@ import type { GuestId } from '../../game/build/guests';
  * The cat's words of «Моя галявина» (VOICE-19): each once in the whole game, a word of an event said at the next quiet
  * moment (`speech.later`, VOICE-17) while she is in the place - leaving it clears the queue, and a word not said yet is
  * asked for again next time. Said is marked in the place's flags (`said_<key>`) when it starts. While she is indoors (the
- * room of the family's house) nothing of the place is said: the words wait for her to come out.
+ * room of the family's house) nothing of the place is said: the words wait for her to come out (./family-room.ts empties
+ * the queue as she comes in, and a word dropped there is held here).
  */
 export type GladeWord =
   | 'glade_hello_1' | 'glade_hello_2' | 'glade_first_piece' | 'glade_door' | 'glade_roof' | 'glade_first_bed' | 'glade_sprout'
@@ -29,8 +30,8 @@ export function gladeWords(g: Game, indoors: () => boolean = () => false): Glade
     if (indoors()) { held.set(key, hold); return; }
     waiting.add(key);
     g.speech.later(key as SpokenKey, hold, {
+      // no `still`: a word with it is not one of the few that may wait, and the cat would say every one in a row
       life: Infinity,
-      still: () => !indoors(),
       then: (done) => {
         waiting.delete(key);
         if (done) { flags[`said_${key}`] = true; g.persist(); } else if (indoors()) held.set(key, hold);
