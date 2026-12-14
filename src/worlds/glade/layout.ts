@@ -22,9 +22,16 @@ export const SPAWN = { x: 0, z: 6.5 };
  */
 export const RESERVE_WICKET = { x: 0, z: -19.5, to: 'reserve' } as const;
 export const FROM_RESERVE = { x: RESERVE_WICKET.x, z: RESERVE_WICKET.z + 2.5, facing: 0 };
+/**
+ * The house of her family (the customer 2026-12-14: «Дом семьи рядом»; ./family-house.ts): west of the second plot, off
+ * the cells, the wicket and the way, between the ways the guests of that side come in (./visitors.ts) and clear of the
+ * pets' places (./family-house.test.ts). `facing` - its door, towards the plots and where she arrives; `r` m - its yard.
+ */
+export const FAMILY_HOUSE = { x: -11, z: -8.6, facing: 0.85, r: 3 } as const;
 /** Inside either plot, with a margin `m` (m): no grass grows there, and the cells stay flat. */
 export const onPlot = (x: number, z: number, m = 0) => PLOTS.some((p) => Math.abs(x - p.x) < p.w / 2 + m && Math.abs(z - p.z) < p.d / 2 + m);
 /** Kept clear of anything tall that grows (with a margin `m`): the plot, the wicket and the way from it to the plot. */
 export const kept = (x: number, z: number, m = 0) => onPlot(x, z, m) || Math.hypot(x - WICKET.x, z - WICKET.z) < 2.2 + m
   || (Math.abs(x - PLOT.x) < 1.2 + m && z > PLOT.z && z < WICKET.z + m)
-  || Math.hypot(x - RESERVE_WICKET.x, z - RESERVE_WICKET.z) < 2.2 + m;
+  || Math.hypot(x - RESERVE_WICKET.x, z - RESERVE_WICKET.z) < 2.2 + m
+  || Math.hypot(x - FAMILY_HOUSE.x, z - FAMILY_HOUSE.z) < FAMILY_HOUSE.r + m;

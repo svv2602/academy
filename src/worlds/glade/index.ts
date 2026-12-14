@@ -30,6 +30,7 @@ import { createPetFeed } from './pet-feed';
 import { createKitchen } from './kitchen';
 import { createCloset } from './closet';
 import { createGardenPlace } from './garden-place';
+import { buildFamilyHouse } from './family-house';
 import { moveSeedbed } from './early-move';
 import { doorOf, housesOf, lodge, type Lodger } from './houses';
 import { createFeeders } from './feeders';
@@ -138,6 +139,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   buildWicket(scene, WICKET.x, WICKET.z, 0, ground.block);
   // the corner of the summer indeed (./summer-look.ts): sunflowers, tomatoes and a basket of vegetables, one call
   if (summerThings()) buildGladeSummer(scene, heightAt, ground.block);
+  buildFamilyHouse(scene, heightAt, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
   // the wicket to «Заповідник» (./layout.ts RESERVE_WICKET): only when the registry lists it, open once the sky is done
   const toReserve = knownWorlds().some((w) => w.id === RESERVE_WICKET.to);
