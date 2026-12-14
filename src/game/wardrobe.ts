@@ -142,7 +142,7 @@ export function giveWear(s: Save, id: string): boolean {
 export const MAKEUP = {
   lips: ['#f04a76', '#d94a92', '#ff6f55'],
   shadow: ['#a678ee', '#f57ab8', '#58b4f4'],
-  blush: ['#fa6c86', '#ff8258', '#e670c0'],
+  blush: ['#fa6c86', '#ff5a45', '#e670c0'],
 } as const;
 export type FaceSlot = keyof typeof MAKEUP;
 export const FACE_SLOTS = Object.keys(MAKEUP) as FaceSlot[];
