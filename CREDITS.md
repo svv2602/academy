@@ -191,6 +191,16 @@ Seedream 5.5 through the same service; dedicated to the public domain under CC0 
 the customer's charge of 2026-12-11. Simplified to about 3 000 triangles with meshoptimizer, their own skeletons (the
 stork's a bird's), weights and clips (Idle, Talk, Walk, Yes) made in Blender for this game.
 
+Mum and dad of "Моя галявина" (`models-src/glade/mom.glb` and `dad.glb`, shipped in `worlds-data/glade/models/glade/` with
+their textures, loaded by `src/worlds/glade/parents.ts`): two 3D models generated with the model Tripo v3.1 through the
+Magnific service on 2026-12-11 (paid Plus subscription; runs tCYpoPtmZJ, 1lmQblTr4r; image to 3D from three views), from
+T-pose pictures generated with the model Seedream 5.5 through the same service on 2026-12-11 from the looks the customer
+chose ("мама 1 без фартуха, папа 2", 2026-12-11); under the Magnific AI Products Terms (§7) the result belongs to the
+subscriber, so it is dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's
+charge of 2026-12-11. The service keeps the prompts: the customer accepted that on 2026-12-10. Decimated to 10 000
+triangles, the texture to 1024; skeleton and weights our own on the Quaternius "Universal Animation Library" skeleton
+(CC0 1.0, above), the joints found from the mesh's shape (`tools/hero/fit_adult.py`); they play the heroine's clips.
+
 Pictures of the funny word problems and the orders of the building (the bank of pictures, `public/art/`, `src/core/art.ts`),
 each file:
 `pastila_cakes.webp`, `imbir_buttons.webp`, `rusalka_combs.webp`, `lazur_pillows.webp`, `iskorka_caves.webp`,
