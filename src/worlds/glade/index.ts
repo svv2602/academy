@@ -278,7 +278,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   if (residents(foundPets(g.save), g.pets?.follower ? (g.save.pet ?? null) : null).length) words.say('glade_pet');
   walls = [plot.circles, plotNorth.circles];
   // mum and dad at home (./family.ts): a tap on one of them, no button
-  const family = createFamily(g, L.parents, heightAt);
+  const family = createFamily(g, L.parents, { scope, room: familyRoom, height: heightAt, go: (world) => { void travel(world); } });
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there
   const creatures = createCreatures(g, { bird: L.bird }, { ground: heightAt, flowers: L.look.fairySpots, perches: treeTops(scene, SPAWN, 7) });

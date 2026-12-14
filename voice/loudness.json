@@ -2474,6 +2474,21 @@
   "tp": -2.44,
   "sha256": "8cd157fea880f8af1dba7431cfaa7a7a45226b0406b19cc55ffc5bfb6d165158"
  },
+ "worlds-data/glade/voice/glade/dad_again_fairy@Umbriel.mp3": {
+  "lufs": -18.0,
+  "tp": -2.29,
+  "sha256": "0a05242800528f250e73f2e4111be1dab30868c0f0eacb5601af3313990fbac9"
+ },
+ "worlds-data/glade/voice/glade/dad_again_forest@Umbriel.mp3": {
+  "lufs": -18.07,
+  "tp": -3.75,
+  "sha256": "1605f9d98257bca132c40de0079c0723e1ff38d833f3a5fb9fe5c1a10321b4a0"
+ },
+ "worlds-data/glade/voice/glade/dad_again_sky@Umbriel.mp3": {
+  "lufs": -17.95,
+  "tp": -2.96,
+  "sha256": "b1428a897ff3c88c5906ec5c0b873a96f0d730177e8527e94f7a0119e6e90dd4"
+ },
  "worlds-data/glade/voice/glade/dad_board_done@Umbriel.mp3": {
   "lufs": -18.05,
   "tp": -4.19,
@@ -2488,6 +2503,11 @@
   "lufs": -17.87,
   "tp": -3.56,
   "sha256": "a3d52283ae63506fb8853b6ef307bafad297654e30bfa34079858967add975c7"
+ },
+ "worlds-data/glade/voice/glade/dad_day_hello@Umbriel.mp3": {
+  "lufs": -17.93,
+  "tp": -3.35,
+  "sha256": "3664823fee41fabd07d9ed76dafd4c3bcbe7807f2f4f077bf1e710005d791b40"
  },
  "worlds-data/glade/voice/glade/dad_fence@Umbriel.mp3": {
   "lufs": -18.17,
@@ -2534,10 +2554,20 @@
   "tp": -2.92,
   "sha256": "322dbcff8cb330c272c190796fbf8e258ebe36b4cb0e800878aaa9d2f427ca69"
  },
+ "worlds-data/glade/voice/glade/dad_supper_how@Umbriel.mp3": {
+  "lufs": -17.99,
+  "tp": -5.62,
+  "sha256": "da9c7af193a6066ace6e8631a7186fd9a618f097425907b999ebdb706f7d1941"
+ },
  "worlds-data/glade/voice/glade/dad_water@Umbriel.mp3": {
   "lufs": -17.98,
   "tp": -4.52,
   "sha256": "b1ad4b504c2a8b586786f0102961cab7689efcb6c7a9966f3571215719d5e245"
+ },
+ "worlds-data/glade/voice/glade/dad_where@Umbriel.mp3": {
+  "lufs": -18.06,
+  "tp": -4.46,
+  "sha256": "4006e19423eae74eaec174437e2e38b96cb4b7fa9aa818e6191e63468b4ae7b0"
  },
  "worlds-data/glade/voice/glade/glade_bed_moved.mp3": {
   "lufs": -18.01,
@@ -2749,6 +2779,16 @@
   "tp": -2.49,
   "sha256": "5fd2ec7051be16fb1cb30187fb5d14a961a4627675ddca518d4917f9ef27ffd5"
  },
+ "worlds-data/glade/voice/glade/mom_again_sea@Callirrhoe.mp3": {
+  "lufs": -18.25,
+  "tp": -3.77,
+  "sha256": "a4fb350a175cde20ec01aa67287d3a8f43f488064af56cc2e4c4e9406fd6f9f8"
+ },
+ "worlds-data/glade/voice/glade/mom_again_sweet@Callirrhoe.mp3": {
+  "lufs": -17.99,
+  "tp": -4.17,
+  "sha256": "ed7fd7f334bba70e75bda8d892ef223deeaa5bcb070429c636e482471431761c"
+ },
  "worlds-data/glade/voice/glade/mom_board_play@Callirrhoe.mp3": {
   "lufs": -18.01,
   "tp": -3.22,
@@ -2768,6 +2808,11 @@
   "lufs": -18.13,
   "tp": -2.83,
   "sha256": "7f1ece5b6e1de60fba3a274a8db9556793f48fef84d04322509e29d667e9eb80"
+ },
+ "worlds-data/glade/voice/glade/mom_day_hello@Callirrhoe.mp3": {
+  "lufs": -17.98,
+  "tp": -4.73,
+  "sha256": "b861333905daada184681c5f751273e037901fc275f572d8fb8cc1019f2628c1"
  },
  "worlds-data/glade/voice/glade/mom_go_cat@Callirrhoe.mp3": {
   "lufs": -18.03,
@@ -2814,10 +2859,20 @@
   "tp": -4.71,
   "sha256": "25c94f7cfa711ae03dcce837572eeac29a7a2f161384c0de6a3d01723b99dd3a"
  },
+ "worlds-data/glade/voice/glade/mom_supper_sit@Callirrhoe.mp3": {
+  "lufs": -17.99,
+  "tp": -3.81,
+  "sha256": "e45e5a992e49403d9c57026c1b81902c5bfc529f9fe0876f6652c699fbe8df53"
+ },
  "worlds-data/glade/voice/glade/mom_tea@Callirrhoe.mp3": {
   "lufs": -17.98,
   "tp": -2.05,
   "sha256": "f44aecd9769b006800cf89d947eef437dfce59eac7f8183db16a8f8c214e89e2"
+ },
+ "worlds-data/glade/voice/glade/mom_where@Callirrhoe.mp3": {
+  "lufs": -18.03,
+  "tp": -7.75,
+  "sha256": "b1efee3a433086358ea64d3d5f6ad4cffcc87b498a29bf38ca6ad9368275562c"
  },
  "worlds-data/logic/voice/logic/lh_read.mp3": {
   "lufs": -18.03,

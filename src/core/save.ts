@@ -243,6 +243,11 @@ export interface Save {
    */
   family?: { day: string; star: number; crops: number; finds: number; steps: number; praised?: true; board?: true };
   /**
+   * The last day that began at home (src/game/home-day.ts): the journey to go on in from the door, whether mum and dad
+   * have greeted her that morning, and whether it was the first day of the game. Optional, no new version.
+   */
+  home?: { day: string; onward?: string; greeted?: true; first?: true };
+  /**
    * The controls the parent chose (PLAY-22, src/core/tuning.ts `applyControls`): the heroine's speed, the camera's
    * distance, the joystick's size, the camera's turn - each "less", "normal" or "more". Absent = every one "normal";
    * a damaged step is "normal" (dropped), a control of a later version is kept as it is.
@@ -981,6 +986,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.amulet !== undefined) { if (s.amulet === true) out.amulet = true; else delete out.amulet; }
   if (s.homework !== undefined) out.homework = homeworkOf(s.homework);
   if (s.family !== undefined) { const f = familyOf(s.family); if (f) out.family = f; else delete out.family; }
+  if (s.home !== undefined) { const h = homeOf(s.home); if (h) out.home = h; else delete out.home; }
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
   if (s.shelfSeen !== undefined) out.shelfSeen = s.shelfSeen === true;
@@ -1036,6 +1042,16 @@ export function familyOf(v: unknown): Save['family'] {
   const out: NonNullable<Save['family']> = { day: v.day, star: n(v.star), crops: n(v.crops), finds: n(v.finds), steps: n(v.steps) };
   if (v.praised === true) out.praised = true;
   if (v.board === true) out.board = true;
+  return out;
+}
+
+/** The last morning at home (`home`), as read: a day, a world's id to go on in, the two flags; anything else - none. */
+export function homeOf(v: unknown): Save['home'] {
+  if (!isObject(v) || typeof v.day !== 'string' || !DAY.test(v.day)) return undefined;
+  const out: NonNullable<Save['home']> = { day: v.day };
+  if (typeof v.onward === 'string' && /^[a-z]+$/.test(v.onward)) out.onward = v.onward;
+  if (v.greeted === true) out.greeted = true;
+  if (v.first === true) out.first = true;
   return out;
 }
 

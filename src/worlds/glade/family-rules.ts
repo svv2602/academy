@@ -3,6 +3,7 @@
  * the board's homework, for where to go next, in their turns. Nothing of three.js or the game: tested alone.
  */
 import type { FamilyDeeds } from '../../game/family-day';
+import type { JourneyWorld } from '../../game/home-day';
 
 export const HELLO = ['mom_hello_1', 'dad_hello_1', 'mom_hello_2', 'dad_hello_2'] as const;
 export const BYE = ['mom_bye_supper', 'dad_bye_trip', 'mom_bye_care', 'dad_bye_wait'] as const;
@@ -11,7 +12,10 @@ export type FamilyKey =
   | 'mom_praise_help' | 'mom_praise_find' | 'mom_praise_stars' | 'dad_praise_crop' | 'dad_praise_task' | 'dad_praise_tried' | 'mom_praise_mistake'
   | 'mom_board_wait' | 'dad_board_done' | 'mom_board_play'
   | 'dad_go_fairy' | 'dad_go_forest' | 'mom_go_sea' | 'mom_go_sweet' | 'dad_go_sky' | 'mom_go_cat'
-  | 'dad_water' | 'mom_tea' | 'dad_fence';
+  | 'dad_water' | 'mom_tea' | 'dad_fence'
+  | 'mom_day_hello' | 'dad_day_hello' | 'dad_where' | 'mom_where'
+  | 'dad_again_fairy' | 'dad_again_forest' | 'mom_again_sea' | 'mom_again_sweet' | 'dad_again_sky'
+  | 'dad_supper_how' | 'mom_supper_sit';
 
 export type Who = 'mom' | 'dad';
 /** Her family as the game's characters are listed (./voices.ts gives each a voice). */
@@ -53,3 +57,16 @@ export function goLine(worlds: Readonly<Record<string, { final?: boolean } | und
 export interface Doing { mom: 'sit' | 'tea'; dad: 'water' | 'fix' }
 export const doingOf = (dayOfMonth: number): Doing => (dayOfMonth % 2 ? { mom: 'sit', dad: 'water' } : { mom: 'tea', dad: 'fix' });
 export const lifeLine = (who: Who, d: Doing): FamilyKey => (who === 'mom' ? 'mom_tea' : d.dad === 'water' ? 'dad_water' : 'dad_fence');
+
+/** A journey begun and not finished, named in the morning. */
+export const AGAIN = { fairy: 'dad_again_fairy', forest: 'dad_again_forest', sea: 'mom_again_sea', sweet: 'mom_again_sweet', sky: 'dad_again_sky' } as const satisfies Record<JourneyWorld, FamilyKey>;
+
+/**
+ * The morning at home, in its order: a greeting, where to today (a begun journey is named instead), and the board's
+ * homework while it waits. Mum and dad take turns by the day of the month.
+ */
+export function morningLines(dayOfMonth: number, onward: string | undefined, boardWaits: boolean): FamilyKey[] {
+  const odd = dayOfMonth % 2 === 1;
+  const where: FamilyKey = onward && onward in AGAIN ? AGAIN[onward as JourneyWorld] : odd ? 'dad_where' : 'mom_where';
+  return [odd ? 'mom_day_hello' : 'dad_day_hello', where, ...(boardWaits ? ['mom_board_wait' as const] : [])];
+}

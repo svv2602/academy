@@ -8668,5 +8668,93 @@
   "style": "warm",
   "voice": "Umbriel",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_day_hello@Callirrhoe": {
+  "text": "Привіт, моя рідна! Ось і новий день.",
+  "heard": "Привіт, моя рідна. Ось і новий день!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_day_hello@Umbriel": {
+  "text": "Новий день, мандрівнице! Готова до пригод?",
+  "heard": "Новий день, мандрівнице, готова до пригод?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_where@Umbriel": {
+  "text": "Ну, куди сьогодні?",
+  "heard": "Ну, куди сьогодні?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_where@Callirrhoe": {
+  "text": "Куди сьогодні вирушиш?",
+  "heard": "Куди сьогодні вирушиш?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_again_fairy@Umbriel": {
+  "text": "Знову до фей? Котик уже біля дверей!",
+  "heard": "Знову до Фей, котик уже біля дверей.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_again_forest@Umbriel": {
+  "text": "Знову до лісу? Котик уже чекає на тебе!",
+  "heard": "Знову до лісу? Котик уже чекає на тебе.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_again_sea@Callirrhoe": {
+  "text": "Знову до моря? Котик уже біля дверей!",
+  "heard": "Знову до моря? Котик уже біля дверей.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_again_sweet@Callirrhoe": {
+  "text": "Знову в Солодку країну? Котик уже облизується!",
+  "heard": "Знову в солодку країну! Котик уже облизується.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_again_sky@Umbriel": {
+  "text": "Знову на Небесні острови? Котик уже дивиться вгору!",
+  "heard": "Знову на небесні острови. Котик уже дивиться вгору.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_supper_how@Umbriel": {
+  "text": "Ну, як погуляли?",
+  "heard": "Ну як погуляли?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_supper_sit@Callirrhoe": {
+  "text": "Якраз вчасно — все на столі! Мий руки й сідай.",
+  "heard": "Якраз вчасно, все на столі. Мий руки, сідай.",
+  "score": 0.976,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

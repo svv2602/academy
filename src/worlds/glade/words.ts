@@ -1,4 +1,5 @@
 import type { Game } from '../../game/context';
+import { dayKey } from '../../game/playtime';
 import type { SpokenKey } from '../../ui/strings';
 import type { GuestId } from '../../game/build/guests';
 
@@ -26,6 +27,9 @@ export function gladeWords(g: Game, indoors: () => boolean = () => false): Glade
   const flags = g.ws.flags, waiting = new Set<string>(), held = new Map<GladeWord, number>();
   const said = (key: GladeWord) => !!flags[`said_${key}`] || waiting.has(key);
   function say(key: GladeWord, hold = 1500) {
+    // the first morning of the game begins at home and goes on to the Tree (src/game/home-day.ts): the cat does not
+    // tell of the building there; another day asks again
+    if (key === 'glade_hello_1' && g.save?.home?.first && g.save.home.day === dayKey(new Date())) return;
     if (said(key)) return;
     if (indoors()) { held.set(key, hold); return; }
     waiting.add(key);

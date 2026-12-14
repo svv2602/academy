@@ -3,7 +3,10 @@ import { setProgressHandler } from './core/assets';
 import { holdSound, setMusic, setVolumes, volume } from './core/audio';
 import { dropStaleDeletes, watchContext } from './core/contextloss';
 import { createRng } from './core/rng';
-import { loadSave, startNewEra } from './core/save';
+import { loadSave, startNewEra, worldState } from './core/save';
+import { beginHomeDay, homeMorning } from './game/home-day';
+import { HOME_START } from './game/home-start';
+import { dayKey } from './game/playtime';
 import { applyControls } from './core/tuning';
 import { startUpdater, type UpdateInfo } from './core/update';
 import { createWorldCache, mayDownload } from './core/worldcache';
@@ -112,7 +115,7 @@ const gate = createGate({
 // the gate (src/game/world.ts `launchWorld`), else the default world; ?world=<id> only with debug. A world to be had
 // from the network is downloaded first, under the loading bar (its first part; the load of the world fills the rest).
 let barFrom = 0;
-const { world, refused: refusedAtLaunch } = await launchWorld(WORLDS, DEFAULT_WORLD, params.get('world'), debug, save.lastWorld, {
+const launchAt = (last: string | undefined) => launchWorld(WORLDS, DEFAULT_WORLD, params.get('world'), debug, last, {
   gate,
   download: async (id) => {
     const tick = setInterval(() => { const s = worlds.state(); if (s?.world === id && s.total > 0) el.bar.style.width = `${Math.round(LAUNCH_DOWNLOAD_SHARE * 100 * s.done / s.total)}%`; }, 200);
@@ -123,6 +126,17 @@ const { world, refused: refusedAtLaunch } = await launchWorld(WORLDS, DEFAULT_WO
     return ready;
   },
 });
+// The first launch of a day opens at home (src/game/home-day.ts), in her family's room on the glade. Its pack is not of
+// the installation: not to be had - the launch is the usual one. Under ?debug only with ?morning (the walkthroughs
+// play saves of their own).
+const today = dayKey(new Date());
+const atGlade = (!debug || params.has('morning')) && !params.has('world') && homeMorning(save, today) ? await launchAt('glade') : null;
+const atHome = atGlade?.world.id === 'glade';
+if (atHome) {
+  beginHomeDay(save, today);
+  worldState(save, 'glade').pos = [...HOME_START];
+}
+const { world, refused: refusedAtLaunch } = atGlade && atHome ? atGlade : await launchAt(save.lastWorld);
 // ARCH-12: the texts of the world played and of the worlds of the installation join the shared ones before anything is
 // shown (a key two worlds share is an error, one key per clip), and the start screen's subtitle is the one of the world
 // played; a next world's join once its code is loaded, as she enters it (src/game/travel.ts).

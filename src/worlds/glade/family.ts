@@ -1,21 +1,25 @@
 /**
- * Mum and dad at home (the parents' plan of 2026-12-14; the customer: «разделить работу»): they stand by their house
- * (./family-house.ts) each at something of the day, turn to her as she comes, and speak - a tap on one of them is all
- * she does, no button and no task. The first coming home of a day is met with praise of one deed of hers; a tap gives
- * the board's homework once a day, then where to go, what they are busy with, a greeting; walking away, a goodbye.
- * What is said is chosen in ./family-rules.ts, the figures are ./parents.ts.
+ * Mum and dad at home (the parents' plan of 2026-12-14; the customer: «разделить работу»): they turn to her as she
+ * comes and speak - a tap on one of them is all she does, no task. In the yard of their house (./family-house.ts) each
+ * is at something of the day; in the room (./family-room.ts) they meet the morning of a new day and give supper after
+ * it (the plan «день начинается дома», the customer: «ок - делаем»). A journey begun and not finished has a button at
+ * the room's door. What is said is chosen in ./family-rules.ts, the figures are ./parents.ts.
  */
 import * as THREE from 'three';
-import { willSay } from '../../core/audio';
+import { speaking, willSay } from '../../core/audio';
 import { mat, PALETTE } from '../../core/style';
 import { deedsOf, markFamilyDay } from '../../game/family-day';
 import { homeworkDone } from '../../game/homework';
+import type { JourneyWorld } from '../../game/home-day';
 import { dayKey } from '../../game/playtime';
 import { trainSkills } from '../../game/trainer';
 import type { Game } from '../../game/context';
-import type { SpokenKey } from '../../ui/strings';
+import type { WorldScope } from '../../game/scope';
+import { t, type Key, type SpokenKey } from '../../ui/strings';
+import { el } from '../../ui/ui';
 import { HOUSE_SPOTS, FENCE, houseAt } from './family-house';
-import { BYE, HELLO, boardLine, doingOf, goLine, lifeLine, praiseOf, whoOf, type Doing, type FamilyKey, type Who } from './family-rules';
+import { PARENT_PLACES, atRoomDoor, inFamilyRoom, type FamilyRoom } from './family-room';
+import { BYE, HELLO, boardLine, doingOf, goLine, lifeLine, morningLines, praiseOf, whoOf, type Doing, type FamilyKey, type Who } from './family-rules';
 import { FAMILY_HOUSE } from './layout';
 import type { Parent, ParentClip } from './parents';
 import { voices } from './voices';
@@ -27,8 +31,11 @@ export interface Family {
   update(dt: number): void;
   tap(screenDist: (p: THREE.Vector3) => number): boolean;
   /** The walkthrough's levers (`__game.family`, ?debug only). */
-  readonly levers: { state(): { doing: Doing; near: boolean; said: string[]; at: Record<Who, [number, number]> }; talk(who: Who): string | null };
+  readonly levers: { state(): { doing: Doing; mode: Mode; near: boolean; waiting: string[]; said: string[]; at: Record<Who, [number, number]> }; talk(who: Who): string | null };
 }
+
+/** Where they are: by their house, or in the room - for the morning, for supper, or about their own things. */
+export type Mode = 'yard' | 'morning' | 'supper' | 'rest';
 
 /** A small thing in a parent's hand, by what they do. */
 function prop(kind: 'cup' | 'can' | 'hammer'): THREE.Object3D {
@@ -59,46 +66,73 @@ const PLACE: Record<string, { x: number; z: number; turn: number; clip: ParentCl
   fix: { x: FENCE.x - 0.55, z: FENCE.z, turn: Math.PI / 2, clip: 'fix' },
 };
 
-export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, height: (x: number, z: number) => number): Family {
+export interface FamilyWorld {
+  scope: WorldScope;
+  room: FamilyRoom;
+  height: (x: number, z: number) => number;
+  /** Goes on to a world from the room's door. */
+  go: (world: JourneyWorld) => void;
+}
+
+export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: FamilyWorld): Family {
   const today = () => dayKey(new Date());
   const emoji = (who: Who) => voices.cast[who].emoji;
   // the day may have turned since "Play": its mark is made here then, from now on
   if (markFamilyDay(g.save, today())) g.persist();
   const doing = doingOf(new Date().getDate());
   const who: Who[] = ['mom', 'dad'];
-  const place = (w: Who) => PLACE[doing[w]];
+  const held = {} as Record<Who, THREE.Object3D>;
   for (const w of who) {
-    const p = parents[w], at = place(w), here = houseAt(at.x, at.z);
-    p.object.position.set(here.x, height(here.x, here.z), here.z);
-    p.object.rotation.y = FAMILY_HOUSE.facing + at.turn;
-    p.object.name = `parent-${w}`;
-    g.scene.add(p.object);
-    const held = doing[w] === 'water' ? 'can' : doing[w] === 'fix' ? 'hammer' : 'cup';
-    p.hand.add(prop(held));
-    void p.play(at.clip);
+    held[w] = prop(doing[w] === 'water' ? 'can' : doing[w] === 'fix' ? 'hammer' : 'cup');
+    parents[w].hand.add(held[w]);
+    parents[w].object.name = `parent-${w}`;
+    g.scene.add(parents[w].object);
   }
+
+  let mode: Mode = 'yard';
+  const clipOf: Record<Who, ParentClip> = { mom: 'idle', dad: 'idle' };
+  const put = (w: Who, x: number, y: number, z: number, facing: number, clip: ParentClip) => {
+    parents[w].object.position.set(x, y, z);
+    parents[w].object.rotation.y = facing;
+    clipOf[w] = clip;
+    void parents[w].play(clip);
+  };
+  const arrange = (next: Mode) => {
+    mode = next;
+    o.room.supper(next === 'supper');
+    for (const w of who) held[w].visible = next === 'yard';
+    if (next === 'yard') {
+      for (const w of who) {
+        const at = PLACE[doing[w]], here = houseAt(at.x, at.z);
+        put(w, here.x, o.height(here.x, here.z), here.z, FAMILY_HOUSE.facing + at.turn, at.clip);
+      }
+      return;
+    }
+    const places = next === 'supper' ? { mom: PARENT_PLACES.tableMom, dad: PARENT_PLACES.tableDad }
+      : next === 'morning' ? { mom: PARENT_PLACES.mom, dad: PARENT_PLACES.dad }
+        : { mom: PARENT_PLACES.kitchen, dad: PARENT_PLACES.armchair };
+    const clips: Record<Who, ParentClip> = next === 'supper' ? { mom: 'sit', dad: 'sit' } : next === 'morning' ? { mom: 'idle', dad: 'idle' } : { mom: 'idle', dad: 'sit' };
+    for (const w of who) put(w, places[w].x, 0, places[w].z, places[w].facing, clips[w]);
+  };
+  arrange('yard');
 
   const said: string[] = [];
   /** Says `key` in the voice of its speaker, if nothing more important sounds; true - said. */
   const tell = (key: FamilyKey): boolean => {
     if (!willSay('hint')) return false;
-    const w = whoOf(key), p = parents[w];
+    const w = whoOf(key);
     said.push(key);
     void g.speech.line(key as SpokenKey, 'hint', 0, emoji(w));
-    void p.play(key.includes('_praise_') ? 'yes' : 'talk', { once: true }).then(() => p.play(place(w).clip));
+    void parents[w].play(key.includes('_praise_') ? 'yes' : 'talk', { once: true }).then(() => parents[w].play(clipOf[w]));
     return true;
   };
 
-  let turn = new Date().getDate(), near = false, met = false;
-  /** The day's praise, once: true when said now. */
-  const praise = (): boolean => {
-    const mark = g.save.family;
-    if (!mark || mark.praised) return false;
-    const key = praiseOf(deedsOf(g.save, today()));
-    if (!key || !tell(key)) return false;
-    mark.praised = true; g.persist();
-    return true;
-  };
+  let turn = new Date().getDate(), near = false, met = false, wait = 0;
+  /** The lines of a scene in the room, said one after another. */
+  const queue: FamilyKey[] = [];
+  /** A deed of the day not praised yet: supper is due. */
+  const owed = () => (g.save.family && !g.save.family.praised ? praiseOf(deedsOf(g.save, today())) : null);
+  const boardWaits = () => !!trainSkills(g.save).length && !homeworkDone(g.save, today());
   const board = (): boolean => {
     const mark = g.save.family;
     if (!mark || mark.board) return false;
@@ -107,30 +141,76 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, hei
     mark.board = true; g.persist();
     return true;
   };
-  /** A tap: the praise still owed, the board once a day, then in turns where to go, what they do, a greeting. */
+
+  /** She has come into the room: what this is, and what will be said. */
+  const comeIn = () => {
+    const home = g.save.home, praise = owed();
+    queue.length = 0;
+    if (praise) {
+      arrange('supper');
+      queue.push('dad_supper_how', praise);
+      g.save.family!.praised = true; g.persist();
+    } else if (home?.day === today() && !home.greeted) {
+      arrange('morning');
+      const waits = boardWaits();
+      queue.push(...morningLines(new Date().getDate(), home.onward, waits));
+      home.greeted = true;
+      if (waits && g.save.family) g.save.family.board = true;
+      g.persist();
+    } else arrange('rest');
+    // a beat for the room to be seen; walking away afterwards is a goodbye
+    wait = 0.8; near = true; met = true;
+  };
+
+  /** A tap: the board once a day, then in turns where to go, what they do (by the house), a greeting. */
   const talk = (w: Who) => {
+    if (queue.length) return null;
     const before = said.length;
-    if (!praise() && !board()) {
-      const step = turn % 3;
+    if (!(mode === 'yard' && owed() && tell('mom_supper_sit')) && !board()) {
       const hello = HELLO.filter((k) => whoOf(k) === w);
-      const key = step === 0 ? goLine(g.save.worlds, turn) : step === 1 ? lifeLine(w, doing) : hello[turn % hello.length];
-      // the line is the one tapped's: where to go may be the other's to say
-      tell(key);
+      const turns: FamilyKey[] = [goLine(g.save.worlds, turn), ...(mode === 'yard' ? [lifeLine(w, doing)] : []), hello[turn % hello.length]];
+      tell(turns[turn % turns.length]);
     }
     if (said.length === before) return null;
     turn++; met = true;
     return said[said.length - 1];
   };
 
+  // «Продовжити: <world>» at the room's door, on the morning's day, while that journey is not finished
+  const onward = document.createElement('button');
+  onward.id = 'btnOnward';
+  onward.className = 'round hidden';
+  el.btnAct.after(onward);
+  o.scope.own(() => { onward.remove(); });
+  const onwardNow = (): JourneyWorld | null => {
+    const home = g.save.home, h = g.hero.root.position;
+    if (!home?.onward || home.day !== today() || g.busy || g.paused || !g.started() || !atRoomDoor(h.x, h.z)) return null;
+    return g.save.worlds[home.onward]?.final ? null : (home.onward as JourneyWorld);
+  };
+  onward.addEventListener('click', () => { const w = onwardNow(); if (w) o.go(w); });
+
   const top = new THREE.Vector3();
   return {
     update(dt) {
       for (const w of who) parents[w].update(dt);
-      const h = g.hero.root.position, d = Math.hypot(h.x - FAMILY_HOUSE.x, h.z - FAMILY_HOUSE.z);
-      if (g.busy || !g.started()) return;
+      const way = onwardNow();
+      if (way) onward.textContent = t(`glade_onward_${way}` as Key);
+      onward.classList.toggle('hidden', !way);
+      if (!g.started()) return;
+      const h = g.hero.root.position, inside = inFamilyRoom(h.x, h.z);
+      if (inside !== (mode !== 'yard')) {
+        if (inside) comeIn(); else { queue.length = 0; arrange('yard'); }
+      }
+      if (g.busy || g.paused) return;
+      if (inside) {
+        wait -= dt;
+        if (queue.length && wait <= 0 && !speaking() && tell(queue[0])) { queue.shift(); wait = 0.6; }
+        return;
+      }
+      const d = Math.hypot(h.x - FAMILY_HOUSE.x, h.z - FAMILY_HOUSE.z);
       if (!near && d < HOME_NEAR) {
-        // she comes home: the praise of the day, else a greeting
-        if (!praise() && !tell(HELLO[turn % HELLO.length])) return;
+        // she comes to the house: called in while supper is due, else greeted
+        if (!tell(owed() ? 'mom_supper_sit' : HELLO[turn % HELLO.length])) return;
         near = true; met = true; turn++;
       } else if (near && d > HOME_LEFT) {
         near = false;
@@ -150,7 +230,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, hei
       return true;
     },
     levers: {
-      state: () => ({ doing, near, said: [...said], at: { mom: [parents.mom.object.position.x, parents.mom.object.position.z], dad: [parents.dad.object.position.x, parents.dad.object.position.z] } }),
+      state: () => ({ doing, mode, near, waiting: [...queue], said: [...said], at: { mom: [parents.mom.object.position.x, parents.mom.object.position.z], dad: [parents.dad.object.position.x, parents.dad.object.position.z] } }),
       talk,
     },
   };
