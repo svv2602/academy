@@ -34,6 +34,7 @@ import { HOUSE_SPOTS, buildFamilyHouse, houseAt } from './family-house';
 import { WORLD_PICTURES, createFamilyRoom, inFamilyRoom, resolveInRoom, underFamilyRoom } from './family-room';
 import { createFamily } from './family';
 import { loadParents } from './parents';
+import { wicketToTree } from '../../game/prologue';
 export { FRIENDS } from './family-rules';
 import { voices } from './voices';
 import { setCast } from '../../core/audio';
@@ -291,7 +292,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
 
   return {
     frame: {
-      spots: [...familyRoom.spots, ...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, plot.pushSpot, plotNorth.pushSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, closet.table, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
+      spots: [...familyRoom.spots, ...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, plot.pushSpot, plotNorth.pushSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, closet.table, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, get label() { return cameFrom === WICKET.to && wicketToTree(save) ? 'glade_to_tree' as const : 'glade_home' as const; }, on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => family.tap(screenDist) || pets.tap(screenDist) || babies.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); family.update(dt); familyRoom.update(); words.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },

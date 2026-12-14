@@ -91,6 +91,9 @@ export function startPrologueAtHome(g: Pick<Game, 'save' | 'persist'>): boolean 
   return true;
 }
 
+/** Her glade's wicket to the hub reads «До Дерева» until the bridge is seen: the first way of a game started at home. */
+export const wicketToTree = (save: SaveFlags): boolean => prologueAtHome(save) && !flag(save, partFlag('bridge'));
+
 /** The loader of the pack, as main.ts handed it in at the start screen: a part asks for it, as "Play" does. */
 let bringer: (() => Promise<unknown>) | null = null;
 

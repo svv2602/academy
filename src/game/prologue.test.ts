@@ -94,6 +94,15 @@ describe('a new game that starts at home: the prologue in parts on her way', () 
     expect(m.bringPrologueEarly(g.save, bring, () => true)).toBe(false);
   });
 
+  it('the glade\'s wicket reads «До Дерева» only until the bridge is seen, and only in a game started at home', async () => {
+    const m = await load(), home = game(), plain = game({ story_prologue: true });
+    m.startPrologueAtHome(home);
+    expect(m.wicketToTree(home.save)).toBe(true);
+    expect(m.wicketToTree(plain.save)).toBe(false);
+    home.save.worlds.fairy.flags[m.partFlag('bridge')] = true;
+    expect(m.wicketToTree(home.save)).toBe(false);
+  });
+
   it('the book of a save that started at home shows the frames 3-9', async () => {
     const m = await load(), g = game();
     m.joinPrologue({ ...pack, story: full } as never);
