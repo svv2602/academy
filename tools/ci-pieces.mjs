@@ -301,14 +301,16 @@ export const PART_MEASURED = '2026-12-13, ci.yml from 2026-12-12 23:10Z to 2026-
  * the setup with them; the two seasons parts have a job each (together 21 min, over the longest walkthrough).
  *  The slowest seen there: sea 25.4, budget 19.9, sweet-seasons 18.4.
  * "budget" holds the reserve since then, not measured on the runner yet: 1.5 min more than the 10.8 measured (an estimate).
- * "reserve" was 1226 s and 1633 s of walkthrough whole (trial 49352132799, 2026-12-14): its late steps (some 400 s of
- * the faster) went to "reserve-late"; both and "reserve-grey" (the same split) are reckoned from that, a trial gives theirs.
+ * "reserve" was 1226 s and 1633 s of walkthrough whole (trial 49352132799, 2026-12-14): its late steps went to
+ * "reserve-late". Split, "reserve" played 860 s and 867 s on a fast runner (trial 49376685212, 2026-12-14);
+ * "reserve-late" 369 s and 386 s, both on a slow one (49376684652) and counted as they are, no fast run seen;
+ * "reserve-grey" (the same split) is still reckoned, not measured.
  */
 export const PART_MINUTES = {
   forest: 15.5, sweet: 16.1, 'sweet-grey': 16, 'sky-grey': 17.7, sky: 17.2, 'sky-late': 8.1, 'sky-seasons': 11.2, 'sky-seasons-2': 9.8, sea: 17.8, hub: 8.4, 'hub-forest': 6,
   travel: 6.5, 'hub-grey': 6.1, walk: 6.8, budget: 12.3, transition: 2.5, cache: 0.8,
-  'sweet-episodes': 14.5, episodes: 13.5, 'episodes-2': 10.4, 'tree-final': 3.7, glade: 4.2, 'reserve-grey': 14, reserve: 14,
-  'sweet-seasons': 11.9, 'sea-seasons': 10.3, 'forest-seasons': 10.5, 'reserve-late': 7.5,
+  'sweet-episodes': 14.5, episodes: 13.5, 'episodes-2': 10.4, 'tree-final': 3.7, glade: 4.2, 'reserve-grey': 14, reserve: 14.6,
+  'sweet-seasons': 11.9, 'sea-seasons': 10.3, 'forest-seasons': 10.5, 'reserve-late': 6.5,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
 export const PASS_MEASURED = '2026-12-06, the last 20 green walkthroughs of each part in ci.yml (2026-12-04 18:33Z - 2026-12-05 18:59Z, 20 runs for each): a walkthrough from «served … for <the world>» to its line of the end; a part\'s start (from «[worlds] parts:» to «served») at most 5.6 s';
