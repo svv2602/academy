@@ -21,7 +21,7 @@ import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
 import { prefetchHeroNew } from './game/hero-new-load';
 import { hasAmulet, medallionLit } from './game/amulet';
-import { bindSeasonWear } from './game/wardrobe';
+import { bindSeasonWear, putSeason } from './game/wardrobe';
 import type { SeasonThing } from './game/hero-season';
 import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
@@ -218,9 +218,10 @@ async function boot() {
     world: entryOf(world),
   }));
   applyLook = () => shared.heroRig.setLook(save);
-  // her season wear (src/game/wardrobe.ts): put on by the season of her place, told by the seasons' code
+  // her season wear (src/game/wardrobe.ts): put on by the season of her place, told on entering it (src/game/travel.ts
+  // openWorld) - the first world was entered before her model was bound, so what it holds is put on here
   const wearSeason = shared.heroRig.wearSeason;
-  if (wearSeason) bindSeasonWear(save, (things) => wearSeason(things as SeasonThing[]));
+  if (wearSeason) { bindSeasonWear(save, (things) => wearSeason(things as SeasonThing[])); void putSeason(); }
   // the medallion of the amulet «Колесо року» (src/game/amulet.ts): on her once she has it, the stones of the seasons made lit
   if (hasAmulet(save)) void shared.heroRig.wearAmulet?.(medallionLit());
   screenFree = () => freeScreen(g);

@@ -1,5 +1,6 @@
 import { enterSeason } from './season';
 import { chosenFor, forgetChoice } from './amulet';
+import { wearPlaceSeason } from './wardrobe';
 import { loadingGuard } from '../core/crash-guard';
 import { warm } from '../core/warm';
 import type * as THREE from 'three';
@@ -79,8 +80,12 @@ export function openWorld(world: WorldDef, scene: THREE.Scene): Opening {
   return {
     world, scope, sky,
     // the season of the world is taken as it is entered (WORLD-31, ./season.ts): its load builds its look in it - the
-    // one chosen at its arch with the amulet (./amulet.ts), once
-    load: (save, touch) => { enterSeason(world.id, save, new Date(), chosenFor(world.id)); forgetChoice(); return withScope(world.id, () => world.load(scene, save, touch, scope)); },
+    // one chosen at its arch with the amulet (./amulet.ts), once; she puts on her season things of it (./wardrobe.ts) -
+    // on the first launch the game binds them later and puts them on then (src/main.ts)
+    load: (save, touch) => {
+      void wearPlaceSeason(enterSeason(world.id, save, new Date(), chosenFor(world.id))); forgetChoice();
+      return withScope(world.id, () => world.load(scene, save, touch, scope));
+    },
     build: (g, L) => world.build(g, L, sky, scope),
   };
 }

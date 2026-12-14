@@ -33,6 +33,17 @@ export async function seasonsBlock(x) {
   const rest = (what) => gameFor(() => !__game.busy && !__game.inTask && !__game.speaking && !__game.worldTask?.state, null, 60)
     .catch(async () => fail(`${what}: the game did not come to rest: ${JSON.stringify(await g(() => ({ busy: __game.busy, inTask: __game.inTask, speaking: __game.speaking, task: __game.worldTask?.state ?? null })))}`));
 
+  // her season things drawn (src/game/wardrobe.ts wearPlaceSeason, told on entering a place): the parts of her one
+  // skinned mesh shown, 50 and up (src/game/hero-season.ts: 50 the helmet, 54 the jacket)
+  const SEASON_PARTS = (want) => {
+    const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), p = m.geometry.getAttribute('_part'), ix = m.geometry.index.array, seen = new Set();
+    for (let i = 0; i < ix.length; i++) { const n = Math.round(p.getX(ix[i])); if (n >= 50 && n < 70) seen.add(n); }
+    return want === undefined ? [...seen].sort().join(',') : want.every(([n, on]) => seen.has(n) === on);
+  };
+  const wears = async (want, what) => {
+    if (!(await gameUntil(SEASON_PARTS, want, 30))) fail(`${what}: her season things drawn are [${await g(SEASON_PARTS)}]`);
+  };
+
   // 1. the pack, by the game's own download (in the run without network it was brought before the network went off)
   const pack = await g(async () => (window.__game.seasonPack ? [await window.__game.seasonPack.ensure(), window.__game.seasonPack.why()] : ['no __game.seasonPack', null]));
   if (pack[0] !== 'ready') fail(`the pack of the seasons is not here: ${pack[0]}${pack[1] ? ` (${pack[1]})` : ''}`);
@@ -112,6 +123,10 @@ export async function seasonsBlock(x) {
   if (!(await gameUntil((k) => __game.save.year?.said?.[k] === true, KEY, 40))) fail(`the cat's word of the snow (fairy_winter) was not said in 40 s of game time: ${JSON.stringify((await state()).year)}`);
   await rest('the cat\'s word of the snow');
   await cameraRests(); await calm(); await shot('season-winter');
+  // with no season things she is in her dress in the winter too; the jacket bought and the helmet taken off in the shop
+  // (`wardrobe.off`) are put on - and the helmet left off - at the next entry, the hub's below
+  if ((await g(SEASON_PARTS)) !== '') fail(`with no season things bought she wears [${await g(SEASON_PARTS)}] in the winter`);
+  await g(() => { __game.wardrobe.give(['season-jacket', 'season-hat']); __game.save.wardrobe = { ...__game.save.wardrobe, off: ['season-hat'] }; });
   // her footprints in the winter's snow (src/game/hero-prints.ts): a run on the spawn meadow leaves them, the feet one
   // after the other; aged by the lever they melt away
   {
@@ -167,6 +182,7 @@ export async function seasonsBlock(x) {
   if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world to the hub was refused');
   if (!(await gameUntil(() => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
     return x.world === 'hub' && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active; }, null, 90))) fail('not in the hub after 90 s of game time');
+  await wears([[54, true], [50, false]], 'the hub entered in the winter: her jacket on, the helmet taken off in the shop left off');
   const c0 = await g(() => __game.hub.customs());
   if (!c0) fail('the hub\'s winter evening has no customs');
   if (c0.of !== 2) fail(`${c0.of} carollers, the fox and the deer of the first world expected`);
@@ -253,6 +269,7 @@ export async function seasonsBlock(x) {
   if (!(await gameUntil(() => __game.world === 'fairy' && !__game.transitioning, null, 90))) fail('not in the fairies after 90 s of game time');
   const chosen = await state();
   if (chosen.now !== 'autumn' || chosen.pinned !== 'winter') fail(`the fairies chosen in the autumn show "${chosen.now}" (the real season pinned "${chosen.pinned}")`);
+  await wears([[54, false], [50, false]], 'the fairies entered in the autumn: none of her winter things');
   // the autumn of the first world: its leaves turned (the leafy materials covered) and its things in one pack
   const autumn = await g(() => {
     let leafy = 0;
@@ -292,8 +309,11 @@ export async function seasonsBlock(x) {
     __game.teleport(hx + Math.sin(h) * 3.5, hz + Math.cos(h) * 3.5); __game.cam.yaw = h;
   });
   await cameraRests(); await calm(); await shot('season-leaves-made');
+  await g(() => __game.season.set('summer'));
   if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world back to the hub was refused');
   if (!(await gameUntil(() => __game.world === 'hub' && !__game.transitioning, null, 90))) fail('not in the hub after 90 s of game time');
+  if ((await state()).now !== 'summer') fail(`the hub entered in the summer shows "${(await state()).now}"`);
+  await wears([[54, false], [50, false]], 'the hub entered in the summer: none of her winter things');
   const left = await g(() => __game.hub.amulet().chosen);
   if (left.world !== null) fail(`the choice is kept after the entry: ${JSON.stringify(left)}`);
   await g(() => __game.season.set(null));
