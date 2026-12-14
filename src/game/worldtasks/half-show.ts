@@ -46,7 +46,7 @@ export interface WorldHalfOptions {
    * lace edge and three rays with branches in place of a shell; the figures on them, the rule, are the same. One geometry a
    * valve: no draw call more than the shell's.
    */
-  look?: 'snow';
+  look?: 'snow' | 'egg';
 }
 
 export interface WorldHalf extends WorldTaskShow {
@@ -59,6 +59,11 @@ const CELL = 0.22;        // m: one cell of a valve
 const R = (COLS + 0.4) * CELL;   // m: the radius of a valve's half disc
 const GAP = 0.35;         // m between two valves in the row
 const FRONT = 1.3;        // m from the hinge to the row of valves, towards the child
+/**
+ * The halves of a pysanka (WORLD-31, the first world's spring), m: cut across its waist - the open half the blunt end,
+ * `EGG.blunt` long from the cut, the halves to choose the pointed end, `EGG.point` long; `EGG.half` its half width.
+ */
+export const EGG = { blunt: 0.82, point: 0.95, half: 0.62 } as const;
 const FLY = 0.55;         // s of game time the right valve takes to come onto the hinge
 const LIFT = 0.06;        // m over the floor
 
@@ -109,14 +114,52 @@ function snowHalf(p: HalfPattern, side: 1 | -1): THREE.BufferGeometry {
   return out;
 }
 
-function valve(p: HalfPattern, side: 1 | -1, geos: THREE.BufferGeometry[], mats: THREE.Material[], ghost = false, look?: 'snow'): THREE.Group {
+/**
+ * The half of a pysanka, flat on the floor, its cut edge the hinge, coloured by vertex: a dark field for the figures in a
+ * red border with a thin yellow line inside it, a light round under each figure of `p` (the wax's white, so that a
+ * figure of every colour reads on the dark), and a yellow star towards its end. `side` -1 is the open half - the blunt
+ * end - and +1 a half to choose, the pointed end (`EGG`); turned as `valve` turns it.
+ */
+export function eggHalf(p: HalfPattern, side: 1 | -1): THREE.BufferGeometry {
+  const len = side < 0 ? EGG.blunt : EGG.point, w = EGG.half;
+  /** The outline scaled by `k` about the middle of the cut: a half ellipse, the pointed end narrowing towards its tip. */
+  const outline = (k: number) => {
+    const shape = new THREE.Shape(), n = 28;
+    for (let i = 0; i <= n; i++) {
+      const t = -Math.PI / 2 + (i / n) * Math.PI, x = Math.cos(t) * len * k;
+      const narrow = side > 0 ? 1 - 0.22 * (x / (len * k)) ** 2 : 1;
+      const y = Math.sin(t) * w * k * narrow;
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    }
+    shape.lineTo(0, -w * k);
+    return new THREE.ShapeGeometry(shape);
+  };
+  const paint = (geo: THREE.BufferGeometry, hex: string, y: number) => {
+    geo.rotateX(-Math.PI / 2).translate(0, y, 0);
+    const c = new THREE.Color(hex), n = geo.getAttribute('position').count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+  };
+  const RED = '#c8283a', YELLOW = '#f2c230', FIELD = '#2c1a1e', WAX = '#f7ecd6';
+  const parts = [paint(outline(1), RED, 0), paint(outline(0.9), YELLOW, 0.001), paint(outline(0.86), FIELD, 0.002)];
+  const star = new THREE.CircleGeometry(0.07, 8).translate(len * 0.8, 0, 0);
+  parts.push(paint(star, YELLOW, 0.004));
+  for (const f of p) parts.push(paint(new THREE.CircleGeometry(CELL * 0.6, 20).translate((f.col + 0.5) * CELL, side * (f.row - (ROWS - 1) / 2) * CELL, 0), WAX, 0.006));
+  const out = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+  for (const p of parts) p.dispose();
+  return out;
+}
+
+function valve(p: HalfPattern, side: 1 | -1, geos: THREE.BufferGeometry[], mats: THREE.Material[], ghost = false, look?: 'snow' | 'egg'): THREE.Group {
   const g = new THREE.Group();
   if (!ghost) {
-    const shellGeo = look === 'snow' ? snowHalf(p, side) : new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI);
-    if (look !== 'snow') shellGeo.rotateX(-Math.PI / 2);
+    const own = look === 'snow' ? snowHalf(p, side) : look === 'egg' ? eggHalf(p, side) : null;
+    const shellGeo = own ?? new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI);
+    if (!own) shellGeo.rotateX(-Math.PI / 2);
     if (side < 0) shellGeo.rotateY(Math.PI);
     geos.push(shellGeo);
-    const m = new THREE.MeshStandardMaterial({ color: look === 'snow' ? '#ffffff' : '#f3e4d0', vertexColors: look === 'snow', roughness: 0.6, emissive: '#ffd27a', emissiveIntensity: 0, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ color: own ? '#ffffff' : '#f3e4d0', vertexColors: !!own, roughness: 0.6, emissive: '#ffd27a', emissiveIntensity: 0, side: THREE.DoubleSide });
     mats.push(m);
     g.add(new THREE.Mesh(shellGeo, m));
   }
@@ -154,12 +197,14 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
   const w = R + GAP, n = body.options.length;
   // upright and more than three: two rows (the first half, then the rest nearer the child), each as the one row is
   const rows = o.upright && n > 3 ? 2 : 1, per = Math.ceil(n / rows);
-  const rowStep = R + GAP + (o.look === 'snow' ? 0.4 : 0);     // the rays of a snowflake reach past its half disc
+  // the rays of a snowflake reach past its half disc; a pysanka is wider than one across the cut
+  const rowStep = R + GAP + (o.look === 'snow' ? 0.4 : o.look === 'egg' ? 2 * EGG.half - R + 0.1 : 0);
+  const first = FRONT + (o.look === 'egg' ? 2 * EGG.half + 0.15 - FRONT : 0);
   const valves = body.options.map((p, i) => {
     const v = valve(p, 1, geos, mats, false, o.look);
     const row = Math.floor(i / per), inRow = Math.min(per, n - row * per), k = i - row * per;
     const off = (k - (inRow - 1) / 2) * w - R / 2;      // their hinges in a row, each valve going out to the right of its own
-    const front = FRONT + row * rowStep;
+    const front = first + row * rowStep;
     const x = at.x - fx * front + sx * off, z = at.z - fz * front + sz * off;
     v.position.set(x, y(x, z), z); v.rotation.y = turn;
     v.userData = { i, home: v.position.clone() };

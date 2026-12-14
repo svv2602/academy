@@ -29,7 +29,7 @@ import { BERRY_LOOK } from '../../worlds/forest/summer-request';
 import { createWorldScope } from '../scope';
 import { generate as compare } from '../tasks/compare';
 import { generate as order } from '../tasks/order';
-import { generate as sortTask } from '../tasks/sort';
+import { generate as sortTask, generateTwo } from '../tasks/sort';
 import type { TaskHooks } from '../taskviews/panel';
 import { generateBridge, showBridgeInWorld } from './bridge';
 import { generateGears, generateHands, showGearsInWorld, showHandsInWorld } from './clock';
@@ -140,6 +140,10 @@ const LOOKS: Record<string, (level: number, upright: boolean) => Framed> = {
   // the forest's boxes of acorns (src/worlds/forest/autumn-request.ts): lower than the sheaves, the frame nearer
   'showHarvestInWorld/acorns': (l, upright) => showHarvestInWorld(new THREE.Scene(), generateHarvest(l, createRng(`f-acorns-${l}`), { ask: 'shustrik_acorns_ask' as never, tens: 'forest_acorns_hint_1' as never, together: 'h2_tens' }, ACORNS_LOOK), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright, look: ACORNS_LOOK }),
   // the forest's baskets of berries (src/worlds/forest/summer-request.ts)
+  // the first world's pysanka (WORLD-31 spring): halves of an egg, wider across the cut than a shell
+  'showHalfInWorld/egg': (l, upright) => showHalfInWorld(new THREE.Scene(), generateHalf(l, createRng(`f-egg-${l}`), HALF_LINES), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright, look: 'egg' }),
+  // the first world's heaps of leaves (WORLD-31 autumn): two features from level 4, as the deer asks
+  'showSortInWorld/leaves': (l) => showSortInWorld(new THREE.Scene(), (l >= 4 ? generateTwo : sortTask)(l, createRng(`f-leaves-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), look: 'leaves' }),
   'showComposeInWorld/berries': (l) => showComposeInWorld(new THREE.Scene(), generateCompose(l, createRng(`f-berries-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), look: BERRY_LOOK }),
 };
 /** Shows of a test world, not played by a child: the probe world's tally (src/worlds/probe). */

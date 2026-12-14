@@ -11,7 +11,7 @@ import type { Key, SpokenKey } from '../../ui/strings';
 import { createWorldScope } from '../scope';
 import type { TaskHooks } from '../taskviews/panel';
 import { alike } from './half';
-import { generateHalf, showHalfInWorld, type HalfSpec, type WorldHalf } from './half-show';
+import { EGG, eggHalf, generateHalf, showHalfInWorld, type HalfSpec, type WorldHalf } from './half-show';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
@@ -92,5 +92,35 @@ describe('"the second half" in the world (WORLD-18)', () => {
     await expect(w.done).resolves.toEqual({ solved: false, wrong: 0 });
     expect(scene.children.length).toBe(0);
     expect(w.targets()).toEqual([]);
+  });
+
+  it('a pysanka (the first world\'s spring): the halves lie apart, every figure on the egg, the open half clear of the row', () => {
+    for (const upright of [false, true]) for (const level of [1, 3, 5]) {
+      const spec = generateHalf(level, createRng(`egg-${level}`), LINES), scene = new THREE.Scene();
+      const w = showHalfInWorld(scene, spec, { x: 0, z: 0, facing: 0 }, listen().hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()), upright, look: 'egg' });
+      // in a row the pointed halves leave a gap between them; a row before the open half leaves it clear
+      scene.updateMatrixWorld(true);
+      const box = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o.children[0]);
+      const boxes = w.valves.map(box), openBox = box(w.open);
+      for (let i = 0; i < boxes.length; i++) {
+        expect(boxes[i].intersectsBox(openBox), `level ${level} valve ${i} over the open half`).toBe(false);
+        for (let j = i + 1; j < boxes.length; j++) expect(boxes[i].intersectsBox(boxes[j]), `level ${level} valves ${i} and ${j}`).toBe(false);
+      }
+      w.close();
+    }
+  });
+
+  it('a half of a pysanka holds every cell of the pattern inside its outline, its light round too', () => {
+    const cells = Array.from({ length: 9 }, (_, i) => ({ col: i % 3, row: Math.floor(i / 3), shape: 'circle' as const, color: 'red' as const }));
+    for (const side of [-1, 1] as const) {
+      const g = eggHalf(cells as never, side), len = side < 0 ? EGG.blunt : EGG.point;
+      g.computeBoundingBox();
+      expect(g.boundingBox!.max.x).toBeCloseTo(len, 2);
+      expect(g.boundingBox!.max.z).toBeLessThanOrEqual(EGG.half + 1e-6);
+      // the far corner cell's round (0.6 of a cell) inside the outline: the ellipse there, narrowed at the point
+      const x = 2.5 * 0.22 + 0.6 * 0.22 * 0.7, z = 0.22 + 0.6 * 0.22 * 0.7, narrow = side > 0 ? 1 - 0.22 * (x / len) ** 2 : 1;
+      expect((x / len) ** 2 + (z / (EGG.half * narrow)) ** 2).toBeLessThan(1);
+      g.dispose();
+    }
   });
 });

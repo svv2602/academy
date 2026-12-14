@@ -34,14 +34,48 @@ export interface WorldSortOptions {
    * description may then be figures ("red triangle": two features); a key with a colour alone takes the shape of its
    * basket's place, so that there is a colour and a shape to look at. The rule is the same.
    */
-  look?: 'flowers';
+  look?: 'flowers' | 'leaves';
+}
+
+/**
+ * The colours of the leaves look (WORLD-31, the first world's autumn: «Листя»): the keys of the description drawn as
+ * the leaves of the autumn - no blue leaf grows, so "blue" is a brown one.
+ */
+export const LEAF_COLORS: Record<string, string> = { red: '#c8342a', blue: '#8a5a2b', yellow: '#f2c230', green: '#5f9e3a' };
+
+/**
+ * A leaf, flat in the XY plane, its tip up, `h` tall, by the shape of a key: "circle" a round leaf, "triangle" a narrow
+ * pointed one, "square" a maple leaf of five lobes; a short stalk below it.
+ */
+export function leafGeometry(shape: 'circle' | 'triangle' | 'square', h: number): THREE.BufferGeometry {
+  const s = new THREE.Shape(), n = shape === 'square' ? 40 : 24;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2, c = Math.cos(a), si = Math.sin(a);
+    let x: number, y: number;
+    if (shape === 'square') {
+      // five lobes, the top one up; deep notches between them
+      const r = h * 0.5 * (0.62 + 0.38 * Math.abs(Math.cos(2.5 * (a - Math.PI / 2))));
+      x = si * r; y = c * r;
+    } else if (shape === 'triangle') {
+      // narrow, pointed at both ends: a lens
+      x = si * h * 0.2 * Math.abs(si) ** 0.2; y = c * h * 0.5;
+    } else {
+      // round, a little longer than wide, a small point at its tip
+      x = si * h * 0.4; y = c * h * 0.45 * (1 + 0.12 * Math.max(0, c) ** 6);
+    }
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  const leaf = new THREE.ShapeGeometry(s), stalk = new THREE.PlaneGeometry(h * 0.05, h * 0.25).translate(0, -h * 0.55, 0);
+  const out = mergeGeometries([leaf.toNonIndexed(), stalk.toNonIndexed()])!;
+  leaf.dispose(); stalk.dispose();
+  return out;
 }
 
 /** The colour and the shape a key of the description names ("red", "red triangle"). */
-function figureOf(key: string, place: number): { color: string; shape: 'circle' | 'triangle' | 'square' } {
+function figureOf(key: string, place: number, look?: 'flowers' | 'leaves'): { color: string; shape: 'circle' | 'triangle' | 'square' } {
   const [color, shape] = key.split(' ');
   const shapes = ['circle', 'triangle', 'square'] as const;
-  return { color: SORT_COLORS[color] ?? '#ffffff', shape: shape === 'circle' || shape === 'triangle' || shape === 'square' ? shape : shapes[Math.max(0, place) % shapes.length] };
+  return { color: (look === 'leaves' ? LEAF_COLORS : SORT_COLORS)[color] ?? '#ffffff', shape: shape === 'circle' || shape === 'triangle' || shape === 'square' ? shape : shapes[Math.max(0, place) % shapes.length] };
 }
 
 /** A figure as a slab `t` thick standing in the XY plane, its face to +z; a triangle's point up. */
@@ -89,17 +123,20 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     const a = at.facing + (i - (colors.length - 1) / 2) * STEP;
     const x = cx + Math.sin(a) * RADIUS, z = cz + Math.cos(a) * RADIUS;
     // a flower bed is soil in a ring of white icing: the figure on it is read against the dark
-    const tint = o.look === 'flowers' ? '#8a5a3c' : SORT_COLORS[color] ?? '#ffffff';
-    const mat = new THREE.MeshStandardMaterial({ color: tint, emissive: o.look === 'flowers' ? '#a0602c' : tint, emissiveIntensity: 0.15, roughness: 0.5 });
+    // a heap of leaves: dark earth under a rim of straw, the leaf of its key lying on it
+    const tint = o.look === 'flowers' ? '#8a5a3c' : o.look === 'leaves' ? '#6a4326' : SORT_COLORS[color] ?? '#ffffff';
+    const mat = new THREE.MeshStandardMaterial({ color: tint, emissive: o.look ? '#a0602c' : tint, emissiveIntensity: 0.15, roughness: 0.5 });
     const p = new THREE.Mesh(geo, mat);
     p.position.set(x, o.groundY(x, z), z);
     p.userData = { color, x, sorted: 0 };
-    if (o.look === 'flowers') {
+    if (o.look) {
       // the figure of its basket lying on the bed, its point away from the child
-      const f = figureOf(color, i), top = new THREE.Mesh(slab(f.shape, 0.24, 0.04), figureMat(f.color));
+      const f = figureOf(color, i, o.look);
+      const top = new THREE.Mesh(o.look === 'leaves' ? leafGeometry(f.shape, 0.5).rotateZ(Math.PI) : slab(f.shape, 0.24, 0.04), figureMat(f.color));
+      if (o.look === 'leaves') (top.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
       top.geometry.rotateX(-Math.PI / 2).rotateY(at.facing);
       top.position.y = TOP + 0.02;
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(PEDESTAL_R, 0.05, 8, 24).rotateX(Math.PI / 2), figureMat('#fff1e2'));
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(PEDESTAL_R, 0.05, 8, 24).rotateX(Math.PI / 2), figureMat(o.look === 'leaves' ? '#e8d3a0' : '#fff1e2'));
       rim.position.y = TOP;
       p.add(top, rim);
     }
@@ -108,21 +145,22 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
   });
 
   // a flower is flat and faces her: lit as much as a crystal it would be washed out
-  const glow = o.look === 'flowers' ? 0.15 : 0.5;
-  const crystalMat = new THREE.MeshStandardMaterial({ roughness: 0.25, emissiveIntensity: glow });
-  const crystal = new THREE.Mesh(o.look === 'flowers' ? new THREE.BufferGeometry() : new THREE.OctahedronGeometry(0.34), crystalMat);
+  const glow = o.look ? 0.15 : 0.5;
+  const crystalMat = new THREE.MeshStandardMaterial({ roughness: 0.25, emissiveIntensity: glow, side: o.look === 'leaves' ? THREE.DoubleSide : THREE.FrontSide });
+  const crystal = new THREE.Mesh(o.look ? new THREE.BufferGeometry() : new THREE.OctahedronGeometry(0.34), crystalMat);
   // the figures of the flowers, one geometry a key, made as each comes
   const blooms = new Map<string, THREE.BufferGeometry>();
   const bloom = (key: string) => {
     let b = blooms.get(key);
-    if (!b) { b = slab(figureOf(key, colors.indexOf(key)).shape, 0.32, 0.12).rotateX(-0.6).rotateY(at.facing); blooms.set(key, b); owned.push(b); }
+    const shape = figureOf(key, colors.indexOf(key)).shape;
+    if (!b) { b = (o.look === 'leaves' ? leafGeometry(shape, 0.8) : slab(shape, 0.32, 0.12)).rotateX(-0.6).rotateY(at.facing); blooms.set(key, b); owned.push(b); }
     return b;
   };
   // The crystal floats over the middle of the pedestals (not over the arc's centre behind them, where the character stands
   // and it would look carried on its back).
   const over = pedestals.reduce((v, p) => v.add(p.position), new THREE.Vector3()).divideScalar(pedestals.length).setY(center.y);
   // a flower hangs lower than a crystal: it is larger, and the question's scroll is over the top of the screen
-  const float = o.look === 'flowers' ? 1.2 : 1.5;
+  const float = o.look ? 1.2 : 1.5;
   crystal.position.copy(over).y += float;
   group.add(crystal);
   // the candy flower: petals of the head's own colour round it, a dark rim keeping the head's shape (the feature to
@@ -132,7 +170,12 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
   const rims = new Map<string, THREE.BufferGeometry>();
   const rimOf = (key: string) => {
     let r = rims.get(key);
-    if (!r) { r = slab(figureOf(key, colors.indexOf(key)).shape, 0.41, 0.06).translate(0, 0, -0.05).rotateX(-0.6).rotateY(at.facing); rims.set(key, r); owned.push(r); }
+    const shape = figureOf(key, colors.indexOf(key)).shape;
+    if (!r) {
+      // a leaf's dark edge: the same leaf a little larger behind it
+      r = (o.look === 'leaves' ? leafGeometry(shape, 0.9).translate(0, -0.02, -0.03) : slab(shape, 0.41, 0.06).translate(0, 0, -0.05)).rotateX(-0.6).rotateY(at.facing);
+      rims.set(key, r); owned.push(r);
+    }
     return r;
   };
   if (o.look === 'flowers') {
@@ -159,13 +202,23 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     owned.push(petals, petalMat, rim.material);
     crystal.add(corolla, rim);
   }
+  if (o.look === 'leaves') {
+    rim.material.side = THREE.DoubleSide;
+    owned.push(rim.material);
+    crystal.add(rim);
+  }
   const showCrystal = () => {
     const color = queue[st.pos] ?? null;
     crystal.userData = { color };
     crystal.visible = color !== null;
     if (color) {
-      const paint = o.look === 'flowers' ? figureOf(color, colors.indexOf(color)).color : SORT_COLORS[color] ?? '#ffffff';
+      const paint = o.look ? figureOf(color, colors.indexOf(color), o.look).color : SORT_COLORS[color] ?? '#ffffff';
       crystalMat.color.set(paint); crystalMat.emissive.set(paint);
+      if (o.look === 'leaves') {
+        crystal.geometry = bloom(color);
+        rim.geometry = rimOf(color);
+        rim.material.color.set(paint).multiplyScalar(0.3);
+      }
       if (corolla) {
         crystal.geometry = bloom(color);
         rim.geometry = rimOf(color);
@@ -190,7 +243,7 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     scene.remove(group);
     geo.dispose(); gemGeo.dispose(); crystal.geometry.dispose();
     for (const x of owned) x.dispose();
-    group.traverse((x) => { if (o.look === 'flowers' && x !== crystal) (x as THREE.Mesh).geometry?.dispose(); });
+    group.traverse((x) => { if (o.look && x !== crystal) (x as THREE.Mesh).geometry?.dispose(); });
   });
 
   function pick(p: THREE.Mesh) {
@@ -204,8 +257,8 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
       return;
     }
     // The crystal lands on its pedestal, the next one shows up.
-    const gem = new THREE.Mesh(o.look === 'flowers' ? bloom(queue[st.pos - 1]) : gemGeo, crystalMat.clone());
-    if (o.look === 'flowers') {
+    const gem = new THREE.Mesh(o.look ? bloom(queue[st.pos - 1]) : gemGeo, crystalMat.clone());
+    if (o.look) {
       gem.scale.setScalar(0.5);
       if (corolla) {
         const key = queue[st.pos - 1], paint = new THREE.Color(figureOf(key, colors.indexOf(key)).color);
@@ -256,7 +309,7 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     resume: () => {},
     update: (time) => {
       crystal.position.y = over.y + float + Math.sin(time * 2.4) * 0.08;
-      if (o.look !== 'flowers') crystal.rotation.y = time * 1.5;     // a flat figure turned would be lost edge on
+      if (!o.look) crystal.rotation.y = time * 1.5;     // a flat figure turned would be lost edge on
       if (trying?.from === -1) trying.from = time;
       const at = trying ? Math.floor((time - trying.from) / 0.6) : -1;
       if (trying && at >= pedestals.length) { trying = null; own = pedestals.find((p) => p.userData.color === queue[st.pos]) ?? null; }

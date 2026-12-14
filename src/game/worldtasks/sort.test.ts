@@ -11,10 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRng } from '../../core/rng';
 import type { Spoken } from '../../core/audio';
 import type { Key, SpokenKey } from '../../ui/strings';
-import { sort, generate, type SortSpec } from '../tasks/sort';
+import { sort, generate, generateTwo, type SortSpec } from '../tasks/sort';
 import { showTask, type TaskHooks } from '../taskviews/panel';
 import { createWorldScope } from '../scope';
-import { showSortInWorld, type WorldSort } from './sort';
+import { LEAF_COLORS, leafGeometry, showSortInWorld, type WorldSort } from './sort';
 
 const MARKUP = '<div id="task" class="hidden"><button id="taskClose"></button>'
   + '<div id="taskStage" class="t-stage"></div><div id="taskOpts" class="t-opts"></div></div>';
@@ -208,5 +208,71 @@ describe('"sort" in the world and the world it is played in', () => {
     expect(w.state().phase).toBe('solved');
     await vi.runAllTimersAsync();
     await expect(w.done).resolves.toMatchObject({ solved: true, wrong: 1 });
+  });
+});
+
+describe('"sort" in the leaves look (the first world\'s autumn, «Листя»)', () => {
+  const leaves = (spec: SortSpec, hooks: TaskHooks, scene = new THREE.Scene()) =>
+    showSortInWorld(scene, spec, { x: 3, z: -2, facing: 0.7 }, hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()), look: 'leaves' });
+  const specOf = (level: number, seed: string) => (level >= 4 ? generateTwo(level, createRng(seed)) : generate(level, createRng(seed)));
+  const topOf = (p: THREE.Object3D) => p.children[0] as THREE.Mesh;
+  const sizeOf = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!.getSize(new THREE.Vector3()); };
+
+  it('three leaves of one height, each of its own outline: round, narrow, maple', () => {
+    const [round, narrow, maple] = (['circle', 'triangle', 'square'] as const).map((s) => leafGeometry(s, 1));
+    for (const g of [round, narrow, maple]) {
+      expect(sizeOf(g).z, 'flat').toBeCloseTo(0, 6);
+      expect(sizeOf(g).y, 'the leaf and its stalk').toBeGreaterThan(1);
+      expect(sizeOf(g).y).toBeLessThan(1.3);
+    }
+    expect(sizeOf(narrow).x, 'narrow is narrower than round').toBeLessThan(sizeOf(round).x * 0.6);
+    expect(maple.getAttribute('position').count, 'the maple has lobes: more corners').toBeGreaterThan(round.getAttribute('position').count);
+  });
+
+  it.each([1, 2, 3, 4, 5])('level %i: each heap carries the leaf of its key in the colour of the leaves, the leaf in the air is painted so, cheat() solves it', async (level) => {
+    const spec = specOf(level, `world-leaves-${level}`);
+    const { hooks, heard } = listen();
+    const w = leaves(spec, hooks);
+    expect(w.pedestals.map((p) => p.userData.color)).toEqual(spec.body.colors);
+    for (const p of w.pedestals) {
+      const paint = LEAF_COLORS[(p.userData.color as string).split(' ')[0]];
+      expect(paint, `a leaf colour for ${p.userData.color}`).toBeTruthy();
+      expect('#' + (topOf(p).material as THREE.MeshStandardMaterial).color.getHexString()).toBe(paint);
+    }
+    const first = spec.body.queue[0];
+    expect('#' + (w.crystal.material as THREE.MeshStandardMaterial).color.getHexString()).toBe(LEAF_COLORS[first.split(' ')[0]]);
+    expect(w.crystal.geometry.getAttribute('position').count, 'the leaf in the air is a leaf, not empty').toBeGreaterThan(0);
+    w.cheat();
+    vi.advanceTimersByTime(700);
+    expect(await w.done).toEqual({ solved: true, wrong: 0 });
+    expect(heard.good).toBe(spec.body.queue.length);
+  });
+
+  it('two features: the heaps of one colour lie with leaves of different outlines', () => {
+    const spec = generateTwo(5, createRng('world-leaves-two'));
+    const w = leaves(spec, listen().hooks);
+    const byColour = new Map<string, number[]>();
+    for (const p of w.pedestals) {
+      const c = (p.userData.color as string).split(' ')[0];
+      byColour.set(c, [...(byColour.get(c) ?? []), sizeOf(topOf(p).geometry).length()]);
+    }
+    for (const [c, sizes] of byColour) {
+      expect(sizes, c).toHaveLength(2);
+      expect(Math.abs(sizes[0] - sizes[1]), `${c}: two outlines`).toBeGreaterThan(0.01);
+    }
+    w.close();
+  });
+
+  it('the close button leaves nothing in the scene and frees the leaves it made', async () => {
+    const spec = generateTwo(4, createRng('world-leaves-close'));
+    const scene = new THREE.Scene();
+    const freed = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
+    const w = leaves(spec, listen().hooks, scene);
+    const tops = w.pedestals.map((p) => topOf(p).geometry);
+    w.close();
+    expect(await w.done).toEqual({ solved: false, wrong: 0 });
+    expect(scene.children).toHaveLength(0);
+    for (const g of tops) expect(freed.mock.contexts).toContain(g);
+    freed.mockRestore();
   });
 });
