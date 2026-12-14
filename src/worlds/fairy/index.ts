@@ -28,6 +28,7 @@ import { showSortInWorld } from '../../game/worldtasks/sort';
 import { showStonesInWorld } from '../../game/worldtasks/stones';
 import { AHEAD as SNOWMAN_AHEAD, showSnowmanInWorld } from '../../game/worldtasks/snowman';
 import { SNOWMAN_AT, buildWinterPack } from './winter-pack';
+import { AUTUMN_KEY, SPRING_KEY, createYearRequests, eggMadeAt, heapsMadeAt } from './year-requests';
 import { seasonsHere } from '../../game/season-pack';
 import type { SpokenKey } from '../../ui/strings';
 import { createBridge } from './bridge';
@@ -288,7 +289,13 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       return playInWorld(n, show);
     },
   };
-  const season = { fox: { key: WINTER_KEY, on: () => isWinter() && seasonsHere() && seasonAsked(), task: snowmanStep, top: SNOWMAN_TOP, ask: 'fox_snow_ask', thanks: 'fox_snow_thanks' } } as const;
+  // the spring, the summer and the autumn (./year-requests.ts): done, what was made joins the pack of the season at once
+  const justMade = new Set<string>();
+  const year = createYearRequests({ g, scene, scope, play: playInWorld, made: (key) => { justMade.add(key); remakeSeason(); } });
+  const season = {
+    fox: { key: WINTER_KEY, on: () => isWinter() && seasonsHere() && seasonAsked(), task: snowmanStep, top: SNOWMAN_TOP, ask: 'fox_snow_ask', thanks: 'fox_snow_thanks' },
+    ...year,
+  } as const;
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, season }), { talk } = dialogue;
   stepDone = dialogue.stepDone;
 
@@ -521,6 +528,20 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     if (!ws.flags[HOUSE_FLAG]) finds.push(secrets.inRoom() ? boxAt : secrets.doorOut);
     return finds;
   };
+  // the pack of the spring, the summer or the autumn (./season-pack.ts) with what the residents' requests made: built once
+  // everything stands, and again as soon as a request is done (its sticker is written after the thanks)
+  let seasonPack: THREE.Mesh | null = null, built = false;
+  function remakeSeason() {
+    if (isWinter() || !built) return;
+    if (seasonPack) { scene.remove(seasonPack); seasonPack.geometry.dispose(); (seasonPack.material as THREE.Material).dispose(); }
+    const madeOf = (key: string) => justMade.has(key) || save.year?.stickers?.[key] === true;
+    const at = (id: string) => { const n = npcs.find((x) => x.def.id === id); return n ? { x: n.pos.x, z: n.pos.z, heading: n.def.heading } : null; };
+    const queen = at('queen'), deer = at('deer');
+    seasonPack = buildSeasonThings(scene, seasonNow.now, g.groundY, {
+      egg: madeOf(SPRING_KEY) && queen ? eggMadeAt(queen) : null,
+      heaps: madeOf(AUTUMN_KEY) && deer ? heapsMadeAt(deer) : null,
+    });
+  }
   // the winter of the kingdom (WORLD-31 step 1): snow on what faces the sky, once everything stands; the heroine, the
   // cat and what they wear, the room of the house and what lies under the water stay as they are
   if (isWinter()) {
@@ -539,9 +560,10 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // things passed as in the winter; the summer of its own (the customer 2026-12-12): its leaves a deeper green
     const p = new THREE.Vector3();
     coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inRoom(p.x, p.z) || p.y < WATER_Y - 0.1));
+    built = true;
     // the things of the season in one draw call (./season-pack.ts): a basket of eggs and willow, sunflowers and bilberries,
     // or pumpkins, leaves and a sheaf
-    buildSeasonThings(scene, seasonNow.now, g.groundY);
+    remakeSeason();
     // the dragonflies over the pond in the summer (./dragonflies.ts): one draw call, no shadow, no tap
     if (seasonNow.now === 'summer') buildDragonflies(scene, () => hero.root.position);
   }

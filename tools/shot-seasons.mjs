@@ -14,7 +14,9 @@
 //      sticker got, the cards pressed show their line;
 //   6. the amulet «Колесо року» (step 3): the Tree marked in bloom, the hub entered again - the Queen gives it (the save
 //      keeps it), the stones stand at the open arches; the fairies' autumn chosen by its stone - its leaves turned and its pack, a dark stone (if any) refused;
-//      the fairies entered in the autumn while the winter is pinned; back in the hub the choice is gone.
+//      the fairies entered in the autumn while the winter is pinned;
+//   7. there the deer asks for her leaves (a sort in the leaves look): seen whole, solved through the door, the sticker of
+//      the autumn kept and the sorted heaps in the autumn's pack at once; back in the hub the choice is gone.
 // The summer is pinned back at the end (from the next load); the save keeps what the block won.
 
 import { blockerProblems } from './world-pass.mjs';
@@ -202,11 +204,35 @@ export async function seasonsBlock(x) {
   });
   if (!(autumn.leafy > 0) || !(autumn.pack > 0) || autumn.snow) fail(`the fairies' autumn: ${JSON.stringify(autumn)} (leafy materials turned, the autumn's pack, no winter's)`);
   await cameraRests(); await calm(); await shot('season-amulet-autumn');
+  // 7. the deer's request of the autumn, «Листя» (src/worlds/fairy/year-requests.ts): the leaves to their heaps in the
+  // world, seen whole, solved through the door; the sorted heaps join the pack of the autumn at once, with no reload
+  // the cat's word of the autumn comes first, on the entry (a talk while she speaks is not taken)
+  if (!(await gameUntil((k) => __game.save.year?.said?.[k] === true, 'fairy:autumn', 40))) fail('the cat\'s word of the autumn (fairy_autumn) was not said in 40 s of game time');
+  await rest('the cat\'s word of the autumn');
+  // the piece's save has the fox's chain done only (tools/e2e-saves.mjs foxDone): the deer's is finished here, as a
+  // request of a season comes once its resident's chain is (src/game/dialogue.ts) - her two steps, «stars» and «tale»
+  await g(() => { __game.save.worlds.fairy.quests.deer = 2; });
+  await g(() => { const d = __game.npcs.find((n) => n.def.id === 'deer'); __game.teleport(d.pos.x + 2, d.pos.z + 2); });
+  await g(() => __game.talk('deer'));
+  await gameFor(() => __game.worldTask?.state?.kind === 'sort', null, 60)
+    .catch(async () => fail(`talking to the deer in the autumn opened no leaves in 60 s of game time: ${JSON.stringify(await g(() => ({ task: __game.worldTask?.state ?? null, line: __game.line, panel: !document.querySelector('#task').classList.contains('hidden') })))}`));
+  await gameFor(() => __game.worldTask.state?.phase === 'input', null, 30).catch(() => {});
+  await cameraRests(); await calm(); await shot('season-leaves');
+  for (const b of blockerProblems(await g(() => __game.worldTask.blockers?.() ?? null))) errors.push(`seasons: ${mode}: the leaves not seen whole: ${b}`);
+  const sorted = await g(() => __game.cheat());
+  if (sorted !== 'world task') fail(`__game.cheat() did "${sorted}" for the leaves, not the task in the world`);
+  await controlsBack(60, 'the leaves sorted');
+  await rest('the leaves sorted');
+  const leaves = await g(() => ({ pack: __game.scene.getObjectByName('autumn-pack')?.geometry.attributes.position.count ?? 0, packs: __game.scene.children.filter((o) => o.name === 'autumn-pack').length, sticker: __game.save.year?.stickers?.['fairy:autumn'] ?? null }));
+  if (leaves.sticker !== true) fail(`the sticker of the fairies' autumn after the leaves: ${JSON.stringify(leaves)}`);
+  if (!(leaves.pack > autumn.pack) || leaves.packs !== 1) fail(`the heaps made are not in the one pack of the autumn at once: ${JSON.stringify(leaves)} (${autumn.pack} vertices before)`);
+  await g(() => { const d = __game.npcs.find((n) => n.def.id === 'deer'); const h = d.def.heading ?? 0; __game.teleport(d.pos.x + Math.sin(h) * 6, d.pos.z + Math.cos(h) * 6); });
+  await cameraRests(); await calm(); await shot('season-leaves-made');
   if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world back to the hub was refused');
   if (!(await gameUntil(() => __game.world === 'hub' && !__game.transitioning, null, 90))) fail('not in the hub after 90 s of game time');
   const left = await g(() => __game.hub.amulet().chosen);
   if (left.world !== null) fail(`the choice is kept after the entry: ${JSON.stringify(left)}`);
   await g(() => __game.season.set(null));
   if (errors.length) console.log(`seasons: ${mode}: ${errors.length} problem(s) so far`);
-  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards; the amulet given (${a1.a.stones.length} stones), the fairies entered in the autumn by its stone (${autumn.leafy} leafy materials turned, ${autumn.pack} vertices in its pack)`);
+  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards; the amulet given (${a1.a.stones.length} stones), the fairies entered in the autumn by its stone (${autumn.leafy} leafy materials turned, ${autumn.pack} vertices in its pack); the deer's leaves sorted, the heaps in the pack at once (${autumn.pack} -> ${leaves.pack} vertices)`);
 }

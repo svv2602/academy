@@ -185,10 +185,66 @@ function autumnParts(groundY: Y): THREE.BufferGeometry[] {
   return out;
 }
 
-/** The pack of the spring, the summer or the autumn of the kingdom, or null in the winter (its own pack: ./winter-pack.ts). */
-export function buildSeasonThings(scene: THREE.Scene, season: string, groundY: Y): THREE.Mesh | null {
+/** A place on the ground and the way its thing faces. */
+export interface MadeAt { x: number; z: number; facing: number }
+/** What the requests of the residents made (./year-requests.ts): it stays where it was made, in the pack of its season. */
+export interface Made { egg?: MadeAt | null; heaps?: MadeAt | null }
+
+/** The pysanka's colours (src/game/worldtasks/half-show.ts eggHalf): a red shell, a yellow belt, a dark field, wax dots. */
+const EGG_RED = '#c8283a', EGG_YELLOW = '#f2c230', EGG_FIELD = '#2c1a1e', EGG_WAX = '#f7ecd6';
+/** m: how tall the made pysanka is, standing on its end on a low stand of willow. */
+export const EGG_MADE_H = 0.5;
+
+/** The queen's pysanka, painted all round: upright on a wicker ring, a belt of the field with wax dots round its middle. */
+function eggParts(out: THREE.BufferGeometry[], at: MadeAt, groundY: Y) {
+  const { x, z, facing } = at, y = groundY(x, z), r = EGG_MADE_H * 0.36, cy = y + 0.1 + EGG_MADE_H * 0.5;
+  out.push(part(new THREE.TorusGeometry(r * 0.75, 0.03, 5, 14), WICKER_DARK, m4(x, y + 0.06, z, 0, 1, 1, 1, Math.PI / 2)));
+  out.push(part(new THREE.CylinderGeometry(r * 0.75, r * 0.85, 0.08, 14), WICKER, m4(x, y + 0.04, z, facing)));
+  out.push(part(new THREE.SphereGeometry(r, 16, 12), EGG_RED, m4(x, cy, z, facing, 1, EGG_MADE_H / (2 * r), 1)));
+  // the belt: a dark field between two yellow lines, wax dots on it
+  const belt = (dy: number, color: string, k: number, w: number) => out.push(part(new THREE.CylinderGeometry(r * k, r * k, w, 20, 1, true), color, m4(x, cy + dy, z, facing)));
+  belt(0, EGG_FIELD, 1.012, EGG_MADE_H * 0.22);
+  belt(EGG_MADE_H * 0.12, EGG_YELLOW, 1.02, 0.025);
+  belt(-EGG_MADE_H * 0.12, EGG_YELLOW, 1.02, 0.025);
+  for (let i = 0; i < 8; i++) {
+    const a = facing + (i / 8) * Math.PI * 2;
+    out.push(part(new THREE.SphereGeometry(0.022, 5, 4), EGG_WAX, m4(x + Math.sin(a) * r * 1.03, cy, z + Math.cos(a) * r * 1.03)));
+  }
+  // the stars of its ends
+  for (const s of [1, -1]) out.push(part(new THREE.SphereGeometry(0.03, 6, 4), EGG_YELLOW, m4(x, cy + s * EGG_MADE_H * 0.36, z, 0, 1, 0.6, 1)));
+}
+
+/** The leaves of the four heaps of the deer, sorted: each heap one colour (src/game/worldtasks/sort.ts LEAF_COLORS). */
+export const HEAPS_MADE = ['#c8342a', '#8a5a2b', '#f2c230', '#5f9e3a'] as const;
+/** The deer's heaps, sorted by colour: four low mounds of flat leaves side by side. */
+function heapsParts(out: THREE.BufferGeometry[], at: MadeAt, groundY: Y) {
+  const sx = Math.cos(at.facing), sz = -Math.sin(at.facing);
+  HEAPS_MADE.forEach((c, k) => {
+    const off = (k - 1.5) * 0.7, x = at.x + sx * off, z = at.z + sz * off, y = groundY(x, z), R = 0.3, H = 0.22;
+    out.push(part(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), HEAP_CORE, m4(x, y - 0.03, z, 0, R * 0.8, H * 0.8, R * 0.8)));
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.39996 + k, t = Math.sqrt(((i * 7) % 18) / 18), d = t * R;
+      const lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d, ly = y - 0.02 + H * Math.sqrt(Math.max(0, 1 - t * t));
+      out.push(part(leafGeo(), c, m4(lx, ly, lz, a * 1.7, 1, 1, 1, 0.5 - ((i * 13) % 10) / 10)));
+    }
+  });
+}
+
+/**
+ * The pack of the spring, the summer or the autumn of the kingdom, or null in the winter (its own pack: ./winter-pack.ts);
+ * with what the residents' requests of the season made (`made`).
+ */
+export function buildSeasonThings(scene: THREE.Scene, season: string, groundY: Y, made: Made = {}): THREE.Mesh | null {
   if (season === 'summer') return buildSeasonPack(scene, summerParts(groundY), 'summer-pack');
-  if (season === 'spring') return buildSeasonPack(scene, springParts(groundY), 'spring-pack');
-  if (season === 'autumn') return buildSeasonPack(scene, autumnParts(groundY), 'autumn-pack');
+  if (season === 'spring') {
+    const parts = springParts(groundY);
+    if (made.egg) eggParts(parts, made.egg, groundY);
+    return buildSeasonPack(scene, parts, 'spring-pack');
+  }
+  if (season === 'autumn') {
+    const parts = autumnParts(groundY);
+    if (made.heaps) heapsParts(parts, made.heaps, groundY);
+    return buildSeasonPack(scene, parts, 'autumn-pack');
+  }
   return null;
 }
