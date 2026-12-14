@@ -8398,6 +8398,7 @@
   "text": "А це столик із дзеркальцем! Спробуй щось гарненьке.",
   "heard": "А це столик із дзеркальцем. Спробуй щось гарненьке.",
   "score": 1.0,
+  "said": "А це сто́лик із дзе́ркальцем! Спро́буй щось гарне́ньке.",
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
@@ -8420,24 +8421,27 @@
  },
  "glade/glade_scent_sea": {
   "text": "Пшик! Пахне морем.",
-  "heard": "Pachnie murin.",
-  "score": 0.069,
+  "heard": "Psyk, páchne len!",
+  "score": 0.129,
+  "said": "Пшик! Па́хне мо́рем.",
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
  "glade/glade_scent_candy": {
   "text": "Пшик! Пахне цукерками.",
-  "heard": "Přik, páchne cukerekem.",
-  "score": 0.098,
+  "heard": "Псих пахне цукерками.",
+  "score": 0.9,
+  "said": "Пшик! Па́хне цуке́рками.",
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
  "glade/glade_washed": {
   "text": "Умилася — і знову як була.",
-  "heard": "Умилася і знову як була.",
+  "heard": "Умилася, і знову як була.",
   "score": 1.0,
+  "lead": "Так…",
   "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"

@@ -2640,9 +2640,9 @@
   "sha256": "f73d346b416a520aecdc780b94a0fc3507d7bbeb31ff2da206ba6171d9c821c1"
  },
  "worlds-data/glade/voice/glade/glade_scent_candy.mp3": {
-  "lufs": -18.02,
-  "tp": -4.0,
-  "sha256": "c7054e5021e731af05b754a65251384ec0bd7c867eb1a20adf469483b3b92cdc"
+  "lufs": -17.88,
+  "tp": -2.72,
+  "sha256": "ff061c4f45935d20d846d863ac97ccf9cbf614cdcaadaa4b1253d4920e69aa72"
  },
  "worlds-data/glade/voice/glade/glade_scent_rose.mp3": {
   "lufs": -18.03,
@@ -2650,9 +2650,9 @@
   "sha256": "e00430fc26ba9dc7e1766765ce5af57f0a8a248f5ef9897ee071b8f060a6e7ef"
  },
  "worlds-data/glade/voice/glade/glade_scent_sea.mp3": {
-  "lufs": -17.95,
-  "tp": -3.63,
-  "sha256": "e28e8565df54a3f8d736cd949a173e6ac4db1e8bfe51a347631f086e5badc7e0"
+  "lufs": -17.96,
+  "tp": -4.34,
+  "sha256": "984aa065e8a8fe84c857d399edecdd0ccddd4bd2b8154113d018ff93852995f0"
  },
  "worlds-data/glade/voice/glade/glade_sprout.mp3": {
   "lufs": -18.05,
@@ -2665,14 +2665,14 @@
   "sha256": "6fc376391348b43f6e5dce341ea7847fe32b00d3af03c1a7bf30ae2a7732f869"
  },
  "worlds-data/glade/voice/glade/glade_vanity_hello.mp3": {
-  "lufs": -17.99,
-  "tp": -2.55,
-  "sha256": "edba4f76430507ae66fc7318cee659b997cee632afc79c6b09b05de426864317"
+  "lufs": -18.12,
+  "tp": -2.21,
+  "sha256": "27b1b46b72c53a8e7f78ca95ec0af18e3928b1812ea4cc90ec69c0b14432c1c5"
  },
  "worlds-data/glade/voice/glade/glade_washed.mp3": {
-  "lufs": -17.93,
-  "tp": -2.25,
-  "sha256": "78bb0b16e0f47dd6977cc21488eeb3f752ff54412a637a77d8386236e269111f"
+  "lufs": -17.99,
+  "tp": -2.56,
+  "sha256": "2339e3fe43968c693eee2058a6f02a3f23894c0cc2e827d8c2f8901aeaf2354a"
  },
  "worlds-data/glade/voice/glade/glade_world_piece.mp3": {
   "lufs": -17.95,

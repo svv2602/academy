@@ -140,14 +140,19 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
           # a stress missed by it was heard by the customer in another line (2026-12-13)
           'queen_egg_ask': 'Весна прийшла! Я розписала пи\u0301санку тільки наполовину. Знайди другу половинку візерунка — як у дзеркалі.',
           'queen_egg_thanks': 'Яка гарна пи\u0301санка вийшла! Подарую її рідним. Дякую тобі!',
-          'unicorn_wreath_ask': 'Сьогодні Купа\u0301ла! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?'}
+          'unicorn_wreath_ask': 'Сьогодні Купа\u0301ла! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?',
+          # the dressing table: the customer's ear heard them mispronounced (2026-12-14), the words stressed for the model
+          'glade_vanity_hello': 'А це сто\u0301лик із дзе\u0301ркальцем! Спро\u0301буй щось гарне\u0301ньке.',
+          'glade_scent_sea': 'Пшик! Па\u0301хне мо\u0301рем.',
+          'glade_scent_candy': 'Пшик! Па\u0301хне цуке\u0301рками.'}
 # A word for the model to say before the line, cut out of the clip (LEARN-33). The model may give the very first sound
 # of its audio eaten: «Прочитай…» came with no «П», «Ось…» with its «О» begun from the middle (the customer's ear,
 # 2026-12-01, twice; the transcription heard both as their text - it fills a word in). So the first sound of the audio
 # is made one nobody needs: the model reads `<lead> <line>`, the lead-in is cut off at the pause after it (`cut_lead`),
 # and the line begins after a real pause, with its whole attack. By the key of the line, as SAY_AS; the record keeps it
 # as `lead`, so a clip made without it is recorded anew. The lead-in must make a pause («…») and is no word of the line.
-LEAD_IN = {'lq_read': 'Так…', 'lh_read': 'Так…'}
+# «Умилася» came with no «У» (the customer's ear, 2026-12-14).
+LEAD_IN = {'lq_read': 'Так…', 'lh_read': 'Так…', 'glade_washed': 'Так…'}
 # A short imperative line («Тепер повтори!») is taken for an instruction: the model reads the style prompt aloud.
 # The second try says where the words to speak begin.
 STRICT = ' Скажи лише ці слова:'

@@ -1019,6 +1019,14 @@ describe('recorded clips', () => {
    * from - a changed text, or a missing clip, takes the line out of here again.
    */
   const ACCEPTED_BY_EAR = {
+    'glade/glade_scent_rose': {
+      date: '2026-12-14', word: '«glade_scent_rose.mp3 - ок»', why: 'the scent line "Пшик" heard back in other letters ("Cíík, páchne trojandrio!"), 0.10',
+      text: 'Пшик! Пахне трояндою.',
+    },
+    'glade/glade_scent_berry': {
+      date: '2026-12-14', word: '«glade_scent_berry.mp3 - ок»', why: 'the scent line "Пшик" heard back in other letters (Greek letters), 0.10',
+      text: 'Пшик! Пахне ягідками.',
+    },
     pip_cat_hello: {
       date: '2026-11-28', word: '«Пип годится весь»', why: 'the English "Hello" heard back in Cyrillic ("Хелоу"), 0.821',
       text: '«Hello» — це «привіт». Помахай йому!',
