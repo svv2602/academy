@@ -13,7 +13,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { MAX_VOICE, checkDistSize } from './dist-size.mjs';
 import { buildWorlds as sourceNextWorlds, listWorlds } from './vite-worlds.mjs';
 import {
-  FIRST_WORLD, OFFLINE_MARK, PARTS, PROBE, PROBE_CHARACTERS, PROBE_DIST, PROBE_FILES, ROUNDS, ROUNDS_MOST, ROUND_GROWTH, ROUND_KEYS, ROUND_KINDS, WALKS, askedOffline, askedOfWorld, askedWithoutNetwork, buildCommit, builtCode, clipCutOff, closedProblems, coreVoiceBytes, irisProblems, layerCallsProblems, layerDifference, listProblems, notAskedByPage, notDownloaded,
+  FIRST_WORLD, OFFLINE_MARK, PARTS, PROBE, PROBE_CHARACTERS, PROBE_DIST, PROBE_FILES, ROUNDS, ROUNDS_MOST, ROUND_GROWTH, ROUND_KEYS, ROUND_KINDS, WALKS, askedOffline, askedOfWorld, askedWithoutNetwork, buildCommit, builtCode, clipCutOff, leavingGuard, closedProblems, coreVoiceBytes, irisProblems, layerCallsProblems, layerDifference, listProblems, notAskedByPage, notDownloaded,
   PART_TIMEOUT_MS, WORLDS_EPISODES, EPISODES_PARTS, EPISODES_PART_SHARE, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, SEASONS_PASSES, seasonsPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
 } from './worlds.mjs';
 import { PHONE_CDP, PHONE_PORT, SAVE_KEYS, phoneHelp, phoneProblem, readPhoneArgs } from './worlds-phone.mjs';
@@ -1162,6 +1162,47 @@ describe('the published worlds: each has a part of its own before a publication'
     const src = readFileSync(new URL('./worlds.mjs', import.meta.url), 'utf8');
     const hub = src.slice(src.indexOf('async function hubScenarios'), src.indexOf('\nasync function', src.indexOf('async function hubScenarios') + 1));
     expect(hub).toContain("page.on('requestfailed', (r) => { if (!clipCutOff(r.url(), r.failure()?.errorText)) fail(");
+  });
+});
+
+describe('the part "travel": the requests a page dropped as it went away', () => {
+  const ABORTED = 'net::ERR_ABORTED';
+  it('forgives only an abort of a request sent before the page started to go', () => {
+    const g = leavingGuard();
+    const old = [{}, {}];
+    for (const r of old) g.sent(r);
+    expect(g.forgives(old[0], ABORTED)).toBe(false);   // a quiet page: an abort is a failure
+    g.leaving();
+    expect(g.forgives(old[0], ABORTED)).toBe(true);
+    expect(g.forgives(old[1], ABORTED)).toBe(true);
+    expect(g.forgives(old[0], 'net::ERR_FAILED')).toBe(false);
+    expect(g.forgives(old[0], 'net::ERR_INTERNET_DISCONNECTED')).toBe(false);
+    expect(g.forgives(old[0], undefined)).toBe(false);
+    const next = {};
+    g.sent(next);
+    expect(g.forgives(next, ABORTED)).toBe(false);   // the next page's own request, in a quiet page
+    expect(g.forgives({}, ABORTED)).toBe(false);     // a request the guard never saw
+    g.leaving();
+    expect(g.forgives(next, ABORTED)).toBe(true);
+  });
+
+  it('a page that never went forgives nothing, even with no request sent before its mark', () => {
+    const g = leavingGuard();
+    g.leaving();
+    const r = {};
+    g.sent(r);
+    expect(g.forgives(r, ABORTED)).toBe(false);
+  });
+
+  it('the pages of the change of world are guarded: the binding, the page\'s events, every request numbered, the check before the failure', () => {
+    const src = readFileSync(new URL('./worlds.mjs', import.meta.url), 'utf8');
+    const from = src.indexOf('const open = async (name, lost, saving = false)');
+    expect(from).toBeGreaterThan(0);
+    const open = src.slice(from, src.indexOf('const g = (fn, arg) => page.evaluate(fn, arg);', from));
+    expect(open).toContain("await ctx.exposeBinding('__amwLeaving', () => guard.leaving());");
+    expect(open).toMatch(/for \(const e of \['beforeunload', 'pagehide'\]\) addEventListener\(e, /);
+    expect(open).toContain("page.on('request', (r) => guard.sent(r));");
+    expect(open).toMatch(/if \(lost && ofProbe\(r\.url\(\)\)\) return;\n\s+if \(guard\.forgives\(r, r\.failure\(\)\?\.errorText\)\) return;\n\s+fail\(`\$\{name\}: request failed/);
   });
 });
 

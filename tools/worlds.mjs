@@ -431,6 +431,24 @@ export function clipCutOff(url, why) {
   if (why !== 'net::ERR_ABORTED') return false;
   try { return /\/voice\/.+\.mp3$/.test(new URL(url).pathname); } catch { return false; }
 }
+/**
+ * The requests a page dropped as it went away. A page that reloads or changes its address (the game's own `renew`, a
+ * goto of the check) cancels whatever of it is still loading: the browser reports those requests as failed with
+ * net::ERR_ABORTED (a slow runner reloads with the first world's code still on its way). `sent` numbers every request
+ * as the page sends it, `leaving` marks the moment the page starts to go (its beforeunload or pagehide, called back
+ * from the page). Forgiven is only a request sent before that mark and aborted: any other failure, an abort in a page
+ * that is not going away, and an abort of a request the next page sent are failures.
+ */
+export function leavingGuard() {
+  let count = 0;
+  let mark = 0;   // the number of the last request sent before the page last started to go; 0 - it never went
+  const order = new WeakMap();
+  return {
+    sent: (r) => { order.set(r, ++count); },
+    leaving: () => { mark = count; },
+    forgives: (r, why) => why === 'net::ERR_ABORTED' && order.has(r) && order.get(r) <= mark,
+  };
+}
 /** Where she arrives in the hub and where its arches stand: tools/hub-grey.mjs (the way to the forest uses them too). */
 export { HUB_ARCH, HUB_ARRIVAL };
 /** The short template of the hub (decision Q4): its tour alone - no chains, parts, scenes, finale, secrets or pet. */
@@ -2119,7 +2137,12 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       await ctx.addInitScript(() => { sessionStorage.setItem('amw-gift-hold', '1'); sessionStorage.setItem('amw-mystery-hold', '1'); });
       await ctx.route((u) => !own(u.href), (route) => route.abort());   // nothing leaves for the internet
       if (saving) await ctx.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }); });
+      // The page says when it starts to go away; the requests of it cut off then are no failure (leavingGuard).
+      const guard = leavingGuard();
+      await ctx.exposeBinding('__amwLeaving', () => guard.leaving());
+      await ctx.addInitScript(() => { for (const e of ['beforeunload', 'pagehide']) addEventListener(e, () => { void window.__amwLeaving?.(); }); });
       const page = await ctx.newPage();
+      page.on('request', (r) => guard.sent(r));
       const expected = { notFound: 0, said: 0 };
       page.on('console', (m) => {
         if (m.type() !== 'error' && m.type() !== 'warning') return;
@@ -2132,6 +2155,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       // The gate's probe of the network is no exception: every failed request of it is a failure.
       page.on('requestfailed', async (r) => {
         if (lost && ofProbe(r.url())) return;
+        if (guard.forgives(r, r.failure()?.errorText)) return;
         fail(`${name}: request failed: ${r.url()} (${r.failure()?.errorText})`);
       });
       page.on('response', (r) => { if (r.status() >= 400 && !(lost && r.status() === 404 && ofProbe(r.url()))) fail(`${name}: HTTP ${r.status()} for ${r.url()}`); });
