@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { mainHue, paintPart, partCover } from './hero-tint';
+import { tintsOf } from './hero';
 import { outfitOf, setWearColor, wear, giveWear } from './wardrobe';
 import { defaultSave } from '../core/save';
 
@@ -36,6 +38,15 @@ describe('the new heroine re-painted', () => {
     const px = [...Array(8).fill([90, 50, 30]), ...Array(2).fill([240, 150, 120])];
     const rgba = new Uint8ClampedArray(px.flatMap((c) => [...c, 255]));
     expect([...mainHue(rgba, new Uint8Array(px.length).fill(1)).texels]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("paints a dark hairdo's near-black shade too, and leaves a dress's dark embroidery", () => {
+    // dark brown hair (hue 10°), its grey, violet (hue 330°), near-black violet and grey-violet shade; a dark blue band (hue 230°) stays
+    // (the buns kept violet-black patches in pink)
+    const px = [...Array(8).fill([60, 35, 30]), ...Array(2).fill([24, 22, 23]), ...Array(2).fill([60, 25, 42]), ...Array(2).fill([18, 4, 20]), ...Array(2).fill([96, 81, 88]), ...Array(2).fill([30, 40, 90])];
+    const rgba = new Uint8ClampedArray(px.flatMap((c) => [...c, 255])), cover = new Uint8Array(px.length).fill(1);
+    expect([...mainHue(rgba, cover, true).texels]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect([...mainHue(rgba, cover).texels]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('puts the texels back with no colour', () => {
@@ -75,5 +86,29 @@ describe('the colour of her dress and hairdo in the save', () => {
     expect(setWearColor(s, 'cut', '#ff7eb6')).toBe(false);
     s.wardrobe = { ...s.wardrobe!, cutColor: '#ff7eb6' };
     expect(outfitOf(s).cutColor).toBeNull();
+  });
+});
+
+describe('the scalp under a hairdo (the customer 2026-12-14: «под новой прической видна старая»)', () => {
+  const isDress = (p: number) => p === 2 || (p >= 10 && p < 30);
+  it("a part's own colour is its main hue, its mean lightness", () => {
+    // fair hair: a straw yellow in two shades, and a white daisy
+    const px = [...Array(6).fill([230, 190, 110]), ...Array(4).fill([200, 160, 80]), ...Array(3).fill([250, 250, 250])];
+    const t = mainHue(new Uint8ClampedArray(px.flatMap((c) => [...c, 255])), new Uint8Array(px.length).fill(1));
+    const hsl = { h: 0, s: 0, l: 0 };
+    new THREE.Color(t.hex).getHSL(hsl, THREE.SRGBColorSpace);
+    expect(hsl.h * 360).toBeGreaterThan(30); expect(hsl.h * 360).toBeLessThan(50);
+    expect(hsl.l).toBeCloseTo(t.mean, 2);
+  });
+  it('a hairdo in its own colour: the scalp (her own hair\'s texels) takes the hairdo\'s colour, not her chestnut', () => {
+    // body 0, scalp 3, braids 31, own dress 2
+    expect(tintsOf([0, 2, 3, 31], { cutColor: null, hairColor: null }, isDress)).toEqual([[2, null], [31, null], [1, { like: 31 }]]);
+  });
+  it('a hairdo re-painted: the hairdo and the scalp in the colour chosen', () => {
+    expect(tintsOf([0, 3, 12, 33], { cutColor: '#ff7eb6', hairColor: '#f5d16b' }, isDress)).toEqual([[12, '#ff7eb6'], [33, '#f5d16b'], [1, '#f5d16b']]);
+  });
+  it('her own hair: in its own colour or the one chosen, as before', () => {
+    expect(tintsOf([0, 1, 2], { cutColor: null, hairColor: null }, isDress)).toEqual([[2, null], [1, null]]);
+    expect(tintsOf([0, 1, 2], { cutColor: null, hairColor: '#3b2a3a' }, isDress)).toEqual([[2, null], [1, '#3b2a3a']]);
   });
 });

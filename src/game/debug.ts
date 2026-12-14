@@ -583,6 +583,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
        * The new heroine's season wear (src/game/hero-season.ts, ?hero=new): puts these things on her (none with []),
        * bringing its model on the first call; resolves with whether they are on. The save is not touched.
        */
+      /** The colours her hairdo and the scalp under it show now (src/game/hero.ts hairShades); null with her own hair. */
+      shades() { return g.heroRig.hairShades?.() ?? null; },
       season(things: SeasonThing[]) { return g.heroRig.wearSeason?.(things) ?? Promise.resolve(false); },
       /**
        * The medallion of the Wheel of the Year on the new heroine (src/game/hero.ts wearAmulet): null none, [] dim, else

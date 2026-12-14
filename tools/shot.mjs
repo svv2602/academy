@@ -2120,18 +2120,60 @@ try {
         try {
           const PARTS = JSON.parse(readFileSync(new URL('hero/parts.json', import.meta.url), 'utf8'));
           const want = [...PARTS.dresses.map((d, i) => [`cut-${d.id}`, `0,1,${10 + i}`]), ...PARTS.hair.map((h, i) => [`hair-${h.id}`, `0,2,3,${30 + i}`])];
+          // every dress after every other, every hairdo after every other - straight, as she changes them in the shop
+          // (none of her own between: the customer 2026-12-14 «при смене прически - под новой прической видна старая»)
           const worn = await g((ids) => {
             const W = __game.wardrobe, mesh = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), part = mesh.geometry.getAttribute('_part');
             const drawn = () => { const seen = new Set(), ix = mesh.geometry.index.array; for (let i = 0; i < ix.length; i++) seen.add(Math.round(part.getX(ix[i]))); return { parts: [...seen].sort((a, b) => a - b).join(','), tris: ix.length / 3 }; };
             W.give('all');
-            const out = {};
-            for (const id of ids) { W.wear('cut-own'); W.wear('hair-own'); out[id] = W.wear(id) ? drawn() : { parts: 'not worn', tris: 0 }; }
+            const out = {}, pairs = [];
+            for (const slot of ['cut-', 'hair-']) {
+              // the other slot her own, as the parts expected have it
+              W.wear(slot === 'cut-' ? 'hair-own' : 'cut-own');
+              const of = [`${slot}own`, ...ids.filter((id) => id.startsWith(slot))];
+              for (const a of of) for (const b of of) {
+                if (a === b) continue;
+                W.wear(a);
+                const d = W.wear(b) ? drawn() : { parts: 'not worn', tris: 0 };
+                if (b !== `${slot}own`) out[b] = d;
+                pairs.push([a, b, d.parts]);
+              }
+            }
             W.wear('cut-own'); W.wear('hair-own'); out.own = drawn();
+            return { out, pairs };
+          }, want.map(([id]) => id));
+          const parts0 = Object.fromEntries([...want, ['cut-own', '0,1,2'], ['hair-own', '0,1,2']]);
+          for (const [a, b, got] of worn.pairs) {
+            // a dress keeps her own hair (1), a hairdo her own dress (2): only the slot changed is asked
+            const ok = b.startsWith('cut-') ? (b === 'cut-own' ? got === '0,1,2' : got === parts0[b]) : (b === 'hair-own' ? got === '0,1,2' : got === parts0[b]);
+            if (!ok) wardrobeFail(`${a} then ${b} draws the parts ${got}, not ${parts0[b]}`);
+          }
+          // the scalp under a hairdo has her own hair's texels: it shows the hairdo's colour, its own or one of the palette,
+          // whichever hairdo came before (her chestnut showed at the brow under the fair bob)
+          const shades = await g(async (ids) => {
+            const W = __game.wardrobe, C = __game.THREE.Color, out = [];
+            const hsl = (hex) => new C(hex).getHSL({ h: 0, s: 0, l: 0 }, __game.THREE.SRGBColorSpace);
+            const hairs = ids.filter((id) => id.startsWith('hair-'));
+            for (const [k, h] of hairs.entries()) for (const color of [null, '#ff7eb6', '#3b2a3a']) {
+              W.wear(hairs[(k + hairs.length - 1) % hairs.length]); W.wear(h);
+              const { hairColor: _, ...w } = __game.save.wardrobe;
+              W.restore(color ? { ...w, hairColor: color } : w);
+              const s = W.shades();
+              if (!s) { out.push([h, color, 'no shades']); continue; }
+              const a = hsl(s.hair), b = hsl(s.scalp), dh = Math.min(Math.abs(a.h - b.h), 1 - Math.abs(a.h - b.h));
+              if (dh > 0.04 || Math.abs(a.l - b.l) > 0.1) out.push([h, color, `the hairdo ${s.hair}, the scalp ${s.scalp}`]);
+              // the cap of hair under the helmet (part 70) has her own hair's texels too
+              await W.season(['hat']); const c = hsl(W.shades()?.cap ?? '#000'); await W.season([]);
+              const dc = Math.min(Math.abs(a.h - c.h), 1 - Math.abs(a.h - c.h));
+              if (dc > 0.04 || Math.abs(a.l - c.l) > 0.1) out.push([h, color, `the hairdo ${s.hair}, the cap of hair under the helmet ${W.shades()?.cap}`]);
+            }
+            const { hairColor: _h, ...w } = __game.save.wardrobe; W.restore(w); W.wear('hair-own');
             return out;
           }, want.map(([id]) => id));
-          for (const [id, parts] of want) if (worn[id].parts !== parts) wardrobeFail(`${id} draws the parts ${worn[id].parts}, not ${parts}`);
-          if (worn.own.parts !== '0,1,2') wardrobeFail(`her own dress and hair again draw ${worn.own.parts}, not 0,1,2`);
-          const most = Math.max(...want.map(([id]) => worn[id].tris));
+          for (const [h, color, what] of shades) wardrobeFail(`${h} in ${color ?? 'its own colour'}: her hair under it not in its colour - ${what}`);
+          for (const [id, parts] of want) if (worn.out[id].parts !== parts) wardrobeFail(`${id} draws the parts ${worn.out[id].parts}, not ${parts}`);
+          if (worn.out.own.parts !== '0,1,2') wardrobeFail(`her own dress and hair again draw ${worn.out.own.parts}, not 0,1,2`);
+          const most = Math.max(...want.map(([id]) => worn.out[id].tris));
           if (most > 25_000) wardrobeFail(`an outfit draws ${most} triangles, more than 25000`);
           // each dress with a hairdo in turn, close up at the spawn. The pictures of her sheets (the dresses, the season
           // sets, the medallion) are taken on the phone only: at the runner's 1-2 frames a second they cost the block
@@ -2248,7 +2290,7 @@ try {
           console.log(`the medallion (the new heroine): ${AMULETS.length} ways drawn`);
           await g(() => __game.closeup(null));
           await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
-          console.log(`her wardrobe (the new heroine): ${want.length} dresses and hairdos each draw their parts; the most triangles ${most}, her own ${worn.own.tris}`);
+          console.log(`her wardrobe (the new heroine): ${want.length} dresses and hairdos each draw their parts, ${worn.pairs.length} changes straight one to another; the scalp and the cap of hair under the helmet in the hairdo's colour (its own and two of the palette); the most triangles ${most}, her own ${worn.out.own.tris}`);
         } finally {
           await g((w) => __game.wardrobe.restore(w), kept);
         }

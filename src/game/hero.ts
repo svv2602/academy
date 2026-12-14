@@ -4,7 +4,7 @@ import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import { createFeet, type Feet } from './hero-feet';
 import { mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
-import { amuletParts, appendWear, boneNames, bootsOn, NO_CUT, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
+import { amuletParts, appendWear, boneNames, bootsOn, CUT_FROM, NO_CUT, WEAR_FROM, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
 import type { Season } from './season';
 import { outfitOf, type Outfit } from './wardrobe';
 
@@ -244,6 +244,8 @@ export const OWN_PARTS = [0, 1, 2];
 /** Above her ankle bones in her bind pose, metres: the top of her shoes, hidden under boots (./hero-season.ts). */
 export const ANKLE_UP = 0.02;
 const BODY = 0, OWN_HAIR = 1, OWN_DRESS = 2, SCALP = 3;
+/** A part's colour in her re-paint: `#rrggbb`, null - its own, `{ like }` - the own colour of the part `like`. */
+export type TintColor = string | null | { like: number };
 /** A row of the table of parts in her mesh's extras (`userData.parts`, a JSON string). */
 export interface PartRow { part: number; id: string }
 
@@ -257,6 +259,17 @@ export function partsOf(table: readonly PartRow[], outfit: Pick<Outfit, 'cut' | 
   const dress = outfit.cut === 'cut-own' ? undefined : find(outfit.cut.slice(4), 10, 30);
   const hair = outfit.hairdo === 'hair-own' ? undefined : find(outfit.hairdo.slice(5), 30, 100);
   return [BODY, ...(hair === undefined ? [OWN_HAIR] : [SCALP, hair]), dress ?? OWN_DRESS].sort((a, b) => a - b);
+}
+/**
+ * The colours of the parts she wears (`own`, from partsOf): the dress, and the hair with the scalp under a hairdo (it
+ * has the texels of her own hair). Under a hairdo in its own colour the scalp takes that colour: her own chestnut showed
+ * at the brow and behind the ear under a fair hairdo (the customer 2026-12-14: «под новой прической видна старая»).
+ */
+export function tintsOf(own: readonly number[], outfit: Pick<Outfit, 'cutColor' | 'hairColor'>, isDress: (p: number) => boolean): [number, TintColor][] {
+  const dress = own.find(isDress)!;
+  const hair = own.find((p) => p === OWN_HAIR || p >= 30);
+  return [[dress, outfit.cutColor], ...(hair === undefined || hair === OWN_HAIR
+    ? [[OWN_HAIR, outfit.hairColor]] : [[hair, outfit.hairColor], [OWN_HAIR, outfit.hairColor ?? { like: hair }]]) as [number, TintColor][]];
 }
 export function showParts(geometry: THREE.BufferGeometry, parts: readonly number[]): void {
   const part = geometry.getAttribute('_part');
@@ -299,20 +312,29 @@ function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
       const uvA = geo.getAttribute('uv'), partA = geo.getAttribute('_part'), n = uvA.count;
       const uv = new Float32Array(2 * n), of = new Float32Array(n);   // read through the attributes: they may be packed
       for (let i = 0; i < n; i++) { uv[2 * i] = uvA.getX(i); uv[2 * i + 1] = uvA.getY(i); of[i] = partA.getX(i); }
-      t = mainHue(canvas!.orig, partCover(uv, of, index, [part], w, h));
-      found.set(part, t);
+      t = mainHue(canvas!.orig, partCover(uv, of, index, [part], w, h), part === OWN_HAIR || part === SCALP || (part >= 30 && part < WEAR_FROM) || part === CUT_FROM);
+      if (t.texels.length) found.set(part, t);   // a part glued on later (the season wear) is not cached as empty
     }
     return t;
   };
   return {
-    /** The colour of each part named (null - its own); the others as they are. */
-    set(colors: readonly [number, string | null][]) {
-      const change = colors.filter(([p, c]) => (now.get(p) ?? null) !== c);
+    /** The colour of each part named (null - its own, `{ like }` - the own colour of that part); the others as they are. */
+    set(colors: readonly [number, TintColor][]) {
+      const key = (c: TintColor) => (c !== null && typeof c === 'object' ? `like:${c.like}` : c);
+      const change = colors.filter(([p, c]) => (now.get(p) ?? null) !== key(c));
       if (!change.length || (!canvas && change.every(([, c]) => c === null))) return;
       canvas ??= open();
-      for (const [p, c] of change) { paintPart(canvas.data.data, canvas.orig, texelsOf(p), c); now.set(p, c); }
+      for (const [p, c] of change) { paintPart(canvas.data.data, canvas.orig, texelsOf(p), c !== null && typeof c === 'object' ? texelsOf(c.like).hex : c); now.set(p, key(c)); }
       canvas.g.putImageData(canvas.data, 0, 0);
       canvas.tex.needsUpdate = true;
+    },
+    /** The colour a part shows now: the mean of its main-hue texels as painted (the walkthrough's check, ?debug). */
+    shown(part: number): string {
+      canvas ??= open();
+      const { texels } = texelsOf(part), d = canvas.data.data, sum = [0, 0, 0];
+      for (const i of texels) for (let c = 0; c < 3; c++) sum[c] += d[4 * i + c];
+      const n = Math.max(1, texels.length);
+      return `#${sum.map((x) => Math.round(x / n).toString(16).padStart(2, '0')).join('')}`;
     },
   };
 }
@@ -343,6 +365,11 @@ export async function buildHero(look: Look): Promise<Rig & {
    * The umbrella of her season wear is held only in a free hand (the lead 2026-12-11).
    */
   handFree?(free: boolean): void;
+  /**
+   * The new heroine only (the walkthrough's check, ?debug): the colours her hairdo and the scalp under it show now (the
+   * mean of their texels as painted); null with her own hair.
+   */
+  hairShades?(): { hair: string; scalp: string; cap: string } | null;
   /**
    * The new heroine only: the medallion of the Wheel of the Year on her chest (./hero-season.ts amuletParts) - null none,
    * [] its stones dim, else these seasons' stones lit; over a scarf or a coat it hangs in front of them. Brings the wear's
@@ -410,10 +437,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     const outfit = outfitOf(l), own = partsOf(table, outfit), parts = [...new Set([...wearParts(own, wearTable, held, isDress), ...amuletParts(wearTable, things, amulet)])].sort((a, b) => a - b);
     if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
     if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
-    // the dress, and the hair with the scalp under a hairdo (it has the texels of her own hair), in their colours
-    const dress = own.find(isDress)!;
-    const hair = own.find((p) => p === OWN_HAIR || p >= 30);
-    tint.set([[dress, outfit.cutColor], ...(hair === undefined || hair === OWN_HAIR ? [[OWN_HAIR, outfit.hairColor]] : [[hair, outfit.hairColor], [OWN_HAIR, outfit.hairColor]]) as [number, string | null][]]);
+    tint.set(tintsOf(own, outfit, isDress));
     feet.set(outfit.shoes, outfit.shoeColor, bootsOn(things));
   };
   setLook(look);
@@ -451,5 +475,9 @@ export async function buildHero(look: Look): Promise<Rig & {
     if (things.includes('umbrella')) setLook(last);
   };
   const root = new THREE.Group(); root.add(model);
-  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet };
+  const hairShades = () => {
+    const hair = partsOf(table, outfitOf(last)).find((p) => p >= 30);
+    return hair === undefined ? null : { hair: tint.shown(hair), scalp: tint.shown(OWN_HAIR), cap: tint.shown(CUT_FROM) };
+  };
+  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet, hairShades };
 }

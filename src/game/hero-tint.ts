@@ -6,8 +6,11 @@
  */
 import * as THREE from 'three';
 
-/** The texels of a part: their indices in the atlas (row by row) and the mean lightness of them, for the shading. */
-export interface PartTexels { texels: Uint32Array; mean: number }
+/**
+ * The texels of a part: their indices in the atlas (row by row), the mean lightness of them, for the shading, and the
+ * part's own colour (`#rrggbb`: the main hue, their mean saturation and lightness) - what another part takes to look like it.
+ */
+export interface PartTexels { texels: Uint32Array; mean: number; hex: string }
 
 /**
  * The texels the triangles of `part` cover in a `w`×`h` atlas (their centres inside a triangle of its UVs, then one
@@ -44,16 +47,18 @@ export function partCover(uv: ArrayLike<number>, part: ArrayLike<number>, index:
   return grown;
 }
 
-const BINS = 36;
+const BINS = 36, DARK = 0.3;
 const hueGap = (a: number, b: number) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d); };
 
 /**
  * Of the covered texels, those of the main hue: the most texels with some colour (saturation over 0.12) fall in its
  * bin of 10°; kept are the texels within 0.07 of it with saturation over 0.08 - not white, grey, or another colour -
  * and of a lightness within 0.28 of their median: her own hair's salmon bow is near the hue of the brown hair, but
- * much lighter (the atlas: the hair 0.1-0.4, the bow 0.6-0.7).
+ * much lighter (the atlas: the hair 0.1-0.4, the bow 0.6-0.7). In `hair` are kept too the near-black texels (lightness under
+ * 0.12), the dark ones (under 0.3) within 0.15 of the hue and the greyish ones (saturation under 0.2) under 0.5: the shade of a dark hairdo; a bow or a band of another colour stays, and a dress
+ * keeps its dark embroidery.
  */
-export function mainHue(rgba: ArrayLike<number>, cover: Uint8Array): PartTexels {
+export function mainHue(rgba: ArrayLike<number>, cover: Uint8Array, hair = false): PartTexels {
   const col = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
   const idx: number[] = [], hue: number[] = [], sat: number[] = [], light: number[] = [];
   const bins = new Float64Array(BINS);
@@ -73,12 +78,16 @@ export function mainHue(rgba: ArrayLike<number>, cover: Uint8Array): PartTexels 
   }
   const main = ((Math.atan2(sy, sx) / (2 * Math.PI)) + 1) % 1;
   const near: number[] = [];
-  for (let k = 0; k < idx.length; k++) if (sat[k] > 0.08 && hueGap(hue[k], main) < 0.07) near.push(k);
+  // the dark shade of a hairdo drifts in hue or greys: the dark buns kept violet-black patches in pink
+  const shade = (k: number) => hair && (light[k] < 0.12 || (light[k] < DARK && hueGap(hue[k], main) < 0.15) || (light[k] < 0.5 && sat[k] < 0.2));
+  for (let k = 0; k < idx.length; k++) if ((sat[k] > 0.08 && hueGap(hue[k], main) < 0.07) || shade(k)) near.push(k);
   const ls = near.map((k) => light[k]).sort((a, b) => a - b), median = ls.length ? ls[ls.length >> 1] : 0.5;
   const out: number[] = [];
-  let sum = 0;
-  for (const k of near) if (Math.abs(light[k] - median) <= 0.28) { out.push(idx[k]); sum += light[k]; }
-  return { texels: Uint32Array.from(out), mean: out.length ? sum / out.length : 0.5 };
+  let sum = 0, sumS = 0;
+  for (const k of near) if (Math.abs(light[k] - median) <= 0.28) { out.push(idx[k]); sum += light[k]; sumS += sat[k]; }
+  const mean = out.length ? sum / out.length : 0.5;
+  const hex = `#${col.setHSL(main, out.length ? sumS / out.length : 0, mean, THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace)}`;
+  return { texels: Uint32Array.from(out), mean, hex };
 }
 
 /**
