@@ -14,6 +14,9 @@ import { BILBERRY, WICKER, WICKER_DARK, berryBasketParts, buildSeasonPack, place
 import { DRIFTS, SLED } from './winter-pack';
 import { reserved } from './scenery';
 import { daisyParts } from './summer-flowers';
+import { createRng } from '../../core/rng';
+import { generateWreath, wreathMesh } from '../../game/worldtasks/wreath';
+import type { SpokenKey } from '../../ui/strings';
 
 /**
  * The places of the willow and of the heaps of leaves: those of the winter's drifts clear of the tasks, the finds and the
@@ -188,12 +191,12 @@ function autumnParts(groundY: Y): THREE.BufferGeometry[] {
 /** A place on the ground and the way its thing faces. */
 export interface MadeAt { x: number; z: number; facing: number }
 /** What the requests of the residents made (./year-requests.ts): it stays where it was made, in the pack of its season. */
-export interface Made { egg?: MadeAt | null; heaps?: MadeAt | null }
+export interface Made { egg?: MadeAt | null; heaps?: MadeAt | null; wreath?: (MadeAt & { y: number }) | null }
 
 /** The pysanka's colours (src/game/worldtasks/half-show.ts eggHalf): a red shell, a yellow belt, a dark field, wax dots. */
 const EGG_RED = '#c8283a', EGG_YELLOW = '#f2c230', EGG_FIELD = '#2c1a1e', EGG_WAX = '#f7ecd6';
 /** m: how tall the made pysanka is, standing on its end on a low stand of willow. */
-export const EGG_MADE_H = 0.5;
+export const EGG_MADE_H = 0.8;
 
 /** The queen's pysanka, painted all round: upright on a wicker ring, a belt of the field with wax dots round its middle. */
 function eggParts(out: THREE.BufferGeometry[], at: MadeAt, groundY: Y) {
@@ -216,18 +219,53 @@ function eggParts(out: THREE.BufferGeometry[], at: MadeAt, groundY: Y) {
 
 /** The leaves of the four heaps of the deer, sorted: each heap one colour (src/game/worldtasks/sort.ts LEAF_COLORS). */
 export const HEAPS_MADE = ['#c8342a', '#8a5a2b', '#f2c230', '#5f9e3a'] as const;
-/** The deer's heaps, sorted by colour: four low mounds of flat leaves side by side. */
+/** m: from the middle of one heap of the deer to the next, side by side; how wide and how high a heap is. */
+export const HEAP_STEP = 1.25, HEAP_R = 0.55, HEAP_H = 0.42;
+/** The deer's heaps, sorted by colour: four mounds of flat leaves side by side, big enough to be seen from the path. */
 function heapsParts(out: THREE.BufferGeometry[], at: MadeAt, groundY: Y) {
-  const sx = Math.cos(at.facing), sz = -Math.sin(at.facing);
+  const sx = Math.cos(at.facing), sz = -Math.sin(at.facing), R = HEAP_R, H = HEAP_H, n = 30;
   HEAPS_MADE.forEach((c, k) => {
-    const off = (k - 1.5) * 0.7, x = at.x + sx * off, z = at.z + sz * off, y = groundY(x, z), R = 0.3, H = 0.22;
-    out.push(part(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), HEAP_CORE, m4(x, y - 0.03, z, 0, R * 0.8, H * 0.8, R * 0.8)));
-    for (let i = 0; i < 18; i++) {
-      const a = i * 2.39996 + k, t = Math.sqrt(((i * 7) % 18) / 18), d = t * R;
+    const off = (k - 1.5) * HEAP_STEP, x = at.x + sx * off, z = at.z + sz * off, y = groundY(x, z);
+    out.push(part(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), c, m4(x, y - 0.03, z, 0, R * 0.8, H * 0.85, R * 0.8)));
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + k, t = Math.sqrt(((i * 7) % n) / n), d = t * R;
       const lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d, ly = y - 0.02 + H * Math.sqrt(Math.max(0, 1 - t * t));
-      out.push(part(leafGeo(), c, m4(lx, ly, lz, a * 1.7, 1, 1, 1, 0.5 - ((i * 13) % 10) / 10)));
+      out.push(part(leafGeo(), c, m4(lx, ly, lz, a * 1.7, 1.4, 1.4, 1.4, 0.5 - ((i * 13) % 10) / 10)));
     }
   });
+}
+
+/**
+ * m: how high the made wreath floats over the still water - the pond's waves rise over 3 cm and hid it (a picture of
+ * 2026-12-14); how much bigger than the task's own it is, to be seen from her shore.
+ */
+export const FLOAT = 0.12, FLOAT_SCALE = 1.4;
+/**
+ * The unicorn's wreath on the water: the show's own wreath (src/game/worldtasks/wreath.ts wreathMesh), every place in
+ * flower, its meshes taken into the pack in their colours. One wreath of a fixed pattern: the one she made is gone with
+ * its task, this one stands for it.
+ */
+function wreathParts(out: THREE.BufferGeometry[], at: MadeAt & { y: number }) {
+  const none = '' as SpokenKey, group = wreathMesh(generateWreath(3, createRng('fairy-summer-wreath'), { prompt: none, way: none, together: none }));
+  group.position.set(at.x, at.y + FLOAT, at.z);
+  group.rotation.y = at.facing;
+  group.scale.setScalar(FLOAT_SCALE);
+  group.updateMatrixWorld(true);
+  group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const tint = (m.material as THREE.MeshStandardMaterial).color, g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const own = g.getAttribute('color'), n = g.getAttribute('position').count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const r = own ? own.getX(i) : 1, gr = own ? own.getY(i) : 1, b = own ? own.getZ(i) : 1;
+      col.set([r * tint.r, gr * tint.g, b * tint.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    out.push(g);
+  });
+  group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const x of [m.material].flat()) x.dispose(); } });
 }
 
 /**
@@ -235,7 +273,11 @@ function heapsParts(out: THREE.BufferGeometry[], at: MadeAt, groundY: Y) {
  * with what the residents' requests of the season made (`made`).
  */
 export function buildSeasonThings(scene: THREE.Scene, season: string, groundY: Y, made: Made = {}): THREE.Mesh | null {
-  if (season === 'summer') return buildSeasonPack(scene, summerParts(groundY), 'summer-pack');
+  if (season === 'summer') {
+    const parts = summerParts(groundY);
+    if (made.wreath) wreathParts(parts, made.wreath);
+    return buildSeasonPack(scene, parts, 'summer-pack');
+  }
   if (season === 'spring') {
     const parts = springParts(groundY);
     if (made.egg) eggParts(parts, made.egg, groundY);

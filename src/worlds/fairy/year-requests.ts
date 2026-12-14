@@ -3,6 +3,8 @@
  * жителей»; the winter's snowman is in ./index.ts): each a task in the world before its resident, to the child's level of
  * its skill. Done, what was made stays in the world: in the pack of its season (./season-pack.ts), at once.
  * - the spring, «Писанка»: the queen's pysanka painted on one half - the mirror half of its pattern (`half`, «Patterns»);
+ * - the summer, «Вінок на Купала»: the unicorn's wreath of flowers by a pattern (`wreath`, «Patterns» from level 2); made,
+ *   it floats on the pond by her;
  * - the autumn, «Листя»: the deer's leaves to their heaps - by colour, from level 4 by colour and outline («Classification»).
  */
 import type * as THREE from 'three';
@@ -15,6 +17,9 @@ import { ladder } from '../../game/tasks/types';
 import { generate as generateSort, generateTwo } from '../../game/tasks/sort';
 import { generateHalf, showHalfInWorld } from '../../game/worldtasks/half-show';
 import { showSortInWorld } from '../../game/worldtasks/sort';
+import { generateWreath, showWreathInWorld } from '../../game/worldtasks/wreath';
+import { POND, WATER_Y, pathDist } from './terrain';
+import { SHORE_R } from './pond';
 import { season, seasonAsked } from '../../game/season';
 import { seasonsHere } from '../../game/season-pack';
 import type { SpokenKey } from '../../ui/strings';
@@ -34,18 +39,37 @@ export const LEAVES_AT = 3.6;
 
 /** Where the queen's pysanka is played: before her, its halves facing the child (`facing` away from the child). */
 export const eggPlace = (q: Place) => ({ x: q.x + Math.sin(q.heading) * EGG_AT, z: q.z + Math.cos(q.heading) * EGG_AT, facing: q.heading + Math.PI });
-/** Where the painted pysanka stands once made: at the place of the task, on a low stand. */
-export const eggMadeAt = (q: Place) => eggPlace(q);
+/** m: how far to the side of the task's place the made pysanka stands - off the path the queen faces. */
+export const EGG_ASIDE = 2.4;
+/** Where the painted pysanka stands once made: beside the place of the task, on the side farther from the path. */
+export const eggMadeAt = (q: Place) => {
+  const at = eggPlace(q), sx = Math.cos(q.heading), sz = -Math.sin(q.heading);
+  const [a, b] = [1, -1].map((k) => ({ x: at.x + sx * EGG_ASIDE * k, z: at.z + sz * EGG_ASIDE * k, facing: at.facing }));
+  return pathDist(a.x, a.z) >= pathDist(b.x, b.z) ? a : b;
+};
 /** Where the deer's leaves are played: the arc before her. */
 export const leavesPlace = (q: Place) => ({ x: q.x + Math.sin(q.heading) * LEAVES_AT, z: q.z + Math.cos(q.heading) * LEAVES_AT, facing: q.heading });
 /**
  * Where the sorted heaps lie once made: to her side, out of the arc of her sort (her chain's task, played again in the
  * days after) - a heap is a low mound the arc's pedestals must not stand in.
  */
-export const HEAPS_SIDE = 2.4;
+export const HEAPS_SIDE = -3;
 export const heapsMadeAt = (q: Place) => {
+  // on her left: on her right a fern stands where they would lie (a picture of 2026-12-14)
   const sx = Math.cos(q.heading), sz = -Math.sin(q.heading);
   return { x: q.x + sx * HEAPS_SIDE + Math.sin(q.heading) * 0.6, z: q.z + sz * HEAPS_SIDE + Math.cos(q.heading) * 0.6, facing: q.heading };
+};
+
+/** m: the wreath before the unicorn (it is ~2 m across in the task). */
+export const WREATH_AT = 3;
+/** Where the unicorn's wreath is played: before her, the child looking across it to her. */
+export const wreathPlace = (q: Place) => ({ x: q.x + Math.sin(q.heading) * WREATH_AT, z: q.z + Math.cos(q.heading) * WREATH_AT, facing: q.heading + Math.PI });
+/** m: how far in from the shore the made wreath floats. */
+export const FLOAT_IN = 1.6;
+/** Where the made wreath floats: on the pond, on the side nearest the unicorn, FLOAT_IN in from its shore. */
+export const wreathMadeAt = (q: Place) => {
+  const dx = q.x - POND.x, dz = q.z - POND.z, d = Math.hypot(dx, dz) || 1, r = SHORE_R - FLOAT_IN;
+  return { x: POND.x + (dx / d) * r, z: POND.z + (dz / d) * r, y: WATER_Y, facing: Math.atan2(dx, dz) };
 };
 
 export interface YearRequestsCtx {
@@ -79,6 +103,16 @@ export function createYearRequests(c: YearRequestsCtx) {
       return watching(at, n.def.heading, c.play(n, show)).then(done(SPRING_KEY));
     },
   };
+  const wreathStep: Step = {
+    skill: 'pattern',
+    // «Закономірності» 2–5 (docs/worlds/seasons.md): a round of one flower has no pattern to read
+    run: (n, level) => {
+      const at = wreathPlace({ x: n.pos.x, z: n.pos.z, heading: n.def.heading });
+      const spec = generateWreath(Math.max(2, level), g.rng, { prompt: 'unicorn_wreath_ask' as SpokenKey, way: 'fairy_wreath_hint_1' as SpokenKey, together: 'fairy_wreath_hint_2' as SpokenKey });
+      const show = showWreathInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY: g.groundY, reach: reach(), scope, upright: (g.camera?.aspect ?? 1) < 1 });
+      return watching(at, n.def.heading, c.play(n, show)).then(done(SUMMER_KEY));
+    },
+  };
   const leavesStep: Step = {
     skill: 'classify',
     run: (n, level) => {
@@ -96,6 +130,7 @@ export function createYearRequests(c: YearRequestsCtx) {
   // no `ask`: the task's own question asks it (said once, not twice)
   return {
     queen: { key: SPRING_KEY, on: on('spring'), task: eggStep, top: 5, thanks: 'queen_egg_thanks' },
+    unicorn: { key: SUMMER_KEY, on: on('summer'), task: wreathStep, top: 5, thanks: 'unicorn_wreath_thanks' },
     deer: { key: AUTUMN_KEY, on: on('autumn'), task: leavesStep, top: 5, thanks: 'deer_leaves_thanks' },
   } as const;
 }

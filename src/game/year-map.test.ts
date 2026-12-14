@@ -24,9 +24,9 @@ describe('the map of the year', () => {
     expect(YEAR_REQUESTS).toContain('forest:summer');
   });
 
-  it('the first world\'s spring and autumn requests, «Писанка» and «Листя», wait on the map once the world is done', () => {
-    // src/worlds/fairy/year-requests.ts SPRING_KEY, AUTUMN_KEY
-    for (const key of ['fairy:spring', 'fairy:autumn']) expect(YEAR_REQUESTS).toContain(key);
+  it('the first world\'s spring, summer and autumn requests, «Писанка», «Вінок» and «Листя», wait on the map once the world is done', () => {
+    // src/worlds/fairy/year-requests.ts SPRING_KEY, SUMMER_KEY, AUTUMN_KEY
+    for (const key of ['fairy:spring', 'fairy:summer', 'fairy:autumn']) expect(YEAR_REQUESTS).toContain(key);
     expect(cellState(save({}, true), 'fairy', 'spring')).toBe('waits');
   });
 

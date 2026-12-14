@@ -3,6 +3,7 @@
 // "packs"). Under ?debug the worlds keep the summer; the season is pinned through the lever `__game.season` and shows
 // from the next load. In order:
 //   1. the pack brought by the game itself and here (its lines can be said), the summer with no snow;
+//   1b. the summer set: the unicorn's wreath of Kupala in the world, solved; it floats on the pond in the summer's pack at once;
 //   2. winter pinned, the page loaded again: the world in snow (materials took it), the cat's word of the snow said once
 //      and kept in the save;
 //   3. the fox asks for a snowman (the pack's lines, her own voice): the task in the world opens, a wrong move through the
@@ -11,7 +12,7 @@
 //   4. loaded again: the snowman stands by the fox in the pack of the winter (its mesh grows);
 //   5. the hub in its winter evening (18:00 pinned, the first world's artifact back): the first star, then the fox and the
 //      deer walk round the Tree; both cards of the customs open; the book's «Карта року»: twenty cells, the winter's
-//      sticker got, the cards pressed show their line;
+//      stickers of the winter and the summer got, the cards pressed show their line;
 //   6. the amulet «Колесо року» (step 3): the Tree marked in bloom, the hub entered again - the Queen gives it (the save
 //      keeps it), the stones stand at the open arches; the fairies' autumn chosen by its stone - its leaves turned and its pack, a dark stone (if any) refused;
 //      the fairies entered in the autumn while the winter is pinned;
@@ -40,6 +41,34 @@ export async function seasonsBlock(x) {
   // shader as well, so the summer is told by no winter's pack in the scene, not by no material covered
   const winterPack = await g(() => !!window.__game.scene.getObjectByName('winter-pack'));
   if (s.now !== 'summer' || winterPack) fail(`under ?debug the world is to keep the summer: ${JSON.stringify({ ...s, winterPack })}`);
+
+  // 1b. the unicorn's wreath of Kupala (src/worlds/fairy/year-requests.ts): a request comes only in a season the
+  // walkthrough set (seasonAsked), so the summer is set and loaded; the piece's save has the fox's chain done only, the
+  // unicorn's is finished here (her two steps). The wreath in the world, seen whole, solved through the door; made, it
+  // floats on the pond in the summer's pack at once
+  await g(() => __game.season.set('summer'));
+  await reload('the summer set');
+  const summer0 = await g(() => __game.scene.getObjectByName('summer-pack')?.geometry.attributes.position.count ?? 0);
+  if (!summer0) fail('no pack of the summer ("summer-pack") once the summer is set');
+  if (!(await gameUntil(() => !__game.speaking && !__game.busy, null, 40))) fail('the game kept speaking 40 s after the summer was set');
+  await g(() => { __game.save.worlds.fairy.quests.unicorn = 2; });
+  await g(() => { const u = __game.npcs.find((n) => n.def.id === 'unicorn'); __game.teleport(u.pos.x + 2, u.pos.z + 2); });
+  await g(() => __game.talk('unicorn'));
+  await gameFor(() => __game.worldTask?.state?.kind === 'wreath', null, 60)
+    .catch(async () => fail(`talking to the unicorn in the summer opened no wreath in 60 s of game time: ${JSON.stringify(await g(() => ({ task: __game.worldTask?.state ?? null, line: __game.line, panel: !document.querySelector('#task').classList.contains('hidden') })))}`));
+  await gameFor(() => __game.worldTask.state?.phase === 'input', null, 30).catch(() => {});
+  await cameraRests(); await calm(); await shot('season-wreath');
+  for (const b of blockerProblems(await g(() => __game.worldTask.blockers?.() ?? null))) errors.push(`seasons: ${mode}: the wreath not seen whole: ${b}`);
+  const woven = await g(() => __game.cheat());
+  if (woven !== 'world task') fail(`__game.cheat() did "${woven}" for the wreath, not the task in the world`);
+  await controlsBack(60, 'the wreath made');
+  await rest('the wreath made');
+  const wreath = await g(() => ({ pack: __game.scene.getObjectByName('summer-pack')?.geometry.attributes.position.count ?? 0, packs: __game.scene.children.filter((o) => o.name === 'summer-pack').length, sticker: __game.save.year?.stickers?.['fairy:summer'] ?? null }));
+  if (wreath.sticker !== true) fail(`the sticker of the fairies' summer after the wreath: ${JSON.stringify(wreath)}`);
+  if (!(wreath.pack > summer0) || wreath.packs !== 1) fail(`the wreath made is not in the one pack of the summer at once: ${JSON.stringify(wreath)} (${summer0} vertices before)`);
+  // seen from her shore: the wreath floats FLOAT_IN in from it, on the side of the unicorn (the pond at 15, -19: src/worlds/fairy/layout.ts POND)
+  await g(() => { const u = __game.npcs.find((n) => n.def.id === 'unicorn'), dx = 15 - u.pos.x, dz = -19 - u.pos.z, d = Math.hypot(dx, dz); __game.teleport(u.pos.x - (dx / d) * 1.5, u.pos.z - (dz / d) * 1.5); __game.cam.yaw = Math.atan2(-dx, -dz); });
+  await cameraRests(); await calm(); await shot('season-wreath-made');
   const stars0 = await g(() => __game.save.stars);
 
   // 2. the winter, from the next load
@@ -130,7 +159,7 @@ export async function seasonsBlock(x) {
   const map = await g(() => ({ cells: document.querySelectorAll('#year [data-cell]').length, got: [...document.querySelectorAll('#year [data-cell][data-state=got]')].map((b) => b.dataset.cell),
     customs: [...document.querySelectorAll('#year [data-custom]')].map((b) => `${b.dataset.custom}:${b.dataset.state}`) }));
   if (map.cells !== 20) fail(`the map of the year has ${map.cells} cells, 20 expected`);
-  if (map.got.join(' ') !== KEY) fail(`the stickers got on the map: "${map.got.join(' ')}", only ${KEY} expected`);
+  if ([...map.got].sort().join(' ') !== ['fairy:summer', KEY].sort().join(' ')) fail(`the stickers got on the map: "${map.got.join(' ')}", only ${KEY} and fairy:summer (the wreath) expected`);
   // the hub's two open; every other card of a custom (the Oak in the spring and in the autumn, src/game/year-map.ts CUSTOMS) is met
   // elsewhere, not on this evening: a silhouette
   const customs = Object.fromEntries(map.customs.map((c) => c.split(':')));
@@ -226,7 +255,12 @@ export async function seasonsBlock(x) {
   const leaves = await g(() => ({ pack: __game.scene.getObjectByName('autumn-pack')?.geometry.attributes.position.count ?? 0, packs: __game.scene.children.filter((o) => o.name === 'autumn-pack').length, sticker: __game.save.year?.stickers?.['fairy:autumn'] ?? null }));
   if (leaves.sticker !== true) fail(`the sticker of the fairies' autumn after the leaves: ${JSON.stringify(leaves)}`);
   if (!(leaves.pack > autumn.pack) || leaves.packs !== 1) fail(`the heaps made are not in the one pack of the autumn at once: ${JSON.stringify(leaves)} (${autumn.pack} vertices before)`);
-  await g(() => { const d = __game.npcs.find((n) => n.def.id === 'deer'); const h = d.def.heading ?? 0; __game.teleport(d.pos.x + Math.sin(h) * 6, d.pos.z + Math.cos(h) * 6); });
+  // seen from before them, the camera behind her: the heaps lie 3 m to the deer's left (src/worlds/fairy/year-requests.ts heapsMadeAt)
+  await g(() => {
+    const d = __game.npcs.find((n) => n.def.id === 'deer'), h = d.def.heading ?? 0, sx = Math.cos(h), sz = -Math.sin(h);
+    const hx = d.pos.x - sx * 3 + Math.sin(h) * 0.6, hz = d.pos.z - sz * 3 + Math.cos(h) * 0.6;
+    __game.teleport(hx + Math.sin(h) * 3.5, hz + Math.cos(h) * 3.5); __game.cam.yaw = h;
+  });
   await cameraRests(); await calm(); await shot('season-leaves-made');
   if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world back to the hub was refused');
   if (!(await gameUntil(() => __game.world === 'hub' && !__game.transitioning, null, 90))) fail('not in the hub after 90 s of game time');

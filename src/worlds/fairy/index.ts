@@ -28,7 +28,7 @@ import { showSortInWorld } from '../../game/worldtasks/sort';
 import { showStonesInWorld } from '../../game/worldtasks/stones';
 import { AHEAD as SNOWMAN_AHEAD, showSnowmanInWorld } from '../../game/worldtasks/snowman';
 import { SNOWMAN_AT, buildWinterPack } from './winter-pack';
-import { AUTUMN_KEY, SPRING_KEY, createYearRequests, eggMadeAt, heapsMadeAt } from './year-requests';
+import { AUTUMN_KEY, SPRING_KEY, SUMMER_KEY, createYearRequests, eggMadeAt, heapsMadeAt, wreathMadeAt } from './year-requests';
 import { seasonsHere } from '../../game/season-pack';
 import type { SpokenKey } from '../../ui/strings';
 import { createBridge } from './bridge';
@@ -536,10 +536,11 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     if (seasonPack) { scene.remove(seasonPack); seasonPack.geometry.dispose(); (seasonPack.material as THREE.Material).dispose(); }
     const madeOf = (key: string) => justMade.has(key) || save.year?.stickers?.[key] === true;
     const at = (id: string) => { const n = npcs.find((x) => x.def.id === id); return n ? { x: n.pos.x, z: n.pos.z, heading: n.def.heading } : null; };
-    const queen = at('queen'), deer = at('deer');
+    const queen = at('queen'), deer = at('deer'), unicorn = at('unicorn');
     seasonPack = buildSeasonThings(scene, seasonNow.now, g.groundY, {
       egg: madeOf(SPRING_KEY) && queen ? eggMadeAt(queen) : null,
       heaps: madeOf(AUTUMN_KEY) && deer ? heapsMadeAt(deer) : null,
+      wreath: madeOf(SUMMER_KEY) && unicorn ? wreathMadeAt(unicorn) : null,
     });
   }
   // the winter of the kingdom (WORLD-31 step 1): snow on what faces the sky, once everything stands; the heroine, the
