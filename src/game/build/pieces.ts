@@ -13,6 +13,7 @@ import { PALETTE } from '../../core/style';
 import { MODEL_SHAPES, isModelShape, modelGeometry, type ModelShape } from './yard';
 import { ball, box, coloured, gem, lampGlow, log, merge, post, type Part } from './parts';
 import { SEASON_ROLE, SEASON_SHAPES, isSeasonShape, seasonGeometry } from './season-gifts';
+import { RESERVE_ROLE, RESERVE_SHAPES, isReserveShape, reserveGeometry } from './reserve-gifts';
 import { DOMINO, dominoGeometry } from './domino';
 
 export type BaseShape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed' | 'bench' | 'pethouse';
@@ -52,7 +53,7 @@ export const PEN_SHAPES = ['pen'] as const;
 /** The domino of «Ланцюжок доміно» (./domino.ts): given as a set, stood in a chain, pushed - in nobody's way, as decor. */
 export const DOMINO_SHAPES = [DOMINO] as const;
 /** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own, the home's, the rare ones and the pen. */
-export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES, ...PEN_SHAPES, ...SEASON_SHAPES, ...DOMINO_SHAPES] as const;
+export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES, ...PEN_SHAPES, ...SEASON_SHAPES, ...DOMINO_SHAPES, ...RESERVE_SHAPES] as const;
 export type BatchShape = (typeof BATCH_SHAPES)[number];
 /** Every shape: of our own (one mesh each, or the batch of the worlds') and the model's of the yard (./yard.ts, a batch of its own). */
 export type Shape = BaseShape | BatchShape | ModelShape;
@@ -73,6 +74,7 @@ export const ROLE: Readonly<Record<BatchShape, string>> = {
   pen: 'bench',
   domino: 'domino',
   ...SEASON_ROLE,
+  ...RESERVE_ROLE,
 };
 /**
  * The role of a piece of the model of the yard (./yard.ts): in her way as a bench, but the bridge and the pier, which she
@@ -226,6 +228,7 @@ export function gateLeafGeometry(): THREE.BufferGeometry {
 /** The worlds' own shapes (`WORLD_SHAPES`) and the home's (`HOME_SHAPES`): their light, if any, is the lantern's (`lampGlow`). */
 function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
   if (isSeasonShape(shape)) return seasonGeometry(shape);
+  if (isReserveShape(shape)) return reserveGeometry(shape);
   switch (shape) {
     case 'domino':
       return { body: dominoGeometry() };

@@ -29,8 +29,9 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard 
 import { isSharedKey, t, tf, type Key } from '../ui/strings';
 import type { Game } from './context';
 import { calmScreen } from './say-later';
-import { GIFTS, PLACE, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, partsOf, payDominoStart, paySeasonGifts, worldGiftDue, type Gift } from './gifts';
+import { GIFTS, PLACE, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, partsOf, payDominoStart, payReserveGifts, paySeasonGifts, worldGiftDue, type Gift } from './gifts';
 import { SEASON_SHAPES } from './build/season-gifts';
+import { RESERVE_SHAPES } from './build/reserve-gifts';
 import { dayKey } from './playtime';
 
 /** The seconds of game time the screen stays calm before the card comes. */
@@ -90,6 +91,8 @@ export function installGifts(g: Game): Gifts {
   const season: string[] = [];
   let seasonLooked = '';
   if (paySeasonGifts(g.save).length) g.persist();
+  // the pieces of the reserve, one a baby saved (./build/reserve-gifts.ts): shown on the same card at the next entry to the glade
+  if (payReserveGifts(g.save).length) g.persist();
   // the first set of dominoes (../gifts.ts payDominoStart): no card - the cat tells of it at the glade (src/worlds/glade/index.ts)
   if (payDominoStart(g.save)) g.persist();
   let drawn: { world: string; three: Gift[] } | null = null, from: string | null = null;
@@ -131,7 +134,7 @@ export function installGifts(g: Game): Gifts {
       if (g.worldId !== seasonLooked) {
         seasonLooked = g.worldId;
         const flags = g.save.worlds.glade?.flags;
-        if (g.worldId === PLACE && flags) for (const k of SEASON_SHAPES) if ((partsOf(g.save)[k] ?? 0) > 0 && flags[toldFlag(k)] !== true && !season.includes(k)) season.push(k);
+        if (g.worldId === PLACE && flags) for (const k of [...SEASON_SHAPES, ...RESERVE_SHAPES]) if ((partsOf(g.save)[k] ?? 0) > 0 && flags[toldFlag(k)] !== true && !season.includes(k)) season.push(k);
       }
       if (open) {
         if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(GIFT_CARD.id)) withdrawCard(GIFT_CARD.id);

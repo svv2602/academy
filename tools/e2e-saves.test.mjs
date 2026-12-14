@@ -8,6 +8,8 @@ import { ERA, SAVE_VERSION, defaultSave, defaultWorld, loadSave } from '../src/c
 import { QUESTS } from '../src/worlds/fairy/quests';
 import { LATE_SKILLS } from '../src/game/skills';
 import { settleOldParts } from '../src/worlds/fairy/parts';
+import { RESERVE_SHAPES } from '../src/game/build/reserve-gifts';
+import { RESERVE_PIECES } from './e2e-saves.mjs';
 import { ALL_PIECES, BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_UNSEEN, PROLOGUE_WORLD, UPRIGHT, UPRIGHT_PIECES, baseSave, parentsData, piecesOf, startSave } from './e2e-saves.mjs';
 import { BED_MARK as GAME_BED_MARK, BED_MAX } from '../src/worlds/fairy/bed';
 
@@ -79,8 +81,8 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       // the first world; pip2, pip-board and grown the hub too (the fireflies' recipe asks its star dust: shown with the hub open; the cauldron is there);
       // pip-board the forest, been in (a place she stood: no first entry, no first hint) and today with the cat's word of
       // its finds grown again said, as the block pip leaves it
-      // glade also has the reserve's state: the babies saved (`withReserve`)
-      expect(keys(stored.worlds)).toEqual(group === 'pip-board' ? ['fairy', 'forest', 'hub'] : group === 'pip2' || group === 'grown' ? ['fairy', 'hub'] : group === 'glade' ? ['fairy', 'reserve'] : ['fairy']);
+      // glade also has the reserve's state: the babies saved (`withReserve`), and the glade's flags of their pieces' cards seen
+      expect(keys(stored.worlds)).toEqual(group === 'pip-board' ? ['fairy', 'forest', 'hub'] : group === 'pip2' || group === 'grown' ? ['fairy', 'hub'] : group === 'glade' ? ['fairy', 'glade', 'reserve'] : ['fairy']);
       if (group === 'pip-board') { expect(stored.worlds.forest.pos).not.toBeNull(); expect(stored.worlds.forest.regrow).toMatchObject({ taken: [], told: true }); }
       // the marks of what she changed (src/game/marks.ts) beside: the unicorn done has its flower bed (PLAY-49); and the
       // day of the find of the day taken (src/game/daily-find.ts) - the fairies' episodes start with it taken today
@@ -196,5 +198,11 @@ describe('tools/e2e-saves.mjs: the flower bed of the unicorn done (PLAY-49)', ()
     expect(BED_MARK).toBe(GAME_BED_MARK);
     expect(BED_KEPT).toBeGreaterThan(0);
     expect(BED_KEPT).toBeLessThanOrEqual(BED_MAX);
+  });
+});
+
+describe('tools/e2e-saves.mjs: the pieces of the reserve its save gives', () => {
+  it('are the game\'s five (src/game/build/reserve-gifts.ts)', () => {
+    expect(RESERVE_PIECES).toEqual([...RESERVE_SHAPES]);
   });
 });

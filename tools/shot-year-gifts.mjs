@@ -4,7 +4,9 @@
 //   1. three requests done before the gifts came (the stickers of the winter of the first world and of the forest, and
 //      of the spring of the first world, in the save on the device, no piece given): loaded, each gift given once; at the
 //      first entry to the glade, on a calm screen, a card for each - «Подарунок для галявини!» with its name and its
-//      picture (public/build-icons) -, the tap on it shuts it; the glade keeps each told;
+//      picture (public/build-icons) -, the tap on it shuts it; the glade keeps each told; with them the piece of the
+//      reserve a baby saved before the pieces came brings (the seal pup: the floe, src/game/build/reserve-gifts.ts) - its
+//      card the same way;
 //   2. loaded again: no card;
 //   3. the building: the tab «Рік», the families «Зима» and «Весна» (no summer nor autumn: none of theirs given); «Зима»
 //      holds all five - the two given with their 1, the three not given dim with no number, a finger on one (the ice
@@ -40,17 +42,18 @@ export async function yearGiftsBlock(x) {
       const s = __game.save;
       if (s.worlds?.glade) { delete s.worlds.glade.build; delete s.worlds.glade.beds; }
       s.year = { ...(s.year ?? {}), stickers: { ...(s.year?.stickers ?? {}), 'fairy:winter': true, 'forest:winter': true, 'fairy:spring': true } };
-      if (s.parts) { delete s.parts.snowman; delete s.parts.sled; delete s.parts.pysanka; }
+      if (s.parts) { delete s.parts.snowman; delete s.parts.sled; delete s.parts.pysanka; delete s.parts.floe; }
+      s.worlds.reserve = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null, ...(s.worlds.reserve ?? {}), rescued: ['seal'] };
       if (s.worlds?.glade?.flags) for (const k of Object.keys(s.worlds.glade.flags)) if (k.startsWith('gift_told_')) delete s.worlds.glade.flags[k];
       localStorage.setItem('amw-save', JSON.stringify(s));
     });
     let o = await open();
-    const given = await g(() => ({ snowman: __game.save.parts?.snowman ?? 0, sled: __game.save.parts?.sled ?? 0, pysanka: __game.save.parts?.pysanka ?? 0, other: __game.save.parts?.icelamp ?? 0 }));
-    if (given.snowman !== 1 || given.sled !== 1 || given.pysanka !== 1 || given.other !== 0) fail(`loaded, the gifts given: ${JSON.stringify(given)} - the snowman, the sled and the pysanka once each, nothing else`);
+    const given = await g(() => ({ snowman: __game.save.parts?.snowman ?? 0, sled: __game.save.parts?.sled ?? 0, pysanka: __game.save.parts?.pysanka ?? 0, floe: __game.save.parts?.floe ?? 0, other: (__game.save.parts?.icelamp ?? 0) + (__game.save.parts?.cactus ?? 0) }));
+    if (given.snowman !== 1 || given.sled !== 1 || given.pysanka !== 1 || given.floe !== 1 || given.other !== 0) fail(`loaded, the gifts given: ${JSON.stringify(given)} - the snowman, the sled, the pysanka and the floe once each, nothing else`);
     await calmSpot(o); await calm();
     await g(() => __game.gifts.release());
     const shown = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       if (!(await gameUntil(cardUp, null, 30))) fail(`card ${i + 1} of the gifts of the seasons did not come in 30 s of game time: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
       const card = await g(() => ({ gift: document.querySelector('#seasonGiftCard [data-gift]')?.dataset.gift, text: document.querySelector('#seasonGiftCard')?.textContent ?? '',
         src: document.querySelector('#seasonGiftCard [data-gift] .ic img')?.getAttribute('src') ?? null }));
@@ -63,9 +66,9 @@ export async function yearGiftsBlock(x) {
       await tapOn('#season_gift_0');
       await gameFor(() => !document.querySelector('#trade:not(.hidden) #seasonGiftCard'), null, 5).catch(() => fail(`the card of ${card.gift} did not go at its tap`));
     }
-    if (shown.slice().sort().join(' ') !== 'pysanka sled snowman') fail(`the cards showed ${shown.join(', ')}, the snowman, the sled and the pysanka expected`);
+    if (shown.slice().sort().join(' ') !== 'floe pysanka sled snowman') fail(`the cards showed ${shown.join(', ')}, the snowman, the sled, the pysanka and the floe expected`);
     const told = await g(() => ({ flags: Object.keys(__game.save.worlds.glade?.flags ?? {}).filter((k) => k.startsWith('gift_told_')).sort(), left: __game.gifts.state().season }));
-    if (told.flags.join(' ') !== 'gift_told_pysanka gift_told_sled gift_told_snowman' || told.left.length) fail(`after the cards: ${JSON.stringify(told)}`);
+    if (told.flags.join(' ') !== 'gift_told_floe gift_told_pysanka gift_told_sled gift_told_snowman' || told.left.length) fail(`after the cards: ${JSON.stringify(told)}`);
 
     // 2. loaded again: no card
     o = await open();

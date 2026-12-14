@@ -26,6 +26,8 @@
  */
 import type { Save } from '../core/save';
 import { SEASON_GIFT } from './build/season-gifts';
+import { RESERVE_GIFT } from './build/reserve-gifts';
+import { babiesOf } from './rescued';
 import type { Rng } from '../core/rng';
 import { shuffle } from '../core/util';
 import { GARDEN_PLANTS, PLANTS, WORLD_PLANT, type Plant } from './build/plants';
@@ -201,6 +203,22 @@ export function paySeasonGifts(s: Save): string[] {
   for (const [key, got] of Object.entries(s.year?.stickers ?? {})) {
     const kind = SEASON_GIFT[key];
     if (got !== true || !kind || (s.parts?.[kind] ?? 0) > 0) continue;
+    give(s, { part: kind });
+    out.push(kind);
+  }
+  return out;
+}
+
+/**
+ * The pieces of the reserve (./build/reserve-gifts.ts): one for every baby saved, the piece of its land; given on every
+ * load, as the gifts of the seasons (a baby saved before they came brings its piece too). `parts` only grows: a piece
+ * stood or given is not given again. The kinds given now.
+ */
+export function payReserveGifts(s: Save): string[] {
+  const out: string[] = [];
+  for (const baby of babiesOf(s)) {
+    const kind = RESERVE_GIFT[baby];
+    if ((s.parts?.[kind] ?? 0) > 0) continue;
     give(s, { part: kind });
     out.push(kind);
   }

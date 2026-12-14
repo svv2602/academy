@@ -7,6 +7,7 @@
  * The roof's shape is worked out here (pure), its geometry in `roofGeometry`.
  */
 import * as THREE from 'three';
+import { RESERVE_TALL } from './reserve-gifts';
 import type { Grid } from './grid';
 import { roleOf } from './pieces';
 import { MODEL_SHAPES, SIZE } from './yard';
@@ -17,7 +18,9 @@ export const HOUSE = ['wall', 'door'];
 /** How tall each kind stands, m (the rest one metre). */
 export const TALL: Record<string, number> = { floor: 0.15, path: 0.05, flowerbed: 0.25, bed: 0.1, stump: 0.45, coralbed: 0.2, cloudstep: 0.3, cot: 0.45, table: 0.75, closet: 1,
   // the model's of the yard (./yard.ts): their own heights
-  ...Object.fromEntries(MODEL_SHAPES.map((m) => [m, SIZE[m][1]])) };
+  ...Object.fromEntries(MODEL_SHAPES.map((m) => [m, SIZE[m][1]])),
+  // the reserve's (./reserve-gifts.ts)
+  ...RESERVE_TALL };
 /** The overhang of the roof, m; its rise over half its width. */
 export const EAVES = 0.2, PITCH = 0.75;
 

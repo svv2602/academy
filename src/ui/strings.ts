@@ -311,6 +311,7 @@ const S = {
     seed_carrot: 'Насіння моркви', seed_pumpkin: 'Насіння гарбуза', seed_sunflower: 'Насіння соняшника', seed_strawberry: 'Насіння полуниці',
     part_rosearch: 'Арка з троянд', part_belllamp: 'Ліхтарик-дзвіночок', part_logwall: 'Стіна з колод', part_stump: 'Пеньок-табурет', part_shellfence: 'Паркан з мушель',
     part_coralbed: 'Коралова клумба', part_gingerwall: 'Пряникова стіна', part_candylamp: 'Льодяниковий ліхтар', part_cloudstep: 'Хмаринкова сходинка', part_vane: 'Флюгер', part_starwindow: 'Зіркове вікно', part_clock: 'Чарівний годинник', part_chandelier: 'Кришталева люстра', part_pen: 'Вольєр', part_domino: 'Доміно',
+    part_trailcam: 'Фотопастка', part_burrow: 'Нірка ховраха', part_reeds: 'Очерет із жабкою', part_cactus: 'Кактус', part_floe: 'Крижина з пінгвінятком',
     part_wheelbarrow: 'Тачка', part_waterbarrel: 'Бочка для дощу', part_haystack: 'Копиця сіна', part_scarecrow: 'Опудало', part_well: 'Колодязь',
     part_beehive: 'Вулик', part_coop: 'Курник', part_windmill: 'Млин', part_bridge: 'Місток', part_stumphouse: 'Пеньок-хатинка', part_pier: 'Причал',
     part_eclairbench: 'Лавка-еклер', part_cloudswing: 'Гойдалка-хмаринка',

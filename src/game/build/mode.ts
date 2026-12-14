@@ -17,6 +17,7 @@ import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuil
 import { t, tf } from '../../ui/strings';
 import { roleOf, shapeGeometry, shapeOf } from './pieces';
 import { SEASON_OF, isSeasonShape } from './season-gifts';
+import { RESERVE_FAMILY, isReserveShape } from './reserve-gifts';
 import { YARD_SHAPES, isModelShape, modelTexture } from './yard';
 import { ICON_KINDS, iconOf } from './icons';
 import { roofsOf, tallOf } from './roof';
@@ -68,18 +69,20 @@ export function familyOf(kind: string): string {
   if (shapeOf(kind) === 'window' || kind === 'starwindow') return 'window';
   const base = kind.split('_')[0];
   if (isSeasonShape(base)) return SEASON_OF[base];
+  if (isReserveShape(base)) return RESERVE_FAMILY;
   if (base === 'scarecrow') return 'scarecrow';
   if ((YARD_SHAPES as readonly string[]).includes(base)) return 'farmyard';
   return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier', 'pen'] as string[]).includes(base) ? base : roleOf(kind);
 }
 /**
  * The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the
- * year - the gifts of the seasons, a family a season (./season-gifts.ts); the yard - the rest.
+ * year - the gifts of the seasons, a family a season (./season-gifts.ts); the yard - the rest. The pen and the reserve's five
+ * (./reserve-gifts.ts) go by the feeder in the garden: the yard's tab is full on a phone.
  */
 export function groupOf(family: string): Group {
   if (family in SEASON_WORD) return 'year';
   if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet', 'clock', 'chandelier'].includes(family)) return 'house';
-  if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder', 'scarecrow'].includes(family)) return 'garden';
+  if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder', 'scarecrow', 'pen'].includes(family)) return 'garden';
   return 'yard';
 }
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
@@ -98,6 +101,8 @@ export const ICON: Record<string, string> = {
   pen: '🐾',
   // the domino of «Ланцюжок доміно» (./domino.ts)
   domino: '🎲',
+  // the reserve's, a baby saved each (./reserve-gifts.ts)
+  trailcam: '📷', burrow: '🐹', reeds: '🐸', cactus: '🌵', floe: '🧊',
   // the model's of the yard (./yard.ts)
   wheelbarrow: '🛒', waterbarrel: '🛢️', haystack: '🌾', scarecrow: '🧑‍🌾', well: '🪣', beehive: '🐝', coop: '🐔', windmill: '🌬️',
   bridge: '🌉', stumphouse: '🍄', pier: '⚓', eclairbench: '🥐', cloudswing: '🎠',

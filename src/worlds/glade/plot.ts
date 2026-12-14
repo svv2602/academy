@@ -18,6 +18,7 @@ import { GIFTS, giveSeed, partsOf, seedsOf, takeSeed } from '../../game/gifts';
 import { DOMINO_SHAPES, PEN_SHAPES, RARE_SHAPES } from '../../game/build/pieces';
 import { YARD_SHAPES } from '../../game/build/yard';
 import { SEASON_OF, SEASON_SHAPES, isSeasonShape, requestOf } from '../../game/build/season-gifts';
+import { RESERVE_SHAPES } from '../../game/build/reserve-gifts';
 import { perform } from '../../game/hero-acts';
 import { giftIcon, giftText } from '../../game/gift-card';
 import { chooseOne } from '../../ui/choice-card';
@@ -36,7 +37,7 @@ export const SEED_CARD = { id: 'seedCard', who: '🌱', cls: 'seed-card', closeI
  * Every beautiful piece a world gives (src/game/gifts.ts GIFTS), in the order of the worlds, then the rare ones of a run of
  * days at the magic board (src/game/homework.ts): all of them counted in `save.parts`.
  */
-const GIFT_KINDS: readonly string[] = [...new Set([...Object.values(GIFTS).flat(), ...RARE_SHAPES, ...PEN_SHAPES, ...YARD_SHAPES, ...SEASON_SHAPES, ...DOMINO_SHAPES])];
+const GIFT_KINDS: readonly string[] = [...new Set([...Object.values(GIFTS).flat(), ...RARE_SHAPES, ...PEN_SHAPES, ...YARD_SHAPES, ...SEASON_SHAPES, ...DOMINO_SHAPES, ...RESERVE_SHAPES])];
 
 /**
  * The plot of «Моя галявина» (WORLD-29; the building PLAY-64 and the beds PLAY-68 are src/game/build/): 8×8 cells of a

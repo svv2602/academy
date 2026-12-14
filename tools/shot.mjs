@@ -11020,8 +11020,10 @@ try {
           // family of several kinds opened - its row over the bar measured, every kind with the number of those left; every gift
           // found in some row; two of a kind put by taps - its number 0, dimmed, a third not put ----
           // and the yard's eight, the rewards of the orders (src/game/build/yard.ts YARD_SHAPES): «Подвір'я» and the scarecrow
+          // and the reserve's five, one a baby saved (src/game/build/reserve-gifts.ts RESERVE_SHAPES): in the pen's row
           const giftKinds = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/export const GIFTS[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/'([a-z_]+)'/g),
-            ...readFileSync(new URL('../src/game/build/yard.ts', import.meta.url), 'utf8').match(/export const YARD_SHAPES = \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+            ...readFileSync(new URL('../src/game/build/yard.ts', import.meta.url), 'utf8').match(/export const YARD_SHAPES = \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g),
+            ...readFileSync(new URL('../src/game/build/reserve-gifts.ts', import.meta.url), 'utf8').match(/export const RESERVE_SHAPES = \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
           if (giftKinds.length < 2) fail(`the kinds of the gifts not read from src/game/gifts.ts: ${giftKinds.length}`);
           await g((kinds) => { __game.save.parts = Object.fromEntries(kinds.map((k) => [k, 2])); __game.persist?.(); }, giftKinds);
           await open(withPlot);

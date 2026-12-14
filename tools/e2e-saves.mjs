@@ -157,14 +157,19 @@ export function baseSave() {
 export const BED_MARK = 'flowerbed', BED_KEPT = 5;
 /**
  * A save with what the reserve brings home: its pet found and chosen (PETS of src/game/pets.ts, `shape`: no file), its
- * five babies saved (the reserve's field `rescued`) and their pen given (`parts`, src/game/rescued.ts).
+ * five babies saved (the reserve's field `rescued`) and their pen given (`parts`, src/game/rescued.ts), with the five
+ * pieces of the reserve they bring (src/game/build/reserve-gifts.ts) given and their cards seen at the glade.
  */
 export const RESCUED = ['leveret', 'marmot', 'gull', 'fennec', 'seal'];
+/** The pieces of the reserve, one a baby saved (src/game/build/reserve-gifts.ts RESERVE_SHAPES; held equal by tools/e2e-saves.test.mjs). */
+export const RESERVE_PIECES = ['trailcam', 'burrow', 'reeds', 'cactus', 'floe'];
 function withReserve(s) {
   s.pets = [...new Set([...(s.pets ?? []), 'khovrashok'])];
   s.pet = 'khovrashok';
   s.worlds.reserve = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null, rescued: [...RESCUED] };
-  s.parts = { ...s.parts, pen: 1 };
+  s.parts = { ...s.parts, pen: 1, ...Object.fromEntries(RESERVE_PIECES.map((k) => [k, 1])) };
+  const glade = s.worlds.glade ?? { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+  s.worlds.glade = { ...glade, flags: { ...glade.flags, ...Object.fromEntries(RESERVE_PIECES.map((k) => [`gift_told_${k}`, true])) } };
   return s;
 }
 function played({ done, stars, tasks, final = false }) {
