@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { QUESTS } from './quests';
 import { POND, pathDist } from './terrain';
-import { NEAR_POND, RING_LIFE, RING_SPEED, RIPPLES, SHORE_R, addRipple, onWater, pebbleSpots, pondRipples, ringHeight, vineSpots } from './pond';
+import { NEAR_POND, PAD, RING_LIFE, RING_SPEED, RIPPLES, SHORE_R, addRipple, padRide, onWater, pebbleSpots, pondRipples, ringHeight, vineSpots } from './pond';
 
 const clear = () => { for (const r of pondRipples.value) r.set(0, 0, -100, 0); };
 beforeEach(clear);
@@ -58,5 +58,26 @@ describe('the pond\'s things', () => {
     const king = QUESTS.find((q) => q.id === 'mushking')!;
     // the camera stands some 6 m behind her at the king: even towards the pond it is farther than NEAR_POND
     expect(Math.hypot(king.x - POND.x, king.z - POND.z) - 6).toBeGreaterThan(NEAR_POND);
+  });
+});
+
+describe('the pads ride the rings', () => {
+  const at = (t: number, dx = 0, dz = 0) => padRide(POND.x + dx, POND.z + dz, t);
+  it('lie flat on still water', () => {
+    expect(at(1)).toEqual({ lift: 0, sx: 0, sz: 0 });
+  });
+  it('dip into the pit where a ring begins, then are lifted by its rim running under them', () => {
+    addRipple(POND.x, POND.z, 1, 0);
+    expect(at(0).lift).toBeCloseTo(-PAD.down, 5);
+    const later = Array.from({ length: 60 }, (_, i) => at(0.5 + i * 0.02, 1.2).lift);
+    expect(Math.max(...later)).toBeGreaterThan(0.03);
+    expect(Math.max(...later)).toBeLessThanOrEqual(PAD.up);
+  });
+  it('tilt away along the way the wave passes, never past their most, and rest when the ring is gone', () => {
+    addRipple(POND.x, POND.z, 1, 0);
+    const passing = Array.from({ length: 60 }, (_, i) => at(0.5 + i * 0.02, 1.2));
+    expect(Math.max(...passing.map((p) => Math.abs(p.sx)))).toBeGreaterThan(0.05);
+    for (const p of passing) { expect(Math.abs(p.sx)).toBeLessThanOrEqual(PAD.most); expect(Math.abs(p.sz)).toBeLessThan(0.02); }
+    expect(at(RING_LIFE + 0.1, 1.2)).toEqual({ lift: 0, sx: 0, sz: 0 });
   });
 });

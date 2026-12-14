@@ -15,6 +15,7 @@ import { grassTufts, type TuftLook } from '../../game/meadow/meadow';
 import { isWinter, season } from '../../game/season';
 import { FLOWER_FROST, markLeafCards } from '../../game/snow';
 import { clearOfSnowman } from './winter-pack';
+import { rideRings } from './pond';
 import { TULIPS, tulipGeo } from './tulips';
 import { cornflowerGeo, daisyGeo } from './summer-flowers';
 import { TREE_KIND, treeTrunks } from './drawing-place';
@@ -296,7 +297,10 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   instanced(scene, height, mushGeo, mushMat, mush, true);
 
   // Lily pads float on the pond.
-  const lily = new THREE.InstancedMesh(lilyGeo, solid, 9);
+  const lilyMat = propMaterial();
+  lilyMat.onBeforeCompile = (sh) => { rideRings(sh); fadeAtCamera(sh); };
+  lilyMat.customProgramCacheKey = () => 'lily|ride|fade';
+  const lily = new THREE.InstancedMesh(lilyGeo, lilyMat, 9);
   const m = new THREE.Matrix4();
   for (let i = 0; i < 9; i++) {
     const a = rnd() * 6.28, r = 2 + rnd() * (POND.r - 4), s = 1.6 + rnd() * 1.6;

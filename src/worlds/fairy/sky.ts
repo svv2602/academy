@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { uTime } from '../../core/materials';
 import { SEASON_MOTES, SKY, clouds, motes, skyDome } from '../../game/meadow/meadow';
-import { RING_LIFE, RING_SPEED, RIPPLES, SHORE_R, pondRipples } from './pond';
+import { RING_GLSL, pondRipples } from './pond';
 import { POND, WATER_Y, height } from './terrain';
 import { isWinter, season } from '../../game/season';
 
@@ -42,24 +42,8 @@ export function buildWater(scene: THREE.Scene) {
     uniforms: { uTime, uRings: pondRipples },
     vertexShader: 'varying vec2 vP; varying vec3 vW; void main(){ vP = position.xy; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `
-      uniform float uTime; uniform vec4 uRings[${RIPPLES}]; varying vec2 vP; varying vec3 vW;
-      const vec2 C = vec2(${POND.x.toFixed(2)}, ${POND.z.toFixed(2)});
-      const float SHORE = ${SHORE_R.toFixed(2)};
-      float wave(float d, float front) { float e = d - front; return exp(-e * e * 6.0) * sin(e * 12.0); }
-      // the rings' height at p (./pond.ts ringHeight: the same sum)
-      float rings(vec2 p) {
-        float h = 0.0;
-        for (int i = 0; i < ${RIPPLES}; i++) {
-          vec4 r = uRings[i];
-          float age = uTime - r.z;
-          if (r.w <= 0.0 || age < 0.0 || age > ${RING_LIFE.toFixed(1)}) continue;
-          float front = age * ${RING_SPEED.toFixed(2)}, fade = r.w * (1.0 - age / ${RING_LIFE.toFixed(1)});
-          h += wave(distance(p, r.xy), front) * fade;
-          vec2 s = r.xy - C; float sr = max(length(s), 0.001);
-          if (front > SHORE - sr) h += wave(distance(p, C + s * ((2.0 * SHORE - sr) / sr)), front) * fade * 0.5;
-        }
-        return h;
-      }
+      ${RING_GLSL}
+      varying vec2 vP; varying vec3 vW;
       void main(){
         float dp = length(vP), r = dp / ${(POND.r + 1).toFixed(1)};
         float w1 = sin(vP.x * 1.3 + uTime * 0.9) * sin(vP.y * 1.1 - uTime * 0.7);

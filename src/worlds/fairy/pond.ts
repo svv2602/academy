@@ -24,6 +24,13 @@ import { POND, WATER_Y, height, pathDist } from './terrain';
 export const RIPPLES = 8;
 /** s a ring lives; m/s it runs; m the shore it comes back off (the water's edge). */
 export const RING_LIFE = 3, RING_SPEED = 1.2, SHORE_R = POND.r - 0.4;
+/** The pit a ring begins with: its depth (times the ring's strength), how narrow (1/m²), how fast it closes (1/s). */
+const PIT = 1.2, PIT_NARROW = 9, PIT_CLOSE = 4;
+/**
+ * The pads on the water (./scenery.ts `lilies`): m they rise for a ring of height 1 and at most, m they dip at most (the
+ * water is just under them), the share of the ring's slope they tilt by and at most, m from their middle it is taken at.
+ */
+export const PAD = { lift: 0.14, up: 0.14, down: 0.015, tilt: 0.12, most: 0.22, r: 0.35 };
 /**
  * m of the camera the waterfall's mist is drawn within; m of the pond's middle the camera is within for its pebbles and
  * vines (the mushroom king, the heaviest point on the S22, is 33 m off it: none of them drawn there - tools/calls.mjs).
@@ -61,12 +68,62 @@ export function ringHeight(x: number, z: number, now: number, rings = pondRipple
     if (r.w <= 0 || age < 0 || age > RING_LIFE) continue;
     const front = age * RING_SPEED, fade = r.w * (1 - age / RING_LIFE);
     const wave = (d: number) => Math.exp(-(d - front) * (d - front) * 6) * Math.sin((d - front) * 12);
-    h += wave(Math.hypot(x - r.x, z - r.y)) * fade;
+    const d = Math.hypot(x - r.x, z - r.y);
+    h += wave(d) * fade - Math.exp(-d * d * PIT_NARROW - age * PIT_CLOSE) * PIT * r.w;
     // the echo: the source mirrored in the shore's circle, once the front got there
     const sx = r.x - POND.x, sz = r.y - POND.z, sr = Math.hypot(sx, sz) || 1e-3, k = (2 * SHORE_R - sr) / sr;
     if (front > SHORE_R - sr) h += wave(Math.hypot(x - (POND.x + sx * k), z - (POND.z + sz * k))) * fade * 0.5;
   }
   return h;
+}
+
+/**
+ * How a pad at (x, z) rides the rings at `now`: the metres it is lifted (or dips) and its slope along x and z. The shader
+ * of the pads (`rideRings`) works the same sums.
+ */
+export function padRide(x: number, z: number, now: number, rings = pondRipples.value): { lift: number; sx: number; sz: number } {
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v)), h = (dx: number, dz: number) => ringHeight(x + dx, z + dz, now, rings);
+  const slope = (a: number, b: number) => clamp(((a - b) / (2 * PAD.r)) * PAD.tilt, -PAD.most, PAD.most);
+  return { lift: clamp(h(0, 0) * PAD.lift, -PAD.down, PAD.up), sx: slope(h(PAD.r, 0), h(-PAD.r, 0)), sz: slope(h(0, PAD.r), h(0, -PAD.r)) };
+}
+
+/** GLSL: `rings(p)`, the height of the rings at p (world x, z) - `ringHeight`'s sum. Wants uniforms uTime and uRings. */
+export const RING_GLSL = `
+      uniform float uTime; uniform vec4 uRings[${RIPPLES}];
+      const vec2 C = vec2(${POND.x.toFixed(2)}, ${POND.z.toFixed(2)});
+      const float SHORE = ${SHORE_R.toFixed(2)};
+      float wave(float d, float front) { float e = d - front; return exp(-e * e * 6.0) * sin(e * 12.0); }
+      float rings(vec2 p) {
+        float h = 0.0;
+        for (int i = 0; i < ${RIPPLES}; i++) {
+          vec4 r = uRings[i];
+          float age = uTime - r.z;
+          if (r.w <= 0.0 || age < 0.0 || age > ${RING_LIFE.toFixed(1)}) continue;
+          float front = age * ${RING_SPEED.toFixed(2)}, fade = r.w * (1.0 - age / ${RING_LIFE.toFixed(1)});
+          float d = distance(p, r.xy);
+          h += wave(d, front) * fade - exp(-d * d * ${PIT_NARROW.toFixed(1)} - age * ${PIT_CLOSE.toFixed(1)}) * ${PIT.toFixed(2)} * r.w;
+          vec2 s = r.xy - C; float sr = max(length(s), 0.001);
+          if (front > SHORE - sr) h += wave(distance(p, C + s * ((2.0 * SHORE - sr) / sr)), front) * fade * 0.5;
+        }
+        return h;
+      }`;
+
+/**
+ * Puts the ride on the rings into the vertex shader of the pads (an InstancedMesh at the origin, so an instance's place is
+ * the world's): each pad lifts and tilts as one, breathes a little when the water is still, and lies still on the ice.
+ */
+export function rideRings(sh: THREE.WebGLProgramParametersWithUniforms): void {
+  Object.assign(sh.uniforms, { uTime, uRings: pondRipples, uSnow });
+  const f = (n: number) => n.toFixed(3);
+  sh.vertexShader = `${RING_GLSL}\nuniform float uSnow;\n` + sh.vertexShader.replace('#include <project_vertex>',
+    THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', `if (uSnow < 0.5) {
+    vec2 c = instanceMatrix[3].xz;
+    float h = rings(c);
+    vec2 sl = vec2(rings(c + vec2(${f(PAD.r)}, 0.0)) - rings(c - vec2(${f(PAD.r)}, 0.0)), rings(c + vec2(0.0, ${f(PAD.r)})) - rings(c - vec2(0.0, ${f(PAD.r)}))) * ${f(PAD.tilt / (2 * PAD.r))};
+    sl = clamp(sl, ${f(-PAD.most)}, ${f(PAD.most)}) + 0.02 * vec2(sin(uTime * 0.7 + c.x), cos(uTime * 0.9 + c.y));
+    mvPosition.y += clamp(h * ${f(PAD.lift)}, ${f(-PAD.down)}, ${f(PAD.up)}) + 0.008 * sin(uTime * 0.9 + c.x * 1.7) + dot(sl, mvPosition.xz - c);
+  }
+  mvPosition = modelViewMatrix * mvPosition;`));
 }
 
 /** The pebbles of the bed: deterministic, on the bed between the shallows and the deep. */
