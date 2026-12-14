@@ -24,10 +24,18 @@ describe('the map of the year', () => {
     expect(YEAR_REQUESTS).toContain('forest:summer');
   });
 
+  it('the first world\'s spring and autumn requests, «Писанка» and «Листя», wait on the map once the world is done', () => {
+    // src/worlds/fairy/year-requests.ts SPRING_KEY, AUTUMN_KEY
+    for (const key of ['fairy:spring', 'fairy:autumn']) expect(YEAR_REQUESTS).toContain(key);
+    expect(cellState(save({}, true), 'fairy', 'spring')).toBe('waits');
+  });
+
   it('a cell: got once its sticker is in the save; waits once its request is made and its world done; else a cloud', () => {
     expect(cellState(save(), 'fairy', 'winter')).toBe('cloud');
     expect(cellState(save({}, true), 'fairy', 'winter')).toBe('waits');
-    expect(cellState(save({}, true), 'fairy', 'spring')).toBe('cloud');
+    // a cell whose request is not made yet stays a cloud, its world done or not (the first world's summer until its wreath)
+    const unmade = YEAR_SEASONS.find((x) => !YEAR_REQUESTS.includes(yearKey('fairy', x)));
+    if (unmade) expect(cellState(save({}, true), 'fairy', unmade)).toBe('cloud');
     expect(cellState(save({ stickers: { 'fairy:winter': true } }), 'fairy', 'winter')).toBe('got');
   });
 
