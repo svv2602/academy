@@ -359,6 +359,10 @@ try {
   const ctxOptions = touch ? { viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport };
   const ctx = phoneRun ? phoneRun.ctx : await browser.newContext(ctxOptions);
   await useFont(ctx, font);
+  // Every action and picture without a time of its own waits 90 s, not Playwright's 30: on the slow runner a single frame
+  // took 20-60 s (a page loaded again beside the first one, a place drawn for the first time), and a click waits for two
+  // still frames, a picture for one (desktop heroine, world1, parents-code, 2026-12-14). Waits with their own time keep it.
+  ctx.setDefaultTimeout(T(90000)); /* clock: input-event */
   // What Chrome actually draws with: E2E_GL=gl must be the machine's GPU. Some flags (e.g. --use-gl=egl) fall back to
   // SwiftShader silently; the line makes such a fallback visible at the top of the log.
   {
@@ -1365,6 +1369,7 @@ try {
     if (has('no-debug')) {
       const plain = await browser.newContext(ctxOptions);
       await useFont(plain, font);
+      plain.setDefaultTimeout(T(90000)); /* clock: input-event */
       try {
         await plain.route((u) => !own(u.href), (route) => route.abort());
         const p = await plain.newPage();
@@ -7680,6 +7685,7 @@ async (ids) => {
             // without a service worker: every request of the page is the page's own, and the route refuses it
             const ctx2 = await browser2.newContext({ ...ctxOptions, serviceWorkers: 'block' });
             await useFont(ctx2, font);
+            ctx2.setDefaultTimeout(T(90000)); /* clock: input-event */
             await ctx2.route((u) => !own(u.href), (route) => route.abort());
             await ctx2.route((u) => /\/models\/pip\//.test(u.pathname), (route) => { refused.push(route.request().url()); return route.abort(); });
             await ctx2.addInitScript((save) => {
