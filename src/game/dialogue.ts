@@ -32,6 +32,7 @@ import { isRareTrade, todayOffer, trade, tradeHold, tradeHooks, type Offer, type
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade, openWingsAsk } from '../ui/trade';
 import { setMark } from './marks';
+import { parting } from './parting';
 import { offerNow, takeWings, wingsGiven, wingsNow, type WingsOffer } from './world-wings';
 import { wishWings } from './potion-wish';
 import { stock } from './shop';
@@ -233,6 +234,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
   async function talk(n: Npc) {
     const q = n.def;
     let onward = () => {};      // what the cat says once the scene is over, see givePart
+    let farewell = false;       // she said goodbye: she steps away once the scene is over (./parting.ts)
+    parting.drop();
     await playScene(stage, `talk ${q.id}`, async () => {
       cam.focus = above(n.pos, 1.1);
       hero.play('Talk');
@@ -288,8 +291,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         if (wo && stage !== 'ask') {
           if (offerNow(ws, wo)) { persist(); await line(`${q.id}_wings_offer` as SpokenKey, 'story', 0, q.emoji); }
           const pick = await chooseTalk(q.emoji);
-          if (pick === 'bye') return;
-          if (pick === 'trade') { await wingsWith(n, wo); return; }
+          if (pick === 'bye') { farewell = true; return; }
+          if (pick === 'trade') { farewell = !await wingsWith(n, wo); return; }
           chosen = true;
         } else if (offer || stage === 'ask') {
           if (stage === 'ask') {
@@ -297,8 +300,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
             if (ws.flags[`potion_asked_${q.id}`] !== true) { ws.flags[`potion_asked_${q.id}`] = true; persist(); await line(`${q.id}_potion_ask` as SpokenKey, 'story', 0, q.emoji); }
           } else if (!tradeTold) { tradeTold = true; await line('trade_hi', 'story'); }
           const pick = await chooseTalk(q.emoji);
-          if (pick === 'bye') return;
-          if (pick === 'trade') { if (stage === 'ask') await potionWith(n, pa!); else await tradeWith(n, offer!); return; }
+          if (pick === 'bye') { farewell = true; return; }
+          if (pick === 'trade') { farewell = !(stage === 'ask' ? await potionWith(n, pa!) : await tradeWith(n, offer!)); return; }
           chosen = true;
         }
         // its own words of a meeting again, in turn (CharacterDef.again), or the shared one
@@ -306,7 +309,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         metAgain.set(q.id, (metAgain.get(q.id) ?? 0) + 1);
         await line(again, 'story', 0, q.emoji);
         // «А ще одну?» (item 1 of 2026-12-11): a game again only on «Так!»; «Іншим разом» - nothing is lost
-        if (!chosen && !await askOneMore(q.emoji)) return;
+        if (!chosen && !await askOneMore(q.emoji)) { farewell = true; return; }
         await replay(n);
         return;
       }
@@ -368,9 +371,11 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
       // finale comes), nor when the resident names her next deed (CharacterDef.after) or a task of the world runs
       if (!finished(q) || characters.every(finished) || q.after || background.some((t) => t.active?.())) return;
       if (await askOneMore(q.emoji)) await replay(n);
+      else farewell = true;
     });
     onward();
     sayOwed();
+    if (farewell) parting.part(n.pos);
   }
 
   /**
@@ -383,9 +388,9 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     const own = !offer.fruit && !isRareTrade(offer);
     if (isRareTrade(offer)) void line('trade_rare', 'story');
     else if (own) void line(`${q.id}_trade_${offer.far ? 'far' : 'ask'}` as SpokenKey, 'story', 0, q.emoji);
-    if (!await openTrade(save, q.emoji, offer)) return;
+    if (!await openTrade(save, q.emoji, offer)) return false;
     const gift = trade(save, ws, q.id, offer, dailyDay());
-    if (!gift) return;
+    if (!gift) return true;
     sowFirst(save, g.world.id, dailyDay());      // a resident's gift: the first seed of its world's bed by the Tree (./garden.ts)
     if (gift === 'stars') addStars(offer.far ? 15 : 5, above(hero.root.position, 1.4));
     else if ('find' in gift) { sfx('chime'); sparks.burst(above(hero.root.position, 1.6), COLLECT_KINDS[gift.find].color, 40, 4); refreshHud(); persist(); }
@@ -395,6 +400,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     if (own) await line(`${q.id}_trade_thanks` as SpokenKey, 'story', 0, q.emoji);
     await line('trade_done', 'story');
     hero.play('Idle');
+    return true;
   }
 
   /**
@@ -403,8 +409,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
    */
   async function potionWith(n: Npc, a: PotionAsk) {
     const q = n.def;
-    if (!await openPotionAsk(save, q.emoji, a.potion)) return;
-    if (!givePotion(save, ws, a)) return;
+    if (!await openPotionAsk(save, q.emoji, a.potion)) return false;
+    if (!givePotion(save, ws, a)) return true;
     sowFirst(save, g.world.id, dailyDay());
     addStars(15, above(hero.root.position, 1.4));      // POTION_ASK_STARS, a literal as src/game/no-penalties.test.ts reads it
     persist();
@@ -413,6 +419,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     await line(`${q.id}_potion_thanks` as SpokenKey, 'story', 0, q.emoji);
     await line('trade_done', 'story');
     hero.play('Idle');
+    return true;
   }
 
   /**
@@ -431,8 +438,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
       persist();
       if (tell) void line('wings_where', 'story');
     }
-    if (!await openWingsAsk(save, q.emoji, o)) return;
-    if (!takeWings(save, o)) return;
+    if (!await openWingsAsk(save, q.emoji, o)) return false;
+    if (!takeWings(save, o)) return true;
     wishWings(ws, false);
     setMark(ws, 'wings', 'given', dailyDay());      // what she has from this world since today: a tile of the book (./changes.ts)
     sfx('chime'); sparks.burst(above(hero.root.position, 1.6), '#ffd36b', 40, 4);
@@ -442,6 +449,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     await line(`${q.id}_wings_give` as SpokenKey, 'story', 0, q.emoji);
     await line('trade_done', 'story');
     hero.play('Idle');
+    return true;
   }
 
   /**

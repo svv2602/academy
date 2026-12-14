@@ -9,6 +9,7 @@ import { swimRise, swimY } from './swim';
 import { ceilingOf, flightStep } from './flight-wings';
 import { EDGE_DROP, EDGE_IN, LEDGE_DROP, PERCH_CAM, PERCH_MIN, SEAT, UP_SPEED, edgeOf, onLedge, perched, perchedSwim, sinkOf } from './perch';
 import { createHeroActs, heroActs } from './hero-acts';
+import { parting } from './parting';
 import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
 import { CARRY_NAMES, SWIM_NAMES } from './hero';
@@ -210,6 +211,16 @@ export function createPlayer(g: Game): Player {
   // the characters talked to and not walked away from yet (`talkByTap`, `rearmed`)
   const talked = new Set<Spot>();
   const run = (s: Spot) => { if (s.talker) talked.add(s); s.run(); };
+  // she waves before she walks away from a goodbye (./parting.ts)
+  let waved = false;
+  const leave = (canMove: boolean) => {
+    if (!parting.due) { waved = false; return; }
+    if (Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump) { parting.drop(); return; }
+    if (!canMove || acts.acting) return;
+    if (!waved) { waved = true; acts.perform(['Wave']); if (acts.acting) return; }
+    const hp = hero.root.position, to = parting.walk(hp.x, hp.z);
+    if (to) g.auto = { ...to, stuck: 0, last: 1e9 };
+  };
 
   return {
     get grounded() { return grounded; },
@@ -261,6 +272,7 @@ export function createPlayer(g: Game): Player {
       const hp = hero.root.position;
       if (acts.acting && ((!canMove && !acts.keep) || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) acts.stop();
       acts.update(dt);
+      leave(canMove);
       // sitting, any move, a jump, a walk asked by a tap or something taking the controls stands her up
       if (sitting && (!canMove || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) stand();
       let mx = 0, mz = 0, mag = 0;
@@ -383,7 +395,10 @@ export function createPlayer(g: Game): Player {
       const here = perch && !sitting && rising <= 0
         ? [...spots.filter((s) => pets.includes(s)), { pos: hp, r: 1, label: 'perch_sit' as const, on: () => true, run: sit, air: true }, ...spots.filter((s) => !pets.includes(s))]
         : spots;
-      const near = canMove && !sitting ? spotInReach(high ? here.filter((s) => s.air) : here, hp.x, hp.z) : null;
+      const reach = high ? here.filter((s) => s.air) : here;
+      // a resident said goodbye to has no button until she has left it (./parting.ts)
+      const offered = parting.any ? reach.filter((s) => s.label !== 'talk' || !parting.waits(s.pos, s.r, hp.x, hp.z)) : reach;
+      const near = canMove && !sitting ? spotInReach(offered, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !canMove);

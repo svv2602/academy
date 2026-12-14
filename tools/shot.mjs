@@ -8628,6 +8628,11 @@ async (ids) => {
         // 4. "goodbye": the talk ends, nothing played, nothing spent
         const stars0 = await g(() => __game.save.stars);
         await talkTo('deer'); await tap('#talk_bye'); await controlsBack(30, 'the end of "goodbye"');
+        // she waves and steps away, out of its talk's reach (3 m), and no button of its talk beside it meanwhile
+        const off = () => g(() => { const n = __game.npcs.find((x) => x.def.id === 'deer'), p = __game.hero.root.position; return Math.hypot(n.pos.x - p.x, n.pos.z - p.z); });
+        if ((await off()) <= 3 && (await g(() => document.querySelector('#btnAct:not(.hidden)')?.textContent ?? '')).includes('Привіт')) fail('the talk button is back right after "goodbye"');
+        await gameFor(() => { const n = __game.npcs.find((x) => x.def.id === 'deer'), p = __game.hero.root.position; return Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > 3.2; }, null, 20)
+          .catch(async () => fail(`after "goodbye" she did not step away: ${(await off()).toFixed(2)} m from the deer`));
         if ((await g(() => __game.save.stars)) !== stars0 || (await g(() => __game.trade.card.open))) fail('"goodbye" did something');
         // 5. the gift in the shop: the cap hers, the crown of feathers "від жителя", no "buy" under it
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();

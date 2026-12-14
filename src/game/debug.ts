@@ -3,6 +3,7 @@ import type { SeasonThing } from './hero-season';
 import { RECIPES, WORLD_POTIONS, kindsOfRecipe, makesOf, shownRecipes } from './cauldron';
 import { COLLECT_KINDS, type CollectKind } from './collections';
 import { findPrice } from './findshop';
+import { parting } from './parting';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
 import { wishedPotions } from './potion-wish';
@@ -557,7 +558,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     get time() { return uTime.value; },
     /** The next scene (a conversation or the finale) throws once, right after it has taken the controls. */
     failNext() { g.failNext = true; },
-    teleport(x: number, z: number) { hero.root.position.set(x, g.groundY(x, z), z); },
+    teleport(x: number, z: number) { parting.clear(); g.auto = null; hero.root.position.set(x, g.groundY(x, z), z); },
     /** Whether a walker of radius `r` at (x, z) stands clear of the world's obstacles (WorldGround.resolve leaves it there). */
     free(x: number, z: number, r: number) { const p = { x, z }; g.ground.resolve(p, r); return Math.hypot(p.x - x, p.z - z) < 1e-6; },
     closeup(d: number | null) { g.camOverride = d; },
