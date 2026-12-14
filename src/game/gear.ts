@@ -102,6 +102,8 @@ export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number,
  * through its side and through the acorn's and the mushroom's top, the curls out of the cap's rim behind (the lead
  * 2026-12-14). Not the open ones (crowns, tiaras, wreaths): her hair shows inside them.
  */
+/** The petal wings' opacity over a coat, a share of their own (the customer 2026-12-14: «крылья прозрачнее над курткой»). */
+export const PETALS_OVER_COAT = 0.55;
 export const HAT_CLIP: ReadonlySet<ModelId> = new Set<ModelId>(['wizard_hat', 'wizard_cap', 'acorn_cap', 'mushroom_hat']);
 /** The low closed hats, their hair cut from LOW_CUT of their height up (the others from their rim, HAT_FLOOR). */
 export const LOW_HATS: ReadonlySet<ModelId> = new Set<ModelId>(['acorn_cap', 'mushroom_hat']);
@@ -444,12 +446,15 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
     }
   };
   fitHair();
-  // the wings out of the coat she wears (hero.ts backOut), set again when it changes
+  // the wings out of the coat she wears (hero.ts backOut), set again when it changes; the petals fainter over it
   let coat = -1;
+  const petalMat = petals.map((p) => (p as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined);
+  const petalAlpha = petalMat.map((m) => m?.opacity ?? 1);
   const fitCoat = () => {
     const d = rig.backOut?.() ?? 0;
     if (d === coat) return;
     coat = d;
+    petalMat.forEach((m, i) => { if (m) m.opacity = petalAlpha[i] * (d > 0 ? PETALS_OVER_COAT : 1); });
     for (const id of MODEL_IDS) {
       const on = parts[id].onCoat;
       if (on) parts[id].object.position.copy(on.at).addScaledVector(on.back, d);
