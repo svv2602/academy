@@ -64,9 +64,9 @@ export function height(x: number, z: number): number {
 
 const C = (hex: string) => new THREE.Color(hex);
 // pastel even with no ruby back (docs/worlds/world-4.md: light and sweet at the magic 0, only quiet)
-const sugar = C('#f6dde6'), sugar2 = C('#f2e6d0'), way = C('#e8b070'), choc = C('#6b4226'), cream = C('#fff4ea');
+const sugar = C('#eeaac9'), sugar2 = C('#f0c3b4'), way = C('#e8b070'), choc = C('#6b4226'), cream = C('#fff4ea');
 // the winter (WORLD-31 step 4): powder on the sugar, the caramel of the ways under a dusting of it
-const powder = C('#d0d0ea'), powder2 = C('#bfc3e4'), wayPowder = C('#cfa391');
+const powder = C('#b3b0ea'), powder2 = C('#cfa6dc'), wayPowder = C('#cfa391');
 // the spring (WORLD-31 step 5): mint sprinkled among the pink sugar
 const mint = C('#72dc9a'), mint2 = C('#a6eeb6'), blush = C('#ffb4d0');
 // the autumn (WORLD-31 step 7): caramel and biscuit among the sugar

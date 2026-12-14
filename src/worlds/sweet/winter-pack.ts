@@ -27,7 +27,7 @@ export const DRIFTS: readonly (Spot & { r: number; h: number })[] = [
 /** The snowflake made whole: by Pastila, on her right as she is seen from the way in. */
 export const SNOWFLAKE = by(5, -5);
 
-const POWDER = '#eef1fb', CANE_RED = '#d63a54', CANE_WHITE = '#f4ecf0', MARSH = '#f7eef0', MARSH_PINK = '#f7b6cd',
+const POWDER = '#d9d9f4', CANE_RED = '#d63a54', CANE_WHITE = '#f4ecf0', MARSH = '#f7eef0', MARSH_PINK = '#f7b6cd',
   CHOC = '#5a3320', CARROT = '#ff8a2a', PINK = '#f27cae', LILAC = '#a67cf0';
 /** m: a cane's height, up to its crook. */
 const CANE_H = 1.5;

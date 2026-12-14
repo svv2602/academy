@@ -106,7 +106,7 @@ export const summerThings = () => ownSummer() && season.real === 'summer';
  */
 export const SNOW_WHITE: readonly [number, number, number] = [0.66, 0.7, 0.78];
 export const SNOW_TINT: Readonly<Record<string, readonly [number, number, number]>> = {
-  sweet: [0.74, 0.7, 0.74],     // powdered sugar: warmer and a touch whiter than the snow
+  sweet: [0.62, 0.58, 0.68],     // powdered sugar: warmer than the snow and darker - the pastel land under it must not go white
   sky: [0.5, 0.52, 0.72],      // the Sky Islands: colder and darker than their white clouds, a lilac-blue - the islands read among them
 };
 /** The snow's colour of the world entered (a vec3 of the shaders; its array is changed in place, never replaced). */

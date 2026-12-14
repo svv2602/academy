@@ -38,7 +38,9 @@ export const ZONE_OF: Readonly<Record<string, ZoneId>> = { pastila: 'square', im
 /** m: a zone has all of its own colour within the first radius from its middle, none of it past the second. */
 export const ZONE_R: readonly [number, number] = [11 * SCALE, 15 * SCALE];
 /** How much of their colour the land's things lose with no magic (0: none), and how much nearer white they go: pastel, light. */
-export const PALE = 0.7, PALE_LIGHT = 0.32;
+export const PALE = 0.7, PALE_LIGHT = 0.08;
+/** The grey the colour goes to: a warm one (linear factors) - a plain grey read lilac and dull on the ground (2026-12-14). */
+export const PALE_WARM: readonly [number, number, number] = [1.07, 0.99, 0.91];
 /** How much of its paleness the land out of the zones loses with all the rubies (the rest goes with the Ruby). */
 export const NEUTRAL = 0.7;
 /** The roughness of the glaze where it shines (it is 0.85 as made). */
@@ -52,7 +54,7 @@ export const RICH = 0.18;
  */
 export const ZONE_TINT: Readonly<Record<ZoneId, string>> = { square: '#ffc4dc', town: '#f0c08e', market: '#ffc59e', mill: '#e2bf9f', garden: '#bfeccf', bridge: '#ffd9e8', palace: '#ffd9e8' } as Readonly<Record<ZoneId, string>>;
 export const TINT = 0.8, REST_TINT = '#ffd3e6', REST = 0.45;
-export const CREAM: readonly [string, string, string] = ['#dcdbe2', '#fff4ea', '#ffd9e4'];
+export const CREAM: readonly [string, string, string] = ['#cfcbd8', '#ffebdd', '#ffd9e4'];
 /** The winter (WORLD-31): the cream of the hills goes this far to a deeper pink, so the white caps of powder read on it. */
 export const WINTER_CREAM = { color: '#ee9fc6', share: 0.65 };
 /**
@@ -60,12 +62,12 @@ export const WINTER_CREAM = { color: '#ee9fc6', share: 0.65 };
  * a pink ground; the spring's mint. The white stays under white, or the ground glows into a haze over the frame (the bloom).
  */
 export const SEASON_GROUND: Readonly<Partial<Record<Season, { color: string; share: number }>>> = {
-  winter: { color: '#e4deee', share: 0.65 }, spring: { color: '#96eeb2', share: 0.9 }, autumn: { color: '#ffc27a', share: 0.6 },
+  winter: { color: '#c9b9e8', share: 0.65 }, spring: { color: '#96eeb2', share: 0.9 }, autumn: { color: '#ffc27a', share: 0.6 },
 };
 /** The sky, the haze and the light: with no magic, with all the rubies (the grey build's as taken, ./index.ts SKY), with the Ruby back. */
 type Steps = readonly [number, number, number];
 export const BACKGROUND: readonly [string, string, string] = ['#f3edf2', '#ffd6ea', '#ffc0de'];
-export const HAZE: readonly [string, string, string] = ['#e6e5ea', '#e6dcff', '#f4d2f2'];
+export const HAZE: readonly [string, string, string] = ['#e0d4d8', '#e6dcff', '#f4d2f2'];
 /**
  * The dome of the sky (WORLD-30 S1, the meadow's skyDome, named SWEET_DOME_NAME): its horizon, middle and top with no
  * magic - pale like the land -, with all the rubies - peach at the horizon, pink, lilac at the top -, and with the Ruby
@@ -90,8 +92,8 @@ export const SPRING_SKY = { horizon: '#eaf6ff', mid: '#b4dcff', top: '#94c4f8', 
 export const AUTUMN_SKY = { horizon: '#ffe4c2', mid: '#c2ddff', top: '#9cc4f4', haze: '#ffead2' } as const;
 /** The seasons with a sky of their own. */
 const SEASON_SKY: Readonly<Partial<Record<Season, typeof SPRING_SKY | typeof AUTUMN_SKY>>> = { spring: SPRING_SKY, autumn: AUTUMN_SKY };
-export const SUN_POWER: Steps = [2.1, 2.4, 2.55];
-export const HEMI_POWER: Steps = [1.4, 1.5, 1.6];
+export const SUN_POWER: Steps = [1.75, 2.0, 2.15];
+export const HEMI_POWER: Steps = [1.15, 1.25, 1.35];
 /** rad/s: the carousel with all the magic; m/s: the river's current. */
 export const CAROUSEL_TURN = 0.7, FLOW = 1.2;
 /** How hard the lollipop trees sway with all the magic: m at the top of one of 3.6 m. */
@@ -214,7 +216,7 @@ function sweetened(base: THREE.MeshStandardMaterial, name: string, o: Sweeten = 
           float sweetStreak = smoothstep(0.55, 1.0, sin(vSweetFlow.x * 0.7 - uSweetFlow + sin(vSweetFlow.y * 2.5 + vSweetFlow.x * 0.3) * 1.2));
           diffuseColor.rgb *= 1.0 + uSweetStreak * sweetStreak * 0.6;
         #endif
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), sweetPale);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))) * (sweetPale > 0.0 ? vec3(${PALE_WARM.map((v) => v.toFixed(2)).join(', ')}) : vec3(1.0)), sweetPale);
         diffuseColor.rgb = clamp(diffuseColor.rgb, 0.0, 1.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), max(sweetPale, 0.0) * ${(PALE_LIGHT / PALE).toFixed(3)});`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>

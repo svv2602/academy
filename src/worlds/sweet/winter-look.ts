@@ -12,6 +12,13 @@ import { inRoom } from './terrain';
 /** The lights' colours in the winter: a paler sun, a lilac-blue sky, the powder's own light from below. */
 export const SWEET_WINTER_LIGHT = { sun: '#fff1ee', sky: '#eee8ff', ground: '#eceef8' } as const;
 
+/**
+ * How much of the powder the land's things take: a cap on top, their own colours under it (at 1 the domes, the cakes and
+ * the roofs went white and merged with the ground; the customer chose the softer look, 2026-12-14). The hills of cream
+ * take all of it: their caps are what reads as winter.
+ */
+export const THING_FROST = 0.6;
+
 /** What of the scene takes no powder by its name (the river flows as chocolate, the figurine and its picture stay). */
 const BARE = new Set(['chocolate-river', 'pastila-figure', 'pastila-half', 'sweet-clouds']);
 
@@ -61,6 +68,7 @@ export function dressSweetWinter(scene: THREE.Scene, sun: THREE.DirectionalLight
     // the creatures and the critters are instanced meshes of the name `sweet-<kind>`: everyone living stays as they are
     const living = (o as THREE.InstancedMesh).isInstancedMesh && o.name.startsWith('sweet-') && !(LIFE_MESHES as readonly string[]).includes(o.name);
     if (living || o.name === 'sweet-ground' || BARE.has(o.name)) o.userData.noSnow = true;
+    else if (o.userData.snowK === undefined && !/^cream-/.test(o.name)) o.userData.snowK = THING_FROST;
   });
   return coverScene(scene, skip);
 }

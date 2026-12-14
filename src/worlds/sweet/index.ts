@@ -181,7 +181,7 @@ export const SKY_RADIUS = 400;
  * rubies to the Ruby's rosy sky). The same haze, lights and shadow as before.
  */
 const SWEET_DOME: SkyLook = {
-  fog: [SKY.haze, SKY.haze], fogNear: HALF * 0.9, fogFar: [HALF * 2.4, HALF * 2.4], hemi: [SKY.hemiPower, SKY.hemiPower], sun: [SKY.sunPower, SKY.sunPower],
+  fog: [SKY.haze, SKY.haze], fogNear: HALF * 1.3, fogFar: [HALF * 3.2, HALF * 3.2], hemi: [SKY.hemiPower, SKY.hemiPower], sun: [SKY.sunPower, SKY.sunPower],
   horizon: [SWEET_SKY_STEPS.horizon[0], SWEET_SKY_STEPS.horizon[0]], mid: [SWEET_SKY_STEPS.mid[0], SWEET_SKY_STEPS.mid[0]], top: [SWEET_SKY_STEPS.top[0], SWEET_SKY_STEPS.top[0]],
   sunDir: [-20, 34, 16], disc: [0.8, 0.72, 0.66], warm: [1, 0.72, 0.8],
   hemiSky: SKY.skyLight, hemiGround: SKY.groundLight, sunColor: SKY.sun, shadow: { half: 26, far: 120 },
