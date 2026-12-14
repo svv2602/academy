@@ -238,7 +238,12 @@ const hsl = (r, g, b) => { const c = new THREE.Color(r / 255, g / 255, b / 255);
  * a rule with `fill: true` instead paints the texel out: it takes the colour of the texels round it that no rule paints out
  * (a pair of glasses drawn on a face gives way to the face); with `fill: { when }` - the mean colour of the texels of the
  * same place that `fill.when` takes. `spare: { when, px }` keeps from it every texel within `px`
- * of a texel `spare.when` takes (the eyes behind the glasses). Returns how many texels were turned.
+ * of a texel `spare.when` takes (the eyes behind the glasses). A rule with `faces: { seed, share, through, min }` turns
+ * whole faces, when the rules before it are done: a face of its place with at least `share` of its texels of a colour
+ * `seed` takes, and each face of its place touching one of them with at least `min` of its texels of a colour `through`
+ * takes, and so on - on those faces every texel `when` takes (the specks a recolour by threshold leaves on a lock of her
+ * hair, and the lock beside it that had no colour of a rule at all); the rules after it see what it turned.
+ * Returns how many texels were turned.
  */
 export async function recolour(doc, body, material, rules) {
   const parts = body.filter(({ prim }) => prim.getMaterial()?.getName() === material);
@@ -252,7 +257,7 @@ export async function recolour(doc, body, material, rules) {
   const W = info.width, H = info.height;
   const before = Buffer.from(data);
   // the texels each face covers, with the face's centre: only for the rules with a place
-  const placed = rules.some((r) => r.where);
+  const placed = rules.some((r) => r.where || r.faces);
   const near = (when, px) => {   // texels within px of a texel `when` takes
     const hit = new Uint8Array(W * H);
     for (let i = 0; i < W * H; i++) {
@@ -262,7 +267,7 @@ export async function recolour(doc, body, material, rules) {
     }
     return hit;
   };
-  const where = placed ? new Int32Array(W * H).fill(-1) : null, centres = [];
+  const where = placed ? new Int32Array(W * H).fill(-1) : null, centres = [], corners = [];
   if (placed) for (const { node, prim, at } of parts) {
     const uv = prim.getAttribute('TEXCOORD_0'), idx = prim.getIndices();
     const joints = node.getSkin()?.listJoints().map((j) => j.getName()) ?? [], J = prim.getAttribute('JOINTS_0'), Wt = prim.getAttribute('WEIGHTS_0');
@@ -280,6 +285,7 @@ export async function recolour(doc, body, material, rules) {
       const c = ids.reduce((s, i) => s.add(new THREE.Vector3().fromArray(at, i * 3)), new THREE.Vector3()).divideScalar(3);
       c.bone = boneOf(ids, c);
       const face = centres.push(c) - 1;
+      corners.push(ids.map((i) => `${at[i * 3].toFixed(5)},${at[i * 3 + 1].toFixed(5)},${at[i * 3 + 2].toFixed(5)}`));   // for the faces it touches
       const t = ids.map((i) => { const [u, v] = uv.getElement(i, []); return [u * W, v * H]; });
       const x0 = Math.max(0, Math.floor(Math.min(...t.map((p) => p[0])))), x1 = Math.min(W - 1, Math.ceil(Math.max(...t.map((p) => p[0]))));
       const y0 = Math.max(0, Math.floor(Math.min(...t.map((p) => p[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...t.map((p) => p[1]))));
@@ -293,27 +299,63 @@ export async function recolour(doc, body, material, rules) {
       }
     }
   }
-  let turned = 0;
   const out = new THREE.Color(), spared = new Map(rules.filter((r) => r.spare).map((r) => [r, near(r.spare.when, r.spare.px)]));
-  const hole = new Uint8Array(W * H);
+  const hole = new Uint8Array(W * H), took = new Uint8Array(W * H);
+  const paint = (i, rule, c) => {
+    const to = rule.to(c, where?.[i] >= 0 ? centres[where[i]] : null);   // the face's centre too, for a rule painting by place (stripes)
+    out.setHSL(((to.h % 1) + 1) % 1, Math.min(1, Math.max(0, to.s)), Math.min(1, Math.max(0, to.l)));
+    data[i * 4] = Math.round(out.r * 255); data[i * 4 + 1] = Math.round(out.g * 255); data[i * 4 + 2] = Math.round(out.b * 255);
+    took[i] = 1;
+  };
+  const colourAt = (i) => hsl(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
   // a texel turned is looked at again until no rule takes it (up to CHAIN times): a run gives at once what runs over its own
   // output would (her dress's blue by her hair on her shoulders turns golden like it)
-  for (let i = 0; i < W * H; i++) {
-    let took = false;
-    for (let step = 0; step < CHAIN; step++) {
-      const c = hsl(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
-      const rule = rules.find((r) => r.when(c) && !(r.where && (where[i] < 0 || !r.where(centres[where[i]]))) && !spared.get(r)?.[i]);
-      if (!rule) break;
-      took = true;
-      if (rule.fill === true) { hole[i] = 1; break; }
-      if (rule.fill) { (rule.texels ??= []).push(i); break; }
-      const to = rule.to(c, where?.[i] >= 0 ? centres[where[i]] : null);   // the face's centre too, for a rule painting by place (stripes)
-      out.setHSL(((to.h % 1) + 1) % 1, Math.min(1, Math.max(0, to.s)), Math.min(1, Math.max(0, to.l)));
-      data[i * 4] = Math.round(out.r * 255); data[i * 4 + 1] = Math.round(out.g * 255); data[i * 4 + 2] = Math.round(out.b * 255);
-      if (rule.final) break;   // a rule that says so: its colour is not looked at again
+  const byTexel = (list) => {
+    for (let i = 0; i < W * H; i++) {
+      for (let step = 0; step < CHAIN; step++) {
+        const c = colourAt(i);
+        const rule = list.find((r) => r.when(c) && !(r.where && (where[i] < 0 || !r.where(centres[where[i]]))) && !spared.get(r)?.[i]);
+        if (!rule) break;
+        took[i] = 1;
+        if (rule.fill === true) { hole[i] = 1; break; }
+        if (rule.fill) { (rule.texels ??= []).push(i); break; }
+        paint(i, rule, c);
+        if (rule.final) break;   // a rule that says so: its colour is not looked at again
+      }
     }
-    if (took) turned++;
+  };
+  const byFace = (rule) => {
+    const { seed, share, through, min } = rule.faces, n = centres.length;
+    const all = new Uint32Array(n), seeded = new Uint32Array(n), passing = new Uint32Array(n);
+    for (let i = 0; i < W * H; i++) {
+      const f = where[i];
+      if (f < 0) continue;
+      const c = colourAt(i);
+      all[f]++; if (seed(c)) seeded[f]++; if (through(c)) passing[f]++;
+    }
+    const at = new Map();   // a corner's place -> the faces on it
+    corners.forEach((ks, f) => ks.forEach((k) => (at.get(k) ?? at.set(k, []).get(k)).push(f)));
+    const mine = new Uint8Array(n), queue = [];
+    for (let f = 0; f < n; f++) if (all[f] && rule.where(centres[f]) && seeded[f] >= share * all[f]) { mine[f] = 1; queue.push(f); }
+    while (queue.length) {
+      for (const k of corners[queue.pop()]) for (const g of at.get(k)) {
+        if (mine[g] || !all[g] || !rule.where(centres[g]) || passing[g] < min * all[g]) continue;
+        mine[g] = 1; queue.push(g);
+      }
+    }
+    for (let i = 0; i < W * H; i++) {
+      if (where[i] < 0 || !mine[where[i]]) continue;
+      const c = colourAt(i);
+      if (rule.when(c)) paint(i, rule, c);
+    }
+  };
+  for (let from = 0; from < rules.length;) {
+    const next = rules.findIndex((r, k) => k >= from && r.faces), to = next < 0 ? rules.length : next;
+    if (to > from) byTexel(rules.slice(from, to));
+    if (next >= 0) byFace(rules[next]);
+    from = to + 1;
   }
+  const turned = took.reduce((a, b) => a + b, 0);
   // a fill of a colour of the place: the mean of the place's texels `fill.when` takes (the skin round a pair of glasses)
   for (const rule of rules.filter((r) => r.fill && r.fill !== true && r.texels)) {
     const sum = [0, 0, 0];
@@ -497,6 +539,9 @@ const CYL = (r1, r2, h, d = 12) => new THREE.CylinderGeometry(r1, r2, h, d);
 /** Her hair: on her head, at her nape, and its locks down her back and beside her shoulders (her dress has bare shoulders). */
 const HAIR = (p) => p.bone === 'Head' || (p.bone === 'Spine' && ((p.y > 1.3 && p.z < 0.02) || (p.y > 1.05 && p.z < -0.08))) ||
   (['Spine', 'ArmL', 'ArmR'].includes(p.bone) && p.y > 1.05 && Math.abs(p.x) > 0.14);
+/** Her hair's chestnut as her look paints it, and her skin as the model's texture has it. */
+const CHESTNUT = ({ h, s, l }) => h > 0.02 && h < 0.1 && s > 0.3 && l < 0.47;
+const SKIN = ({ h, s, l }) => h < 0.11 && s > 0.15 && l > 0.5;
 /** Her face, from her chin to her brow. */
 const FACE = (p) => p.z > 0.04 && Math.abs(p.x) < 0.16 && p.y > 1.4 && p.y < 1.76;
 /** A five-pointed star facing +z: outer and inner radius, thickness. */
@@ -594,6 +639,16 @@ export const LOOKS = {
         // and its pure whites behind, at her nape
         { when: ({ s, l }) => s < 0.15 && l > 0.7, where: (p) => HAIR(p) && p.z < -0.05, final: true,
           to: ({ l }) => ({ h: 0.055, s: 0.42, l: Math.min(0.44, l * 0.46) }) },
+        // her brow over her eyes, lighter than her cheeks (it read white under the light from above), in the tone of her cheeks
+        { when: ({ h, s, l }) => h < 0.14 && s > 0.15 && l > 0.85, where: (p) => FACE(p) && p.y > 1.66, final: true,
+          to: ({ l }) => ({ h: 0.062, s: 0.45, l: 0.79 + (l - 0.85) * 0.5 }) },
+        // the grey-blue shades at the edges of her face (at her temples, under her jaw: a blue spot by her hair), warm
+        { when: ({ h, s }) => h > 0.42 && h < 0.75 && s > 0.05, where: (p) => FACE(p) && p.z < 0.1, final: true,
+          to: ({ s, l }) => ({ h: 0.05, s: Math.max(0.3, s), l }) },
+        // the rest of its locks: the specks of white, cream and blue the thresholds left on a lock already chestnut, and the
+        // locks beside them that had no colour of a rule (her skin stops it: her neck, her bare shoulders)
+        { faces: { seed: CHESTNUT, share: 0.15, through: (c) => !SKIN(c), min: 0.5 }, when: (c) => !CHESTNUT(c),
+          where: (p) => HAIR(p) && !FACE(p), final: true, to: ({ l }) => ({ h: 0.055, s: 0.42, l: Math.min(0.44, l * 0.46) }) },
         // her dress: the whites of her body, over the hem, sky blue
         { when: ({ s, l }) => l > 0.6 && (s < 0.3 || l > 0.86), where: (p) => (p.bone === 'Spine' || p.bone === 'Root') && p.y > 0.42 && p.y < 1.3, final: true,
           to: ({ l }) => ({ h: 0.57, s: 0.62, l: l * 0.78 }) },

@@ -66,6 +66,11 @@ describe('the residents\' looks', () => {
   it('bulk: his dark blue wings are fins of light turquoise (0.14 -> 0.016)', async () => {
     expect(await share('bulk', (r, g, b) => b > 60 && b > r * 1.25 && r + g + b < 300)).toBeLessThan(0.04);
   });
+  // measured on her file before the specks were mended and after (2026-12-14)
+  it('lazur: no white specks left in her chestnut locks (white 0.080 -> 0.065, chestnut 0.218 -> 0.230)', async () => {
+    expect(await share('lazur', (r, g, b) => r > 215 && g > 215 && b > 215)).toBeLessThan(0.072);
+    expect(await share('lazur', (r, g, b) => r > 90 && r < 160 && g > 40 && g < 90 && b < 60)).toBeGreaterThan(0.225);
+  });
   it('pushok: no slate face or legs (0.27 -> 0.03)', async () => {
     expect(await share('pushok', (r, g, b) => r < 140 && b > r + 15, 'pushok')).toBeLessThan(0.06);
   });
