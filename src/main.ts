@@ -128,9 +128,9 @@ const launchEnv: Parameters<typeof launchWorld>[5] = {
 };
 // The first launch of a day opens at home (src/game/home-day.ts), in her family's room on the glade. Its pack is not of
 // the installation: not to be had - the launch is the usual one. Under ?debug only with ?morning (the walkthroughs
-// play saves of their own).
+// play saves of their own). Without WebGL2 nothing is downloaded for it (TECH-07 below).
 const today = dayKey(new Date());
-const atGlade = (!debug || params.has('morning')) && !params.has('world') && homeMorning(save, today) ? await launchWorld(WORLDS, DEFAULT_WORLD, null, debug, 'glade', launchEnv) : null;
+const atGlade = (!debug || params.has('morning')) && !params.has('world') && homeMorning(save, today) && webgl2() ? await launchWorld(WORLDS, DEFAULT_WORLD, null, debug, 'glade', launchEnv) : null;
 const atHome = atGlade?.world.id === 'glade';
 if (atHome) {
   beginHomeDay(save, today);

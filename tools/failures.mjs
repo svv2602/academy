@@ -7,6 +7,8 @@
 //      "try again" button are shown, the loading bar is gone; the block is lifted, the button is pressed - the start
 //      screen with "Play" appears.
 //   3. The same with one texture of a model blocked instead (shorter: the message, the button, the game after it).
+// 2 is of a player who had her morning at home today: the launch opens the first world, whose model is blocked. And
+// a new player with a model of her family's house blocked: that launch opens there, and failing it the usual world.
 //   4. The pack of the logic tasks (LEARN-33) is blocked - every request for its code fails: there is no screen of a
 //      failure, the game is played as it is. "Play" is pressed, the pack stays "absent" for the reason "network", the
 //      fox's game with the patterns on their top level gives the usual row both times, the console has nothing but
@@ -42,8 +44,10 @@ if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}"`);
 const T = (ms) => Math.round(ms * slow);
 const SIZES = VIEWPORTS;
 const MIN_BUTTON = 44;
-// The model that is blocked: a quest character, loaded at the start like every model.
+// The model that is blocked: a quest character of the first world, loaded at its start like every model of it.
 const BLOCKED = 'models/animals_pack/Fox.glb';
+// A model of her family's house: the first launch of a day opens there (src/game/home-day.ts), not in the first world.
+const BLOCKED_HOME = 'models/glade/mom.glb';
 // A texture of a model (models keep their textures in separate files): GLTFLoader itself only logs a texture it could
 // not fetch and goes on without it; the game counts that as a failed load too.
 const BLOCKED_TEXTURE = 'models/hero-new/tex/T_HeroNew_BaseColor.webp';
@@ -154,12 +158,42 @@ async function noWebGL() {
   } finally { await browser.close(); }
 }
 
+// ---- 2b. a model of her family's house blocked: the launch of a new day opens the usual world instead ----
+async function blockedHome(target = BLOCKED_HOME) {
+  const what = 'blocked model at home';
+  const browser = await launch();
+  try {
+    const ctx = await context(browser);
+    const page = await ctx.newPage();
+    const log = [];
+    listen(page, log);
+    let asked = 0;
+    const blocked = (u) => u.pathname.endsWith(`/${target}`);
+    await page.route(blocked, (route) => { asked++; return route.abort(); });
+    await page.goto(url);
+    const started = await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }).then(() => true, () => false); /* clock: page-load */
+    if (!asked) fail(`${what}: ${target} was never asked for - a new player's launch does not open at home, the check proves nothing`);
+    if (!started) fail(`${what}: the game did not start ("Play" is not shown)`);
+    else if (await visible(page, '#notice')) fail(`${what}: the message of a failed load is shown, not the usual launch`);
+    // only the blocked model may have failed, and the download of the house's world that asked for it
+    for (const l of log.filter((l) => !/net::ERR_FAILED/.test(l) && !l.includes(target.split('/').pop()))) fail(`${what}: console ${l}`);
+    console.log(`[failures] ${what}: asked ${asked} time(s), "Play" ${started ? 'shown' : 'NOT shown'}`);
+    await ctx.close();
+  } finally { await browser.close(); }
+}
+
 // ---- 2. one model blocked, then let through ----
 async function blockedModel(target = BLOCKED, full = true) {
   const what = target === BLOCKED ? 'blocked model' : 'blocked texture', file = target.split('/').pop();
   const browser = await launch();
   try {
     const ctx = await context(browser);
+    // her morning at home had today (the device's date, src/game/playtime.ts dayKey): the launch opens the first world
+    await ctx.addInitScript((text) => {
+      if (localStorage.getItem('amw-save')) return;
+      const d = new Date(), two = (n) => String(n).padStart(2, '0');
+      localStorage.setItem('amw-save', JSON.stringify({ ...JSON.parse(text), home: { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` } }));
+    }, startSave('logic'));
     const page = await ctx.newPage();
     const log = [];
     listen(page, log);
@@ -352,6 +386,7 @@ try {
   await noWebGL();
   await blockedModel();
   await blockedModel(BLOCKED_TEXTURE, false);
+  await blockedHome();
   await blockedPack();
   await blockedCode();
 } catch (e) {
