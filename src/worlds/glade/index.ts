@@ -14,7 +14,7 @@ import type { WorldScope } from '../../game/scope';
 import { travel } from '../../game/travel';
 import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines } from '../../game/world';
 import CLIPS from './clips.json';
-import { FROM_RESERVE, PLOT, PLOT_NORTH, RADIUS, RESERVE_WICKET, SPAWN, WICKET, kept } from './layout';
+import { FAMILY_HOUSE, FROM_RESERVE, PLOT, PLOT_NORTH, RADIUS, RESERVE_WICKET, SPAWN, WICKET, kept } from './layout';
 import { knownWorlds } from '../../game/artifacts';
 import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
 import { buildGladeSummer } from './summer-look';
@@ -30,7 +30,8 @@ import { createPetFeed } from './pet-feed';
 import { createKitchen } from './kitchen';
 import { createCloset } from './closet';
 import { createGardenPlace } from './garden-place';
-import { buildFamilyHouse } from './family-house';
+import { HOUSE_SPOTS, buildFamilyHouse, houseAt } from './family-house';
+import { createFamilyRoom, inFamilyRoom, resolveInRoom, underFamilyRoom } from './family-room';
 import { moveSeedbed } from './early-move';
 import { doorOf, housesOf, lodge, type Lodger } from './houses';
 import { createFeeders } from './feeders';
@@ -62,6 +63,9 @@ import { GLADE_COLLECT } from './high';
  * the guests and the cat's lines come next.
  */
 
+/** m out along the house's own way where she comes out of its room: past the porch, facing away from the house. */
+const HOUSE_OUT = 3.3;
+
 /** Where she came from (the hub's wicket or the first world's): its wicket home takes her back there. */
 let cameFrom: string = WICKET.to;
 const ARRIVAL = { x: SPAWN.x, z: SPAWN.z, facing: Math.atan2(PLOT.x - SPAWN.x, PLOT.z - SPAWN.z) };
@@ -83,8 +87,9 @@ const colliders: { x: number; z: number; r: number }[] = [];
 /** The walls of each plot (./plot.ts circles: kept up to date by the plot itself). */
 let walls: readonly (readonly { x: number; z: number; r: number }[])[] = [];
 export const ground: WorldGround = {
-  height: heightAt,
+  height: (x, z) => (underFamilyRoom(x, z) ? 0 : heightAt(x, z)),
   resolve(p, radius) {
+    if (inFamilyRoom(p.x, p.z)) { resolveInRoom(p, radius); return; }
     for (const c of [...colliders, ...walls.flat()]) {
       const dx = p.x - c.x, dz = p.z - c.z, min = c.r + radius, d = Math.hypot(dx, dz);
       if (d < min && d > 1e-3) { p.x = c.x + (dx / d) * min; p.z = c.z + (dz / d) * min; }
@@ -141,6 +146,8 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   if (summerThings()) buildGladeSummer(scene, heightAt, ground.block);
   buildFamilyHouse(scene, heightAt, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
+  // the room of the family's house (./family-room.ts): in by its door, out by its own
+  const familyRoom = createFamilyRoom(g, scope, { door: houseAt(HOUSE_SPOTS.door.x, HOUSE_SPOTS.door.z), out: { ...houseAt(HOUSE_SPOTS.door.x, HOUSE_OUT), facing: FAMILY_HOUSE.facing } });
   // the wicket to «Заповідник» (./layout.ts RESERVE_WICKET): only when the registry lists it, open once the sky is done
   const toReserve = knownWorlds().some((w) => w.id === RESERVE_WICKET.to);
   if (toReserve) buildWicket(scene, RESERVE_WICKET.x, RESERVE_WICKET.z, Math.PI, ground.block);
@@ -275,10 +282,10 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
 
   return {
     frame: {
-      spots: [...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, plot.pushSpot, plotNorth.pushSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, closet.table, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
+      spots: [...familyRoom.spots, ...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, plot.pushSpot, plotNorth.pushSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, closet.table, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => pets.tap(screenDist) || babies.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); familyRoom.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
