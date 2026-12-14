@@ -193,6 +193,8 @@ export interface WorldEntry {
   arrive?: WorldDef['arrive'];
   /** Its own word for where she stopped (WorldDef.left); absent - the shared ones (src/ui/welcome.ts). */
   left?: WorldDef['left'];
+  /** At her home there (WorldDef.indoors). */
+  indoors?: WorldDef['indoors'];
   /** The places of its mysterious stars (WorldDef.mystery); absent: none. */
   mystery?: WorldDef['mystery'];
   /** Where its opening scene waits after the prologue (WorldDef.introAt, ./intro-wait.ts); absent: played at once. */

@@ -322,6 +322,8 @@ export const glade: WorldDef<GladeLoads, GladeSky> = {
   arrive: (from) => { if (from === RESERVE_WICKET.to) return FROM_RESERVE; cameFrom = from === 'fairy' ? 'fairy' : WICKET.to; return ARRIVAL; },
   ground,
   characters: [],
+  // in her family's room mum and dad meet her (./family.ts)
+  indoors: inFamilyRoom,
   strings,
   // no sets: the three rainbow drops up high, taken in flight (./high.ts)
   collect: GLADE_COLLECT,

@@ -145,6 +145,16 @@ describe('the meeting after "Play" (R37, R40, R44)', () => {
     expect(gifts).toEqual([1]);
   });
 
+  it('at home the same day the cat says no welcome back; a new day still has its hello and star', async () => {
+    const { g, said, gifts, raw } = game(dayKey(new Date(NOW - DAY)));
+    (raw.world as { indoors?: () => boolean }).indoors = () => true;
+    await mod.meet(g, NOW);
+    expect(said).toHaveLength(2);
+    await mod.meet(g, NOW + 3_600_000);
+    expect(said).toHaveLength(2);
+    expect(gifts).toEqual([1]);
+  });
+
   it('days skipped give one star, not one each (R38)', async () => {
     const { g, gifts } = game(dayKey(new Date(NOW - 9 * DAY)));
     await mod.meet(g, NOW);

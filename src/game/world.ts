@@ -219,6 +219,8 @@ export interface WorldDef<L = unknown, S extends WorldSky = WorldSky> {
    * a game played before or a change of world (`why` 'entry'). Null or absent: the shared one on a tap, none on entry.
    */
   left?(ws: WorldState, save: Save, why: 'tap' | 'entry'): SpokenKey | null;
+  /** Is (x, z) indoors at her home there: the cat keeps his «welcome back» to himself (src/ui/welcome.ts). */
+  indoors?(x: number, z: number): boolean;
   readonly ground: WorldGround;
   readonly characters: readonly CharacterDef[];
   /**
