@@ -107,7 +107,7 @@ describe('the rule of the collections (src/game/collections.ts)', () => {
   it('sets of six, of the known kinds and the seven ways', () => {
     expect(collectProblems(def)).toEqual([]);
     expect(collectProblems({ items: def.items.slice(1) })).toEqual(['the set "acorn" has 5 finds, not 6']);
-    expect(collectProblems({ items: [{ ...def.items[0], kind: 'pebble' as never, way: 'bend' as never }] }).length).toBe(3);
+    expect(collectProblems({ items: [{ ...def.items[0], kind: 'moonstone' as never, way: 'bend' as never }] }).length).toBe(3);
     expect(COLLECT_WAYS).toEqual(['run', 'jump', 'potion', 'hop', 'tap', 'chase', 'fly']);
     expect(kindsOf(def)).toEqual(['acorn', 'feather']);
     expect(itemsOf(def, 'feather')).toEqual([6, 7, 8, 9, 10, 11]);

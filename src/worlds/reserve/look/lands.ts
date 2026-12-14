@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { facets } from '../../../core/style';
 import { mulberry32 } from '../../../core/util';
+import { SUPPORTS } from '../collect';
 import { LANDS, RINK, RINK_FAR, RINK_HALF, SCALES_AT } from '../layout';
 import type { Batch } from './batch';
 import { POOL, SEA } from './ground';
@@ -43,7 +44,6 @@ export function forest(b: Batch, block: Block): void {
   b.add(new THREE.TorusGeometry(0.28, 0.025, 4, 12).rotateX(Math.PI / 2), '#a9804f', sx, 0.605, sz);
   const acorn = new THREE.SphereGeometry(0.08, 6, 5).scale(1, 1.3, 1);
   for (let i = 0; i < 5; i++) b.add(acorn, i % 2 ? '#b8782f' : '#c9502f', sx + Math.cos(i * 2.4) * 0.2, 0.68, sz + Math.sin(i * 2.4) * 0.2);
-  block(sx, sz, 0.7);
   for (const [x, z, a] of [[f.x - 6, f.z + 8, 0.5], [f.x + 1, f.z - 11, 2.2]] as const) {
     const dx = Math.cos(a) * 1.5, dz = Math.sin(a) * 1.5;
     b.add(bar([-dx, 0.28, -dz], [dx, 0.28, dz], 0.3, 0.26, 8), '#6f4c30', x, 0, z);
@@ -79,6 +79,8 @@ export function featherTuft(): THREE.BufferGeometry[] {
 /** The steppe: burrows with their little banks and sunflowers at the edge (the mound is its landmark, ../scenery.ts). */
 export function steppe(b: Batch): void {
   const s = LANDS.steppe;
+  // the flat stone an eggshell lies on: she jumps up onto it (../collect.ts SUPPORTS, its collider with the world's)
+  for (const p of SUPPORTS) if (p.kind === 'stone') b.add(new THREE.CylinderGeometry(p.r, p.r * 1.12, p.top, 9), '#a9a594', p.x, p.top / 2, p.z);
   for (let i = 0; i < 6; i++) {
     const x = s.x - 6 + i * 2.2, z = s.z + 2 + (i % 2) * 1.5;
     b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 10), '#4a3826', x, 0.025, z);

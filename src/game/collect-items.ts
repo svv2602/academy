@@ -45,7 +45,8 @@ const TAP_PX = 70;
 /** The size of the finds over their shapes below: on the grass of the valley, from the camera's 6 m, they must be seen. */
 const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4, rainbow: 3.4,
   // the special finds (PLAY-41): the find of the day on a special day, a little bigger than the finds it stands among
-  clover: 3.2, fernflower: 3.2, pearl: 3.4, goldcandy: 3.2, kite: 3.0, dew: 2.4 };
+  clover: 3.2, fernflower: 3.2, pearl: 3.4, goldcandy: 3.2, kite: 3.0, dew: 2.4,
+  pebble: 2.8, eggshell: 2.8, amber: 3.2 };
 /** A find not found yet within this many metres of her twinkles every TWINKLE seconds: the eye is led to it. */
 const NEAR = 16, TWINKLE = 1.6;
 /** m: nearer than this to her a find moves (bobs, flaps, flies off); farther it stands still at rest. */
@@ -214,7 +215,27 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
     paint(new THREE.TorusGeometry(0.15 - i * 0.022, 0.012, 3, 12, Math.PI).translate(0, 0.02, 0), c));
   const rainbow = mergeGeometries([...bands, paint(new THREE.SphereGeometry(0.06, 8, 6).translate(0, 0.01, 0), '#e8f6ff'),
     paint(new THREE.ConeGeometry(0.051, 0.09, 8, 1, true).translate(0, 0.085, 0), '#e8f6ff')])!;
+  // the reserve's (the customer's word of 2026-12-14): three smooth pebbles of their own colours lying together
+  const pebble = mergeGeometries(([[0.1, -0.05, 0, 0.01, COLLECT_KINDS.pebble.color], [0.075, 0.09, -0.015, 0.05, '#e0a878'], [0.065, 0.04, -0.022, -0.085, '#8fbf9a']] as const)
+    .map(([r, x, y, z, c], i) => paint(new THREE.DodecahedronGeometry(r, 1).rotateY(i * 1.7).scale(1.15, 0.62, 0.9).translate(x, y, z), c)))!;
+  // an empty eggshell: a cup with a broken edge (seen from inside too) and a bit of it beside, speckled
+  const cupOf = (r: number) => new THREE.SphereGeometry(r, 9, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 1.15, 1);
+  const shellCup = [paint(cupOf(0.11), COLLECT_KINDS.eggshell.color), paint(cupOf(0.103).scale(-1, 1, 1), '#d9c7a4')];
+  for (let k = 0; k < 7; k++) {
+    const a = k * Math.PI * 2 / 7;
+    shellCup.push(paint(new THREE.ConeGeometry(0.038, 0.06 + (k % 3) * 0.012, 4).scale(1, 1, 0.3).rotateY(-a + Math.PI / 2).translate(Math.cos(a) * 0.104, 0.028, Math.sin(a) * 0.104), COLLECT_KINDS.eggshell.color));
+  }
+  for (const [a, y] of [[0.4, -0.05], [2.1, -0.08], [3.7, -0.04], [5.3, -0.075]] as const)
+    shellCup.push(paint(new THREE.SphereGeometry(0.014, 5, 3).translate(Math.cos(a) * 0.1, y, Math.sin(a) * 0.1), '#9c7a52'));
+  shellCup.push(paint(new THREE.SphereGeometry(0.11, 6, 2, 0, 1.5, 0, 0.6).translate(0.17, -0.2, 0.03), COLLECT_KINDS.eggshell.color));
+  const eggshell = mergeGeometries(shellCup)!.translate(0, 0.03, 0);
+  // amber: a lump with flat faces, a lighter knob catching the light
+  const amber = mergeGeometries([
+    paint(new THREE.DodecahedronGeometry(0.11).scale(1.25, 0.85, 0.95).rotateZ(0.2), COLLECT_KINDS.amber.color),
+    paint(new THREE.DodecahedronGeometry(0.05).translate(-0.06, 0.06, 0.05), '#ffe08a'),
+  ])!;
   return {
+    pebble, eggshell, amber,
     rainbow, dew, clover: cloverGeo, fernflower, pearl, goldcandy, kite,
     fairyflower: fruit('fairyflower'), wildberry: fruit('wildberry'), seaberry: fruit('seaberry'), sugarflower: fruit('sugarflower'), cloudpeach: fruit('cloudpeach'),
     shell, stardust, coral, lollipop, marmalade, cloudlet, balloon,

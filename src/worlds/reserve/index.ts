@@ -22,6 +22,7 @@ import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf, printAt } from './layout';
 import { createCamera } from './camera';
+import { COLLECT, DAILY_PLACES, STEP_UP, SUPPORTS, support } from './collect';
 import { FEED_STEP, createFeeding } from './feeding';
 import { RINK_STEP, createRink } from './rink';
 import { SAPLING_STEP, createSapling } from './sapling';
@@ -157,11 +158,13 @@ const loadReserve = async (_scene: THREE.Scene, _save: Save, _touch: boolean, sc
 };
 
 /** Flat ground: round obstacles and the edge of the reserve keep a walker in (as the glade's). */
-export const colliders: { x: number; z: number; r: number }[] = [];
+export const colliders: { x: number; z: number; r: number; top?: number }[] = [];
 export const ground: WorldGround = {
   height: () => 0,
-  resolve(p, radius) {
+  resolve(p: { x: number; z: number; y?: number }, radius: number) {
     for (const c of colliders) {
+      // a support she can be up on (./collect.ts SUPPORTS): from her feet at its step and above it does not keep her out
+      if (c.top !== undefined && p.y !== undefined && p.y >= c.top) continue;
       const dx = p.x - c.x, dz = p.z - c.z, min = c.r + radius, d = Math.hypot(dx, dz);
       if (d < min && d > 1e-3) { p.x = c.x + (dx / d) * min; p.z = c.z + (dz / d) * min; }
     }
@@ -174,6 +177,7 @@ export const ground: WorldGround = {
     return true;
   },
   block: (x, z, r) => { colliders.push({ x, z, r }); },
+  support,
   print: printAt,
 };
 
@@ -228,6 +232,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   scope.own(() => setCast({ narrator: '', cast: {} }));
   scope.own(worldClips('reserve', CLIPS));
   const scenery = buildScenery(scene, L.flora, ground.block);
+  for (const s of SUPPORTS) colliders.push({ x: s.x, z: s.z, r: s.r, top: s.top - STEP_UP });
   // the wicket home to «Моя галявина»: the glade's own look (src/game/meadow/wicket.ts), she walks south through it
   buildWicket(scene, HOME_WICKET.x, HOME_WICKET.z, 0, ground.block);
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
@@ -517,5 +522,7 @@ export const reserve: WorldDef<Loaded, WorldSky> = {
   // PLAY-07: the four secrets (./secrets.ts); the chest in the burrow behind the mound is the world's chest (PLAY-08)
   secrets: RESERVE_SECRETS,
   chest: CHEST_FLAG,
+  collect: COLLECT,                  // pebbles, eggshells and the drops up high (PLAY-25, ./collect.ts)
+  daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'reserve_pet_found', follow: 'reserve_pet_follow' },
 };

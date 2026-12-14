@@ -41,6 +41,12 @@ export const COLLECT_KINDS = {
    */
   cloudlet: { icon: '☁️', color: '#8ec5ff', world: 'sky', tier: 'common' },
   balloon: { icon: '🎈', color: '#ff4d5e', world: 'sky', tier: 'rare' },
+  /**
+   * the reserve's (the customer's word of 2026-12-14): only what nature has left by itself - smooth pebbles and empty
+   * eggshells the chicks have hatched from
+   */
+  pebble: { icon: '🪨', color: '#9fb3c8', world: 'reserve', tier: 'common' },
+  eggshell: { icon: '🥚', color: '#f5ead2', world: 'reserve', tier: 'rare' },
   /** the feathers of the Great Tree's bird, the hub's find of the day (src/worlds/hub/feathers.ts): the feather, golden
    * (`gold`: drawn gilded wherever its picture is shown, src/ui/finds.ts) - a child knows it for a feather */
   treefeather: { icon: '🪶', color: '#ffa31a', world: 'hub', gold: true, tier: 'rare' },
@@ -70,6 +76,8 @@ export const COLLECT_KINDS = {
   pearl: { icon: '🦪', color: '#f3eefc', world: 'sea', tier: 'special', special: true },
   goldcandy: { icon: '🍬', color: '#ffc93a', world: 'sweet', gold: true, tier: 'special', special: true },
   kite: { icon: '🪁', color: '#ff7a3d', world: 'sky', tier: 'special', special: true },
+  /** there is no emoji of a piece of amber: its picture is drawn (`svg`, src/ui/finds.ts) */
+  amber: { icon: '', svg: 'amber', color: '#ffab1f', world: 'reserve', tier: 'special', special: true },
   /**
    * the dew drop of the Great Tree (PLAY-41, the customer's word of 2026-12-01: «капля особую не заменяет»): one for a day
    * on which the magic board's paid sessions played three different skills (src/game/board-finds.ts). It lies nowhere,

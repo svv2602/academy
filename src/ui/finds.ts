@@ -31,6 +31,12 @@ const DRAWN: Record<string, string> = {
     + '<path d="M14 27 Q4 24 2 15 Q9 19 14 27 Z" fill="#3f9a4a"/><path d="M14 27 Q24 24 26 15 Q19 19 14 27 Z" fill="#3f9a4a"/>'
     + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="14" cy="6.5" rx="3.6" ry="5.5" fill="#ff6fd0" transform="rotate(${a} 14 12)"/>`).join('')
     + '<circle cx="14" cy="12" r="3" fill="#ffe066"/></svg>',
+  // amber (the reserve's special find): a honey-coloured lump with flat faces, a light on it, a seed caught inside
+  amber: '<svg viewBox="0 0 26 24" width="1.08em" height="1em" aria-hidden="true">'
+    + '<path d="M8 2 L19 3 L25 12 L20 21 L8 22 L1 13 Z" fill="#ffab1f"/>'
+    + '<path d="M8 2 L19 3 L14 9 Z" fill="#ffd36b"/><path d="M8 22 L20 21 L14 16 Z" fill="#d97a06"/>'
+    + '<path d="M6 11 Q6 7 10 5" fill="none" stroke="#fff3c4" stroke-width="1.8" stroke-linecap="round"/>'
+    + '<ellipse cx="14.5" cy="13" rx="2" ry="3" fill="#8a4a05" transform="rotate(35 14.5 13)"/></svg>',
   // the apple of the Sweet Land's page (wordbook §1, the one word with no picture in the game): red, a leaf, a stalk
   apple: '<svg viewBox="0 0 24 26" width="0.92em" height="1em" aria-hidden="true">'
     + '<path d="M12 7 Q6 3 3 8 Q0 14 4 20 Q7 25 12 23 Q17 25 20 20 Q24 14 21 8 Q18 3 12 7 Z" fill="#e8413a"/>'

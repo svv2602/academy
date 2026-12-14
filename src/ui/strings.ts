@@ -286,7 +286,7 @@ const S = {
     special_where: 'Сьогодні в одному зі світів сяє особлива знахідка. Бачиш, яка арка іскриться?', npc_rare: 'А за складне — рідкісна знахідка!',
     cauldron_three: 'Сильне зілля — аж три пляшечки одразу!', cauldron_dew: 'Краплинка роси замінить будь-яку знахідку, крім особливої!',
     board_dew: 'Три різні теми! Ось тобі краплинка роси з Дерева!',
-    collect_clover: 'Конюшина-четвірка', collect_fernflower: 'Цвіт папороті', collect_pearl: 'Перлина', collect_goldcandy: 'Золота цукерка', collect_kite: 'Повітряний змій', collect_dew: 'Краплинка роси', collect_specials: 'Особливі знахідки',
+    collect_clover: 'Конюшина-четвірка', collect_fernflower: 'Цвіт папороті', collect_pearl: 'Перлина', collect_goldcandy: 'Золота цукерка', collect_kite: 'Повітряний змій', collect_dew: 'Краплинка роси', collect_amber: 'Бурштин', collect_specials: 'Особливі знахідки',
     shop_finds_hi: 'Тут можна купити знахідки, які ти вже колись знаходила!', shop_finds_limit: 'На сьогодні досить! Завтра будуть ще.',
     shop_finds: 'Знахідки', shop_finds_left: 'сьогодні ще {n}',
     // --- the trades of the characters (PLAY-28, src/ui/trade.ts)
@@ -384,7 +384,7 @@ const S = {
     book_pic_none: 'У цьому світі картинки немає.', piece_first: 'Ой, шматочок картинки! Знайдемо решту?', picture_done: 'Картинку складено! Дивись, вона ожила!',
     // the easel of a world (PLAY-29, src/game/easel.ts): the pieces of its picture are found in the world, set on it by her
     easel_hi: 'Тут картинка без шматочків. Пошукаємо їх у світі?', easel_some: 'Ти знайшла шматочки! Постав їх на місце.',
-    collect_butterfly: 'Метелики', collect_acorn: 'Жолуді', collect_mushroom: 'Грибочки', collect_feather: 'Пірʼїнки', collect_treefeather: 'Пірʼя Древа', collect_cone: 'Шишки', collect_berry: 'Чорниці', collect_shell: 'Мушлі', collect_coral: 'Коралі', collect_lollipop: 'Льодяники', collect_marmalade: 'Мармеладки', collect_cloudlet: 'Хмаринки', collect_balloon: 'Повітряні кульки',
+    collect_butterfly: 'Метелики', collect_acorn: 'Жолуді', collect_mushroom: 'Грибочки', collect_feather: 'Пірʼїнки', collect_treefeather: 'Пірʼя Древа', collect_cone: 'Шишки', collect_berry: 'Чорниці', collect_shell: 'Мушлі', collect_coral: 'Коралі', collect_lollipop: 'Льодяники', collect_marmalade: 'Мармеладки', collect_cloudlet: 'Хмаринки', collect_balloon: 'Повітряні кульки', collect_pebble: 'Камінчики', collect_eggshell: 'Шкаралупки',
     mystery_wait: 'Зірка почекає тебе тут.', mystery_day: 'Сьогодні у світі зʼявилися нові загадкові зірки!', mystery_open: 'Зірка', easel_open: 'Картина',
     left_new_world: 'Тут живуть нові друзі. Ходімо познайомимося!',
     left_mid_chain: 'Наш друг чекає на тебе. Біжімо за іскорками!',

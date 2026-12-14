@@ -494,7 +494,8 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
   }
   // the special finds of the five worlds (PLAY-41, the customer's word of 2026-12-01): a row of five silhouettes - one
   // taken at least once in its world in colour, with how many she has; the others grey
-  const specials = (Object.keys(COLLECT_KINDS) as CollectKind[]).filter(isSpecial);
+  // of the worlds the game has: a world of a grey build (the reserve) has no cell in the published book
+  const specials = (Object.keys(COLLECT_KINDS) as CollectKind[]).filter((k) => isSpecial(k) && knownWorlds().some((w) => w.id === COLLECT_KINDS[k].world));
   if (specials.length) {
     const row = document.createElement('div');
     row.className = 'crow specials';
