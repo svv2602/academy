@@ -295,9 +295,13 @@ async function creaturesByFeathers(browser, url) {
     await passPrologue(page);
     await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
     const seen = [];
-    for (const f of FEATHER_STEPS) {
+    for (const [i, f] of FEATHER_STEPS.entries()) {
       await page.evaluate(([f, one]) => __game.setMagic(f === null ? null : f * one), [f, ONE_FEATHER]);
-      await page.waitForTimeout(400); /* clock: quiet-window */
+      // a kind is shown or hidden by the game's next frame, and a slow runner draws one in 2 s: first a frame drawn after
+      // the lever (the second rAF comes behind the game's own) - a step that expects nothing must not be read off the
+      // frame before it - then the kinds expected, up to a ceiling; what is there then is read and judged
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.waitForFunction((want) => JSON.stringify(__game.reserveCreatures.shown()) === want, JSON.stringify(FEATHER_KINDS[i]), { timeout: 60000, polling: 200 }).catch(() => {}); /* clock: ceiling */
       seen.push(await page.evaluate(() => __game.reserveCreatures.shown()));
     }
     return seen;
