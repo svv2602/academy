@@ -30,11 +30,13 @@ body #trade .tr-card.tr-has-x { padding-right: 62px; }
 .tr-take { display: flex; gap: 10px; flex-wrap: wrap; }
 .tr-kind { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 16px; background: #f6f0fb; }
 .tr-need { font-size: 20px; }
+.tr-name { max-width: 150px; font-size: 15px; line-height: 1.15; text-align: center; }
 .tr-kind .dots { display: flex; gap: 2px; }
 .tr-kind .dots i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #7fc96a; box-sizing: border-box; }
 .tr-kind .dots i.have { background: #7fc96a; }
 .tr-sum { font-size: 13px; font-weight: 600; color: #5d4a7f; }
-.tr-gift { display: flex; align-items: center; gap: 8px; }
+.tr-gift { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tr-what { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .tr-arrow { font-size: 22px; color: #9b7fd0; }
 .tr-gives { font-size: 26px; }
 .tr-from { font-size: 14px; padding: 2px 8px; border-radius: 10px; background: #ffe9b8; color: #8a5a00; }

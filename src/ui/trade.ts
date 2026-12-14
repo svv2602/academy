@@ -15,10 +15,21 @@ import { stock, type WorldPotionId } from '../game/shop';
 import { POTION_ASK_STARS } from '../game/potion-ask';
 import type { WingsOffer } from '../game/world-wings';
 import { ICON } from './shop';
-import { t, tf } from './strings';
+import { t, tf, type Key } from './strings';
 import './trade.css';
 
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+/** The name under a picture of a card: a find's with its number when more than one is meant (`find_<kind>`: "one|many"). */
+export const findName = (kind: string, n = 1) => { const [one, many = one] = t(`find_${kind}` as Key).split('|'); return n > 1 ? `${many} ×${n}` : one; };
+const giftName = (id: string) => t(`gift_${id}` as Key);
+const name = (text: string) => make('span', 'tr-name', text);
+/** Puts the gift's picture over its name (and its tag): one column beside the arrow. */
+const named = (gift: HTMLElement, text: string, ...more: HTMLElement[]) => {
+  const what = make('div', 'tr-what');
+  what.append(gift.querySelector('.tr-gives')!, name(text), ...more);
+  gift.appendChild(what);
+};
 
 /** What the walkthrough reads of an open card (?debug): 'choice' or 'trade', and the ask shown. */
 export const tradeState: { open: 'choice' | 'trade' | 'potion' | 'wings' | null; offer: Offer | null } = { open: null, offer: null };
@@ -60,12 +71,14 @@ export function openTrade(save: Save, emoji: string, o: Offer): Promise<boolean>
   const root = card(), box = make('div', 'tr-card');
   const deal = make('div', 'tr-deal'), take = make('div', 'tr-take'), gift = make('div', 'tr-gift');
   gift.innerHTML = `<span class="tr-arrow">→</span><span class="tr-gives">${giftIcon(o)}</span>`;
-  if (giftItem(o) !== undefined) gift.appendChild(make('span', 'tr-from', t('shop_trade')));
-  if (isRareTrade(o)) gift.dataset.find = o.gives.find;
+  const thing = giftItem(o);
+  if (thing !== undefined) named(gift, giftName(thing), make('span', 'tr-from', t('shop_trade')));
+  if (isRareTrade(o)) { gift.dataset.find = o.gives.find; named(gift, findName(o.gives.find)); }
   for (const s of tradeSums(save, o)) {
     const k = make('div', 'tr-kind');
     k.dataset.kind = s.kind;
-    k.innerHTML = `<span class="tr-need">${findIcon(s.kind)}${s.need}</span>`;
+    k.innerHTML = `<span class="tr-need">${findIcon(s.kind)}</span>`;
+    k.appendChild(name(findName(s.kind, s.need)));
     const dots = make('span', 'dots');
     for (let i = 0; i < s.need; i++) dots.appendChild(make('i', i < s.have ? 'have' : ''));
     k.appendChild(dots);
@@ -97,7 +110,8 @@ export function openPotionAsk(save: Save, emoji: string, potion: WorldPotionId):
   gift.innerHTML = `<span class="tr-arrow">→</span><span class="tr-gives">+${POTION_ASK_STARS} ⭐</span>`;
   const have = stock(save, potion), k = make('div', 'tr-kind');
   k.dataset.potion = potion;
-  k.innerHTML = `<span class="tr-need">${SUPPLY_LOOK[potion].icon}1</span>`;
+  k.innerHTML = `<span class="tr-need">${SUPPLY_LOOK[potion].icon}</span>`;
+  k.appendChild(name(t(`brew_${potion}` as Key)));
   const dots = make('span', 'dots');
   dots.appendChild(make('i', have > 0 ? 'have' : ''));
   k.appendChild(dots);
@@ -127,10 +141,11 @@ export function openWingsAsk(save: Save, emoji: string, o: WingsOffer): Promise<
   const root = card(), box = make('div', 'tr-card');
   const deal = make('div', 'tr-deal'), take = make('div', 'tr-take'), gift = make('div', 'tr-gift');
   gift.innerHTML = `<span class="tr-arrow">→</span><span class="tr-gives">${ICON[o.wings] ?? '🪽'}</span>`;
-  gift.appendChild(make('span', 'tr-from', t('shop_trade')));
+  named(gift, giftName(o.wings), make('span', 'tr-from', t('shop_trade')));
   const have = stock(save, o.potion), p = make('div', 'tr-kind');
   p.dataset.potion = o.potion;
-  p.innerHTML = `<span class="tr-need">${SUPPLY_LOOK[o.potion].icon}1</span>`;
+  p.innerHTML = `<span class="tr-need">${SUPPLY_LOOK[o.potion].icon}</span>`;
+  p.appendChild(name(t(`brew_${o.potion}` as Key)));
   const dots = make('span', 'dots');
   dots.appendChild(make('i', have > 0 ? 'have' : ''));
   p.appendChild(dots);
@@ -138,6 +153,7 @@ export function openWingsAsk(save: Save, emoji: string, o: WingsOffer): Promise<
   const st = make('div', 'tr-kind');
   st.dataset.price = String(o.price);
   st.innerHTML = `<span class="tr-need">⭐${o.price}</span>`;
+  st.appendChild(name(t('find_stars')));
   st.appendChild(make('span', 'tr-sum', save.stars >= o.price ? `${tf('trade_have', { n: save.stars })} → ${tf('trade_left', { n: save.stars - o.price })}` : tf('trade_short', { n: o.price - save.stars })));
   take.append(p, st);
   deal.append(make('div', 'tr-who', emoji), take, gift);
