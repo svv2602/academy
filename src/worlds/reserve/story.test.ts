@@ -90,7 +90,8 @@ describe('the cut-scenes of the reserve (WORLD-13)', () => {
       expect(w, `${s.image}: ${w} bytes with its depth map`).toBeLessThanOrEqual(FRAME_MAX);
       total += w;
     }
-    expect(readdirSync(join(DATA, 'story', 'reserve')).sort()).toEqual([PICTURE, ...shots.flatMap(files).map((f) => f.slice('story/reserve/'.length))].sort());
+    // beside them in the folder: the animals of the trail camera's cards (src/game/reserve-cards.ts), their own limits and test
+    expect(readdirSync(join(DATA, 'story', 'reserve')).filter((f) => !f.startsWith('card-')).sort()).toEqual([PICTURE, ...shots.flatMap(files).map((f) => f.slice('story/reserve/'.length))].sort());
     expect(total, `${total} bytes`).toBeLessThanOrEqual(WORLD_MAX);
   });
 
