@@ -18,11 +18,14 @@ export const PORCH = { w: 1.8, d: 1.15 } as const;
  * `door` is also where she comes in once there is a room inside.
  */
 export const HOUSE_SPOTS = { door: { x: 0, z: 2.05 }, bench: { x: 1.75, z: 1.85 }, bed: { x: -1.75, z: 1.95 } } as const;
+/** The middle of the fence beside the house, in its own frame. */
+export const FENCE = { x: -2.6, z: 0.2 } as const;
 /** The bench's seat above the ground, m. */
 export const BENCH_SEAT = 0.45;
 /** The round obstacles of the house and the bench, in its own frame: x, z, radius. */
 export const HOUSE_BLOCKS: readonly (readonly [number, number, number])[] = [[-0.95, 0, 1.6], [0.95, 0, 1.6], [HOUSE_SPOTS.bench.x, HOUSE_SPOTS.bench.z, 0.45],
   [HOUSE_SPOTS.bed.x, HOUSE_SPOTS.bed.z, 0.45],
+  [FENCE.x, FENCE.z - 0.45, 0.3], [FENCE.x, FENCE.z + 0.45, 0.3],
   [-PORCH.w / 2, HOUSE.d / 2 + PORCH.d - 0.1, 0.12], [PORCH.w / 2, HOUSE.d / 2 + PORCH.d - 0.1, 0.12]];
 
 /** A point of the house's own frame in the world. */
@@ -133,6 +136,10 @@ export function houseParts(): THREE.BufferGeometry[] {
     add(new THREE.CylinderGeometry(0.012, 0.015, tall, 5), LEAF, px, 0.18 + tall / 2, pz);
     add(new THREE.IcosahedronGeometry(0.075, 0), petals[i % 4], px, 0.2 + tall, pz);
   }
+
+  // a short run of fence by the side wall: dad mends it (./family.ts)
+  for (let i = 0; i < 4; i++) add(box(0.08, 0.6 - (i % 2) * 0.04, 0.08), PALETTE.wood, FENCE.x, 0.3, FENCE.z - 0.6 + i * 0.4);
+  for (const y of [0.22, 0.45]) add(box(0.04, 0.07, 1.36), TRIM, FENCE.x, y, FENCE.z);
 
   // stepping stones from the door out towards her
   for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.27, 0.3, 0.06, 9), PALETTE.stone, (i % 2 ? 0.12 : -0.1), 0.03, front + PORCH.d + 0.35 + i * 0.6);

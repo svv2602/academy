@@ -32,6 +32,11 @@ import { createCloset } from './closet';
 import { createGardenPlace } from './garden-place';
 import { HOUSE_SPOTS, buildFamilyHouse, houseAt } from './family-house';
 import { WORLD_PICTURES, createFamilyRoom, inFamilyRoom, resolveInRoom, underFamilyRoom } from './family-room';
+import { createFamily } from './family';
+import { loadParents } from './parents';
+export { FRIENDS } from './family-rules';
+import { voices } from './voices';
+import { setCast } from '../../core/audio';
 import { moveSeedbed } from './early-move';
 import { doorOf, housesOf, lodge, type Lodger } from './houses';
 import { createFeeders } from './feeders';
@@ -127,11 +132,11 @@ async function loadGlade(scene: THREE.Scene, save: Save, touch: boolean) {
   const drift = cloudPack(scene, { count: 12, radius: [50, 150], height: [36, 60], glowLevel: { base: 0.6, full: 0.6 } });
   // the pets found (PLAY-66, ./pets-here.ts): their worlds' models from the cache, or figures of our own
   // the pieces of the yard of the stash of decor (../../game/build/yard.ts): laid before the plots are made
-  const loads = await Promise.all([buildLook(scene, kept, ground.block, touch ? 0.8 : 1), staticGeo('creatures/bird', 0.6), gladePetModels(foundPets(save)), loadYard()])
+  const loads = await Promise.all([buildLook(scene, kept, ground.block, touch ? 0.8 : 1), staticGeo('creatures/bird', 0.6), gladePetModels(foundPets(save)), loadYard(), loadParents()])
     .catch((e: unknown) => { loadFailed(e); return null; });
   if (!loads) return null;
-  const [look, bird, pets] = loads;
-  return { light, drift: drift.update, look, bird, pets };
+  const [look, bird, pets, , parents] = loads;
+  return { light, drift: drift.update, look, bird, pets, parents };
 }
 type GladeLoads = NonNullable<Awaited<ReturnType<typeof loadGlade>>>;
 
@@ -140,6 +145,8 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   scope.own(() => { colliders.length = 0; });
   scope.own(() => { walls = []; });
   scope.own(worldClips(glade.id, CLIPS));
+  setCast(voices);
+  scope.own(() => setCast({ narrator: '', cast: {} }));
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks, () => false);
   buildWicket(scene, WICKET.x, WICKET.z, 0, ground.block);
   // the corner of the summer indeed (./summer-look.ts): sunflowers, tomatoes and a basket of vegetables, one call
@@ -270,6 +277,8 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // she finds here (those found and not walking after her, ./pet-homes.ts residents)
   if (residents(foundPets(g.save), g.pets?.follower ? (g.save.pet ?? null) : null).length) words.say('glade_pet');
   walls = [plot.circles, plotNorth.circles];
+  // mum and dad at home (./family.ts): a tap on one of them, no button
+  const family = createFamily(g, L.parents, heightAt);
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there
   const creatures = createCreatures(g, { bird: L.bird }, { ground: heightAt, flowers: L.look.fairySpots, perches: treeTops(scene, SPAWN, 7) });
@@ -283,9 +292,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   return {
     frame: {
       spots: [...familyRoom.spots, ...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, plot.pushSpot, plotNorth.pushSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, closet.table, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
-      tap: (screenDist) => pets.tap(screenDist) || babies.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => family.tap(screenDist) || pets.tap(screenDist) || babies.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); familyRoom.update(); words.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); family.update(dt); familyRoom.update(); words.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
@@ -295,7 +304,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
         L.light.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       },
     },
-    debug: { npcs: [], more: { familyRoom: { supper: (on: boolean) => familyRoom.supper(on) }, plot: PLOT, build: plot.levers, buildNorth: plotNorth.levers, plotNorth: PLOT_NORTH, harvest: plot.harvest, harvestNorth: plotNorth.harvest, domino: plot.domino, dominoNorth: plotNorth.domino, guess: guess.state, closet: closet.levers, kitchen: { ...kitchen.levers, quick: () => plot.quick(), tables: () => plot.tables().map((t) => [t.x, t.y, t.z]) }, guests: visitors.levers, gladePets: pets.levers, gladeBabies: babies.levers, reserveWicket: { x: RESERVE_WICKET.x, z: RESERVE_WICKET.z, to: RESERVE_WICKET.to, built: toReserve, open: () => toReserve && reserveOpen() }, petFeed: petFeed.levers, feeders: feeders.levers, feedersNorth: feedersNorth.levers, gates: plot.gates, gatesNorth: plotNorth.gates, houses: { state: () => ({ ...lodged }), now: () => { lodgeNow(); return { ...lodged }; } }, garden: garden.levers, flowers: flowerbeds.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
+    debug: { npcs: [], more: { family: family.levers, familyRoom: { supper: (on: boolean) => familyRoom.supper(on) }, plot: PLOT, build: plot.levers, buildNorth: plotNorth.levers, plotNorth: PLOT_NORTH, harvest: plot.harvest, harvestNorth: plotNorth.harvest, domino: plot.domino, dominoNorth: plotNorth.domino, guess: guess.state, closet: closet.levers, kitchen: { ...kitchen.levers, quick: () => plot.quick(), tables: () => plot.tables().map((t) => [t.x, t.y, t.z]) }, guests: visitors.levers, gladePets: pets.levers, gladeBabies: babies.levers, reserveWicket: { x: RESERVE_WICKET.x, z: RESERVE_WICKET.z, to: RESERVE_WICKET.to, built: toReserve, open: () => toReserve && reserveOpen() }, petFeed: petFeed.levers, feeders: feeders.levers, feedersNorth: feedersNorth.levers, gates: plot.gates, gatesNorth: plotNorth.gates, houses: { state: () => ({ ...lodged }), now: () => { lodgeNow(); return { ...lodged }; } }, garden: garden.levers, flowers: flowerbeds.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
     book: { parts: () => [], stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }] },
     lines: LINES,
     hud: () => '',

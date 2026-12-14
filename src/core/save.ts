@@ -238,6 +238,11 @@ export interface Save {
    */
   homework?: { advice?: { day: string; skill: string }; done?: string; given?: string[]; givenDay?: string };
   /**
+   * The home of her family on the glade (src/game/family-day.ts): the counts as the day began, to praise what she did
+   * since, and what was said that day. Absent until the first day with it; a damaged one is dropped (no new version).
+   */
+  family?: { day: string; star: number; crops: number; finds: number; steps: number; praised?: true; board?: true };
+  /**
    * The controls the parent chose (PLAY-22, src/core/tuning.ts `applyControls`): the heroine's speed, the camera's
    * distance, the joystick's size, the camera's turn - each "less", "normal" or "more". Absent = every one "normal";
    * a damaged step is "normal" (dropped), a control of a later version is kept as it is.
@@ -975,6 +980,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.year !== undefined) out.year = yearOf(s.year);
   if (s.amulet !== undefined) { if (s.amulet === true) out.amulet = true; else delete out.amulet; }
   if (s.homework !== undefined) out.homework = homeworkOf(s.homework);
+  if (s.family !== undefined) { const f = familyOf(s.family); if (f) out.family = f; else delete out.family; }
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
   if (s.shelfSeen !== undefined) out.shelfSeen = s.shelfSeen === true;
@@ -1021,6 +1027,16 @@ export function clearSave() {
     }
     for (const k of backups) localStorage.removeItem(k);
   } catch { /* storage unavailable */ }
+}
+
+/** The day's mark of the home (`family`), as read: a day and four whole counts, the two flags; anything else - none. */
+export function familyOf(v: unknown): Save['family'] {
+  if (!isObject(v) || typeof v.day !== 'string' || !DAY.test(v.day)) return undefined;
+  const n = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
+  const out: NonNullable<Save['family']> = { day: v.day, star: n(v.star), crops: n(v.crops), finds: n(v.finds), steps: n(v.steps) };
+  if (v.praised === true) out.praised = true;
+  if (v.board === true) out.board = true;
+  return out;
 }
 
 /**
