@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, put, type Grid } from './grid';
 import {
-  DOMINO, DOMINO_COLOURS, DOMINO_SIZE, FALL_S, FLAT, HIT_S, LEAN, RECORD_FROM, STAND_AFTER_S, chainBest, chainFrom, createRun, dominoGeometry, dominoes,
+  DOMINO, DOMINO_COLOURS, DOMINO_SIZE, FALL_S, FLAT, HIT_S, LEAN, RECORD_FROM, STAND_AFTER_S, chainBest, chainFrom, createRun, dominoGeometry, dominoes, guessChoices, guessOutcome,
   fallWay, heads, leanMatrix, markChain, noteOf, orderOf,
 } from './domino';
 import { createBuildView } from './render';
@@ -138,5 +138,27 @@ describe('the drawing', () => {
     expect(geo.boundingBox!.max.y).toBeCloseTo(DOMINO_SIZE.h, 2);
     expect(geo.boundingBox!.min.y).toBeCloseTo(0, 2);
     expect(geo.getAttribute('position').count / 3).toBeLessThan(400);
+  });
+});
+
+describe('«Скільки впаде?»', () => {
+  it('offers three numbers, smallest first, the length among them', () => {
+    for (let total = 3; total <= 20; total++) {
+      for (let length = 3; length <= total; length++) {
+        const n = guessChoices(length, total);
+        expect(n).toContain(length);
+        expect(new Set(n).size).toBe(3);
+        expect(n).toEqual([...n].sort((a, b) => a - b));
+        expect(n[0]).toBeGreaterThan(0);
+        if (total !== length) expect(n).toContain(total);
+      }
+    }
+  });
+  it('does not keep the right one in one place', () => {
+    const places = new Set([[3, 3], [4, 4], [4, 9], [9, 9]].map(([l, t]) => guessChoices(l, t).indexOf(l)));
+    expect(places.size).toBeGreaterThan(1);
+  });
+  it('tells how the guess came out', () => {
+    expect([guessOutcome(5, 5), guessOutcome(4, 6), guessOutcome(9, 6)]).toEqual(['right', 'more', 'less']);
   });
 });

@@ -1,0 +1,10 @@
+/* «Скільки впаде?» (./guess.ts): its button over «Штовхнути», gone whenever that one is; the count over the dominoes */
+#btnAct.hidden + #btnGuess { display: none; }
+#btnGuess { right: max(120px, calc(env(safe-area-inset-right) + 100px)); bottom: max(188px, calc(env(safe-area-inset-bottom) + 162px));
+  height: 60px; min-width: 104px; padding: 0 18px; border-radius: 30px; font-size: 18px; white-space: nowrap;
+  background: linear-gradient(#e8f6ff, #bfe3ff); color: #1f5d8a; box-shadow: 0 5px 0 #7fb6e0; }
+body:not(.touch) #btnGuess { right: 50%; transform: translateX(50%); bottom: 118px; height: 52px; }
+#dominoCounts { position: fixed; inset: 0; pointer-events: none; }
+#dominoCounts span { position: absolute; transform: translate(-50%, -50%); min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px;
+  display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.92); color: #6a3fa0; font-weight: 800; font-size: 20px; }
+#dominoCounts span[hidden] { display: none; }

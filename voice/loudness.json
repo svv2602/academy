@@ -2494,15 +2494,35 @@
   "tp": -3.93,
   "sha256": "f5b71266a637fb78cb18f0bbddb9b7054bd1f44f55a802a9869c8f27b614f8ae"
  },
+ "worlds-data/glade/voice/glade/glade_domino_ask.mp3": {
+  "lufs": -17.99,
+  "tp": -3.47,
+  "sha256": "8b5bf85462a00533df5e91eafe13ac0c0cc9f981fad89c815615a2f6d58e1620"
+ },
  "worlds-data/glade/voice/glade/glade_domino_intro.mp3": {
   "lufs": -18.07,
   "tp": -2.84,
   "sha256": "e55bf61f74a34559e2a92f858b3a03a4298df6fbe1664edc7a62851f015d095f"
  },
+ "worlds-data/glade/voice/glade/glade_domino_less.mp3": {
+  "lufs": -17.99,
+  "tp": -1.55,
+  "sha256": "40a565e68598f4bbd339c6fa8b207242e5b6e2aec26e969c29d96523158643cc"
+ },
+ "worlds-data/glade/voice/glade/glade_domino_more.mp3": {
+  "lufs": -17.98,
+  "tp": -2.79,
+  "sha256": "0ddd6bcc7fddf028cbca7fd8f6baf4ef35b2574585a439bc04100a97d1226a2d"
+ },
  "worlds-data/glade/voice/glade/glade_domino_record.mp3": {
   "lufs": -18.08,
   "tp": -2.37,
   "sha256": "11739737e4df6a68194497ea02e675b6aa32dd4fb4a16a1c99c45aebc2a1f0e5"
+ },
+ "worlds-data/glade/voice/glade/glade_domino_right.mp3": {
+  "lufs": -17.96,
+  "tp": -1.51,
+  "sha256": "f08456d2a765f90c8181269bd4b7e8c0ba49970055c7493d73432e755cee1b53"
  },
  "worlds-data/glade/voice/glade/glade_door.mp3": {
   "lufs": -17.95,

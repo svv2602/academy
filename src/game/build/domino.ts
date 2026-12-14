@@ -158,6 +158,21 @@ export function leanMatrix(base: THREE.Matrix4, angle: number, out = new THREE.M
   return out.copy(base).multiply(new THREE.Matrix4().makeTranslation(0, 0, h)).multiply(new THREE.Matrix4().makeRotationX(angle)).multiply(new THREE.Matrix4().makeTranslation(0, 0, -h));
 }
 
+/** «Скільки впаде?» (the customer 2026-12-13 «Угадайка позже», 2026-12-14 «Отдельная кнопка»): asked of a chain of this many at least. */
+export const GUESS_FROM = 3;
+/**
+ * The three numbers she picks from, smallest first: the chain's length (the right one), the dominoes of the whole plot
+ * (what one counts who misses a gap or a turn) and a neighbour of the length; with no other domino, three in a row.
+ */
+export function guessChoices(length: number, total: number): number[] {
+  // the whole plot is the chain: three in a row, the right one first, middle or last by the length
+  if (total === length) return [0, 1, 2].map((d) => length - (length % 3) + d);
+  const other = (length + total) % 2 === 1 ? length - 1 : length + 1;
+  return [...new Set([length, total, other === total ? 2 * length - other : other])].sort((a, b) => a - b);
+}
+/** How her guess came out: as many fell, more than she said, or fewer. */
+export const guessOutcome = (guess: number, fell: number): 'right' | 'more' | 'less' => (fell === guess ? 'right' : fell > guess ? 'more' : 'less');
+
 /** A big wooden domino, its face to +z: white by vertex (its copy's tint is its colour), a dark line across and the pips of 3|5 on both faces. */
 export function dominoGeometry(): THREE.BufferGeometry {
   const { w, h, d } = DOMINO_SIZE, P = PALETTE;

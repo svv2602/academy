@@ -8278,5 +8278,37 @@
   "style": "joy",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_domino_ask": {
+  "text": "Як думаєш, скільки впаде?",
+  "heard": "Як думаєш, скільки впаде?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_domino_right": {
+  "text": "Вгадала! Саме стільки й упало!",
+  "heard": "Вгадала, саме стілький упала.",
+  "score": 0.945,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_domino_more": {
+  "text": "Упало більше! Оце так доріжка!",
+  "heard": "Упало більше! Оце так доріжка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_domino_less": {
+  "text": "Упало менше. Подивись, де доріжка обірвалася!",
+  "heard": "Упало менше. Подивись, де доріжка обірвалася.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

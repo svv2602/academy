@@ -7,11 +7,15 @@
 //   3. by her: «Штовхнути» shows at the first domino (the nearest head of a chain), a finger on it - the six fall in
 //      order, each a hit after the one before (./src/game/build/domino.ts HIT_S), the last flat, the others leaning; the
 //      record of six in the place's state on the device; a while after they all stand again;
-//   4. the chain with the gap pushed: two fall, the third stands.
+//   4. the chain with the gap pushed: two fall, the third stands;
+//   5. «Скільки впаде?» (src/worlds/glade/guess.ts): by the chain of two no such button; by the snake of six it stands
+//      over «Штовхнути» - a finger on it, the cat asks, a card of three numbers (six, the nine of the plot and a
+//      neighbour); ✕ pushes nothing; again, a finger on a smaller number than six: the chain falls by itself, a count over
+//      each domino in order, the cat says more fell; the counts gone, all up again.
 // The page is taken back to its start screen with the save as the blocks before left it.
 
 export async function dominoBlock(x) {
-  const { page, g, gameUntil, shot, calm, tapOn, T, touch } = x;
+  const { page, g, gameUntil, shot, calm, tapOn, T, touch, checkLayout } = x;
   const fail = (what) => { throw new Error(`domino: ${what}`); };
   const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'world=glade';
   const tapAt = async (px, py) => { if (touch) await page.touchscreen.tap(px, py); else await page.mouse.click(px, py); }; /* clock: input-event */
@@ -104,7 +108,45 @@ export async function dominoBlock(x) {
     const short = await g(() => __game.domino.state().running);
     if (short.chain.join(' ') !== '6,1 6,2' || short.angles['6,4'] !== undefined) fail(`the chain with a gap fell ${short.chain.join(' ')}`);
     if (!(await gameUntil(() => __game.domino.state().running === null, null, 10))) fail('the short chain did not stand up again');
-    console.log(`domino: the first set of 10 given on load; one domino and nine draw the plot in ${callsOne} calls; «Штовхнути» by her finger at the first of the snake: six fell in order through the corner, ${gaps[0].toFixed(2)} s apart, the last flat, the others leaning, the record 6 on the device, all up again; a gap ends a chain (two of three)`);
+
+    // 5. «Скільки впаде?» - first where the chain is short, then at the head of the snake
+    const offered = () => g(() => { const b = document.getElementById('btnGuess'); return !!b && getComputedStyle(b).display !== 'none'; });
+    const pushShown = () => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && b.textContent.includes('Штовхнути'); };
+    const short2 = cell(6, 1);
+    await g((p) => { __game.teleport(p.x + 1.1, p.z); }, short2); await calm();
+    if (!(await gameUntil(pushShown, null, 10))) fail('no «Штовхнути» by the chain of two');
+    if (await offered()) fail('«Скільки впаде?» stands by a chain of two');
+    await g((p) => { __game.teleport(p.x - 1.1, p.z); }, head); await calm();
+    if (!(await gameUntil(() => { const b = document.getElementById('btnGuess'); return !!b && getComputedStyle(b).display !== 'none'; }, null, 10))) fail('no «Скільки впаде?» by the chain of six');
+    await checkLayout('domino-guess-button', true);
+    await shot('domino-guess-button');
+    const askCard = async () => {
+      // (back with the next frame after a card closed)
+      if (!(await gameUntil(() => { const b = document.getElementById('btnGuess'); return !!b && b.getBoundingClientRect().width > 0; }, null, 5))) fail('«Скільки впаде?» did not come back');
+      const at = await center('#btnGuess');
+      await tapAt(at.x, at.y);
+      if (!(await gameUntil(() => !!document.getElementById('guessCard'), null, 5))) fail('the tap on «Скільки впаде?» showed no card');
+    };
+    await askCard();
+    const card = await g(() => ({ numbers: [...document.querySelectorAll('#guessCard .tr-play')].map((b) => Number(b.dataset.n)), line: __game.line }));
+    if (card.numbers.join(',') !== '5,6,9') fail(`the numbers of the card are ${card.numbers.join(', ')}, 5, 6, 9 expected`);
+    if (card.line !== 'glade_domino_ask') fail(`with the card up the line is ${card.line}`);
+    await checkLayout('domino-guess-card', true);
+    await shot('domino-guess-card');
+    await tapOn('#guessNo');
+    if (!(await gameUntil(() => !document.getElementById('guessCard') && !__game.busy, null, 5))) fail('✕ did not close the card');
+    if (await g(() => __game.domino.state().running)) fail('✕ pushed the chain');
+    await askCard();
+    await tapOn('#guess_5');
+    if (!(await gameUntil(() => __game.domino.state().running !== null, null, 5))) fail('the number picked pushed nothing');
+    if (!(await gameUntil(() => document.querySelectorAll('#dominoCounts span').length >= 4, null, 10))) fail('no count over the falling dominoes');
+    await shot('domino-guess-falling');
+    if (!(await gameUntil(() => __game.domino.state().running?.phase === 'down', null, 15))) fail('the guessed chain did not come down');
+    const counted = await g(() => [...document.querySelectorAll('#dominoCounts span')].map((s) => s.textContent).join(' '));
+    if (counted !== '1 2 3 4 5 6') fail(`the counts over the dominoes: ${counted}`);
+    if (!(await gameUntil(() => __game.line === 'glade_domino_more', null, 15))) fail(`no word that more fell: the line is ${await g(() => __game.line)}`);
+    if (!(await gameUntil(() => __game.domino.state().running === null && document.querySelectorAll('#dominoCounts span').length === 0, null, 10))) fail('the dominoes or the counts did not go back');
+    console.log(`domino: the first set of 10 given on load; one domino and nine draw the plot in ${callsOne} calls; «Штовхнути» by her finger at the first of the snake: six fell in order through the corner, ${gaps[0].toFixed(2)} s apart, the last flat, the others leaning, the record 6 on the device, all up again; a gap ends a chain (two of three); «Скільки впаде?» by six and not by two: 5, 6, 9, ✕ pushes nothing, 5 picked - counted 1 to 6, «more fell»`);
   } finally {
     if (saved0) await g((t) => { const s = __game.save; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, JSON.parse(t)); localStorage.setItem('amw-save', t); }, saved0);
     await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */

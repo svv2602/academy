@@ -11301,7 +11301,7 @@ try {
       // ---- The gifts of the seasons on «Моя галявина» (WORLD-31): tools/shot-year-gifts.mjs ----
       if (has('year-gifts')) await yearGiftsBlock({ page, g, gameFor, gameUntil, shot, calm, tapOn, T, touch });
       // ---- «Ланцюжок доміно» on «Моя галявина»: tools/shot-domino.mjs ----
-      if (has('domino')) await dominoBlock({ page, g, gameUntil, shot, calm, tapOn, T, touch });
+      if (has('domino')) await dominoBlock({ page, g, gameUntil, shot, calm, tapOn, T, touch, checkLayout });
       // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open - the
       // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
       // the first world's pieces or seeds - and the one tapped by a finger is hers, on the device; ✕ declines one with

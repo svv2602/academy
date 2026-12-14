@@ -70,6 +70,12 @@ export interface GladePlot {
   readonly plantSpot: Spot;
   /** «Штовхнути» at the nearest first domino of a chain (../../game/build/domino.ts), while none falls. */
   readonly pushSpot: Spot;
+  /** The head of a chain within reach of «Штовхнути»: its cell, its chain's length, the plot's dominoes; null - none, or one falls. */
+  dominoNear(): { x: number; z: number; length: number; total: number } | null;
+  /** «Штовхнути» by her at that head: the chain falls and she reaches for it; false - nothing to push. */
+  shove(x: number, z: number): boolean;
+  /** The point `up` m above each domino of the chain falling now that has begun to fall, in order; none once they stand up. */
+  counted(up: number): THREE.Vector3[];
   /** The walkthrough's levers of the dominoes (`__game.domino`, ?debug only). */
   readonly domino: {
     push(x: number, z: number): boolean;
@@ -375,21 +381,31 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
     run = createRun(chain); runs++;
     return true;
   }
+  /** The head of a chain nearest her within PUSH_REACH, null - none (or she builds, or a chain falls). */
+  function nearHead() {
+    if (building || run) return null;
+    const p = g.hero.root.position;
+    let best = PUSH_REACH, near: { x: number; z: number } | null = null;
+    for (const h of heads(grid)) {
+      const m = cellMid(h.x, h.z), d = Math.hypot(m.x - p.x, m.z - p.z);
+      if (d < best) { best = d; near = { x: h.x, z: h.z }; }
+    }
+    return near;
+  }
+  const shove = (x: number, z: number) => {
+    const done = push(x, z);
+    if (done) perform(['Interact', 'PickUp'], cellMid(x, z));
+    return done;
+  };
   const pushSpot: Spot = {
     pos: pushAt, r: PUSH_REACH, label: 'glade_push',
     // the nearest head of a chain to her: the spot moves to it here, as the frame weighs the button before its update
     on: () => {
-      pushCell = null;
-      if (building || run) return false;
-      const p = g.hero.root.position;
-      let best = PUSH_REACH;
-      for (const h of heads(grid)) {
-        const m = cellMid(h.x, h.z), d = Math.hypot(m.x - p.x, m.z - p.z);
-        if (d < best) { best = d; pushCell = { x: h.x, z: h.z }; pushAt.copy(m); }
-      }
+      pushCell = nearHead();
+      if (pushCell) pushAt.copy(cellMid(pushCell.x, pushCell.z));
       return !!pushCell;
     },
-    run: () => { if (pushCell && push(pushCell.x, pushCell.z)) perform(['Interact', 'PickUp'], cellMid(pushCell.x, pushCell.z)); },
+    run: () => { if (pushCell) shove(pushCell.x, pushCell.z); },
   };
   function fall(dt: number) {
     if (!run) return;
@@ -413,6 +429,12 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
     pickSpot,
     plantSpot,
     pushSpot,
+    dominoNear: () => {
+      const h = nearHead();
+      return h && { ...h, length: chainFrom(grid, h.x, h.z).length, total: dominoes(grid).length };
+    },
+    shove,
+    counted: (up: number) => (run && run.phase !== 'rising' ? run.chain.slice(0, run.started.length).map((c) => cellMid(c.x, c.z).setY(origin.y + up)) : []),
     circles,
     update(dt = 1 / 60) {
       if (building) return;
