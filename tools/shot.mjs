@@ -8075,7 +8075,10 @@ async (ids) => {
             await calm();
             await shot('burrow-cauldron');
             for (const k of ['berry', 'berry', 'butterfly', 'stardust']) await tapOn(`#cauldron .cd-stash [data-kind=${k}]`).catch((e) => fail(`the find ${k} cannot be put in: ${why(e)}`));
-            if (!(await gameUntil(() => (__game.save.supplies?.firefly ?? 0) === 1, null, 10))) fail(`brewed by touches, the stock has ${await g(() => __game.save.supplies?.firefly ?? 0)} of the fireflies`);
+            // one brew puts as many in her stock as its recipe brews (a world's potion two, src/game/recipes.ts makesOf)
+            const brews = await g(() => __game.collect.recipes().find((r) => r.id === 'firefly')?.brews ?? 0);
+            if (brews < 1) fail(`no recipe of the fireflies among those she sees: ${JSON.stringify(await g(() => __game.collect.recipes()))}`);
+            if (!(await gameUntil((n) => (__game.save.supplies?.firefly ?? 0) === n, brews, 10))) fail(`brewed by touches, the stock has ${await g(() => __game.save.supplies?.firefly ?? 0)} of the fireflies, ${brews} expected`);
             await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
             if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card closed, the game still stands');
             told.push('in the hub the cauldron calls to the fireflies, its card opens with them chosen and breathing, brewed by touches');

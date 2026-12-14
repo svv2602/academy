@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SeasonThing } from './hero-season';
-import { RECIPES, WORLD_POTIONS, kindsOfRecipe, shownRecipes } from './cauldron';
+import { RECIPES, WORLD_POTIONS, kindsOfRecipe, makesOf, shownRecipes } from './cauldron';
 import { COLLECT_KINDS, type CollectKind } from './collections';
 import { findPrice } from './findshop';
 import { askBy, askOf, askStage } from './potion-ask';
@@ -528,8 +528,9 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get daily() { return g.collect.daily(); },
       /** The shop's price of a kind of find by its tier (src/game/findshop.ts, PLAY-41): the walkthrough reads it here, not a number of its own. */
       price: (kind: CollectKind) => findPrice(kind),
-      /** The recipes she sees now (src/game/cauldron.ts shownRecipes): id and how many potions each makes (PLAY-41). */
-      recipes: () => shownRecipes(g.save).map((r) => ({ id: r.id, makes: r.makes ?? 1 })),
+      /** The recipes she sees now (src/game/cauldron.ts shownRecipes): id, `makes` - over 1 only for a strong recipe (PLAY-41),
+       * `brews` - how many potions one brew puts in her stock (a world's plain potion two, src/game/recipes.ts makesOf). */
+      recipes: () => shownRecipes(g.save).map((r) => ({ id: r.id, makes: r.makes ?? 1, brews: makesOf(r) })),
       /** The special days (PLAY-41): held under ?debug - no day is special - until `release()`; `hold()` again after. */
       special: {
         get held() { return specialHold.held; },
