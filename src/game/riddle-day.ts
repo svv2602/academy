@@ -26,6 +26,7 @@ import { dayKey } from './playtime';
 import { calmScreen } from './say-later';
 import { levelFor, recordTask } from './skills';
 import { riddleExample, talesFor } from './tasks/riddle';
+import { capsOf } from './tasks/number-cap';
 import { answerOf, showTask, type TaskResult } from './taskviews/panel';
 
 /**
@@ -63,16 +64,17 @@ export function riddleDayDue(s: Pick<Save, 'riddleDay'>, day: string): boolean {
 export function storyOfDay(s: Pick<Save, 'riddleDay' | 'riddleLog' | 'skills' | 'fixed'>, day: string): Tale {
   const shown = s.riddleDay?.day === day ? TALES.find((x) => x.id === s.riddleDay!.id) : undefined;
   if (shown) return shown;
-  const all = talesFor(levelFor(s as Save, 'problems'));
+  // of those her addition and subtraction can count (./tasks/number-cap.ts)
+  const all = talesFor(levelFor(s as Save, 'problems'), capsOf(s as Save));
   const recent = new Set((s.riddleLog ?? []).slice(-RIDDLE_DAY_FRESH).map((e) => e.id));
   const fresh = all.filter((x) => !recent.has(x.id));
   const pool = fresh.length ? fresh : all;
   return pool[Math.floor(createRng(`riddle-${day}`)() * pool.length)];
 }
 
-/** The problem of `day` on the panel: its story on her level, its numbers drawn by the day. */
+/** The problem of `day` on the panel: its story on her level, its numbers drawn by the day (within her addition and subtraction). */
 export function problemOfDay(s: Save, day: string) {
-  return riddleExample(levelFor(s, 'problems'), storyOfDay(s, day), createRng(`riddle-${day}`));
+  return riddleExample(levelFor(s, 'problems'), storyOfDay(s, day), createRng(`riddle-${day}`), capsOf(s));
 }
 
 /** Those told of a problem of the day solved, with its level (the glade's reward, PLAY-64, is theirs): `off` lets go. */

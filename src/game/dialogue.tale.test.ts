@@ -72,6 +72,8 @@ function world(steps: string[], plays?: string[], inWorld: Record<string, WorldT
   const d = createDialogue(g, {} as never, { characters: [def, ...others], lines: { partGiven: 'npc_next', allParts: 'go_next', partTitle: 'part_title', partText: 'go_next' } as never, tasks: { nuts: { skill: 'count', start: () => {} } as WorldTask, ...inWorld } });
   const npc = { def, actor: { has: () => false }, pos: new THREE.Vector3() } as unknown as Npc;
   /** The skill «Задачі» at `level`; `clean`: her last ten answers of it all right. */
+  /** Her sums to 20: the residents' own stories keep their numbers to her addition and subtraction (tasks/number-cap.ts). */
+  const sumsTo20 = () => { for (const k of ['add', 'sub'] as const) Object.assign((save.skills[k] ??= statOf(save, k)), { level: 5 }); };
   const problems = (level: number, clean = false) => {
     Object.assign((save.skills.problems ??= statOf(save, 'problems')), { level, streak: 0, settled: true });
     if (clean) (save.answers ??= {}).problems = Array.from({ length: 10 }, () => ({ t: 'riddle', ok: 1 as const, ms: 9000, d: '2026-12-10' }));
@@ -97,13 +99,14 @@ function world(steps: string[], plays?: string[], inWorld: Record<string, WorldT
     await done;
     return cards;
   }
-  return { save, ws, stars, said, specs, given, problems, talk };
+  return { save, ws, stars, said, specs, given, problems, sumsTo20, talk };
 }
 
 describe('the resident\'s own story in its chain (item 1 of 2026-12-11)', () => {
   it('asks its own story on her level after its words, pays 3 stars a question it replaced, the chain moves on', async () => {
     const w = world(['tale', 'nuts'], ['add', 'sub']);
     w.problems(2);
+    w.sumsTo20();
     await w.talk();
     expect(w.said[0]).toBe('fox_tale 🦊');
     expect(w.specs.map((s) => [s.type, s.level, (s.body as { id: string }).id])).toEqual([['riddle', 2, 'fox_own_2']]);
@@ -126,6 +129,7 @@ describe('the resident\'s own story in its chain (item 1 of 2026-12-11)', () => 
   it('one level above while her last answers are clean - and solved, that level is hers', async () => {
     const w = world(['tale', 'nuts'], ['add']);
     w.problems(2, true);
+    w.sumsTo20();
     await w.talk();
     expect(w.specs.map((s) => [s.level, (s.body as { id: string }).id])).toEqual([[3, 'fox_own_3']]);
     expect(w.save.skills.problems.level).toBe(3);

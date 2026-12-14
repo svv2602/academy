@@ -16,6 +16,7 @@ import { paySeasonGifts } from './gifts';
 import { dareLevel, mayDare } from './dare';
 import { askHarder, askOneMore } from '../ui/dare';
 import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, taleQuestions } from './own-tale';
+import { capsOf } from './tasks/number-cap';
 import { partOwed } from './chains';
 import { playScene, type Stage } from './stage';
 import { replayStep } from './planner';
@@ -321,7 +322,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           // its own story (./own-tale.ts): on her level of «Задачі», one above while her last answers are clean (then a
           // harder example by its rule, `recordDare`); the stars of the questions it took the place of
           const { level, up } = taleLevel(save), skill: SkillId = TALE_SKILL;
-          const res = await task(() => plan.runSpec(ownTale(q.id, level, g.rng), hooksFor(q.emoji), up));
+          const res = await task(() => plan.runSpec(ownTale(q.id, level, g.rng, capsOf(save)), hooksFor(q.emoji), up));
           cam.focus = above(n.pos, 1.1);
           if (!res.solved) return;
           ws.quests[q.id] = k + 1;

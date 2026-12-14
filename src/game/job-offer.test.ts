@@ -43,6 +43,7 @@ describe('the cat\'s card of an order (installJobs)', () => {
 
   function game(world = 'glade', result: TaskResult = { solved: true, wrong: 1 }) {
     const save: Save = defaultSave(), lines: string[] = [], specs: { type: string; body: { id: string } }[] = [];
+    save.skills.add.level = save.skills.sub.level = 5;          // her sums to 20: the tasks of her plot keep to them
     save.worlds.fairy = { ...defaultWorld(), final: true };
     const ws = (save.worlds.glade = defaultWorld()) as unknown as Record<string, unknown>;
     const g = {

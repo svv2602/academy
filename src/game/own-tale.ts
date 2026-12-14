@@ -11,7 +11,8 @@ import type { Save } from '../core/save';
 import { residentTale } from '../s3/resident-tales';
 import { recentShare } from './planner';
 import { LEVELS, levelFor } from './skills';
-import { riddleExample, talesFor, type RiddleSpec } from './tasks/riddle';
+import { riddleExample, taleFits, talesFor, type RiddleSpec } from './tasks/riddle';
+import { NO_CAPS, type NumberCaps } from './tasks/number-cap';
 import type { CharacterDef } from './world';
 
 /** The step of a chain that asks the resident's own story (CharacterDef.steps). */
@@ -31,9 +32,14 @@ export function taleLevel(save: Save): { level: number; up: boolean } {
   return { level: up ? level + 1 : level, up };
 }
 
-/** The task of the story of resident `who` on `level`: its own story of that level, else one of the shared ones. */
-export function ownTale(who: string, level: number, rng: Rng): RiddleSpec {
-  return riddleExample(level, residentTale(who, level) ?? pick(talesFor(level), rng), rng);
+/**
+ * The task of the story of resident `who` on `level`: its own story of that level, else one of the shared ones; its
+ * numbers within her addition and subtraction (`caps`, ./tasks/number-cap.ts) - an own story that cannot keep to them
+ * gives way to a shared one that can.
+ */
+export function ownTale(who: string, level: number, rng: Rng, caps: NumberCaps = NO_CAPS): RiddleSpec {
+  const own = residentTale(who, level);
+  return riddleExample(level, own && taleFits(own, caps) ? own : pick(talesFor(level, caps), rng), rng, caps);
 }
 
 /** How many questions the story took the place of (one at least): it pays three stars for each, as they did. */

@@ -19,6 +19,7 @@ import { PLACE, bedsOf, seedsOf } from '../gifts';
 import type { PlotChange } from '../glade-plot';
 import type { RiddleSpec } from './riddle';
 import { JOB_MAX, answerOf, jobSpec, textOf, type Numbers, type Term } from './jobs';
+import { NO_CAPS, fitsCaps, type NumberCaps } from './number-cap';
 
 /** What her plot holds, read from the save and the pets living on the glade. */
 export interface PlotNow {
@@ -174,16 +175,16 @@ export interface PlotTask { spec: RiddleSpec; change: PlotDo }
 /**
  * A task of her plot for `level` (the skill «Задачі»): of the tasks of that level her plot holds, one drawn by `rng` -
  * not `avoid` (the last one) while another is held; none held on the level - the nearest level below; none at all - null
- * (the orders of ./jobs.ts then).
+ * (the orders of ./jobs.ts then). Its numbers within `caps`, her addition and subtraction (./number-cap.ts).
  */
-export function plotJobOf(level: number, p: PlotNow, rng: Rng, avoid: string | null = null): PlotTask | null {
+export function plotJobOf(level: number, p: PlotNow, rng: Rng, avoid: string | null = null, caps: NumberCaps = NO_CAPS): PlotTask | null {
   for (let l = Math.min(level, 5); l >= 1; l--) {
     const held: { job: PlotJob; d: Drawn; terms: Term[] }[] = [];
     for (const job of PLOT_JOBS.filter((j) => j.levels.includes(l))) {
       const d = job.draw(p, rng);
       if (!d) continue;
       const terms = job.terms(d.n, d);
-      if (within(terms, capOf(l))) held.push({ job, d, terms });
+      if (within(terms, capOf(l)) && (caps === NO_CAPS || fitsCaps(terms, caps))) held.push({ job, d, terms });
     }
     if (!held.length) continue;
     const others = held.filter((h) => h.job.id !== avoid);

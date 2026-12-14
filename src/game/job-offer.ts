@@ -28,6 +28,7 @@ import { dayKey } from './playtime';
 import { calmScreen } from './say-later';
 import { levelFor, recordTask } from './skills';
 import { jobOf } from './tasks/jobs';
+import { capsOf } from './tasks/number-cap';
 import { plotJobOf, plotNow, type PlotDo, type PlotTask } from './tasks/plot-jobs';
 import { plotOf } from './glade-plot';
 import { YARD } from './gifts';
@@ -91,11 +92,11 @@ export function installJobs(g: Game): Jobs {
   let own: PlotTask | null = null;
   const draw = () => {
     const place = plotOf(g);
-    own = place ? plotJobOf(levelFor(g.save, 'problems'), plotNow(g.save, place.pets()), g.rng, last) : null;
+    own = place ? plotJobOf(levelFor(g.save, 'problems'), plotNow(g.save, place.pets()), g.rng, last, capsOf(g.save)) : null;
   };
 
   const play = async () => {
-    const s = g.save, place = plotOf(g), spec = own?.spec ?? jobOf(levelFor(s, 'problems'), g.rng);
+    const s = g.save, place = plotOf(g), spec = own?.spec ?? jobOf(levelFor(s, 'problems'), g.rng, capsOf(s));
     last = spec.body.id; change = null;
     const res = await g.task(() => showTask(spec, g.hooksFor('🐱')));
     g.plan.done(spec, res);

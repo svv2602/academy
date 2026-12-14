@@ -18,7 +18,8 @@
  * (a sum of the same number); 4 - two actions; 5 - two actions and a number too many.
  */
 import { randInt, shuffle } from '../../core/util';
-import type { Rng } from '../../core/rng';
+import { createRng, type Rng } from '../../core/rng';
+import { NO_CAPS, fitsCaps, type NumberCaps } from './number-cap';
 import { RIDDLE_HINT, type RiddlePart, type RiddleSpec } from './riddle';
 import { numberChoices } from './types';
 
@@ -131,14 +132,15 @@ export const answerOf = (terms: readonly Term[]): number => terms.filter((t) => 
 /** The sums on the way to the answer, in order (each one 0..JOB_MAX in an order). */
 const sumsOf = (terms: readonly Term[]): number[] => terms.filter((t) => !t.extra).reduce<number[]>((all, t) => [...all, (all.at(-1) ?? 0) + t.sign * t.n], []);
 
-/** Numbers for an order: each within its range, its condition holding, the answer above 0, nothing above JOB_MAX. */
-export function numbersOf(job: Job, rng: Rng): Numbers {
+/** Numbers for an order: each within its range, its condition holding, the answer above 0, nothing above JOB_MAX; within `caps` (./number-cap.ts). */
+export function numbersOf(job: Job, rng: Rng, caps: NumberCaps = NO_CAPS): Numbers {
   for (let i = 0; i < JOB_DRAWS; i++) {
     const n: Record<string, number> = {};
     for (const [k, [lo, hi]] of Object.entries(job.range)) n[k] = randInt(lo, hi, rng);
     if (job.when && !job.when(n)) continue;
     const terms = job.terms(n), sums = sumsOf(terms);
     if (answerOf(terms) < 1 || sums.some((s) => s < 0 || s > JOB_MAX) || terms.some((t) => t.n > JOB_MAX)) continue;
+    if (caps !== NO_CAPS && !fitsCaps(terms, caps)) continue;
     return n;
   }
   throw new Error(`the order "${job.id}" found no numbers for its conditions in ${JOB_DRAWS} draws`);
@@ -159,15 +161,35 @@ export function textOf(text: string, lang: 'uk', n: Numbers): string {
 export const exampleOf = (terms: readonly Term[]): string =>
   terms.filter((t) => !t.extra).map((t, i) => `${i ? (t.sign < 0 ? ' − ' : ' + ') : ''}${t.n}`).join('');
 
-/** The orders of `level`: those of it; a level with none takes those of the nearest level below. */
-export function jobsFor(level: number): readonly Job[] {
-  for (let l = level; l >= 1; l--) { const own = JOBS.filter((j) => j.level === l); if (own.length) return own; }
+const fitting = new Map<string, boolean>();
+/** Whether an order can keep to `caps` (numbers found for it by its own rng; remembered per order and caps). */
+export function jobFits(job: Job, caps: NumberCaps): boolean {
+  if (caps === NO_CAPS) return true;
+  const key = `${job.id}|${JSON.stringify(caps)}`;
+  let ok = fitting.get(key);
+  if (ok === undefined) {
+    try { numbersOf(job, createRng(`fits:${job.id}`), caps); ok = true; } catch { ok = false; }
+    fitting.set(key, ok);
+  }
+  return ok;
+}
+
+/**
+ * The orders of `level`: those of it; a level with none takes those of the nearest level below. With `caps` (her
+ * addition and subtraction) only those that can keep to them, from the nearest level below that has one; none on any
+ * level - those of level 1 as they are.
+ */
+export function jobsFor(level: number, caps: NumberCaps = NO_CAPS): readonly Job[] {
+  for (let l = level; l >= 1; l--) { const own = JOBS.filter((j) => j.level === l && jobFits(j, caps)); if (own.length) return own; }
   return JOBS.filter((j) => j.level === 1);
 }
 
 /** The task of the order `job` on `level`: the card of a funny word problem, its numbers and its answers from `rng`. */
-export function jobExample(level: number, job: Job, rng: Rng): RiddleSpec {
-  const n = numbersOf(job, rng);
+export function jobExample(level: number, job: Job, rng: Rng, caps: NumberCaps = NO_CAPS): RiddleSpec {
+  // within `caps` when it can keep to them; where the game's draws miss the few numbers that do, those it was found fitting with
+  let n: Numbers;
+  if (!jobFits(job, caps)) n = numbersOf(job, rng);
+  else try { n = numbersOf(job, rng, caps); } catch { n = numbersOf(job, createRng(`fits:${job.id}`), caps); }
   return jobSpec(level, job.id, textOf(job.uk, 'uk', n), job.terms(n), job.tempting?.(n) ?? [], rng);
 }
 
@@ -187,8 +209,8 @@ export function jobSpec(level: number, id: string, uk: string, terms: readonly T
   };
 }
 
-/** An order of `level`, drawn by `rng`. */
-export function jobOf(level: number, rng: Rng): RiddleSpec {
-  const all = jobsFor(level);
-  return jobExample(level, all[Math.floor(rng() * all.length)], rng);
+/** An order of `level`, drawn by `rng`, its numbers within `caps`. */
+export function jobOf(level: number, rng: Rng, caps: NumberCaps = NO_CAPS): RiddleSpec {
+  const all = jobsFor(level, caps);
+  return jobExample(level, all[Math.floor(rng() * all.length)], rng, caps);
 }

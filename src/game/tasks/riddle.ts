@@ -11,7 +11,8 @@
  * the cat's voice only, src/worlds/fairy/voices.ts).
  */
 import { pick, randInt, shuffle } from '../../core/util';
-import type { Rng } from '../../core/rng';
+import { createRng, type Rng } from '../../core/rng';
+import { NO_CAPS, fitsCaps, type CapTerm, type NumberCaps } from './number-cap';
 import { TALES, TALE_MAX, holds, isFixedTale, placesOf, sumOf, tell, termsOf, type Slot, type Tale, type TaleTemplate } from '../../s3/riddle-tales';
 import { numberChoices, type Hint, type Spec, type TaskModel } from './types';
 
@@ -38,23 +39,63 @@ export const NO_PICTURE = '●';
 /** How many draws of the numbers a template gets to meet its conditions before it counts as broken. */
 export const DRAWS = 200;
 
-/** The stories of `level`: those of it; a level with none takes those of the nearest level below. */
-export function talesFor(level: number): readonly Tale[] {
-  for (let l = level; l >= 1; l--) { const own = TALES.filter((t) => t.level === l); if (own.length) return own; }
+/**
+ * The stories of `level`: those of it; a level with none takes those of the nearest level below. With `caps` (her
+ * addition and subtraction, ./number-cap.ts) only the stories whose numbers can keep to them, from the nearest level
+ * below that has one; none on any level - those of level 1 as they are (the lowest there is).
+ */
+export function talesFor(level: number, caps: NumberCaps = NO_CAPS): readonly Tale[] {
+  for (let l = level; l >= 1; l--) {
+    const own = TALES.filter((t) => t.level === l && taleFits(t, caps));
+    if (own.length) return own;
+  }
   return TALES.filter((t) => t.level === 1);
 }
 
-/** Numbers for a template: each within its range, every condition holding, the answer above 0, nothing on the way above TALE_MAX. */
-export function numbersFor(t: TaleTemplate, rng: Rng): Partial<Record<Slot, number>> {
+/** The numbers of a template as a task counts them: the terms of its answer, the number too many beside. */
+const termsFor = (t: TaleTemplate, n: Partial<Record<Slot, number>>): CapTerm[] => [
+  ...(termsOf(t.answer) ?? []).map(({ slot, sign }) => ({ n: n[slot]!, sign })),
+  ...(t.extra ? [{ n: n[t.extra]!, sign: 1 as const, extra: true }] : []),
+];
+
+/** Numbers for a template: each within its range, every condition holding, the answer above 0, nothing on the way above TALE_MAX; within `caps`. */
+export function numbersFor(t: TaleTemplate, rng: Rng, caps: NumberCaps = NO_CAPS): Partial<Record<Slot, number>> {
   for (let i = 0; i < DRAWS; i++) {
     const n: Partial<Record<Slot, number>> = {};
     for (const [slot, [lo, hi]] of Object.entries(t.range) as [Slot, readonly [number, number]][]) n[slot] = randInt(lo, hi, rng);
     const sum = sumOf(t.answer, n);
     if (sum.value < 1 || sum.low < 0 || sum.high > TALE_MAX) continue;
     if (Object.values(n).some((v) => v! > TALE_MAX)) continue;
+    if (caps !== NO_CAPS && !fitsCaps(termsFor(t, n), caps)) continue;
     if ((t.when ?? []).every((c) => holds(c, n))) return n;
   }
   throw new Error(`the story "${t.id}" found no numbers for its conditions in ${DRAWS} draws`);
+}
+
+/**
+ * The numbers of a story within `caps` when it can keep to them, else as before. Where few numbers keep to them, the
+ * game's draws may miss them all: then those the story was found fitting with (`taleFits`, its own rng).
+ */
+function capped(t: TaleTemplate, rng: Rng, caps: NumberCaps): Partial<Record<Slot, number>> {
+  if (!taleFits(t, caps)) return numbersFor(t, rng);
+  try { return numbersFor(t, rng, caps); } catch { return numbersFor(t, createRng(`fits:${t.id}`), caps); }
+}
+
+const fitting = new Map<string, boolean>();
+/**
+ * Whether a story can keep to `caps`: a fixed one by its answer (and the naive one shown beside it), a template by
+ * numbers found for it (its own rng: the game's draws stay as they were). Remembered per story and caps.
+ */
+export function taleFits(t: Tale, caps: NumberCaps): boolean {
+  if (caps === NO_CAPS) return true;
+  if (isFixedTale(t)) return t.answer <= caps.add.max && (t.naive ?? 0) <= caps.add.max;
+  const key = `${t.id}|${JSON.stringify(caps)}`;
+  let ok = fitting.get(key);
+  if (ok === undefined) {
+    try { numbersFor(t, createRng(`fits:${t.id}`), caps); ok = true; } catch { ok = false; }
+    fitting.set(key, ok);
+  }
+  return ok;
 }
 
 /** The example of a sum of letters with the numbers in place, minus as "−": "12 − 3 − 2". */
@@ -76,14 +117,14 @@ export const RIDDLE_HINT: Hint = { rungs: [
   { key: 'h3_show', steps: [{ do: 'pulseAnswer' }] },
 ] };
 
-/** The task of the story `tale` on `level`: its numbers and the order of its answers from `rng`. */
-export function riddleExample(level: number, tale: Tale, rng: Rng): RiddleSpec {
+/** The task of the story `tale` on `level`: its numbers (within `caps`, when the story can keep to them) and the order of its answers from `rng`. */
+export function riddleExample(level: number, tale: Tale, rng: Rng, caps: NumberCaps = NO_CAPS): RiddleSpec {
   let body: RiddleBody;
   if (isFixedTale(tale)) {
     const options = choicesOf(tale.answer, tale.naive === undefined ? [] : [tale.naive], rng);
     body = { id: tale.id, uk: tale.uk, parts: [], example: '', trick: tale.kind === 'trick', options, answer: options.indexOf(tale.answer) };
   } else {
-    const n = numbersFor(tale, rng), right = sumOf(tale.answer, n).value;
+    const n = capped(tale, rng, caps), right = sumOf(tale.answer, n).value;
     const parts = placesOf(tale.uk).map(({ slot }) => ({ n: n[slot]!, emoji: tale.emoji?.[slot] ?? NO_PICTURE, extra: slot === tale.extra }));
     // the one who takes every number of the story: the sum with the number too many as well
     const tempting = tale.extra ? [right + n[tale.extra]!] : [];
@@ -93,8 +134,8 @@ export function riddleExample(level: number, tale: Tale, rng: Rng): RiddleSpec {
   return { type: 'riddle', level, prompt: 't_riddle', hint: RIDDLE_HINT, body };
 }
 
-export function generate(level: number, rng: Rng): RiddleSpec {
-  return riddleExample(level, pick(talesFor(level), rng), rng);
+export function generate(level: number, rng: Rng, caps: NumberCaps = NO_CAPS): RiddleSpec {
+  return riddleExample(level, pick(talesFor(level, caps), rng), rng, caps);
 }
 
 export const riddle: TaskModel<RiddleSpec, null, number> = {

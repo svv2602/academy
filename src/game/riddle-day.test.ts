@@ -32,6 +32,7 @@ describe('which day is due', () => {
 describe('the story of the day', () => {
   it('the same all day, story and numbers; another day may bring another one', () => {
     const s = defaultSave();
+    s.skills.add.level = s.skills.sub.level = 5;                 // her sums to 20: every story of the level can be told
     expect(storyOfDay(s, DAY).id).toBe(storyOfDay(s, DAY).id);
     expect(JSON.stringify(problemOfDay(s, DAY))).toBe(JSON.stringify(problemOfDay(s, DAY)));
     const days = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
