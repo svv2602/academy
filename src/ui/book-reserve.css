@@ -1,0 +1,23 @@
+/* «Звірі заповідника» (./book-reserve.ts): the five lands' buttons, the six cards of the land chosen under them. Off its
+   page none of it is there. */
+#bookShelf[data-page="reserve"] .shelf, #bookShelf[data-page="reserve"] .shards { display: none; }
+#bookShelf:not([data-page="reserve"]) #reserveCards { display: none; }
+#book .collect-body > .rcards { display: flex; flex-direction: column; gap: 8px; flex: 0 1 auto; min-width: 0; }
+#book .rc-lands { display: flex; gap: 6px; }
+#book .tile.rc-land { position: relative; width: 52px; height: 52px; }
+#book .tile.rc-land .ic { font-size: 26px; }
+#book .rc-land .rc-n { position: absolute; right: 2px; bottom: 0; font-size: 13px; font-weight: 800; color: #8a6bb0; }
+#book .tile.rc-land.sel, #book .tile.rc-card.sel { box-shadow: 0 0 0 4px #a56bff; }
+#book .rc-cards { display: grid; grid-template-columns: repeat(6, 60px); gap: 6px; }
+#book .tile.rc-card { position: relative; width: 60px; height: 60px; }
+#book .tile.rc-card .ic.art { position: absolute; inset: 3px; display: block; }
+#book .tile.rc-card.sil .ic { filter: brightness(0); opacity: .28; }
+/* a phone on its side: the page buttons two by two (src/ui/book.ts `pairs`) take their width - the tiles at the least a
+   button may be (44 px, 4 apart) */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  #book .rc-lands, #book .rc-cards { gap: 4px; }
+  #book .rc-cards { grid-template-columns: repeat(6, 48px); }
+  #book .tile.rc-card { width: 48px; height: 48px; }
+  #book .tile.rc-land { width: 44px; height: 44px; }
+  #book .tile.rc-land .ic { font-size: 22px; }
+}

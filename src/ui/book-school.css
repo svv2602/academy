@@ -24,4 +24,10 @@
   #book .sc-cards { grid-template-columns: repeat(6, 44px); gap: 4px; }
   #book .tile.sc-card { width: 44px; height: 44px; }
   #book .sc-seal { width: 26px; height: 26px; font-size: 12px; }
+  /* five pages or more three by three (`threes`) take 50 px more: the seals and the count smaller, the cards less indented */
+  #book .book-pages.threes ~ .school .sc-row { gap: 6px; }
+  #book .book-pages.threes ~ .school .sc-seals { gap: 3px; }
+  #book .book-pages.threes ~ .school .sc-seal { width: 22px; height: 22px; font-size: 11px; }
+  #book .book-pages.threes ~ .school .sc-n { font-size: 13px; }
+  #book .book-pages.threes ~ .school .sc-cards { padding-left: 20px; }
 }

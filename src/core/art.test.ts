@@ -41,6 +41,15 @@ describe('the bank of pictures', () => {
     expect(artKnown('toString')).toBe(false);
   });
 
+  it('asks for a picture of a next world\'s own files, <world>:<file>, at story/<world>/<file>.webp with no revision', async () => {
+    vi.stubGlobal('__ART_REV__', { 'reserve:card-bear': '0123abcd' });
+    vi.stubGlobal('location', { href: 'https://game.test/academy/' });
+    const { artUrl, artKnown } = await import('./art');
+    expect(artUrl('reserve:card-bear')).toBe(new URL(`${import.meta.env.BASE_URL}story/reserve/card-bear.webp`, 'https://game.test/academy/').href);
+    expect(artKnown('reserve:card-bear')).toBe(true);
+    expect(artKnown('reserve:card-dodo')).toBe(false);
+  });
+
   it('gives a picture only once it is decoded, and null for one the build has not - nothing asked for', async () => {
     const made = images();
     const { loadArt, artState } = await art();

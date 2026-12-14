@@ -77,7 +77,7 @@ import type { WardrobeSave } from '../core/save';
 
 /** Pictures of the book drawn for the walkthrough (`__game.bookArt.fake`): a postcard 16:9, the rest square; a colour by name. */
 const fakeArt = {
-  known: (n: string) => n.startsWith('book-') || n.startsWith('sky-post-') || n.startsWith('school-'),
+  known: (n: string) => n.startsWith('book-') || n.startsWith('sky-post-') || n.startsWith('school-') || /^[a-z]+:card-/.test(n),
   async load(n: string) {
     const card = n.startsWith('book-card-'), c = document.createElement('canvas');
     c.width = card ? 768 : 192; c.height = card ? 432 : 192;

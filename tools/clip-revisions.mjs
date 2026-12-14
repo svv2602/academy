@@ -35,6 +35,20 @@ export function fileRevisions(dir, ext) {
 export const ART_BANK = 'art';
 export const artRevisions = (dir) => fileRevisions(dir, '.webp');
 /** The service worker's route into the cache of the pictures: a picture's address with its revision, or a plain one. */
+/**
+ * The pictures of the bank that are a next world's own files (src/game/reserve-cards.ts: the cards of «Заповідник»):
+ * worlds-data/<id>/story/<id>/card-*.webp of each world `next` of the build, named `<id>:<file>` (`reserve:card-bear`).
+ * Their addresses carry no revision - the world's route keeps them by their plain address (src/core/art.ts `artUrl`);
+ * the revision here only says the build has them.
+ */
+export function worldArtRevisions(next, root = '.') {
+  const out = {};
+  for (const id of next) {
+    for (const [name, rev] of Object.entries(fileRevisions(join(root, 'worlds-data', id, 'story', id), '.webp')))
+      if (name.startsWith('card-')) out[`${id}:${name}`] = rev;
+  }
+  return out;
+}
 export const artRoute = () => new RegExp(`/${ART_BANK}/[^/?]+\\.webp(?:\\?h=[0-9a-f]{${REV_LENGTH}})?$`);
 
 /** The service worker's route into the cache of the bank `folder`: a clip's address with its revision, or a plain one. */

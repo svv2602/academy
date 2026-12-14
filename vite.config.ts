@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { HERO_SEASON_ROUTE, PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, heroSeasonCache, heroSeasonFolder, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
 import { PACK_IDS } from './tools/world-files.mjs';
-import { ART_BANK, artRevisions, artRoute, clipRevisions, clipRoute } from './tools/clip-revisions.mjs';
+import { ART_BANK, artRevisions, artRoute, clipRevisions, clipRoute, worldArtRevisions } from './tools/clip-revisions.mjs';
 
 // The version shown in the parents' section (TECH-10): the day of the build and the short commit number, nothing
 // else. Sources without git (an archive) still build: the number is then the placeholder. tools/e2e.mjs works the
@@ -91,7 +91,8 @@ export default defineConfig(({ mode }) => {
   // The revisions of the clips of the English clips, in their addresses (tools/clip-revisions.mjs: why).
   const enRev = clipRevisions('public/en');
   // The pictures (public/art/, src/core/art.ts): a lazy bank of pictures, their addresses with revisions the same way.
-  const artRev = artRevisions('public/art');
+  // and the cards of a next world's own files (`<id>:card-*`, worlds-data/<id>/story/<id>/), only of the worlds of this build
+  const artRev = { ...artRevisions('public/art'), ...worldArtRevisions(next) };
   return {
     base: './',
     define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev), __HERO_SEASON__: JSON.stringify(heroSeason),

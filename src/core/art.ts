@@ -33,8 +33,14 @@ export const artKnown = (name: string): boolean => !artState.off && Object.proto
 /** The names of the pictures the build holds. */
 export const artNames = (): string[] => Object.keys(REVISIONS).sort();
 
-/** The address of the picture `name`: `<base>art/<name>.webp?h=<revision>`. */
+/**
+ * The address of the picture `name`: `<base>art/<name>.webp?h=<revision>`; a picture of a next world's own files,
+ * `<world>:<file>` (src/game/reserve-cards.ts), is `<base>story/<world>/<file>.webp` with no revision - the world's
+ * route of the service worker takes no address with a query, and keeps the file with the world.
+ */
 export function artUrl(name: string, revisions: Readonly<Record<string, string>> = REVISIONS, href = location.href): string {
+  const at = name.indexOf(':');
+  if (at > 0) return new URL(`${import.meta.env.BASE_URL}story/${name.slice(0, at)}/${name.slice(at + 1)}.webp`, href).href;
   const rev = revisions[name];
   return new URL(`${import.meta.env.BASE_URL}art/${name}.webp${rev ? `?h=${rev}` : ''}`, href).href;
 }

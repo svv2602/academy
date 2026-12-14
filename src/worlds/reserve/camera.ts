@@ -5,6 +5,7 @@ import { createRng } from '../../core/rng';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
 import { markOf } from '../../game/marks';
+import { giveCard } from '../../game/reserve-cards';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
 import { recordTask, worldLevel } from '../../game/skills';
@@ -29,7 +30,8 @@ import { dayBefore } from './sapling';
  * (`reserve_cam_hint_*`): the rows at a picture put to another one's row, the longest row at a wrong answer.
  *
  * Kept in the world's mark `camera` (`<land>:<set|ready|seen>`) and its flag `camera_shot` (pictures seen once: no
- * longer the first time). ?debug: `__game.trailCamera` - `open()` the fullest window (ten pictures; the measurements of
+ * longer the first time). Each laying out gives the next card of nature of its land to the book (src/game/reserve-cards.ts,
+ * the field `cards`), told in the bubble, unspoken. ?debug: `__game.trailCamera` - `open()` the fullest window (ten pictures; the measurements of
  * tools/reserve-grey.mjs), `nextDay()` the day of the camera moved back one, `state()`.
  */
 
@@ -45,6 +47,8 @@ export const camAt = (land: CameraLand): Place => {
 /** The flag: the pictures were seen once - from then on they come on a later day. */
 export const FIRST_FLAG = 'camera_shot';
 const WAY = 'task_go_2';
+/** ms: how long the word of a new card stays in the bubble. */
+const CARD_HOLD_MS = 4000;
 
 export interface CameraDeed {
   spot: Spot;
@@ -114,10 +118,15 @@ export function createCamera(g: Game, ws: WorldState): CameraDeed {
     if (!res.solved) return;
     recordTask(save, 'compare', res.wrong, res.helped === true, { type: 'camera' });
     ws.flags = { ...ws.flags, [FIRST_FLAG]: true };
+    // the next card of nature of the land, to the book (src/game/reserve-cards.ts; «Фотоловушка по дням», 2026-12-14)
+    const card = giveCard(ws, st.land);
     write(st.land, 'seen', today());
     draw();
     sfx('fanfare');
-    void g.speech.line('burmylo_cam_done', 'story', 0, '🦡');   // not awaited, as the praise was: the table is free at once
+    // not awaited, as the praise was: the table is free at once; the card told in the bubble after his word, unspoken
+    void g.speech.line('burmylo_cam_done', 'story', 0, '🦡').then(() => {
+      if (card) g.speech.caption({ key: WAY, pri: 'story', hold: CARD_HOLD_MS, speaker: '📷', text: tf('reserve_card_new', { name: t(`card_${card.id}` as Key) }) });
+    });
   }
   const lay = (spec: Shots) => {
     void g.speech.line('burmylo_cam_ready', 'task', 0, '🦡');

@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ART_BANK, CLIP_BANKS, REV_LENGTH, artRevisions, artRoute, clipRevisions, clipRoute } from './clip-revisions.mjs';
+import { ART_BANK, CLIP_BANKS, REV_LENGTH, artRevisions, artRoute, clipRevisions, clipRoute, worldArtRevisions } from './clip-revisions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const own = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, REV_LENGTH);
@@ -105,9 +105,18 @@ describe('the pictures (art/, src/core/art.ts) are kept the same way: the addres
     expect(route.test('https://game.test/academy/looks/fairy.webp')).toBe(false);
     expect(route.test('https://game.test/academy/art/a/b.webp')).toBe(false);
   });
+  it('a next world\'s cards (src/game/reserve-cards.ts) are in the list as <world>:card-*, only of the worlds of the build', () => {
+    const r = worldArtRevisions(['reserve'], root);
+    const files = readdirSync(join(root, 'worlds-data/reserve/story/reserve')).filter((f) => f.startsWith('card-') && f.endsWith('.webp'));
+    expect(files.length).toBe(24);
+    expect(Object.keys(r).sort()).toEqual(files.map((f) => `reserve:${f.slice(0, -5)}`).sort());
+    for (const f of files) expect(r[`reserve:${f.slice(0, -5)}`]).toBe(own(readFileSync(join(root, 'worlds-data/reserve/story/reserve', f))));
+    expect(worldArtRevisions([], root)).toEqual({});
+    expect(worldArtRevisions(['sea', 'nowhere'], root)).toEqual({});
+  });
   it('vite.config.ts gives the page their revisions, keeps them out of the installation and routes them into the cache "art"', () => {
     const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
-    expect(config).toMatch(/^ {2}const artRev = artRevisions\('public\/art'\);$/m);
+    expect(config).toMatch(/^ {2}const artRev = \{ \.\.\.artRevisions\('public\/art'\), \.\.\.worldArtRevisions\(next\) \};$/m);
     expect(config).toMatch(/globIgnores: \[[^\]]*`\$\{ART_BANK\}\/\*\*`/);
     expect(config).toMatch(/urlPattern: artRoute\(\), handler: 'CacheFirst',\s+options: \{ cacheName: ART_BANK,/);
   });

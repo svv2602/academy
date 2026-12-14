@@ -4223,7 +4223,18 @@ try {
         // the cards of the schools (src/game/school.ts SCHOOL_CARDS), read as text: Node does not load the game's modules
         const schoolCards = [...readFileSync(new URL('../src/game/school.ts', import.meta.url), 'utf8').matchAll(/\{ id: '([a-z]+)', picture: 'school-/g)].map((m) => m[1]);
         if (!schoolCards.length) fail('no cards of a school read from src/game/school.ts');
-        const kept = await g(([ids, rowMarks, cards]) => {
+        // the cards of the reserve (src/game/reserve-cards.ts; the coast's are the school's): every one but one, the card whose
+        // name and fact are the longest given last - its land shown first, with the one not given as a silhouette beside it
+        const rcSrc = readFileSync(new URL('../src/game/reserve-cards.ts', import.meta.url), 'utf8'), strSrc = readFileSync(new URL('../src/ui/strings.ts', import.meta.url), 'utf8');
+        const rcLands = Object.fromEntries([...rcSrc.matchAll(/^ {2}(forest|steppe|desert|polar): \[(.*)\],$/gm)].map((m) => [m[1], [...m[2].matchAll(/own\('([a-z]+)'/g)].map((x) => x[1])]));
+        rcLands.shore = schoolCards;
+        const rcText = (id) => (strSrc.match(new RegExp(`card_${id}: '([^']*)', card_${id}_fact: '([^']*)'`)) ?? []).slice(1).join('. ');
+        const rcAll = Object.values(rcLands).flat();
+        if (rcAll.length !== 30 || rcAll.some((id) => !rcText(id))) fail(`the cards of the reserve read from src/game/reserve-cards.ts: ${rcAll.length}, 30 with their lines expected`);
+        const rcLongest = rcAll.reduce((a, b) => (rcText(b).length > rcText(a).length ? b : a));
+        const rcLand = Object.keys(rcLands).find((l) => rcLands[l].includes(rcLongest)), rcNot = rcLands[rcLand].find((id) => id !== rcLongest);
+        const rcGiven = [...rcAll.filter((id) => id !== rcLongest && id !== rcNot), rcLongest];
+        const kept = await g(([ids, rowMarks, cards, rcGiven]) => {
           const s = __game.save, f = s.worlds.fairy.flags;
           // a tab comes with what fills it (src/ui/book.ts): a secret found, a cell of the picture set, the pet - all seven
           // every world of the list's rows too (a new world's row - the reserve's sapling and camera - else stays unmarked)
@@ -4249,8 +4260,15 @@ try {
           was.school = s.school === undefined ? null : JSON.stringify(s.school);
           const days = Array.from({ length: 30 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() - 29 + i); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`; });
           s.school = { sea: { days, lessons: 999, cards } };
+          // «Звірі заповідника» (src/ui/book-reserve.ts): its cards in the reserve's field
+          if (!s.worlds.reserve) { s.worlds.reserve = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; was.worlds.push('reserve'); }
+          was.rcards = s.worlds.reserve.cards === undefined ? null : JSON.stringify(s.worlds.reserve.cards);
+          // the map of the year (src/game/year-map.ts yearShown) by a sticker: with the reserve's six pages of the shelf, the most
+          was.year = s.year === undefined ? null : JSON.stringify(s.year);
+          s.year = { ...(s.year ?? {}), stickers: { ...(s.year?.stickers ?? {}), 'fairy:summer': true } };
+          s.worlds.reserve.cards = rcGiven;
           return was;
-        }, [tales.map((x) => x.id), marks, schoolCards]);
+        }, [tales.map((x) => x.id), marks, schoolCards, rcGiven]);
         // the book's pictures (src/ui/book-art.ts): every tile, medal and postcard with a picture, drawn by the game (no
         // file, no request) - the pages measured as they will be once the bank has them; the emoji pages are the other
         // blocks' (book-new and the rest open the book without them)
@@ -4371,6 +4389,19 @@ try {
               await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the card of the school');
               await page('school-line', async () => {}, (id) => document.querySelector(`#school [data-card="${id}"]`)?.classList.contains('sel') === true, longest);
             }
+            await page('year', () => tap('#shelfPages [data-page=year]'), () => document.getElementById('bookShelf').dataset.page === 'year');
+            // «Звірі заповідника»: the land of the card given last shown first, one of its cards a silhouette; the card whose name
+            // and fact are the longest picked - large over the book, then its line under the page
+            {
+              await page('reserve', () => tap('#shelfPages [data-page=reserve]'), () => document.getElementById('bookShelf').dataset.page === 'reserve');
+              const rc = await g(() => ({ land: document.querySelector('#reserveCards .rc-cards')?.dataset.land, got: [...document.querySelectorAll('#reserveCards .rc-card.got')].map((b) => b.dataset.card),
+                sil: [...document.querySelectorAll('#reserveCards .rc-card.sil')].map((b) => b.dataset.card), lands: document.querySelectorAll('#reserveCards .rc-land').length }));
+              if (rc.land !== rcLand || rc.lands !== 5 || rc.got.length !== 5 || rc.sil.join() !== rcNot) fail(`«Звірі заповідника» shows ${JSON.stringify(rc)}; the land ${rcLand} of 5, 5 cards and ${rcNot} a silhouette expected`);
+              await page('reserve-card', () => tap(`#reserveCards [data-card="${rcLongest}"]`), () => !!document.querySelector('#drawingView:not(.hidden)'));
+              await tap('#drawingView');
+              await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the card of the reserve');
+              await page('reserve-line', async () => {}, (id) => document.querySelector(`#reserveCards [data-card="${id}"]`)?.classList.contains('sel') === true, rcLongest);
+            }
             await tap('#shelfPages [data-page=shelf]');
             for (const tb of ['secrets', 'picture', 'pets', 'ach']) {
               const pane = { secrets: 'bookSecrets', picture: 'bookPicture', pets: 'bookPets', ach: 'bookAch' }[tb];
@@ -4407,6 +4438,8 @@ try {
             s.words = w.words; s.pip = JSON.parse(w.pip);
             if (w.solved === null) delete s.riddlesSolved; else s.riddlesSolved = JSON.parse(w.solved);
             if (w.school === null) delete s.school; else s.school = JSON.parse(w.school);
+            if (s.worlds.reserve) { if (w.rcards === null) delete s.worlds.reserve.cards; else s.worlds.reserve.cards = JSON.parse(w.rcards); }
+            if (w.year === null) delete s.year; else s.year = JSON.parse(w.year);
             for (const [id, m] of Object.entries(JSON.parse(w.marks))) if (s.worlds[id]) { if (m === null) delete s.worlds[id].marks; else s.worlds[id].marks = m; }
           }, kept);
           await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});

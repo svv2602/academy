@@ -81,6 +81,11 @@ export interface WorldState {
    * they live on «Моя галявина». An optional field, no new version: absent until the first; mended where read.
    */
   rescued?: string[];
+  /**
+   * The cards of nature the trail camera gave in this world («Заповідник»: src/game/reserve-cards.ts), their ids in the
+   * order given; the book shows them. An optional field, no new version: absent until the first; mended where read.
+   */
+  cards?: string[];
 }
 /** The stored wardrobe (`Save.wardrobe`, src/game/wardrobe.ts): ids of patterns and pairs, a colour `#rrggbb`. */
 export interface WardrobeSave {

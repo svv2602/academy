@@ -239,6 +239,18 @@ cormorant, a marbled crab, a yellow-legged gull) — generated with the model Se
 2026-12-10 (paid Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead, who chose these
 six of the coast for the school on 2026-12-11. Made into webp of 400 x 400 by `tools/art.mjs`.
 
+The cards of nature of «Заповідник» (the world's own files, `worlds-data/reserve/story/reserve/`, downloaded with the world;
+`src/game/reserve-cards.ts`; the coast's six are the school's above): `card-bear.webp`, `card-boar.webp`, `card-vulpes.webp`,
+`card-hedgehog.webp`, `card-squirrel.webp`, `card-woodpecker.webp` (the forest: a brown bear, a wild boar, a red fox, a hedgehog, a red
+squirrel, a great spotted woodpecker), `card-bustard.webp`, `card-hare.webp`, `card-jerboa.webp`, `card-marmot.webp`, `card-skylark.webp`,
+`card-souslik.webp` (the steppe: a great bustard, a European hare, a great jerboa, a bobak marmot, a skylark, a speckled ground squirrel),
+`card-camel.webp`, `card-fennec.webp`, `card-meerkat.webp`, `card-moloch.webp`, `card-tortoise.webp`, `card-viper.webp` (the desert: a
+dromedary, a fennec fox, a meerkat, a thorny devil, a desert tortoise, a horned viper), `card-lagopus.webp`, `card-narwhal.webp`,
+`card-polarbear.webp`, `card-caribou.webp`, `card-snowyowl.webp`, `card-walrus.webp` (the polar land: an arctic fox, a narwhal, a polar
+bear, a reindeer, a snowy owl, a walrus) — generated with the model Seedream 5.5 through the Magnific service on 2026-12-10 (paid Plus
+subscription), with the school's six in one batch, dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on
+2026-12-11 (the horned viper and the seahorse redrawn once). Made into webp of 400 x 400 by `tools/art.mjs` (`artWebp`).
+
 The map of the year in the book (the bank of pictures, `public/art/`, `src/ui/book-year.ts`): `year-sticker-snowman.webp` (the
 sticker of the fox's snowman) — generated with the model Magnific One through the Magnific service on 2026-12-11 (paid Plus
 subscription), its style after a picture of our own (Seedream 5.5); `year-custom-koliadky.webp` and `year-custom-sviatvechir.webp`
