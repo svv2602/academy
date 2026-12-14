@@ -128,11 +128,11 @@ describe('the speaker and the voice of every line (VOICE-10)', () => {
     return Promise.all(ids.map(async (id) => (await import(`../src/worlds/${id}/voices.ts`)).voices));
   };
 
-  it('the whole game has at most six voices - the five and the prologue\'s storyteller - the cat-narrator speaks with Puck', async () => {
+  it('the whole game has at most eight voices - the five, the prologue\'s storyteller, mum and dad - the cat-narrator speaks with Puck', async () => {
     const all = await tables();
     expect(all.map((t) => t.id)).toContain('fairy');
     const voices = new Set(all.flatMap((t) => Object.values(t.cast).map((c) => c.voice)));
-    expect(voices.size).toBeLessThanOrEqual(6);
+    expect(voices.size).toBeLessThanOrEqual(8);
     for (const t of all) expect(t.cast[t.narrator]).toEqual({ emoji: '🐱', voice: 'Puck' });
   });
 

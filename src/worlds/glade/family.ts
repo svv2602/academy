@@ -6,7 +6,7 @@
  * the room's door. What is said is chosen in ./family-rules.ts, the figures are ./parents.ts.
  */
 import * as THREE from 'three';
-import { speaking, willSay } from '../../core/audio';
+import { speaking, waitingLines, willSay } from '../../core/audio';
 import { mat, PALETTE } from '../../core/style';
 import { deedsOf, markFamilyDay } from '../../game/family-day';
 import { homeworkDone } from '../../game/homework';
@@ -187,7 +187,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     if (!home?.onward || home.day !== today() || g.busy || g.paused || !g.started() || !atRoomDoor(h.x, h.z)) return null;
     return g.save.worlds[home.onward]?.final ? null : (home.onward as JourneyWorld);
   };
-  onward.addEventListener('click', () => { const w = onwardNow(); if (w) o.go(w); });
+  o.scope.on(onward, 'click', () => { const w = onwardNow(); if (w) o.go(w); });
 
   const top = new THREE.Vector3();
   return {
@@ -209,7 +209,9 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
       }
       const d = Math.hypot(h.x - FAMILY_HOUSE.x, h.z - FAMILY_HOUSE.z);
       if (!near && d < HOME_NEAR) {
-        // she comes to the house: called in while supper is due, else greeted
+        // she comes to the house: called in while supper is due, else greeted - in quiet only: a greeting over the words
+        // that wait would hold back them and what waits behind them (a gift's card after the building by the house)
+        if (speaking() || waitingLines().length) { if (!owed()) near = true; return; }
         if (!tell(owed() ? 'mom_supper_sit' : HELLO[turn % HELLO.length])) return;
         near = true; met = true; turn++;
       } else if (near && d > HOME_LEFT) {

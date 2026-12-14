@@ -115,7 +115,7 @@ const gate = createGate({
 // the gate (src/game/world.ts `launchWorld`), else the default world; ?world=<id> only with debug. A world to be had
 // from the network is downloaded first, under the loading bar (its first part; the load of the world fills the rest).
 let barFrom = 0;
-const launchAt = (last: string | undefined) => launchWorld(WORLDS, DEFAULT_WORLD, params.get('world'), debug, last, {
+const launchEnv: Parameters<typeof launchWorld>[5] = {
   gate,
   download: async (id) => {
     const tick = setInterval(() => { const s = worlds.state(); if (s?.world === id && s.total > 0) el.bar.style.width = `${Math.round(LAUNCH_DOWNLOAD_SHARE * 100 * s.done / s.total)}%`; }, 200);
@@ -125,18 +125,18 @@ const launchAt = (last: string | undefined) => launchWorld(WORLDS, DEFAULT_WORLD
     if (ready) barFrom = LAUNCH_DOWNLOAD_SHARE;
     return ready;
   },
-});
+};
 // The first launch of a day opens at home (src/game/home-day.ts), in her family's room on the glade. Its pack is not of
 // the installation: not to be had - the launch is the usual one. Under ?debug only with ?morning (the walkthroughs
 // play saves of their own).
 const today = dayKey(new Date());
-const atGlade = (!debug || params.has('morning')) && !params.has('world') && homeMorning(save, today) ? await launchAt('glade') : null;
+const atGlade = (!debug || params.has('morning')) && !params.has('world') && homeMorning(save, today) ? await launchWorld(WORLDS, DEFAULT_WORLD, null, debug, 'glade', launchEnv) : null;
 const atHome = atGlade?.world.id === 'glade';
 if (atHome) {
   beginHomeDay(save, today);
   worldState(save, 'glade').pos = [...HOME_START];
 }
-const { world, refused: refusedAtLaunch } = atGlade && atHome ? atGlade : await launchAt(save.lastWorld);
+const { world, refused: refusedAtLaunch } = atGlade && atHome ? atGlade : await launchWorld(WORLDS, DEFAULT_WORLD, params.get('world'), debug, save.lastWorld, launchEnv);
 // ARCH-12: the texts of the world played and of the worlds of the installation join the shared ones before anything is
 // shown (a key two worlds share is an error, one key per clip), and the start screen's subtitle is the one of the world
 // played; a next world's join once its code is loaded, as she enters it (src/game/travel.ts).
