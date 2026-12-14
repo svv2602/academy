@@ -641,6 +641,9 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .recipe { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 14px;
   background: #f6eefc; box-shadow: 0 3px 0 #e2d2f1; font-size: 14px; font-weight: 800; color: #8a6bb0; }
 #book .recipe .ic { font-size: 28px; line-height: 1.1; }
+/* the finds of a recipe: each with its number whole, the line breaking between them (four with a fruit's «/» ran out of a tile into the next on a phone held flat) */
+#book .recipe .need { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 4px; white-space: normal; }
+#book .recipe .need i { font-style: normal; white-space: nowrap; }
 #book .recipe.got { background: #fff7d6; box-shadow: 0 0 0 3px #ffd95e; }
 #book .recipe.sil .ic { filter: brightness(0); opacity: .28; }
 /* the recipe of a potion she wants (src/ui/book.ts renderRecipes): its potion in colour, a glowing ring */

@@ -603,7 +603,7 @@ function renderRecipes(save: Save, strong = false) {
     d.className = 'recipe' + (done ? ` got${lit(`rec:${r.id}`)}` : ' sil') + (r === wish ? ' wish' : '');
     d.dataset.recipe = r.id;
     d.title = t(`supn_${r.gives}` as Key);
-    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${makesOf(r) > 1 ? `<sup class="x3">×${makesOf(r)}</sup>` : ''}</span>`;
+    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `<i>${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}</i>`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${makesOf(r) > 1 ? `<sup class="x3">×${makesOf(r)}</sup>` : ''}</span>`;
     box.appendChild(d);
   }
   // the promises (src/game/potion-ask.ts): a resident hinted at a potion of a world not open yet - its picture over the
