@@ -189,7 +189,7 @@ let jankEnd = async () => {};
  * among the blocks played.
  */
 // build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
-const ONLINE_ONLY = ['pip3', 'build', 'farm', 'north', 'orders', 'year-gifts', 'domino'];
+const ONLINE_ONLY = ['pip3', 'build', 'family', 'farm', 'north', 'orders', 'year-gifts', 'domino'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
@@ -11385,6 +11385,65 @@ async (ids) => {
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`build: ${told.join('; ')}`);
+      }
+      // ---- Mum and dad at home (src/worlds/glade/family.ts; the customer of 2026-12-14: a new day begins at home, «ок -
+      // делаем»): the first launch of a day of a child who stopped in the sea (?debug&morning) opens the family's room -
+      // a greeting and the begun journey named in mum's voice, «Продовжити» at the door; out to the yard with a deed of the
+      // day and back in - supper and the praise. The save taken whole before and given back whole after. ----
+      if (has('family')) {
+        const fail = (what) => { throw new Error(`family: ${what}`); };
+        const base = page.url(), morning = base + (base.includes('?') ? '&' : '?') + 'morning';
+        const was = await g(() => JSON.stringify(__game.save));
+        const home = () => g(() => __game.family.state());
+        const heard = (clip) => g((c) => window.__started.some((a) => window.__clip(a) === c), clip);
+        let told = '';
+        try {
+          await g(() => {
+            const s = __game.save;
+            s.played = true; s.lastWorld = 'sea';
+            s.worlds.sea = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+            delete s.home; delete s.family;
+            localStorage.setItem('amw-save', JSON.stringify(s));
+          });
+          await page.goto(morning); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => { __game.ach.hold(); __game.trade.hold(); __game.gifts.hold(); });
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+          await tapOn('#play');
+          await gameFor(() => __game.world === 'glade' && !__game.busy && __game.family?.state().mode === 'morning', null, 60).catch(async () => fail(`no morning in the room: ${await g(() => __game.world)} ${JSON.stringify(await g(() => __game.family?.state() ?? null))}`));
+          if (!(await gameUntil(() => __game.family.state().waiting.length === 0 && !__game.speaking, null, 90))) fail(`the morning's lines were not all said: ${JSON.stringify(await home())}`);
+          const met = await home();
+          if (!/_day_hello$/.test(met.said[0]) || met.said[1] !== 'mom_again_sea') fail(`the morning said ${JSON.stringify(met.said)}: a greeting, then "mom_again_sea" expected`);
+          if (!(await heard('glade/mom_again_sea'))) fail('no clip of "mom_again_sea" sounded');
+          if (!(await g(() => JSON.parse(localStorage.getItem('amw-save') ?? '{}').home?.greeted))) fail('the morning had is not stored');
+          await calm(); await shot('family-morning');
+          await g(() => { __game.teleport(0, -147.5); });
+          await gameFor(() => !document.querySelector('#btnOnward').classList.contains('hidden'), null, 20).catch(() => fail('no «Продовжити» at the room\'s door'));
+          const label = await g(() => document.querySelector('#btnOnward').textContent);
+          if (!label.includes('Підводне королівство')) fail(`the button says "${label}", not the begun world`);
+          await calm(); await shot('family-onward');
+          // out to the yard; five stars more than the morning's mark - a deed of the day without a star given
+          await g(() => { __game.teleport(0, 6); });
+          await gameFor(() => __game.family.state().mode === 'yard', null, 20).catch(async () => fail(`they are not in the yard: ${JSON.stringify(await home())}`));
+          await g(() => { __game.save.family.star -= 5; });
+          await g(() => { __game.teleport(0, -147.5); });
+          await gameFor(() => __game.family.state().mode === 'supper', null, 20).catch(async () => fail(`no supper: ${JSON.stringify(await home())}`));
+          if (!(await gameUntil(() => __game.family.state().waiting.length === 0 && !__game.speaking, null, 90))) fail(`the supper's lines were not all said: ${JSON.stringify(await home())}`);
+          const supper = (await home()).said.slice(-2);
+          if (supper.join(' ') !== 'dad_supper_how mom_praise_stars') fail(`supper said ${JSON.stringify(supper)}`);
+          if (!(await g(() => JSON.parse(localStorage.getItem('amw-save') ?? '{}').family?.praised))) fail('the praise given is not stored');
+          await calm(); await shot('family-supper');
+          told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars`;
+        } finally {
+          await g((w) => {
+            const s = __game.save, o = JSON.parse(w);
+            for (const k of Object.keys(s)) if (!(k in o)) delete s[k];
+            Object.assign(s, o);
+            localStorage.setItem('amw-save', w);
+          }, was).catch(() => {});
+          await starsKept('in the block of the morning at home');
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+        }
+        console.log(`family: ${told}`);
       }
       // ---- The garden of «Моя галявина» (the customer's word of 2026-12-09: «ок, делаем сразу все пункты по максимуму»;
       // src/worlds/glade/plot.ts, plot-rules.ts, kitchen.ts): on a plot of three beds and a table, her very first carrot
