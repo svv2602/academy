@@ -41,7 +41,9 @@ const P = PALETTE;
 const EARTH = '#a9875a', EARTH_DARK = '#7b5f3c', HOLE = '#3a2c1e', SOUSLIK = '#d9b07a', SOUSLIK_BELLY = '#f2dcb4';
 const REED = '#8fae4a', REED_DARK = '#6d8c34', CATTAIL = '#7a4f2e', WATER = '#6cb8ea', FROG = '#6fc25a';
 const CACTUS = '#5fa652', CACTUS_DARK = '#4a8a40', SAND = '#ecd29a', POT = '#d9814f', BLOOM = '#ff8fb8';
-const ICE = '#d8efff', ICE_DEEP = '#a9d3f2', SNOW = '#f4f7ff', PENGUIN = '#2f3440', BEAK = '#ffb04a';
+// the ice, its snow and the chick's belly bluish grey, not white: lit near-white goes over the bloom's threshold (0.9) and
+// glows in a halo at q2 that swallows the chick (as the reserve's white residents, dimmed the same way)
+const ICE = '#b4cddd', ICE_DEEP = '#8fb2cc', SNOW = '#c9d5e0', PENGUIN = '#2f3440', BEAK = '#ffb04a', BELLY = '#d2d6dc';
 const CAM = '#4c6b3c', CAM_DARK = '#34492a', LENS = '#1f2a33';
 
 /** A cylinder from its foot at y, of radius r and height h, at (x, z): a stem, a trunk of a cactus. */
@@ -117,8 +119,8 @@ export function reserveGeometry(shape: ReserveShape): { body: THREE.BufferGeomet
         coloured(new THREE.CylinderGeometry(0.4, 0.43, 0.06, 7).translate(0, 0.19, 0), SNOW),
         coloured(new THREE.OctahedronGeometry(0.2, 0).scale(0.9, 1.4, 0.7).translate(-0.2, 0.38, -0.18), ICE),
         coloured(new THREE.OctahedronGeometry(0.12, 0).scale(1, 1.3, 0.8).translate(0.02, 0.32, -0.26), ICE_DEEP),
-        ball(0.11, 0.12, 0.34, 0.1, PENGUIN, 1, 1.25, 0.95), ball(0.075, 0.12, 0.32, 0.18, P.white, 1, 1.25, 0.6),
-        ball(0.075, 0.12, 0.5, 0.1, PENGUIN), ball(0.045, 0.12, 0.49, 0.15, P.white, 1, 0.9, 0.6),
+        ball(0.11, 0.12, 0.34, 0.1, PENGUIN, 1, 1.25, 0.95), ball(0.075, 0.12, 0.32, 0.18, BELLY, 1, 1.25, 0.6),
+        ball(0.075, 0.12, 0.5, 0.1, PENGUIN), ball(0.045, 0.12, 0.49, 0.15, BELLY, 1, 0.9, 0.6),
         coloured(new THREE.ConeGeometry(0.02, 0.06, 4).rotateX(Math.PI / 2).translate(0.12, 0.49, 0.2), BEAK),
         gem(0.012, 0.09, 0.52, 0.16, P.ink), gem(0.012, 0.15, 0.52, 0.16, P.ink),
         ...[-1, 1].map((s) => ball(0.03, 0.12 + s * 0.1, 0.34, 0.1, PENGUIN, 0.5, 1.6, 0.8)),
