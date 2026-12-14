@@ -12,13 +12,18 @@ import { wearSaved } from '../ui/shop';
 import { addStrings } from '../ui/strings';
 import { bubble, el, hideAnswers, setAct, showNotice } from '../ui/ui';
 import type { Game, WorldEntry } from './context';
-import { flyoverOf, setTour, type WorldTour } from './flyover';
+import { flyoverOf, markToured, setTour, type WorldTour } from './flyover';
 import type { Gate } from './gate';
 import type { Gear } from './gear';
 import type { WorldFrame } from './loop';
 import { createWorldScope, type WorldScope } from './scope';
 import { transition } from './transition';
 import type { BookInfo, BuiltWorld, WorldDef, WorldMeta, WorldSky } from './world';
+import { playProloguePart, type ProloguePart } from './prologue';
+
+/** The parts of the prologue on her way, by the change of world (`from>to`), and the world of the part of the Tree. */
+const PART_ON_WAY: Record<string, ProloguePart> = { 'glade>hub': 'bridge', 'hub>fairy': 'arch' };
+const TREE_PART_WORLD = 'hub';
 
 /**
  * The change of world without reloading the page (TECH-15, TECH-09): `travel(<id of a world>)`.
@@ -312,6 +317,10 @@ export function createTravel(host: TravelHost): Travel {
     const was = current;
     if (active || !was || was.opening.world.id === id) return false;
     active = true;
+    // a part of the prologue on her way (a new game that started at home, ./prologue.ts): the bridge as she leaves
+    // her glade for the Tree, the arch as she steps from the Tree into the first world - before the gate, the game free
+    const part = PART_ON_WAY[`${was.opening.world.id}>${id}`];
+    if (part) await playProloguePart(g, part);
 
     // ---- 0. the gate: the heroine stands while it is asked (no step away from the portal, at most the time limit of
     // its probe of the network); refused, nothing of the change is done - the frame stays open, she walks again ----
@@ -413,7 +422,9 @@ export function createTravel(host: TravelHost): Travel {
       save.lastWorld = id;
       g.persist();
       host.arrived(id);
-      if (g.started()) void host.welcome(first);
+      // the part of the Tree first (./prologue.ts), as she first comes to it: then the world's own entry
+      // and its tour no more (./flyover.ts markToured): the frames have shown the Tree, the cat's sparkles lead on
+      if (g.started()) void (async () => { if (id === TREE_PART_WORLD && await playProloguePart(g, 'tree')) markToured(g); await host.welcome(first); })();
     }
     return arrived;
   }

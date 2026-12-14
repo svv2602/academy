@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { storyProblems, type Shot } from '../game/story';
+import { PROLOGUE_PARTS, framesOf, partStory, type ProloguePart } from '../game/prologue';
 import { FAIRY_STORIES } from '../worlds/fairy/story';
 import { voices } from '../worlds/fairy/voices';
 import { PROLOGUE, TELLER } from './story';
@@ -33,6 +34,12 @@ describe('the prologue «Ліра»', () => {
 
   it('every frame moves within the rules: its aim in the middle 80 %, no move repeated, it ends pulling out', () => {
     expect(storyProblems([PROLOGUE])).toEqual([]);
+  });
+
+  it('its parts for a new game that starts at home, and the book\'s frames 3-9, keep the same rules', () => {
+    const parts = (Object.keys(PROLOGUE_PARTS) as ProloguePart[]).map((p) => partStory(PROLOGUE, p));
+    expect(parts.map((p) => p.shots.length)).toEqual([2, 3, 2]);
+    expect(storyProblems([...parts, framesOf(PROLOGUE, 'story_prologue', [2, 3, 4, 5, 6, 7, 8])])).toEqual([]);
   });
 
   it('every frame has its own spoken line; the storyteller tells in his voice alone, the cat speaks for himself', () => {

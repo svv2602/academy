@@ -111,6 +111,12 @@ export function setTour(g: Game, t: WorldTour): Flyover {
   return player;
 }
 
+/**
+ * The world's tour marked as flown without flying it: the Tree's frames of the prologue (./prologue.ts) showed the hub
+ * to a new game that came to it before the first world - the tour's line speaks of the crystal's light already back.
+ */
+export const markToured = (g: Game): void => { tours.get(g)?.mark(); };
+
 /** The player of the world's tour, or null for a world without one. */
 export const flyoverOf = (g: Game): Flyover | null => tours.get(g)?.player ?? null;
 

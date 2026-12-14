@@ -46,10 +46,65 @@ export function joinPrologue(pack: ProloguePack): void {
 type SaveFlags = Pick<Game['save'], 'worlds'>;
 /** Whether the prologue was shown in this save. */
 export const prologueSeen = (save: SaveFlags): boolean => save.worlds?.[PROLOGUE_WORLD]?.flags?.[PROLOGUE_ID] === true;
-function markSeen(save: SaveFlags): void {
+
+/**
+ * A new game that starts at home (the plan «День начинается дома», step 2; the customer's words of 2026-12-14 on the
+ * frames: 3-4 «Мостик (Recommended)», 5-7 «Картинками (Recommended)», 10 «Убрать (Recommended)») sees no prologue at
+ * "Play": the game itself is frames 1-2 (the room, the porch), and the rest comes on her way in parts - the bridge as
+ * she goes through the wicket of her glade, the Tree as she first comes to it, the arch as she steps into the pink one.
+ * The frames of each part, counted from 0. The tenth is no one's: mum says it at the porch.
+ */
+export const PROLOGUE_PARTS = { bridge: [2, 3], tree: [4, 5, 6], arch: [7, 8] } as const;
+export type ProloguePart = keyof typeof PROLOGUE_PARTS;
+/** The flag of a save whose new game started at home: it sees the parts, and the book the frames of the parts. */
+export const PROLOGUE_HOME = 'prologue_home';
+/** The flag of a part: shown once, as the whole is. */
+export const partFlag = (part: ProloguePart) => `${PROLOGUE_ID}_${part}`;
+const flag = (save: SaveFlags, key: string) => save.worlds?.[PROLOGUE_WORLD]?.flags?.[key] === true;
+function mark(save: SaveFlags, key: string): void {
   const worlds = save.worlds ??= {} as NonNullable<SaveFlags['worlds']>;
   const ws = worlds[PROLOGUE_WORLD] ??= { flags: {} } as NonNullable<SaveFlags['worlds']>[string];
-  ws.flags = { ...ws.flags, [PROLOGUE_ID]: true };
+  ws.flags = { ...ws.flags, [key]: true };
+}
+/** The save started at home: its prologue comes in parts. */
+export const prologueAtHome = (save: SaveFlags): boolean => flag(save, PROLOGUE_HOME);
+
+/**
+ * A scene of the given frames of the whole: its own id, and its last frame pulls out (a scene ends so, src/game/story.ts
+ * storyProblems) - the whole's frame 4 and 7 move in, the next one of the whole took them on.
+ */
+export function framesOf(full: StoryDef, id: string, frames: readonly number[]): StoryDef {
+  const shots = frames.map((i) => full.shots[i]).filter((s) => s !== undefined);
+  return { ...full, id, shots: shots.map((s, i) => (i === shots.length - 1 && s.zoom !== 'out' ? { ...s, zoom: 'out' } : s)) };
+}
+export const partStory = (full: StoryDef, part: ProloguePart): StoryDef => framesOf(full, partFlag(part), PROLOGUE_PARTS[part]);
+/** The book's scene of a save that started at home: the frames of its parts, in their order. */
+const HOME_FRAMES = [...PROLOGUE_PARTS.bridge, ...PROLOGUE_PARTS.tree, ...PROLOGUE_PARTS.arch];
+
+/**
+ * A new game starts at home: the save is marked so - the whole is never shown at "Play" (it is marked seen), the parts
+ * come on her way. Only a save that has not seen the prologue; true when it was marked.
+ */
+export function startPrologueAtHome(g: Pick<Game, 'save' | 'persist'>): boolean {
+  if (prologueSeen(g.save)) return false;
+  mark(g.save, PROLOGUE_ID); mark(g.save, PROLOGUE_HOME); g.persist();
+  return true;
+}
+
+/** The loader of the pack, as main.ts handed it in at the start screen: a part asks for it, as "Play" does. */
+let bringer: (() => Promise<unknown>) | null = null;
+
+/**
+ * A part of the prologue on her way (a save that started at home, the part not yet seen, the pack here or come within
+ * PACK_WAIT_MS, the game free): marked seen as it starts. Resolves when it is over - true when it was shown.
+ */
+export async function playProloguePart(g: Game, part: ProloguePart): Promise<boolean> {
+  if (!prologueAtHome(g.save) || flag(g.save, partFlag(part))) return false;
+  if (!story && bringer) await Promise.race([bringer().catch(() => {}), new Promise((r) => { setTimeout(r, PACK_WAIT_MS); })]);
+  if (!story || g.busy) return false;
+  mark(g.save, partFlag(part)); g.persist();
+  const how = await show(g, partStory(story, part));
+  return how === 'end' || how === 'skip';
 }
 
 let player: StoryPlayer | null = null, shown: StoryPlayer['log'] = [], ended: string | null = null;
@@ -61,15 +116,16 @@ export function prologueDebug(g: Game) {
   return {
     player: () => player, log: () => shown, ended: () => ended, here: prologueHere, seen: () => prologueSeen(g.save),
     book: () => prologueInBook(g),
+    home: () => prologueAtHome(g.save), parts: () => Object.fromEntries(Object.keys(PROLOGUE_PARTS).map((p) => [p, flag(g.save, partFlag(p as ProloguePart))])),
   };
 }
 
 /** Plays the scene once more (the book): its own player over the overlay of the scenes, gone once it ends. */
-async function show(g: Game): Promise<'end' | 'skip' | 'busy' | 'none'> {
-  if (!story || player) return 'busy';
+async function show(g: Game, scene: StoryDef | null = story): Promise<'end' | 'skip' | 'busy' | 'none'> {
+  if (!scene || player) return 'busy';
   const scope = createWorldScope(new THREE.Scene());
-  const p = player = createStoryPlayer(g, [story], scope);
-  try { const how = await p.play(story.id); ended = how; return how; } finally { shown = [...p.log]; player = null; scope.dispose(); }
+  const p = player = createStoryPlayer(g, [scene], scope);
+  try { const how = await p.play(scene.id); ended = how; return how; } finally { shown = [...p.log]; player = null; scope.dispose(); }
 }
 
 /**
@@ -80,7 +136,7 @@ export async function prologueAtPlay(g: Game, bring: () => Promise<unknown>): Pr
   if (prologueSeen(g.save)) return false;
   if (!story) await Promise.race([bring().catch(() => {}), new Promise((r) => { setTimeout(r, PACK_WAIT_MS); })]);
   if (!story || g.busy) return false;
-  markSeen(g.save); g.persist();
+  mark(g.save, PROLOGUE_ID); g.persist();
   const how = await show(g);
   return how === 'end' || how === 'skip';
 }
@@ -92,7 +148,9 @@ export async function prologueAtPlay(g: Game, bring: () => Promise<unknown>): Pr
  * сразу»). A save that has seen it asks for nothing, nor does the data saver (`mayDownload`). True when it was asked.
  */
 export function bringPrologueEarly(save: SaveFlags, bring: () => Promise<unknown>, mayDownload: () => boolean): boolean {
-  if (prologueSeen(save) || !mayDownload()) return false;
+  bringer = bring;
+  const waiting = !prologueSeen(save) || (prologueAtHome(save) && Object.keys(PROLOGUE_PARTS).some((p) => !flag(save, partFlag(p as ProloguePart))));
+  if (!waiting || !mayDownload()) return false;
   void bring().catch(() => {});
   return true;
 }
@@ -100,5 +158,6 @@ export function bringPrologueEarly(save: SaveFlags, bring: () => Promise<unknown
 /** The book's entry of the prologue: only once she has seen it and the pack is here. */
 export function prologueInBook(g: Game): { id: string; icon: string; title: StoryDef['title']; play: () => void } | null {
   if (!story || !prologueSeen(g.save)) return null;
-  return { id: story.id, icon: story.icon, title: story.title, play: () => { void show(g); } };
+  const scene = prologueAtHome(g.save) ? framesOf(story, story.id, HOME_FRAMES) : story;
+  return { id: story.id, icon: story.icon, title: story.title, play: () => { void show(g, scene); } };
 }

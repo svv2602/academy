@@ -44,6 +44,66 @@ describe('the prologue at "Play"', () => {
   });
 });
 
+describe('a new game that starts at home: the prologue in parts on her way', () => {
+  beforeEach(() => { play.mockClear(); vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const full = { ...pack.story, shots: Array.from({ length: 10 }, (_, i) => ({ image: `f${i + 1}`, zoom: i % 2 ? 'out' : 'in', pan: [0, 0] })) };
+
+  it('no whole at "Play"; each part once, marked as it starts; the tenth frame and the first two in none', async () => {
+    const m = await load(), g = game();
+    m.joinPrologue({ ...pack, story: full } as never);
+    expect(m.startPrologueAtHome(g)).toBe(true);
+    expect(m.prologueSeen(g.save) && m.prologueAtHome(g.save)).toBe(true);
+    expect(await m.prologueAtPlay(g, async () => {})).toBe(false);
+    for (const part of ['bridge', 'tree', 'arch'] as const) {
+      expect(await m.playProloguePart(g, part)).toBe(true);
+      expect(g.save.worlds.fairy.flags[m.partFlag(part)]).toBe(true);
+      expect(await m.playProloguePart(g, part)).toBe(false);
+    }
+    expect(play.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['story_prologue_bridge', 'story_prologue_tree', 'story_prologue_arch']);
+    const frames = Object.values(m.PROLOGUE_PARTS).flat();
+    expect(frames).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(m.partStory(full as never, 'bridge').shots.map((s) => [s.image, s.zoom])).toEqual([['f3', 'in'], ['f4', 'out']]);
+  });
+
+  it('a save that saw the whole is not marked, and plays no part; nor does one started in the world', async () => {
+    const m = await load(), seen = game({ story_prologue: true }), plain = game();
+    m.joinPrologue({ ...pack, story: full } as never);
+    expect(m.startPrologueAtHome(seen)).toBe(false);
+    expect(await m.playProloguePart(seen, 'tree')).toBe(false);
+    expect(await m.playProloguePart(plain, 'tree')).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('a part waits PACK_WAIT_MS at most for the pack, nothing marked without it', async () => {
+    const m = await load(), g = game();
+    m.bringPrologueEarly(g.save, () => new Promise(() => {}), () => true);
+    m.startPrologueAtHome(g);
+    const at = m.playProloguePart(g, 'bridge');
+    await vi.advanceTimersByTimeAsync(m.PACK_WAIT_MS);
+    expect(await at).toBe(false);
+    expect(g.save.worlds.fairy.flags[m.partFlag('bridge')]).toBeUndefined();
+  });
+
+  it('the pack is asked for early while a part waits, not once all are seen', async () => {
+    const m = await load(), g = game();
+    m.startPrologueAtHome(g);
+    const bring = vi.fn(async () => {});
+    expect(m.bringPrologueEarly(g.save, bring, () => true)).toBe(true);
+    for (const p of ['bridge', 'tree', 'arch'] as const) g.save.worlds.fairy.flags[m.partFlag(p)] = true;
+    expect(m.bringPrologueEarly(g.save, bring, () => true)).toBe(false);
+  });
+
+  it('the book of a save that started at home shows the frames 3-9', async () => {
+    const m = await load(), g = game();
+    m.joinPrologue({ ...pack, story: full } as never);
+    m.startPrologueAtHome(g);
+    m.prologueInBook(g as never)!.play();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(play).toHaveBeenCalledWith('story_prologue');
+  });
+});
+
 describe('the pack of the prologue asked for as the start screen shows', () => {
   it('a save that has not seen it asks at once; one that has, or the data saver, asks for nothing', async () => {
     const m = await load();
