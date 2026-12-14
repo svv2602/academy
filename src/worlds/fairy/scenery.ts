@@ -15,6 +15,7 @@ import { grassTufts, type TuftLook } from '../../game/meadow/meadow';
 import { isWinter, season } from '../../game/season';
 import { FLOWER_FROST, markLeafCards } from '../../game/snow';
 import { clearOfSnowman } from './winter-pack';
+import { thinLight } from '../../game/thin-light';
 import { rideRings } from './pond';
 import { TULIPS, tulipGeo } from './tulips';
 import { cornflowerGeo, daisyGeo } from './summer-flowers';
@@ -139,6 +140,21 @@ export function placeTrees(rnd: () => number, density: number) {
   return { nearItems, farItems, placed, grove, swapped, drawing };
 }
 
+/**
+ * The first world's materials of its trees and flowers, apart from the other worlds' of the same models (they are kept
+ * by their textures, src/core/instancing.ts): the light through them (../../game/thin-light.ts) is this world's.
+ */
+const OWN = 'fairy';
+/** The light through every material of the cells; the cells. */
+function shining<C extends { mesh: THREE.InstancedMesh }>(cells: C[]): C[] {
+  for (const { mesh } of cells) for (const m of [mesh.material].flat()) thinLight(m);
+  return cells;
+}
+/** The light through the leaf cards of the cells; not through their bark. */
+function leavesLit(cells: { mesh: THREE.InstancedMesh }[]): void {
+  for (const { mesh } of cells) for (const m of [mesh.material].flat()) if ((m as THREE.MeshStandardMaterial).alphaTest > 0) thinLight(m);
+}
+
 export async function buildScenery(scene: THREE.Scene, density: number) {
   const rnd = mulberry32(2024);
   // the far spruce keeps a material of its own: the far leafy trees' one takes the colours of the spring and the autumn
@@ -172,14 +188,15 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   for (const t of [...placed, ...grove, ...drawing]) if (t.collide) colliders.push({ x: t.x, z: t.z, r: 0.6 });
   // the leaf cards of the leafy trees bloom in the spring and turn in the autumn (src/game/snow.ts markLeafCards)
   nearTrees.forEach((parts, i) => {
-    const cells = instancedParts(scene, height, parts, nearItems[i], 0.0035, true, 0, 1, SPRUCES.has(i) ? 'spruce' : '');
-    if (!SPRUCES.has(i)) markLeafCards(cells);
+    const cells = instancedParts(scene, height, parts, nearItems[i], 0.0035, true, 0, 1, SPRUCES.has(i) ? 'spruce' : OWN);
+    if (!SPRUCES.has(i)) { markLeafCards(cells); leavesLit(cells); }
   });
   tree.userData.leafy = true;
   farGeos.forEach((g, i) => instanced(scene, height, g, /PineTree/.test(FAR_TREES[i][0]) ? spruce : tree, farItems[i], false));
   // the trees the acorns of the collections hang on (PLAY-25, ./collect.ts), of the valley's own kind, in place of others
   // (placeTrees); their shadows are cast near her only (./index.ts OAK_SHADOW)
-  const oaks = instancedParts(scene, height, nearTrees[OAK], OAKS.map((p, i) => ({ x: p.x, z: p.z, s: p.h / NEAR_TREES[OAK][1], rot: i * 2.3 })), 0.0035, true);
+  const oaks = instancedParts(scene, height, nearTrees[OAK], OAKS.map((p, i) => ({ x: p.x, z: p.z, s: p.h / NEAR_TREES[OAK][1], rot: i * 2.3 })), 0.0035, true, 0, 1, OWN);
+  leavesLit(oaks);
   for (const c of oaks) c.mesh.name = 'acorn-oak';
   markLeafCards(oaks);
   buildCollectProps(scene);
@@ -209,7 +226,7 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   rocks.flat().forEach((r) => { if (r.s > 1.05) colliders.push({ x: r.x, z: r.z, r: r.s * 0.45 }); });
   rocks.forEach((it, i) => instancedParts(scene, height, rocks3[i], it, 0, true));
   // the bushes are leaves all over: the whole of them blooms and turns
-  split(scatter(60 * density, 1.2, undefined, 56), 2).map(clear).forEach((it, i) => { for (const { mesh } of instancedParts(scene, height, bushes[i], it, 0.03, true)) for (const m of [mesh.material].flat()) m.userData.leafy = true; });
+  split(scatter(60 * density, 1.2, undefined, 56), 2).map(clear).forEach((it, i) => { for (const { mesh } of instancedParts(scene, height, bushes[i], it, 0.03, true, 0, 1, OWN)) for (const m of [mesh.material].flat()) { m.userData.leafy = true; thinLight(m); } });
   instanced(scene, height, stumpGeo, solid, scatter(8, 2).filter((s) => clearOfFinds(s.x, s.z) && clearOfNotes(s.x, s.z)), true);
 
   // Under-growth: ferns and big leaves hug the trees, clover carpets the open meadow.
@@ -221,8 +238,8 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   // in the spring and the autumn the ferns and the big leaves take the season's colours, a half of them (UNDERGROWTH_LEAF)
   const frost = (cells: { mesh: THREE.InstancedMesh }[]) => { for (const { mesh } of cells) mesh.userData.snowK = UNDERGROWTH_FROST; return cells; };
   const leafy = (cells: { mesh: THREE.InstancedMesh }[]) => { for (const { mesh } of cells) mesh.userData.leafK = UNDERGROWTH_LEAF; };
-  split(scatter(110 * density, 0.4, nearTree, 56), 2).map(snowClear).forEach((it, i) => leafy(frost(instancedParts(scene, height, smalls[i === 0 ? 0 : 3], it, 0.25, false, 46))));
-  split(scatter(110 * density, 0.2, undefined, 50), 2).forEach((it, i) => { if (!winter) instancedParts(scene, height, smalls[1 + i], it, 0, false, 40); });
+  split(scatter(110 * density, 0.4, nearTree, 56), 2).map(snowClear).forEach((it, i) => leafy(frost(shining(instancedParts(scene, height, smalls[i === 0 ? 0 : 3], it, 0.25, false, 46, 1, OWN)))));
+  split(scatter(110 * density, 0.2, undefined, 50), 2).forEach((it, i) => { if (!winter) shining(instancedParts(scene, height, smalls[1 + i], it, 0, false, 40, 1, OWN)); });
   // its purple leaves were the loudest colour of the valley, louder than its stars and friends (WORLD-10): greyed to a third
   // in the winter under the snow, as the clover: flat on the ground, frosted it showed as grey ghosts of leaves
   // in the spring and the autumn it is gone as well: the season's pack takes its draw calls (WORLD-31 part b: the king's
@@ -250,10 +267,11 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   const ownGeo = season.now === 'spring' ? (k: number) => (SPRING_TULIPS[k] ? tulipGeo(SPRING_TULIPS[k]) : null)
     : season.now === 'summer' ? (k: number) => SUMMER_KINDS[k]?.() ?? null : () => null;
   const ownMat = season.now === 'spring' || season.now === 'summer' ? propMaterial(0.45) : null;
+  if (ownMat) thinLight(ownMat);
   flowerKinds.forEach((parts, k) => {
     const base = flowers.filter((f) => kindOf(f) === k), items = [...base, ...more.filter((f) => kindOf(f) === k)];
     const own = ownMat && ownGeo(k);
-    for (const { mesh, idx } of own ? instanced(scene, height, own, ownMat, items, false, undefined, undefined, 55) : instancedParts(scene, height, parts, items, 0.45, false, 55)) {
+    for (const { mesh, idx } of own ? instanced(scene, height, own, ownMat, items, false, undefined, undefined, 55) : shining(instancedParts(scene, height, parts, items, 0.45, false, 55, 1, OWN))) {
       const shown = idx.filter((i) => i < base.length).length;
       mesh.userData.magicCount = { base: shown, full: idx.length } satisfies MagicCount;
       mesh.userData.snowK = FLOWER_FROST;
@@ -300,6 +318,7 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   const lilyMat = propMaterial();
   lilyMat.onBeforeCompile = (sh) => { rideRings(sh); fadeAtCamera(sh); };
   lilyMat.customProgramCacheKey = () => 'lily|ride|fade';
+  thinLight(lilyMat);
   const lily = new THREE.InstancedMesh(lilyGeo, lilyMat, 9);
   const m = new THREE.Matrix4();
   for (let i = 0; i < 9; i++) {
