@@ -1031,5 +1031,15 @@
  "veterok_birds_thanks@Leda": ["Дякую! Тепер я знаю, скільки пташок повернулося додому!", "joy", "veterok", "seasons"],
  "sky_spring": ["Дивись, острови зазеленіли, і пташки повернулися! Прийшла весна!", "joy", "cat", "seasons"],
  "lazur_kite_ask@Sulafat": ["Мій повітряний змій без хвоста! Допоможи доплести бантики по порядку.", "warm", "lazur", "seasons"],
- "lazur_kite_thanks@Sulafat": ["Який гарний хвіст! Тепер змій полетить аж до хмар!", "joy", "lazur", "seasons"]
+ "lazur_kite_thanks@Sulafat": ["Який гарний хвіст! Тепер змій полетить аж до хмар!", "joy", "lazur", "seasons"],
+ "queen_egg_ask@Sulafat": ["Весна прийшла! Я розписала писанку тільки наполовину. Знайди другу половинку візерунка — як у дзеркалі.", "warm", "queen", "seasons"],
+ "queen_egg_thanks@Sulafat": ["Яка гарна писанка вийшла! Подарую її рідним. Дякую тобі!", "warm", "queen", "seasons"],
+ "unicorn_wreath_ask@Sulafat": ["Сьогодні Купала! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?", "joy", "unicorn", "seasons"],
+ "unicorn_wreath_thanks@Sulafat": ["Дивись, наш вінок пливе по воді! Дякую тобі!", "joy", "unicorn", "seasons"],
+ "fairy_wreath_hint_1": ["Подивись, як квіти йдуть по колу одна за одною.", "warm", "cat", "seasons"],
+ "fairy_wreath_hint_2": ["Назви квіти по черзі — і почуєш, яка буде наступна.", "warm", "cat", "seasons"],
+ "deer_leaves_ask@Charon": ["Осінь! Листочки падають. Допоможи покласти кожен листочок на свою купку.", "joy", "deer", "seasons"],
+ "deer_leaves_thanks@Charon": ["Які гарні купки листя! Тепер я можу в них стрибати! Дякую!", "joy", "deer", "seasons"],
+ "fairy_leaves_hint_1": ["Подивись на колір і на форму листочка.", "warm", "cat", "seasons"],
+ "fairy_leaves_hint_2": ["Спершу знайди купки такого кольору, а потім — такої форми.", "warm", "cat", "seasons"]
 }

@@ -135,7 +135,12 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
           # (tools/gen_voice.test.mjs ACCEPTED_BY_EAR)
           'hub_pet_dance': 'Желе\u0301йка — пам\'ята\u0301є ваш та\u0301нець!',
           # «хвоста́», not «хво́ста» (the customer's ear, 2026-12-13): the stress mark on its last syllable
-          'lazur_kite_ask': 'Мій повітряний змій без хвоста\u0301! Допоможи доплести бантики по порядку.'}
+          'lazur_kite_ask': 'Мій повітряний змій без хвоста\u0301! Допоможи доплести бантики по порядку.',
+          # the first world's spring and summer (WORLD-31): «пи́санка» and «Купа́ла» stressed before the model is heard -
+          # a stress missed by it was heard by the customer in another line (2026-12-13)
+          'queen_egg_ask': 'Весна прийшла! Я розписала пи\u0301санку тільки наполовину. Знайди другу половинку візерунка — як у дзеркалі.',
+          'queen_egg_thanks': 'Яка гарна пи\u0301санка вийшла! Подарую її рідним. Дякую тобі!',
+          'unicorn_wreath_ask': 'Сьогодні Купа\u0301ла! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?'}
 # A word for the model to say before the line, cut out of the clip (LEARN-33). The model may give the very first sound
 # of its audio eaten: «Прочитай…» came with no «П», «Ось…» with its «О» begun from the middle (the customer's ear,
 # 2026-12-01, twice; the transcription heard both as their text - it fills a word in). So the first sound of the audio

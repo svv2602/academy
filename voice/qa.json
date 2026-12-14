@@ -8310,5 +8310,88 @@
   "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/queen_egg_ask@Sulafat": {
+  "text": "Весна прийшла! Я розписала писанку тільки наполовину. Знайди другу половинку візерунка — як у дзеркалі.",
+  "heard": "Весна прийшла, я розписала писанку тільки наполовину. Знайди другу половинку візерунка, як у дзеркалі.",
+  "score": 1.0,
+  "said": "Весна прийшла! Я розписала пи́санку тільки наполовину. Знайди другу половинку візерунка — як у дзеркалі.",
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/queen_egg_thanks@Sulafat": {
+  "text": "Яка гарна писанка вийшла! Подарую її рідним. Дякую тобі!",
+  "heard": "Яка гарна писанка вийшла! Подарую її рідним. Дякую тобі.",
+  "score": 1.0,
+  "said": "Яка гарна пи́санка вийшла! Подарую її рідним. Дякую тобі!",
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/unicorn_wreath_ask@Sulafat": {
+  "text": "Сьогодні Купала! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?",
+  "heard": "Сьогодні Купала! Сплетімо вінок і пустимо його на воду! Яка квітка буде наступною?",
+  "score": 1.0,
+  "said": "Сьогодні Купа́ла! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?",
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/unicorn_wreath_thanks@Sulafat": {
+  "text": "Дивись, наш вінок пливе по воді! Дякую тобі!",
+  "heard": "Дивись, наш вінок пливе по воді. Дякую тобі.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fairy_wreath_hint_1": {
+  "text": "Подивись, як квіти йдуть по колу одна за одною.",
+  "heard": "Подивись, як квіти йдуть по колу одна за одною.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fairy_wreath_hint_2": {
+  "text": "Назви квіти по черзі — і почуєш, яка буде наступна.",
+  "heard": "Назви квіти по черзі, і почуєш, яка буде наступна.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/deer_leaves_ask@Charon": {
+  "text": "Осінь! Листочки падають. Допоможи покласти кожен листочок на свою купку.",
+  "heard": "Осінь, листочки падають! Допоможи покласти кожен листочок на свою купку.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/deer_leaves_thanks@Charon": {
+  "text": "Які гарні купки листя! Тепер я можу в них стрибати! Дякую!",
+  "heard": "Які гарні купки листя! Тепер я можу в них стрибати. Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fairy_leaves_hint_1": {
+  "text": "Подивись на колір і на форму листочка.",
+  "heard": "Подивись на колір і на форму листочка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fairy_leaves_hint_2": {
+  "text": "Спершу знайди купки такого кольору, а потім — такої форми.",
+  "heard": "Спершу знайди кубки такого кольору, а потім такої форми.",
+  "score": 0.981,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

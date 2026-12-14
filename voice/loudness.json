@@ -3784,10 +3784,30 @@
   "tp": -6.39,
   "sha256": "15d0ee8ea2e6042c63ea80ba02d249334abcac8b0095decc7aca809b9bf490df"
  },
+ "worlds-data/seasons/voice/seasons/deer_leaves_ask@Charon.mp3": {
+  "lufs": -18.0,
+  "tp": -2.73,
+  "sha256": "f0406f3c1868f10b93a72c3c3a583ae22c6b7c9c9adb5ba4e5b1bc7bc7f5db6c"
+ },
+ "worlds-data/seasons/voice/seasons/deer_leaves_thanks@Charon.mp3": {
+  "lufs": -18.12,
+  "tp": -2.15,
+  "sha256": "50ba03eff6987586cea674f00bb19ed585e77419ccd1f7e81008c80fc5f0b943"
+ },
  "worlds-data/seasons/voice/seasons/fairy_autumn.mp3": {
   "lufs": -18.01,
   "tp": -1.76,
   "sha256": "a175d5f311e126e050d4640bcf32de036ba671868219ce30e56b330fd26473c1"
+ },
+ "worlds-data/seasons/voice/seasons/fairy_leaves_hint_1.mp3": {
+  "lufs": -18.15,
+  "tp": -2.46,
+  "sha256": "7985d451e3f7268e8994fb18f442d1f8fff6987a54324f6ffa9842f88f8fb67a"
+ },
+ "worlds-data/seasons/voice/seasons/fairy_leaves_hint_2.mp3": {
+  "lufs": -18.15,
+  "tp": -2.01,
+  "sha256": "baddd1f1f3873e46b9f55d1ccb473aceac9c1f4b9a72d49046625881ad3cfb6b"
  },
  "worlds-data/seasons/voice/seasons/fairy_spring.mp3": {
   "lufs": -18.02,
@@ -3798,6 +3818,16 @@
   "lufs": -18.08,
   "tp": -2.54,
   "sha256": "9c2d193a05ff99bf65e4bde2d9555ecfc1b54321fd09f109da2d437ae838306d"
+ },
+ "worlds-data/seasons/voice/seasons/fairy_wreath_hint_1.mp3": {
+  "lufs": -18.06,
+  "tp": -2.59,
+  "sha256": "54b87b5013ffbfca988a769f78c7d9fb836b39362171fe32557e4c89f6b2ec52"
+ },
+ "worlds-data/seasons/voice/seasons/fairy_wreath_hint_2.mp3": {
+  "lufs": -18.27,
+  "tp": -2.06,
+  "sha256": "dfb8c8d05fdb890fe6f4278a8a0d9d442b428aacd2f2cf7c51840bde4bd6dec8"
  },
  "worlds-data/seasons/voice/seasons/forest_acorns_hint_1@Leda.mp3": {
   "lufs": -18.08,
@@ -3918,6 +3948,16 @@
   "lufs": -18.14,
   "tp": -2.46,
   "sha256": "bf1464649d45068f92615d1a0d972c31bf944e5773f9e954f208acfcdae33ac5"
+ },
+ "worlds-data/seasons/voice/seasons/queen_egg_ask@Sulafat.mp3": {
+  "lufs": -17.99,
+  "tp": -3.12,
+  "sha256": "39bb0057e1bd0415a27528df662378dc61a044eb806a6e333e76402d557750d9"
+ },
+ "worlds-data/seasons/voice/seasons/queen_egg_thanks@Sulafat.mp3": {
+  "lufs": -18.02,
+  "tp": -4.99,
+  "sha256": "69fbb8fcc7397b3abb9557f3c6e5a32da639e29eba775bf1ff3b8a66ceae7baa"
  },
  "worlds-data/seasons/voice/seasons/sea_autumn_ask@Orus.mp3": {
   "lufs": -18.03,
@@ -4078,6 +4118,16 @@
   "lufs": -17.98,
   "tp": -3.09,
   "sha256": "04ca0c256371867005ba70cc16992b52fa4da0400e188830ee6ca6b9b67361dc"
+ },
+ "worlds-data/seasons/voice/seasons/unicorn_wreath_ask@Sulafat.mp3": {
+  "lufs": -17.96,
+  "tp": -5.08,
+  "sha256": "3eda2c203a589d98e8274ebd9063bdf1aa39bb93f38cf9878ec2d1b4b41798d5"
+ },
+ "worlds-data/seasons/voice/seasons/unicorn_wreath_thanks@Sulafat.mp3": {
+  "lufs": -17.99,
+  "tp": -3.27,
+  "sha256": "f4700db06e69a973fecad0955cf2972d4a7a7601006acd01e1ec6319760cb89b"
  },
  "worlds-data/seasons/voice/seasons/veterok_birds_ask@Leda.mp3": {
   "lufs": -17.98,

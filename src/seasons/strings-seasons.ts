@@ -100,6 +100,19 @@ const uk = {
   kakao_harvest_thanks: 'Усе полічено! Буде борошно на пироги. Дякую!',
   sweet_harvest_hint_1: 'Спочатку полічи снопи десятками.',
   sweet_harvest_hint_2: 'Десять, двадцять, тридцять — а потім додай окремі колоски.',
+  // --- the first world's spring, summer and autumn (src/worlds/fairy/year-requests.ts): the Queen's «Писанка» (the hints
+  // the cat's of the Sweet Land's snowflake, sweet_snow_hint_1/2), the unicorn's «Вінок на Купала» at the pond, the
+  // fawn's «Листя»
+  queen_egg_ask: 'Весна прийшла! Я розписала писанку тільки наполовину. Знайди другу половинку візерунка — як у дзеркалі.',
+  queen_egg_thanks: 'Яка гарна писанка вийшла! Подарую її рідним. Дякую тобі!',
+  unicorn_wreath_ask: 'Сьогодні Купала! Сплетімо вінок і пустимо його на воду. Яка квітка буде наступною?',
+  unicorn_wreath_thanks: 'Дивись, наш вінок пливе по воді! Дякую тобі!',
+  fairy_wreath_hint_1: 'Подивись, як квіти йдуть по колу одна за одною.',
+  fairy_wreath_hint_2: 'Назви квіти по черзі — і почуєш, яка буде наступна.',
+  deer_leaves_ask: 'Осінь! Листочки падають. Допоможи покласти кожен листочок на свою купку.',
+  deer_leaves_thanks: 'Які гарні купки листя! Тепер я можу в них стрибати! Дякую!',
+  fairy_leaves_hint_1: 'Подивись на колір і на форму листочка.',
+  fairy_leaves_hint_2: 'Спершу знайди купки такого кольору, а потім — такої форми.',
 };
 
 const spoken = {
@@ -116,6 +129,8 @@ const spoken = {
   mertsal_birds_ask: 'joy', mertsal_birds_q: 'warm', mertsal_birds_thanks: 'warm', sky_autumn: 'joy',
   veterok_birds_ask: 'joy', veterok_birds_q: 'warm', veterok_birds_thanks: 'joy', sky_spring: 'joy',
   lazur_kite_ask: 'warm', lazur_kite_thanks: 'joy',
+  queen_egg_ask: 'warm', queen_egg_thanks: 'warm', unicorn_wreath_ask: 'joy', unicorn_wreath_thanks: 'joy', fairy_wreath_hint_1: 'warm', fairy_wreath_hint_2: 'warm',
+  deer_leaves_ask: 'joy', deer_leaves_thanks: 'joy', fairy_leaves_hint_1: 'warm', fairy_leaves_hint_2: 'warm',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -134,6 +149,9 @@ const cast = {
   veterok_birds_ask: { world: 'sky', who: 'veterok' }, veterok_birds_q: { world: 'sky', who: 'veterok' }, veterok_birds_thanks: { world: 'sky', who: 'veterok' },
   lazur_kite_ask: { world: 'sky', who: 'lazur' }, lazur_kite_thanks: { world: 'sky', who: 'lazur' },
   queen_amulet: { world: 'fairy', who: 'queen' },
+  queen_egg_ask: { world: 'fairy', who: 'queen' }, queen_egg_thanks: { world: 'fairy', who: 'queen' },
+  unicorn_wreath_ask: { world: 'fairy', who: 'unicorn' }, unicorn_wreath_thanks: { world: 'fairy', who: 'unicorn' },
+  deer_leaves_ask: { world: 'fairy', who: 'deer' }, deer_leaves_thanks: { world: 'fairy', who: 'deer' },
   polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
   tyanuchka_fair_ask: { world: 'sweet', who: 'tyanuchka' }, tyanuchka_fair_thanks: { world: 'sweet', who: 'tyanuchka' },
   kakao_harvest_ask: { world: 'sweet', who: 'kakao' }, kakao_harvest_thanks: { world: 'sweet', who: 'kakao' },
