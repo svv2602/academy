@@ -2132,8 +2132,10 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
      * world in the background, so only the change of world itself can bring the probe world into the cache.
      */
     const travelSave = () => {
+      // a new game (its scene at "Play", as before the scene waited at the Crystal): a game played before is met at the
+      // launch with "welcome back" and the world's own word, and a hint is turned away while they sound - "need_net"
+      // of a refusal with them (a red gate on a slow runner, 2026-12-14)
       const s = seenPrologue(baseSave());
-      s.played = true; s.launches = 1;
       s.worlds.fairy.quests = { ...OUT_OF_ORDER };
       s.worlds.fairy.flags = { ...s.worlds.fairy.flags, [CHAINS_FLAG]: true };
       return s;
@@ -2179,6 +2181,8 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
         await passPrologue(page, T);
         await until(() => { if (__game.story?.active) { __game.story.skip(); return false; } if (__game.flyoverPlayer?.active) { __game.flyoverPlayer.skip(); return false; } return !__game.busy && !__game.story?.active; }, null, 'the game stayed busy after "Play"');
       };
+      /** No line sounds (the cat's first hint said out): a hint said over one ("need_net" of a refusal) is turned away. */
+      const quiet = () => until(() => !__game.speaking, null, 'a line still sounds after 60 s');
       /** The heroine walks: "forward" is held until she has moved half a step, however slow the frames are. */
       const walks = async () => {
         const from = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
@@ -2267,7 +2271,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
         }, null, 'the game stayed busy after the book was closed');
         return seen;
       };
-      return { ctx, page, g, until, start, walks, state, travel, solveWith, book, expected };
+      return { ctx, page, g, until, start, quiet, walks, state, travel, solveWith, book, expected };
     };
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -2611,6 +2615,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       await p.g((m) => { window.__travelMark = m; __game.teleport(1.5, 11); }, mark);
       await p.until(() => Math.abs(__game.hero.root.position.x - 1.5) < 0.01, null, 'the heroine was not moved');
       const home = await p.state();
+      await p.quiet();
       const clipsBefore = await p.g(() => __game.voice.clips);
       const refused = await p.travel(PROBE);
       if (refused.ok !== false) fail(`${name}: __game.travel('${PROBE}') answered ${refused.ok} with the files of the world gone, expected false`);
@@ -2653,6 +2658,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       const before = await p.g((id) => __game.worlds.status(id), PROBE);
       if (before !== 'none') fail(`${name}: the probe world is "${before}" before the change, expected "none": the closed portal is tried on a world in the cache`);
       await offline(p);
+      await p.quiet();
       const home = await p.state();
       const layer = await p.g(() => ({ clips: __game.voice.clips, frames: __game.fade.frames }));
       const refused = await p.travel(PROBE);
