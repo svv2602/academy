@@ -3330,9 +3330,9 @@
   "sha256": "34a7642dc0251eac9bf3ac0ff909f6f8d10500ac9f2656411ddde079109f925c"
  },
  "worlds-data/reserve/voice/reserve/reserve_story_back_1.mp3": {
-  "lufs": -17.98,
-  "tp": -2.73,
-  "sha256": "e6898d7e9ab9f40aacfb1a6466d12dabf7343f29c95193d4cdff4ca99dcf9aa0"
+  "lufs": -17.93,
+  "tp": -2.16,
+  "sha256": "410ebe2205cb2a6f2cb912ff0667ec78236f21575b30b1d9b21493b17a98f694"
  },
  "worlds-data/reserve/voice/reserve/reserve_story_back_2.mp3": {
   "lufs": -18.01,

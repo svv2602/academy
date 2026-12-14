@@ -157,7 +157,9 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
 # and the line begins after a real pause, with its whole attack. By the key of the line, as SAY_AS; the record keeps it
 # as `lead`, so a clip made without it is recorded anew. The lead-in must make a pause («…») and is no word of the line.
 # «Умилася» came with no «У» (the customer's ear, 2026-12-14).
-LEAD_IN = {'lq_read': 'Так…', 'lh_read': 'Так…', 'glade_washed': 'Так…'}
+LEAD_IN = {'lq_read': 'Так…', 'lh_read': 'Так…', 'glade_washed': 'Так…',
+           # «Пірʼїни» came with its beginning lost (the customer's ear, 2026-12-14)
+           'reserve_story_back_1': 'Так…'}
 # A short imperative line («Тепер повтори!») is taken for an instruction: the model reads the style prompt aloud.
 # The second try says where the words to speak begin.
 STRICT = ' Скажи лише ці слова:'
