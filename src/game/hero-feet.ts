@@ -4,8 +4,7 @@ import type { ShoesId } from './wardrobe';
 /**
  * The shapes on her shoes (step 1г of the wardrobe, the plan the customer took 2026-12-10): a bow on the toe of each
  * shoe with the bow (`bow`), little wings at the heel of each winged shoe (`winged`) that beat fast in the air and
- * slowly on the ground, the shaft of each boot (`boots`) round her shin with a light cuff at its top (the customer
- * 2026-12-14: «сделать ботиночки»). Our own shapes on the bones of the feet - they bend with the foot in every clip and change no
+ * slowly on the ground. Our own shapes on the bones of the feet - they bend with the foot in every clip and change no
  * bone (the feet check of the block heroine stays as it was). They add no draw call: their vertices join her own skinned
  * mesh and material (the sky with Pip stands at 139 of its 140 calls), each piece on a pivot bone of its own hung on a
  * foot bone (`hero-bow-l` and the rest) - a pivot scaled to nothing hides its piece, the wings' pivots beat. Their
@@ -15,18 +14,14 @@ import type { ShoesId } from './wardrobe';
 
 /** The bones of a foot, by side. */
 const FOOT: Readonly<Record<'l' | 'r', readonly string[]>> = { l: ['foot_l', 'ball_l', 'ball_leaf_l'], r: ['foot_r', 'ball_r', 'ball_leaf_r'] };
-const CALF: Readonly<Record<'l' | 'r', string>> = { l: 'calf_l', r: 'calf_r' };
 /** The bow's colour: pink on the white shoes, white on coloured ones (and pink again on a white-ish colour). */
 export const BOW_PINK = '#ff7eb6', BOW_WHITE = '#ffffff';
-/** The wings bigger and brighter than the first cream ones (the customer 2026-12-14: «крылышки крупнее и ярче»). */
+/** The wings bigger and brighter than the first cream ones, raised (the customer 2026-12-14: «крылышки крупнее и ярче»,
+ * «крылышки - подымать»). */
 const WING = '#ffd23f';
 export const WING_SIZE = 0.95;
-/** The boots' shaft: the shoes' colour, red on the white ones; its cuff light. */
-export const BOOT_RED = '#d8343a', BOOT_CUFF = '#fff6e6';
-/** The shaft: from just under her ankle bone up this share of her shin, this much off her leg (m), its cuff this tall. */
-export const BOOT_UP = 0.42, BOOT_OFF = 0.006, CUFF_TALL = 0.022, BOOT_FLARE = 1.2;
-type Kind = 'bow' | 'wing' | 'boot' | 'cuff';
-const KINDS: readonly Kind[] = ['bow', 'wing', 'boot', 'cuff'];
+/** The lowest feather's rise over the foot, radians, the next ones this much higher each. */
+export const WING_RISE = 0.55, WING_FAN = 0.32;
 /** The wings' beat: radians either side, beats a second on the ground and in the air. */
 export const BEAT = { swing: 0.35, ground: 3, air: 16 } as const;
 
@@ -56,10 +51,13 @@ export function bowGeometry(size: number): THREE.BufferGeometry {
   return merge([lobe(1), lobe(-1), tail(1), tail(-1), knot]);
 }
 
-/** Wings in their own frame: the hinge at the origin along x (the foot), three feathers fanned back and up, out to +z. */
+/**
+ * Wings in their own frame: the hinge at the origin along x (the foot), three feathers fanned back and up, out to +z (a
+ * feather out to -x turns up by a turn about -z; the first ones turned about +z and lay down along the ground).
+ */
 export function wingGeometry(size: number): THREE.BufferGeometry {
   const feather = (i: number) => new THREE.IcosahedronGeometry(size * 0.5, 0).scale(1, 0.18, 0.32)
-    .translate(-size * 0.45, 0, 0).rotateZ(0.35 + i * 0.32).translate(0, 0, size * (0.06 + i * 0.03));
+    .translate(-size * 0.45, 0, 0).rotateZ(-(WING_RISE + i * WING_FAN)).translate(0, 0, size * (0.06 + i * 0.03));
   return merge([feather(0), feather(1), feather(2)]);
 }
 
@@ -79,50 +77,6 @@ function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
  * the model is scaled): their vertices join its geometry (a copy of it), their pivots its skeleton. Nothing happens -
  * no shapes - if the mesh is not of the kind (one material, bound as attached, no morphs).
  */
-/** Sides of the shaft round her shin, rings up it. */
-export const SHAFT_SIDES = 12;
-/**
- * The boot's shaft round the points of her shin `pts` (world, rest pose) from `y0` to `y1`, an open tube a little off
- * her leg (BOOT_OFF) at each ring's widest, and its cuff - a band a little wider over its top (CUFF_TALL). Both in the
- * world of her rest pose; the cuff's from `y1` up, the shaft's from `y0`.
- */
-export function shaftGeometry(pts: readonly THREE.Vector3[], y0: number, y1: number): { shaft: THREE.BufferGeometry; cuff: THREE.BufferGeometry } {
-  const RINGS = 4;
-  // a ring by the shin's points near its height (the nearest ones if few): its middle and their middle distance - the
-  // widest of them were the shoe's top, the shaft stood off it like a bell
-  const ring = (y: number, band: number) => {
-    const near = pts.filter((p) => Math.abs(p.y - y) < band);
-    const use = near.length >= 6 ? near : [...pts].sort((p, q) => Math.abs(p.y - y) - Math.abs(q.y - y)).slice(0, 12);
-    const cx = use.reduce((s, p) => s + p.x, 0) / use.length, cz = use.reduce((s, p) => s + p.z, 0) / use.length;
-    const d = use.map((p) => Math.hypot(p.x - cx, p.z - cz)).sort((p, q) => p - q);
-    return { cx, cz, r: d[Math.floor(d.length / 2)] + BOOT_OFF, y };
-  };
-  const tube = (rings: { cx: number; cz: number; r: number; y: number }[]) => {
-    const pos: number[] = [], nor: number[] = [], idx: number[] = [];
-    for (const rg of rings) for (let k = 0; k < SHAFT_SIDES; k++) {
-      const t = (k / SHAFT_SIDES) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
-      pos.push(rg.cx + c * rg.r, rg.y, rg.cz + s * rg.r); nor.push(c, 0, s);
-    }
-    for (let j = 0; j + 1 < rings.length; j++) for (let k = 0; k < SHAFT_SIDES; k++) {
-      const a = j * SHAFT_SIDES + k, b = j * SHAFT_SIDES + ((k + 1) % SHAFT_SIDES), c = a + SHAFT_SIDES, d = b + SHAFT_SIDES;
-      idx.push(a, c, b, b, c, d);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setIndex(idx);
-    return g.toNonIndexed();
-  };
-  const band = (y1 - y0) / (RINGS - 1);
-  const rings = Array.from({ length: RINGS }, (_, j) => ring(y0 + band * j, band * 0.6));
-  // the shaft never narrower going down than up (a boot is no tighter at the ankle than above it), nor wider than
-  // BOOT_FLARE of its top
-  for (let j = RINGS - 2; j >= 0; j--) rings[j].r = Math.min(Math.max(rings[j].r, rings[j + 1].r * 0.95), rings[RINGS - 1].r * BOOT_FLARE);
-  const top = rings[RINGS - 1], lip = 0.004;
-  const cuff = tube([{ ...top, r: top.r + lip, y: y1 - CUFF_TALL * 0.3 }, { ...top, r: top.r + lip * 1.5, y: y1 + CUFF_TALL * 0.7 }]);
-  return { shaft: tube(rings), cuff };
-}
-
 export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.Object3D>): Feet {
   const none: Feet = { set() {}, update() {} };
   const src = mesh.geometry, mat = mesh.material;
@@ -131,7 +85,7 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
   const skinIndex = src.getAttribute('skinIndex'), skinWeight = src.getAttribute('skinWeight');
   const count = src.getAttribute('position').count, v = new THREE.Vector3();
   // the pieces: each with its pivot and its shape in the world of the rest pose
-  const pieces: { kind: Kind; pivot: THREE.Bone; geo: THREE.BufferGeometry }[] = [];
+  const pieces: { kind: 'bow' | 'wing'; pivot: THREE.Bone; geo: THREE.BufferGeometry }[] = [];
   for (const side of ['l', 'r'] as const) {
     const ids = new Set(FOOT[side].map((b) => names.indexOf(b)).filter((i) => i >= 0));
     const foot = bones[FOOT[side][0]], ball = bones[FOOT[side][1]];
@@ -151,11 +105,11 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
     if (out.dot(mid.clone().sub(mesh.getWorldPosition(new THREE.Vector3())).setY(0)) < 0) out.negate();
     const along = pts.map((p) => p.clone().sub(mid).dot(fwd)), lo = Math.min(...along), hi = Math.max(...along), len = hi - lo;
     const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fwd, up, out));
-    const pivot = (name: string, at: THREE.Vector3, on: THREE.Object3D = foot) => {
+    const pivot = (name: string, at: THREE.Vector3) => {
       const p = new THREE.Bone(); p.name = name; p.visible = false;
       p.position.copy(at); p.quaternion.copy(turn); p.updateMatrixWorld(true);
       const shape = p.matrixWorld.clone();
-      on.attach(p);
+      foot.attach(p);
       return { p, shape };
     };
     // the bow: on the top of the toe, two thirds of the way to its tip
@@ -170,29 +124,10 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
     wingAt.addScaledVector(out, outMost.clone().sub(mid).dot(out));
     const wing = pivot(`hero-wing-${side}`, wingAt);
     pieces.push({ kind: 'wing', pivot: wing.p, geo: wingGeometry(len * WING_SIZE).applyMatrix4(wing.shape) });
-    // the boot: a shaft round her shin from the ankle up, on the calf bone (it bends with the knee, not the foot)
-    const calf = bones[CALF[side]], ci = names.indexOf(CALF[side]);
-    if (!calf || ci < 0) continue;
-    const knee = calf.getWorldPosition(new THREE.Vector3());
-    const y0 = a.y - 0.01, y1 = a.y + (knee.y - a.y) * BOOT_UP;
-    const shin: THREE.Vector3[] = [];
-    for (let i = 0; i < count; i++) {
-      let w = 0;
-      for (let k = 0; k < 4; k++) if (skinIndex.getComponent(i, k) === ci) w += skinWeight.getComponent(i, k);
-      if (w < 0.5) continue;
-      const p = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
-      if (p.y >= y0 && p.y <= y1 + CUFF_TALL) shin.push(p.clone());
-    }
-    if (shin.length < 8) continue;
-    const boot = pivot(`hero-boot-${side}`, new THREE.Vector3(a.x, y0, a.z), calf);
-    const g = shaftGeometry(shin, y0, y1);
-    pieces.push({ kind: 'boot', pivot: boot.p, geo: g.shaft });
-    const cuff = pivot(`hero-cuff-${side}`, new THREE.Vector3(a.x, y1, a.z), calf);
-    pieces.push({ kind: 'cuff', pivot: cuff.p, geo: g.cuff });
   }
   if (!pieces.length) return none;
-  // the bows first, then the wings, the shafts and their cuffs: each kind's vertices one run, coloured as one
-  pieces.sort((x, y) => KINDS.indexOf(x.kind) - KINDS.indexOf(y.kind));
+  // the bows first, then the wings: each kind's vertices one run, coloured as one
+  pieces.sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'bow' ? -1 : 1));
 
   // The pivots join the skeleton: a pivot's bind is its world now, so at rest it moves nothing. In the attached bind
   // a vertex is skinned as bone x boneInverse x bindMatrix x position: the shapes go in through the bind's inverse.
@@ -233,38 +168,35 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
   geo.computeBoundingBox(); geo.computeBoundingSphere();
   // their colours: 0 on her own vertices, the bow's (set by the shoes) and the wings' on theirs
   const tint = new Uint8Array(total * 4), tintAttr = new THREE.BufferAttribute(tint, 4, true);
-  const range: Record<Kind, number[]> = { bow: [total, 0], wing: [total, 0], boot: [total, 0], cuff: [total, 0] };
+  const range = { bow: [total, 0], wing: [total, 0] };
   let from = count;
   for (const pc of pieces) {
     const m = pc.geo.getAttribute('position').count, r = range[pc.kind];
     r[0] = Math.min(r[0], from); r[1] = Math.max(r[1], from + m); from += m;
   }
   // the attribute of her geometry as it is then: the puffed sleeves (./hero.ts puffOf) take a copy of it after this
-  const tintRange = (kind: Kind, hex: string) => {
+  const tintRange = (kind: 'bow' | 'wing', hex: string) => {
     const attr = (mesh.geometry.getAttribute('feetTint') ?? tintAttr) as THREE.BufferAttribute, arr = attr.array as Uint8Array;
     const c = new THREE.Color(hex), q = [c.r, c.g, c.b].map((x) => Math.round(x * 255));
     for (let i = range[kind][0]; i < range[kind][1]; i++) arr.set([q[0], q[1], q[2], 255], i * 4);
     attr.needsUpdate = true;
   };
   tintRange('wing', WING);
-  tintRange('cuff', BOOT_CUFF);
   geo.setAttribute('feetTint', tintAttr);
   mesh.geometry = geo;
   tintOver(mat);
 
   const wings = pieces.filter((p) => p.kind === 'wing').map((p) => ({ b: p.pivot, base: p.pivot.quaternion.clone() }));
   const flap = new THREE.Quaternion(), axis = new THREE.Vector3(1, 0, 0);
-  let bowHex = '', bootHex = '';
+  let bowHex = '';
   let beating = false;
   return {
     set(shoes, shoeColor, covered = false) {
       const hex = bowColour(shoeColor);
       if (hex !== bowHex) { bowHex = hex; tintRange('bow', hex); }
-      const boot = shoeColor ?? BOOT_RED;
-      if (boot !== bootHex) { bootHex = boot; tintRange('boot', boot); }
-      const kinds: readonly Kind[] = covered ? [] : shoes === 'bow' ? ['bow'] : shoes === 'winged' ? ['wing'] : shoes === 'boots' ? ['boot', 'cuff'] : [];
-      for (const p of pieces) { const on = kinds.includes(p.kind); p.pivot.visible = on; p.pivot.scale.setScalar(on ? 1 : 1e-4); }
-      beating = kinds.includes('wing');
+      const kind = covered ? null : shoes === 'bow' ? 'bow' : shoes === 'winged' ? 'wing' : null;
+      for (const p of pieces) { p.pivot.visible = p.kind === kind; p.pivot.scale.setScalar(p.kind === kind ? 1 : 1e-4); }
+      beating = kind === 'wing';
       if (!beating) for (const w of wings) w.b.quaternion.copy(w.base);
     },
     update(time, grounded) {

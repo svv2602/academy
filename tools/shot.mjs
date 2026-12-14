@@ -2060,7 +2060,7 @@ try {
         const body = await g(async (feet) => {
           const THREE = __game.THREE, { model, root } = __game.hero, meshes = [], bones = {};
           // the pivots of the shapes on her shoes (src/game/hero-feet.ts, hero-bow-l and the rest) are no bones of the game skeleton
-          model.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); if (o.isBone && !/^hero-(bow|wing|boot|cuff)-[lr]$/.test(o.name)) bones[o.name] = o; });
+          model.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); if (o.isBone && !/^hero-(bow|wing)-[lr]$/.test(o.name)) bones[o.name] = o; });
           const out = { meshes: meshes.length, bones: Object.keys(bones).length, feet: [], seat: [] };
           if (meshes.length !== 1) return out;
           // Every clip of hers, sampled 13 times on a mixer of its own; the game's mixer poses her again in the next frame.
@@ -2380,21 +2380,20 @@ async (ids) => {
                 (byPivot[name] ??= new Set()).add(c);
               }
               const one = (n) => (byPivot[n]?.size === 1 ? [...byPivot[n]][0] : null);
-              const want = ['hero-boot-l', 'hero-boot-r', 'hero-bow-l', 'hero-bow-r', 'hero-cuff-l', 'hero-cuff-r', 'hero-wing-l', 'hero-wing-r'];
-              const pair = (n) => one(`${n}-l`) === one(`${n}-r`), apart = ['hero-bow-l', 'hero-wing-l', 'hero-boot-l', 'hero-cuff-l'].map(one);
-              if (Object.keys(byPivot).sort().join() !== want.join() || want.some((n) => !one(n)) || !['hero-bow', 'hero-wing', 'hero-boot', 'hero-cuff'].every(pair) || new Set(apart).size !== apart.length)
+              const want = ['hero-bow-l', 'hero-bow-r', 'hero-wing-l', 'hero-wing-r'];
+              if (Object.keys(byPivot).sort().join() !== want.join() || want.some((n) => !one(n)) || one('hero-bow-l') !== one('hero-bow-r') || one('hero-wing-l') !== one('hero-wing-r') || one('hero-bow-l') === one('hero-wing-l'))
                 out.push(`the shapes' colours by pivot: ${JSON.stringify(Object.fromEntries(Object.entries(byPivot).map(([k, v]) => [k, [...v]])))}`);
               W.wear('shoes'); W.shoeColor(null);
             }
-            const shapes = () => { const n = []; __game.hero.model.traverse((o) => { if (/^hero-(bow|wing|boot|cuff)-/.test(o.name) && o.visible) n.push(o.name); }); return n.sort().join(','); };
-            const wantShapes = { shoes: '', boots: 'hero-boot-l,hero-boot-r,hero-cuff-l,hero-cuff-r', bow: 'hero-bow-l,hero-bow-r', winged: 'hero-wing-l,hero-wing-r' };
+            const shapes = () => { const n = []; __game.hero.model.traverse((o) => { if (/^hero-(bow|wing)-/.test(o.name) && o.visible) n.push(o.name); }); return n.sort().join(','); };
+            const wantShapes = { shoes: '', boots: '', bow: 'hero-bow-l,hero-bow-r', winged: 'hero-wing-l,hero-wing-r' };
             for (const [pair, want] of Object.entries(wantShapes)) {
               W.wear(pair);
               if (shapes() !== want) out.push(`${pair}: the shapes on the shoes are "${shapes()}", "${want}" wanted`);
               // no mesh of their own - vertices of hers, no draw call more (the sky with Pip: 139 of 140); a hidden one's pivot is
               // scaled to nothing
-              __game.hero.model.traverse((o) => { if (o.isMesh && /^hero-(feet|bow|wing|boot|cuff)/.test(o.name)) out.push(`${o.name} is a mesh of its own`); });
-              __game.hero.model.traverse((o) => { if (/^hero-(bow|wing|boot|cuff)-/.test(o.name) && (o.scale.x > 0.5) !== o.visible) out.push(`${pair}: ${o.name} scaled ${o.scale.x}`); });
+              __game.hero.model.traverse((o) => { if (o.isMesh && /^hero-(feet|bow|wing)/.test(o.name)) out.push(`${o.name} is a mesh of its own`); });
+              __game.hero.model.traverse((o) => { if (/^hero-(bow|wing)-/.test(o.name) && (o.scale.x > 0.5) !== o.visible) out.push(`${pair}: ${o.name} scaled ${o.scale.x}`); });
             }
             W.wear('shoes');
             return out.slice(0, 5);
