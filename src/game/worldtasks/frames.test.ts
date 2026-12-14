@@ -41,6 +41,7 @@ import { generateWeigh, showWeighInWorld } from './weigh';
 import { taskFrame } from './core';
 import { showGladesInWorld } from './glades';
 import { generateHalf, showHalfInWorld } from './half-show';
+import { generateWreath, showWreathInWorld } from './wreath';
 import { generateHouse, showHouseInWorld } from './house';
 import { generateLock, showLockInWorld } from './lock';
 import { generateScales, showScalesInWorld } from './scales';
@@ -96,6 +97,8 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   showStepsInWorld: (l) => showStepsInWorld(new THREE.Scene(), generateSteps(l, createRng(`f-steps-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showLockInWorld: (l) => showLockInWorld(new THREE.Scene(), generateLock(l, createRng(`f-lock-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showHalfInWorld: (l, upright) => showHalfInWorld(new THREE.Scene(), generateHalf(l, createRng(`f-half-${l}`), HALF_LINES), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright }),
+  // the wreath of Kupala (./wreath.ts)
+  showWreathInWorld: (l, upright) => showWreathInWorld(new THREE.Scene(), generateWreath(l, createRng(`f-wreath-${l}`), HALF_LINES), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright }),
   showCloudsInWorld: (l) => showCloudsInWorld(new THREE.Scene(), generateClouds('add', l, createRng(`f-clouds-${l}`)), { x: 0, z: 0, y: 1.5, facing: 0, length: 12 }, hooks,
     { reach: 60, scope: scope(), hero: { root: new THREE.Object3D(), heading: 0 } }),
   showWindsInWorld: (l) => showWindsInWorld(new THREE.Scene(), generateWinds(l, createRng(`f-winds-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
