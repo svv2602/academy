@@ -34,6 +34,8 @@ import { afterMistake, type ShownHint } from './flow';
 import { WON_MS, clearFlights, flyRight, flyWrong, type Slot } from './fly';
 import { numpad } from './numpad';
 import { icon, signHtml } from '../../ui/icons';
+import { artKnown, loadArt } from '../../core/art';
+import { speakerId } from '../../core/voice';
 import { isTens } from '../tasks/tens';
 import { countView } from './count';
 import { addView } from './add';
@@ -260,6 +262,16 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   if (!faceEl) { faceEl = el('div', 't-face'); faceEl.id = 'taskFace'; card.insertBefore(faceEl, card.firstChild); }
   faceEl.innerHTML = !hooks.face || hooks.face === '🐱' ? signHtml('tab-cat', '🐱') : `<span class="fe">${hooks.face}</span>`;
   faceEl.dataset.face = hooks.face ?? '🐱';
+  // a resident's face is a picture of his model (the art bank, `face-<id>`) once it is there; the emoji stays till then and where there is none
+  const who = hooks.face && hooks.face !== '🐱' ? speakerId(hooks.face) : null, shown = faceEl;
+  if (who && artKnown(`face-${who}`)) {
+    void loadArt(`face-${who}`).then((img) => {
+      if (!img || !shown.isConnected || shown.dataset.face !== hooks.face) return;
+      const c = img.cloneNode(false) as HTMLImageElement;
+      c.className = 'fa'; c.alt = ''; c.draggable = false;
+      shown.replaceChildren(c);
+    });
+  }
   // the condition, read (the customer's «условие пишется текстом» of 2026-12-11): over the stage, its numbers in digits
   const condText = spec.prompt !== null && isQuestion(spec.prompt) && !NO_CONDITION.includes(spec.type) ? conditionText(spec.prompt, spec.cond) : null;
   let condEl = document.getElementById('taskCond');

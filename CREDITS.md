@@ -509,3 +509,7 @@ curl of a vector potential made of drifting plane waves) follows `airFlow` of «
 (https://github.com/spite/codevember-2026, `23/embers.js`, MIT, Copyright (c) 2026 Jaume Sanchez, read 2026-12-13),
 rewritten with the same table of waves; the license's text is in the file. The same wind carries the first world's
 fireflies, fluff, petals, leaves and snow (`src/game/meadow/meadow.ts`). Nothing else of it is taken.
+
+`public/art/face-<id>.webp` (the faces of the residents in the task window, 96×96 px, 2026-12-15) — frames of our own models of
+the residents, taken by the game itself with `tools/face-portraits.mjs` (their own model and light, on a plain cream backdrop);
+not generated pictures.

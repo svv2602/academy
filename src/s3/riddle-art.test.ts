@@ -16,7 +16,7 @@ import { PLOT_JOBS } from '../game/tasks/plot-jobs';
 
 const ART = fileURLToPath(new URL('../../public/art', import.meta.url));
 /** The names the book gives its own pictures (its stream, 2026-12-10). */
-const BOOK = /^(book|sky-post)-/;
+const BOOK = /^(book|sky-post|face)-/;   // the faces of the residents in the task window: tools/face-portraits.mjs
 
 describe('the pictures of the funny word problems', () => {
   it('every story but a catch has a picture name; a catch has none (its picture would give the answer away)', () => {

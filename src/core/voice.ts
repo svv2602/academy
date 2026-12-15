@@ -60,14 +60,17 @@ export const dropped: string[] = [];
 /** The voice of each speaker (the emoji a line is said by) of the world that plays, and the narrator's voice. */
 const voiceOf = new Map<string, string>();
 let narratorVoice: string | null = null;
+/** Which character of the world that plays an emoji speaks for (the table's id): the face of a window takes its picture by it. */
+const idOfEmoji = new Map<string, string>();
+export const speakerId = (emoji: string): string | null => idOfEmoji.get(emoji) ?? null;
 /**
  * The world hands in its table "character - voice" (src/worlds/<id>/voices.ts, VOICE-10). A line of a character is
  * then played from `voice/<key>@<voice>.mp3`, a line of the narrator (or of a speaker the table lacks) from `<key>.mp3`.
  * A next world hands in the list of its own clips beside it (`worldClips`).
  */
 export function setCast(table: { narrator: string; cast: Record<string, { emoji: string; voice: string }> }) {
-  voiceOf.clear();
-  for (const c of Object.values(table.cast)) voiceOf.set(c.emoji, c.voice);
+  voiceOf.clear(); idOfEmoji.clear();
+  for (const [id, c] of Object.entries(table.cast)) { voiceOf.set(c.emoji, c.voice); idOfEmoji.set(c.emoji, id); }
   narratorVoice = table.cast[table.narrator]?.voice ?? null;
 }
 /** The recorded clips of the world that plays, if it has a voice of its own: its id (the folder `voice/<id>/`) and their names. */
