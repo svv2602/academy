@@ -22,7 +22,7 @@ const port = Number(process.argv[2] ?? 4650);
 const worlds = (process.argv[3] ?? 'fairy,forest,sea,sweet,sky,reserve').split(',');
 const only = process.argv[4] ? process.argv[4].split(',') : null;
 /** How a resident is framed when the default (the upper part of the figure) is not right: `h` of the looked-at point's height (0 = base, 1 = top), `d` the distance in heights. */
-const FRAME = { unicorn: { h: 0.84, d: 0.95 }, deer: { h: 0.86, d: 0.9 }, chirika: { h: 0.62, d: 2.4 }, iskorka: { h: 0.5, d: 2.4 }, pantsyr: { h: 0.6, d: 2.0 }, borovik: { h: 0.74 }, shustrik: { h: 0.74, d: 1.2 }, pastila: { h: 0.8, d: 1.0 }, lazur: { h: 0.8, d: 1.0 }, veterok: { h: 0.8, d: 1.0 }, polosatik: { h: 0.8, d: 1.0 } };
+const FRAME = { unicorn: { h: 0.9, d: 1.55 }, deer: { h: 0.86, d: 0.9 }, chirika: { h: 0.62, d: 2.4 }, iskorka: { h: 0.5, d: 2.4 }, pantsyr: { h: 0.5, d: 3.6 }, borovik: { h: 0.74 }, shustrik: { h: 0.74, d: 1.2 }, fox: { h: 0.74, d: 1.9 }, pastila: { h: 0.8, d: 1.0 }, lazur: { h: 0.8, d: 1.0 }, veterok: { h: 0.8, d: 1.0 }, polosatik: { h: 0.8, d: 1.0 } };
 
 const browser = await chromium.launch({ executablePath: chromePath(), args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 mkdirSync(OUT, { recursive: true });
@@ -45,7 +45,8 @@ for (const world of worlds) {
       // everything but the figure and its parents is hidden (a resident may stand in a group of its world: a fairy's NPC)
       const hidden = [], chain = new Set();
       for (let o = root; o; o = o.parent) chain.add(o);
-      const hide = (node) => { for (const c of node.children) { if (c === root || c.isLight || !c.visible) continue; if (chain.has(c)) hide(c); else { c.visible = false; hidden.push(c); } } };
+      const keep = (c) => c.isMesh && c.geometry?.type === 'ConeGeometry' && c.material?.emissive?.getHex() === 0xffc94d;   // the unicorn's horn: a child of the scene, not of the figure
+      const hide = (node) => { for (const c of node.children) { if (c === root || c.isLight || !c.visible || keep(c)) continue; if (chain.has(c)) hide(c); else { c.visible = false; hidden.push(c); } } };
       root.traverse((o) => { o.visible = true; });
       hide(scene);
       const was = { bg: scene.background, fog: scene.fog };
@@ -53,7 +54,8 @@ for (const world of worlds) {
       const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), h = size.y;
       const mid = box.getCenter(new THREE.Vector3());
       const head = new THREE.Vector3(mid.x, box.min.y + h * (frame.h ?? 0.68), mid.z);
-      const fwd = new THREE.Vector3(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y));
+      const turn = root.rotation.y + (frame.turn ?? 0);   // `turn`: the camera goes round the figure when the face looks another way
+      const fwd = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn));
       const cam = camera.clone(); cam.aspect = 1; cam.fov = 28; cam.updateProjectionMatrix();
       cam.position.copy(head).addScaledVector(fwd, h * (frame.d ?? 1.5)).add(new THREE.Vector3(0, h * 0.06, 0)); cam.lookAt(head);
       renderer.render(scene, cam);

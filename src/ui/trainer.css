@@ -31,7 +31,7 @@
 @media (orientation: portrait) { .bd-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* What a session may earn (LEARN-32): one line under the title, the finds as pictures with "+2". */
 .bd-earn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 0 8px;
-  font: 700 18px/1.2 var(--font); color: #2f4a3c; }
+  font: 700 18px/1.2 var(--font); color: #fff7e0; text-shadow: 0 1px 2px rgba(20,50,35,.6); }
 .bd-find { display: inline-flex; align-items: center; gap: 2px; font-size: 28px; line-height: 1; }
 .bd-find b { font: 800 16px/1 var(--font); color: #ffd24a; }
 /* The card of the finds: three big buttons in a row, every size. */

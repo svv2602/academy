@@ -111,11 +111,16 @@ if any(50 <= row['part'] < 70 for row in table):
 NECK = 0.36
 own_hair = [mw @ base.vertices[i].co for i in range(len(base.vertices)) if part[i] == 1]
 neck = max(p.z for p in own_hair) - NECK
+# the dresses in flat light, as the season wear (the lead 2026-12-15: the studio light made a peach dress grey-brown on its tile)
+sc.display.shading.light = 'FLAT'
 shoot(*show([2]), OUT / 'cut-own.webp'); made.append('cut-own')
+sc.display.shading.light = 'STUDIO'
 shoot(*show([0, 1], head_only=neck), OUT / 'hair-own.webp'); made.append('hair-own')
 for row in table:
     if 10 <= row['part'] < 30:
+        sc.display.shading.light = 'FLAT'
         shoot(*show([row['part']]), OUT / f"cut-{row['id']}.webp"); made.append(f"cut-{row['id']}")
+        sc.display.shading.light = 'STUDIO'
     elif row['part'] >= 30:
         shoot(*show([0, 3, row['part']], head_only=neck), OUT / f"hair-{row['id']}.webp"); made.append(f"hair-{row['id']}")
 print('ICONS', json.dumps(made))
