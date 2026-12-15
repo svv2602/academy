@@ -463,7 +463,10 @@ export function voiceProblems(voice, mayDrop = MAY_DROP) {
   const lost = [...new Set(voice.dropped)].filter((id) => !mayDrop.includes(id));
   if (lost.length) out.push(`the planner turned away lines the scenario gives no reason for: ${lost.join(' ')}`);
   const by = (list, i) => (voice.laterBy?.[list]?.[i] ? ` (by the end of ${voice.laterBy[list][i]})` : '');
-  const unsaid = [...(voice.later?.expired ?? []).map((id, i) => `${id} waited too long${by('expired', i)}`), ...(voice.later?.crowded ?? []).map((id, i) => `${id} was crowded out${by('crowded', i)}`)];
+  // a word asked again at every frame she stays near its subject (regrow_hi, src/game/collect-items.ts): waiting out its life is no
+  // loss, the next asking says it - the piece collect plays that it is said
+  const again = new Set(['regrow_hi']);
+  const unsaid = [...(voice.later?.expired ?? []).map((id, i) => [id, i]).filter(([id]) => !again.has(id)).map(([id, i]) => `${id} waited too long${by('expired', i)}`), ...(voice.later?.crowded ?? []).map((id, i) => `${id} was crowded out${by('crowded', i)}`)];
   if (unsaid.length) out.push(`words of events never said: ${unsaid.join('; ')}`);
   return out;
 }

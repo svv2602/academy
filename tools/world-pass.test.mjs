@@ -244,6 +244,8 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
     expect(voiceProblems({ synth: [], dropped: ['go_next', 'go_next'] })).toEqual([]);
     expect(voiceProblems({ synth: ['meadow_hi', 'meadow_bye'], dropped: [] })).toEqual(['no recorded clip for: meadow_hi meadow_bye (python3 tools/gen_voice.py)']);
     expect(voiceProblems({ synth: [], dropped: ['go_next', 'praise_1', 'praise_1'] })).toEqual(['the planner turned away lines the scenario gives no reason for: praise_1']);
+    // a word asked again while she stays near its subject may wait out its life; another is lost
+    expect(voiceProblems({ synth: [], dropped: [], later: { expired: ['regrow_hi', 'mystery_day'], crowded: [] } })).toEqual(['words of events never said: mystery_day waited too long']);
   });
 
   it('the words of events (VOICE-17): one that waited too long or was crowded out was never said - a failure; waiting and being said is not', () => {

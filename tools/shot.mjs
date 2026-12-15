@@ -209,8 +209,6 @@ const plays = (friend) => !group || group.friends.includes(friend);
 // The cat's "go on" after a shard is checked on the first two shards a walkthrough gets from friends it plays.
 // A piece of one friend checks one of the two presses (tools/e2e-saves.mjs `shard`): while the thanks sound, or after.
 const wantsOnward = !group || group.friends.length >= 2 || group.shard === 'during';
-// a word asked again at every frame she stays near its subject: its waiting out its life is no loss, the next asking says it (src/game/collect-items.ts regrow_hi)
-const ASKED_AGAIN = new Set(['regrow_hi']);
 const wantsOnwardLate = !group || group.friends.length >= 2 || group.shard === 'after';
 const tag = only ? `${mode}-${only}` : mode;   // the start of the names of the pictures and of the list of tasks
 // E2E_WORLD: the progress of the first world the save starts with; the other world must leave it exactly as it is.
@@ -9550,7 +9548,7 @@ async (ids) => {
       const blockAt = (i, col) => since.filter((m) => m[col] <= i).pop()?.[0] ?? 'before the first block';
       // a word asked again as long as she stays near its subject (regrow_hi) may wait out its life once and be said by its next asking:
       // it is never said only when no asking of it was
-      const unsaid = [...later.expired.map((id, i) => [id, i]).filter(([id]) => !later.said.includes(id) && !ASKED_AGAIN.has(id)).map(([id, i]) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
+      const unsaid = [...later.expired.map((id, i) => [id, i]).filter(([id]) => !later.said.includes(id)).map(([id, i]) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
       if (unsaid.length) errors.push(`words of events never said: ${unsaid.join('; ')}`);
       if (lost.length) errors.push(`the planner turned away lines the scenario gives no reason for: ${lost.map((id) => `${id} (in the block "${blockOf(id)}")`).join(' ')}`);
       if (voice.synth.length) errors.push(`no recorded clip for: ${voice.synth.join(' ')} (python3 tools/gen_voice.py)`);
