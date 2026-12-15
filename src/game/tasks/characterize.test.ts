@@ -126,9 +126,9 @@ const EXPECTED: Record<Printed, [string, string, string]> = {
   // "listen and touch" and "how many" in English (Season 2, part D1) came after the split: recorded when they were made;
   // "listen and touch" again with the five special finds among its things (PLAY-41).
   en_tap: [
-    'ddb9118a eff8e61f d58a09f8 3ed2a19e f083f20d 8180d222 0e241b02 d799e631 7981a4f4 03de3b20',
-    '9cbab620 7e62a711 e036230c 335445d8 211226b2 952ff68f 80f7af8c 85e045d7 13072e2e 5b624532',
-    '63de9089 92a85c37 2a0b954b 7159436f e08a5441 2a2a3eaf be313d44 6f65ec8b c46f8aa1 617d76c6',
+    'ddb9118a eff8e61f d58a09f8 3ed2a19e 15b4467a 8180d222 0e241b02 8c683253 7981a4f4 03de3b20',
+    '9cbab620 7e62a711 e036230c 335445d8 dbd02561 952ff68f 80f7af8c 74848159 13072e2e 5b624532',
+    '63de9089 92a85c37 2a0b954b 7159436f 365e6d88 2a2a3eaf be313d44 9a6a29e1 c46f8aa1 617d76c6',
   ],
   en_count: [
     'e531e8e5 528d9806 f8037091 0d1da2d5 c3612ce0 8ff5245a fa3dec61 e68217cd 2a47940d 833fbf5d',
@@ -146,9 +146,9 @@ const EXPECTED: Record<Printed, [string, string, string]> = {
     '4cf99aa8 9b252f71 cd32e7d8 fdd96435 0f46d6d2 42b8e93c 81a643ca e88877b3 9408bd1c 937759c7',
   ],
   en_letter: [
-    'cf6dbade 7e3ad0da 3d1cffbc 35c6847e 4789b00e d5709265 f730d568 e87db400 e8cd1525 509d5acc',
-    '8090c00b 33003f9e 90c8208a 1a795f60 036cc374 0e656384 29290d20 92fb2017 bb91d661 cfffac3e',
-    '8090c00b 33003f9e 90c8208a 1a795f60 036cc374 0e656384 29290d20 92fb2017 bb91d661 cfffac3e',
+    'cf6dbade 7e3ad0da 3d1cffbc 35c6847e 4789b00e d5709265 f730d568 e87db400 b180742d 509d5acc',
+    '8090c00b 33003f9e 90c8208a 1a795f60 036cc374 0e656384 29290d20 92fb2017 738bda39 cfffac3e',
+    '8090c00b 33003f9e 90c8208a 1a795f60 036cc374 0e656384 29290d20 92fb2017 738bda39 cfffac3e',
   ],
   en_word: [
     'c475e3f8 091234ce fac19490 8dbe958c 2b508ca5 e14188d4 b23689e2 cad02847 4faf1608 3fb344e2',

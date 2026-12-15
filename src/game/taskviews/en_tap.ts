@@ -7,7 +7,7 @@ import { en_tap, type EnTapSpec } from '../tasks/en_tap';
 import { enVoice, type WordId } from '../../s2/types';
 import { EN } from '../../s2/strings-en';
 import { PICTURE, type Picture } from '../../s2/pictures';
-import { findIcon } from '../../ui/finds';
+import { drawnIcon } from '../../ui/finds';
 import { lang } from '../../ui/strings';
 import { el, pulseOf, tap, type PanelCtx } from './panel';
 import { hintOf } from './flow';
@@ -21,7 +21,7 @@ export function picture(w: WordId, tag: 'button' | 'span' = 'button'): HTMLEleme
   if (!p) throw new Error(`no picture of "${w}"`);
   if ('emoji' in p) b.textContent = p.emoji;
   else if ('colour' in p) { const s = el('span', 'en-colour'); s.style.background = p.colour; b.appendChild(s); }
-  else if ('find' in p) b.innerHTML = findIcon(p.find, false);   // a word's picture, without the frame of its tier (PLAY-41)
+  else if ('draw' in p) b.innerHTML = drawnIcon(p.draw);   // the fern flower: no emoji, its own drawing
   else b.textContent = String(p.digit);
   return b;
 }

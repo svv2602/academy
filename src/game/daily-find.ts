@@ -7,9 +7,8 @@
  */
 import * as THREE from 'three';
 import { sfx } from '../core/audio';
-import { willSay } from '../core/voice';
 import type { WorldState } from '../core/save';
-import { COLLECT_KINDS, floorOf, gotFlag, reaches, setKindsOf, specialOf, type CollectDef, type CollectKind } from './collections';
+import { floorOf, reaches, setKindsOf, type CollectDef, type CollectKind } from './collections';
 import { dayKey } from './playtime';
 import { addToStash } from './stash';
 import { sowFirst } from './garden';
@@ -32,29 +31,15 @@ export function dayNumber(day: string): number {
 /** A small hash of a world's id, so that the worlds do not do the same on the same day (the finds grown again too, ./regrow.ts). */
 export const seedOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
 
-/** m: the cat tells of a special find of the day as she comes this near (PLAY-41). */
-export const SPECIAL_NEAR = 14;
-/** A world's special find (PLAY-41) is its find of the day one day in SPECIAL_EVERY. */
-export const SPECIAL_EVERY = 3;
 /**
- * The walkthrough's lever (?debug only, src/game/debug.ts `__game.collect.special`): held, no day is special - a pass
- * plays the same whatever the date (the lead's rule for PLAY-41). Under ?debug it is held unless let go; never in the game.
- */
-export const specialHold = { held: false };
-/** Whether `day` is a special day of the world `id`: the days of the worlds are set apart by their ids, so most days one world has it. */
-export const specialDay = (id: string, day: string): boolean => !specialHold.held && (dayIndex(day) + seedOf(id)) % SPECIAL_EVERY === 0;
-
-/**
- * What lies out today: its kind and place, or null - the world has none, or it was taken today. On a special day of a
- * world with a special find (PLAY-41) it is that find, at the same place. Asking changes nothing.
+ * What lies out today: its kind and place, or null - the world has none, or it was taken today. Asking changes nothing.
  */
 export function dailyOf(world: { id?: string; daily?: DailyDef; collect?: CollectDef }, ws: Partial<WorldState>, day: string): { kind: CollectKind; x: number; z: number } | null {
   const places = world.daily?.places ?? [], kinds = world.collect ? setKindsOf(world.collect) : [];   // never a piece of the picture (PLAY-29)
   if (!places.length || !kinds.length || ws.daily === day) return null;
   const n = dayIndex(day);
   const at = places[dailyPlace(places.length, day)];
-  const special = world.id && specialDay(world.id, day) ? specialOf(world.id) : undefined;
-  return { kind: special ?? kinds[n % kinds.length], x: at.x, z: at.z };
+  return { kind: kinds[n % kinds.length], x: at.x, z: at.z };
 }
 
 /** The day's number kept non-negative (a clock set before 2026 too). */
@@ -69,7 +54,7 @@ export type DailyHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'groundY'
  * src/game/collect-items.ts); walked into while she is free to move, it goes to the stash.
  */
 export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.BufferGeometry, size: (kind: CollectKind) => number, material: (kind: CollectKind) => THREE.Material) {
-  let mesh: THREE.Mesh | null = null, kind: CollectKind | null = null, gone = false, twinkled = -1, told = false;
+  let mesh: THREE.Mesh | null = null, kind: CollectKind | null = null, gone = false;
   const pos = new THREE.Vector3();
   const drop = () => { if (mesh) { g.scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); mesh = null; kind = null; } };
   return {
@@ -93,25 +78,16 @@ export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.
       const task = worldTaskOf(g);
       mesh.visible = !(task && onTask(task, pos));
       if (!mesh.visible) return;
-      // a special find (PLAY-41) sparkles gold twice a second: the shared sparks, no draw call of its own
-      if (specialOf(g.world.id) === kind) {
-        if (Math.floor(time * 2) !== twinkled) { twinkled = Math.floor(time * 2); g.sparks.burst(pos.clone(), '#ffd95e', 4, 0.9); }
-        // the cat tells of it once a visit as she comes near (told only once the planner takes it, as the finds grown again)
-        const hp0 = g.hero.root.position;
-        if (!told && canMove && Math.hypot(pos.x - hp0.x, pos.z - hp0.z) < SPECIAL_NEAR && willSay('hint')) { told = true; void g.speech.line('special_hi', 'hint', 4000); }
-      }
       const hp = g.hero.root.position;
       if (canMove && reaches('run', pos, hp, g.hero.root.scale.x, floorOf(g, hp.x, hp.z))) {
         addToStash(g.save, kind);
-        const special = COLLECT_KINDS[kind].world === g.world.id && specialOf(g.world.id) === kind;
-        if (special) g.ws.flags[gotFlag(kind)] = true;   // the shop sells it from now on (PLAY-41)
         sowFirst(g.save, g.world.id, day);      // the first seed of the world's bed by the Tree, if none yet (./garden.ts)
         g.ws.daily = day;
         sfx('good');
         perform(['PickUp'], pos);       // she bends for it (shown only: a move on ends it at once, ./hero-acts.ts)
         g.sparks.burst(pos.clone(), '#fff6c8', 26, 3);
         g.persist();
-        g.speech.later(special ? 'special_got' : 'daily_find', 4000);      // a word of an event: at the next quiet moment (VOICE-17)
+        g.speech.later('daily_find', 4000);      // a word of an event: at the next quiet moment (VOICE-17)
         drop();
       }
     },

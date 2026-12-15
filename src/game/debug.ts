@@ -67,7 +67,7 @@ import { describeWorld, look, missing, problems, type Need } from './describe';
 import type { WorldItem } from './world';
 import { moreAuto } from '../ui/dare';
 import { tradeHold, tradeHooks } from './trade';
-import { dailyDay, dailyState, specialHold } from './daily-find';
+import { dailyDay, dailyState } from './daily-find';
 import { tradeState } from '../ui/trade';
 import { natureState } from '../core/nature';
 import { clearErrors, errors } from '../core/errlog';
@@ -115,8 +115,6 @@ export const GIFTS_LET = 'amw-gifts-let';
 export const JOBS_LET = 'amw-jobs-let';
 /** The book let open on what is new (src/ui/book-new.ts): under ?debug it opens on the shelf unless this is set. */
 export const BOOK_NEW_LET = 'amw-book-new-let';
-/** The special days of the finds let go (PLAY-41): under ?debug they are held unless this is set (src/game/daily-find.ts specialHold). */
-export const SPECIAL_LET = 'amw-special-let';
 
 /** What only the world has: its characters and tasks, and the right move for a task of its own on screen. */
 export interface DebugExtras {
@@ -153,8 +151,6 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
   moreAuto.always = false;
   try { if (sessionStorage.getItem(MORE_LET) === '1') moreAuto.always = null; } catch { /* ignore */ }
-  specialHold.held = true;
-  try { specialHold.held = sessionStorage.getItem(SPECIAL_LET) !== '1'; } catch { /* ignore */ }
   riddleDayState.held = true;
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
   giftsState.held = true;
@@ -496,17 +492,11 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       },
       /** The finds grown again today (src/game/regrow.ts, PLAY-40): number of the day, kind, place, whether taken. */
       get regrown() { return g.collect.regrown(); },
-      /** The find of the day lying out now (src/game/daily-find.ts; a special find on its world's special day, PLAY-41), null - none. */
+      /** The find of the day lying out now (src/game/daily-find.ts), null - none. */
       get daily() { return g.collect.daily(); },
       /** The recipes she sees now (src/game/cauldron.ts shownRecipes): id,
        * `brews` - how many potions one brew puts in her stock (a world's potion two, src/game/recipes.ts makesOf). */
       recipes: () => shownRecipes(g.save).map((r) => ({ id: r.id, brews: makesOf(r) })),
-      /** The special days (PLAY-41): held under ?debug - no day is special - until `release()`; `hold()` again after. */
-      special: {
-        get held() { return specialHold.held; },
-        hold() { specialHold.held = true; try { sessionStorage.removeItem(SPECIAL_LET); } catch { /* ignore */ } },
-        release() { specialHold.held = false; try { sessionStorage.setItem(SPECIAL_LET, '1'); } catch { /* ignore */ } },
-      },
       /** The top of a support at (x, z) for feet that high (WorldGround.support), null where there is none. */
       support: (x: number, z: number, feet: number) => g.ground.support?.(x, z, feet) ?? null,
       /** The relief at (x, z), without the supports. */

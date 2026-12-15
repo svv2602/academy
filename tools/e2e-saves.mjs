@@ -51,7 +51,6 @@ export const BLOCKS = [
   'mystery',        // the mysterious stars: the line of the day, a star's task - a mistake, closed and it stays, solved for 3 stars; the next day other places
   'collect',        // the collections: each of the six ways to take a find once, a whole set for 5 more, the page of the book
   'regrow',         // the finds grown again (PLAY-40): 5-6 a day, the cat's word near one, taken into the stash alone, others the next day
-  'special',        // the special find of the day (PLAY-41): the days let go for the block, the clover's day, the cat's words, the stash and the flag
   'daytime',        // the time of day (src/game/daytime.ts): the morning and the evening where she stands, a picture each, no draw more than noon, noon again
   'lanterns',       // the feast of the lanterns at the pond: the evening let go, the cat's call, seven lanterns by the button, the count of the sky on the fifth, the flag, a light on the water by a real tap
   'context-loss',   // the picture lost: the game stands and goes on when it is back; not back in 10 s - saved, then "reload"
@@ -414,8 +413,8 @@ export const GROUPS = {
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
-  // The finds grown again and the special find of the day follow them.
-  collect: { save: () => unicornDone(), friends: [], blocks: ['collect', 'regrow', 'special'], ach: ['first_shard', 'first_task'] },
+  // The finds grown again follow them.
+  collect: { save: () => unicornDone(), friends: [], blocks: ['collect', 'regrow'], ach: ['first_shard', 'first_task'] },
   // The tasks in breadth (LEARN-27), the harder example she may ask for (LEARN-28) and the picture lost, a piece of their
   // own from the save of collect (2026-12-06): with them collect came to 1207-1230 s of its 1800 in five gates (67-68 %,
   // past the 60 % of TRY_LIMITS), the block collect alone 564-602 s of it on desktop and desktop-tall, these three

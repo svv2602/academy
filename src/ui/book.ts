@@ -19,8 +19,7 @@ import { exploreOf, fullyExplored, gatesArch } from '../game/explore';
 import { exploreDots } from './explore';
 import type { WorldEntry } from '../game/context';
 import { PETS, choosePet, foundPets } from '../game/pets';
-import { COLLECT_KINDS, foundOf, gotFlag, isSpecial, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf, type CollectKind } from '../game/collections';
-import { inStash } from '../game/stash';
+import { foundOf, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf } from '../game/collections';
 import { achGame } from './achieve';
 import { kindsOfRecipe, makesOf, shownRecipes, wasBrewed } from '../game/cauldron';
 import { wishedPotions } from '../game/potion-wish';
@@ -181,9 +180,6 @@ export function bookThings(save: Save, world: WorldEntry | null = achGame?.world
       for (const k of setKindsOf(def)) for (const i of itemsOf(def, k)) if (found.includes(i)) out.push({ key: `find:${world.id}:${i}`, tab: 'collect', page: 'sets' });
       for (const cell of pictureShown(world, ws)) out.push({ key: `pic:${world.id}:${cell}`, tab: 'picture' });
     }
-  }
-  for (const k of (Object.keys(COLLECT_KINDS) as CollectKind[]).filter(isSpecial)) {
-    if (save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true) out.push({ key: `spec:${k}`, tab: 'collect', page: 'sets' });
   }
   for (const r of shownRecipes(save)) if (wasBrewed(save, r)) out.push({ key: `rec:${r.id}`, tab: 'collect', page: 'recipes' });
   // the recipe of a potion she wants (src/game/potion-wish.ts): the book opens on it, once (src/ui/book-new.ts RANK)
@@ -508,20 +504,6 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
     row.innerHTML = `<span class="cname">${t(`collect_${k}` as Key)}</span>`
       + ids.map((i) => `<span class="cell${found.includes(i) ? ` got${lit(`find:${world!.id}:${i}`)}` : ' sil'}" data-item="${i}">${findIcon(k)}</span>`).join('')
       + `<span class="cn">${tf('book_count', { n: got, of: ids.length })}</span>`;
-    box.appendChild(row);
-  }
-  // the special finds of the five worlds (PLAY-41, the customer's word of 2026-12-01): a row of five silhouettes - one
-  // taken at least once in its world in colour, with how many she has; the others grey
-  // of the worlds the game has: a world of a grey build (the reserve) has no cell in the published book
-  const specials = (Object.keys(COLLECT_KINDS) as CollectKind[]).filter((k) => isSpecial(k) && knownWorlds().some((w) => w.id === COLLECT_KINDS[k].world));
-  if (specials.length) {
-    const row = document.createElement('div');
-    row.className = 'crow specials';
-    const got = specials.filter((k) => save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true);
-    row.dataset.got = String(got.length);
-    row.innerHTML = `<span class="cname" title="${t('collect_specials')}">✨</span>` + specials.map((k) => got.includes(k)
-      ? `<span class="cell got${lit(`spec:${k}`)}" data-kind="${k}" title="${t(`collect_${k}` as Key)}">${findIcon(k)}<b class="xn">×${inStash(save, k)}</b></span>`
-      : `<span class="cell sil" data-kind="${k}">${findIcon(k)}</span>`).join('');
     box.appendChild(row);
   }
   const whole = def ? kinds.filter((k) => setDone(def, k, found)).length : 0;

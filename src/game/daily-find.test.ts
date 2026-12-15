@@ -35,7 +35,7 @@ describe('what lies out on a day', () => {
   it('over a fortnight every place and every kind comes out', () => {
     const days = Array.from({ length: 16 }, (_, i) => dailyOf(WORLD, {}, new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10))!);
     expect(new Set(days.map((d) => `${d.x},${d.z}`)).size).toBe(DAILY_PLACES.length);
-    expect(new Set(days.map((d) => d.kind)).size).toBe(5);       // the four of its sets and its clover (PLAY-41)
+    expect(new Set(days.map((d) => d.kind)).size).toBe(4);       // the four of its sets
     expect(dayNumber('2026-01-02')).toBe(1);
   });
 });

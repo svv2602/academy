@@ -5,7 +5,6 @@
  */
 import { COLLECT_KINDS, tierOf, type CollectKind } from '../game/collections';
 import type { WordId } from '../s2/types';
-import { WORD_FIND } from '../s2/pictures';
 import { PEBBLE, WORD_COLOUR, WORD_COUNT, WORD_EMOJI } from '../s2/word-pictures';
 import './finds.css';
 
@@ -26,17 +25,11 @@ const DRAWN: Record<string, string> = {
     + '<path d="M4 20 Q4.5 8 10 7" fill="none" stroke="#c8f2bd" stroke-width="1.6" stroke-linecap="round"/>'
     + [[8, 12], [13, 9], [15, 15], [9, 18], [17, 19]].map(([x, y]) => `<rect x="${x}" y="${y}" width="1.4" height="1.4" fill="#ffffff" opacity="0.9"/>`).join('')
     + '</svg>',
-  // the fern flower (PLAY-41, the forest's special find): five pink petals round a golden heart over two green fronds
+  // the fern flower (the word of the English book): five pink petals round a golden heart over two green fronds
   fernflower: '<svg viewBox="0 0 28 28" width="1em" height="1em" aria-hidden="true">'
     + '<path d="M14 27 Q4 24 2 15 Q9 19 14 27 Z" fill="#3f9a4a"/><path d="M14 27 Q24 24 26 15 Q19 19 14 27 Z" fill="#3f9a4a"/>'
     + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="14" cy="6.5" rx="3.6" ry="5.5" fill="#ff6fd0" transform="rotate(${a} 14 12)"/>`).join('')
     + '<circle cx="14" cy="12" r="3" fill="#ffe066"/></svg>',
-  // amber (the reserve's special find): a honey-coloured lump with flat faces, a light on it, a seed caught inside
-  amber: '<svg viewBox="0 0 26 24" width="1.08em" height="1em" aria-hidden="true">'
-    + '<path d="M8 2 L19 3 L25 12 L20 21 L8 22 L1 13 Z" fill="#ffab1f"/>'
-    + '<path d="M8 2 L19 3 L14 9 Z" fill="#ffd36b"/><path d="M8 22 L20 21 L14 16 Z" fill="#d97a06"/>'
-    + '<path d="M6 11 Q6 7 10 5" fill="none" stroke="#fff3c4" stroke-width="1.8" stroke-linecap="round"/>'
-    + '<ellipse cx="14.5" cy="13" rx="2" ry="3" fill="#8a4a05" transform="rotate(35 14.5 13)"/></svg>',
   // the apple of the Sweet Land's page (wordbook §1, the one word with no picture in the game): red, a leaf, a stalk
   apple: '<svg viewBox="0 0 24 26" width="0.92em" height="1em" aria-hidden="true">'
     + '<path d="M12 7 Q6 3 3 8 Q0 14 4 20 Q7 25 12 23 Q17 25 20 20 Q24 14 21 8 Q18 3 12 7 Z" fill="#e8413a"/>'
@@ -56,10 +49,12 @@ export function findIcon(kind: CollectKind, framed = true): string {
   return `<span class="find-ic${k.gold ? ' gold' : ''}${tier === 'common' ? '' : ` t-${tier}`}"${framed ? ` data-tier="${tier}"` : ''}>${k.svg ? DRAWN[k.svg] ?? '' : k.icon}</span>`;
 }
 
+/** The drawing of a thing that has no emoji. */
+export const drawnIcon = (name: 'fernflower'): string => `<span class="find-ic">${DRAWN[name]}</span>`;
+
 /** The markup of the picture of the word `id` of the book. */
 export function wordIcon(id: WordId): string {
-  const find = (WORD_FIND as Partial<Record<WordId, CollectKind>>)[id];
-  if (find) return `<span class="word-ic">${findIcon(find, false)}</span>`;     // a special find (PLAY-41): its own picture, a word unframed
+  if (id === 'fern_flower') return `<span class="word-ic">${drawnIcon('fernflower')}</span>`;     // no emoji: its own drawing
   if (id === 'apple') return `<span class="word-ic">${DRAWN.apple}</span>`;
   const colour = WORD_COLOUR[id];
   if (colour) return `<span class="word-ic patch" style="--c:${colour}"></span>`;

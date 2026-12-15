@@ -1469,21 +1469,6 @@
   "tp": -2.51,
   "sha256": "6799c58d70474b58c160d3d1e160891f10912ca3ec3995f7e0ced7af5d22da1c"
  },
- "public/voice/special_got.mp3": {
-  "lufs": -18.01,
-  "tp": -4.48,
-  "sha256": "46d3eadb3d642a2026c43a90901d88714a84eb7cae56cb48ef1c6a6d99c9db91"
- },
- "public/voice/special_hi.mp3": {
-  "lufs": -18.02,
-  "tp": -3.53,
-  "sha256": "377dd484948fd1d1e81f85084f2b02b9024cba964abee3585d3e1125b2b520fb"
- },
- "public/voice/special_where.mp3": {
-  "lufs": -18.19,
-  "tp": -1.75,
-  "sha256": "94048c79536f8041ca7b1e69c61a1e09529511136559ac8dec9921b844aff763"
- },
  "public/voice/story_crystal_1.mp3": {
   "lufs": -18.03,
   "tp": -2.27,

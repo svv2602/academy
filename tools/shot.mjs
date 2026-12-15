@@ -4273,8 +4273,7 @@ async (ids) => {
       };
       /**
        * The book with every world open (PLAY-41, the customer's save: the pieces open the fairies and the hub alone, so 15
-       * recipes and the row of the special finds were never seen): the worlds' parts added for the moment, the plain recipes,
-       * the strong ones on their page («×3») and the collections with the row of five special finds - each with the layout
+       * recipes were never seen): the worlds' parts added for the moment, the recipes on their page and the collections - each with the layout
        * check, and nothing running into the line under it; the parts taken back after.
        */
       const bookAllWorlds = async (when, { tap, until }) => {
@@ -4298,12 +4297,10 @@ async (ids) => {
           }
           await tap('#collectPages [data-page=sets]');
           await until(() => !document.querySelector('#collect').classList.contains('hidden'), null, 'the collections do not open again');
-          const row = await g(() => { const r = document.querySelector('#collect .crow.specials'); return r && { cells: r.querySelectorAll('.cell').length, got: r.querySelectorAll('.cell.got').length }; });
-          if (!row || row.cells !== 6) fail(`the row of the special finds: ${JSON.stringify(row)}, six cells expected`);
           const over = await clash();
-          if (over === null || over > 1) fail(`the collections and the special finds run ${over} px into the line under them`);
+          if (over === null || over > 1) fail(`the collections run ${over} px into the line under them`);
           await shot(`30-book-${when}-sets-all`);
-          console.log(`book with every world (${when}): the recipes and the strong ones («×3») on their pages, the row of ${row.cells} special finds (${row.got} taken), none into its line`);
+          console.log(`book with every world (${when}): the recipes on their page and the collections, none into its line`);
         } finally {
           await g((add) => { for (const w of add) delete __game.save.worlds[w]; }, added);
         }
@@ -8361,8 +8358,8 @@ async (ids) => {
         await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open', 5);
         await tapOn('#bookTabs [data-tab=collect]').catch((e) => fail(`the tab of the collections cannot be pressed: ${why(e)}`));
         await until(() => !document.querySelector('#bookCollect').classList.contains('hidden'), null, 'the tab of the collections did not open', 5);
-        // the sets' rows (the row of the special finds, PLAY-41, is checked by the block of the book with every world)
-        const page2 = await g(() => ({ rows: [...document.querySelectorAll('#collect .crow:not(.specials)')].map((r) => ({ kind: r.dataset.kind, got: +r.dataset.got, cells: r.querySelectorAll('.cell').length, sil: r.querySelectorAll('.cell.sil').length, whole: r.classList.contains('whole') })),
+        // the sets' rows
+        const page2 = await g(() => ({ rows: [...document.querySelectorAll('#collect .crow')].map((r) => ({ kind: r.dataset.kind, got: +r.dataset.got, cells: r.querySelectorAll('.cell').length, sil: r.querySelectorAll('.cell.sil').length, whole: r.classList.contains('whole') })),
           found: (__game.save.worlds.fairy.found ?? []).filter((i) => __game.collect.items[i]).length, say: document.querySelector('#collectSay').textContent }));
         const left = [];
         if (page2.rows.length !== 4) left.push(`${page2.rows.length} rows, not 4`);
@@ -8518,50 +8515,6 @@ async (ids) => {
         await g((h) => { __game.trade.day(null); __game.teleport(h.x, h.z); }, home);
         await calm();
         console.log(`regrow: ${list.length} grown again on ${day} (${list.map((x) => x.kind).join(', ')}), the cat's word near one, a ${r.kind} taken into the stash without a star; ${other.length} others the next day`);
-      }
-      // ---- the special find of the day (PLAY-41): the special days let go for this block alone (held under ?debug, so the
-      // pass does not hang on the date); a day of the fairies' clover by the lever of the day; the cat's word near it, taken
-      // into the stash with the world's flag (the shop sells it then, at the special price) and the word of it; all put back ----
-      if (has('special')) {
-        const fail = (what) => { throw new Error(`special: ${what}`); };
-        const home = await g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z }));
-        const was = await g(() => ({ stash: { ...(__game.save.stash ?? {}) }, flag: __game.save.worlds.fairy.flags.got_clover, daily: __game.save.worlds.fairy.daily }));
-        await g(() => __game.collect.special.release());
-        try {
-          // the first day of 2031 on which the fairies' find of the day is their special one
-          let day = null, at = null;
-          for (let i = 1; i <= 6 && !at; i++) {
-            const d = `2031-06-0${i}`;
-            await g((x) => { __game.trade.day(x); }, d);
-            await framesDrawn(2);
-            const f = await g(() => __game.collect.daily);
-            if (f?.kind === 'clover') { day = d; at = f; }
-          }
-          if (!at) fail('no day of six with the clover as the fairies\' find of the day');
-          // near it (10 m off): the cat tells of it
-          await g(([x, z]) => { __game.teleport(x + 10, z); }, [at.x, at.z]);
-          if (!(await gameUntil(() => __game.line === 'special_hi', null, 6))) fail(`near the clover the cat says "${await g(() => __game.line)}", not special_hi`);
-          await shot('special');
-          await g(([x, z]) => { __game.teleport(x, z); }, [at.x, at.z]);
-          if (!(await gameUntil(() => __game.collect.daily === null, null, 5))) fail('walked onto the clover, it was not taken');
-          const after = await g(() => ({ clover: __game.save.stash?.clover ?? 0, flag: __game.save.worlds.fairy.flags.got_clover, line: __game.line, kept: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.flags?.got_clover }));
-          if (after.clover !== (was.stash.clover ?? 0) + 1) fail(`the clover in the stash: ${was.stash.clover ?? 0} -> ${after.clover}`);
-          if (after.flag !== true || after.kept !== true) fail(`the world's flag got_clover: ${after.flag}, stored ${after.kept}`);
-          // its word is a word of an event (VOICE-17): it no longer cuts off the cat's word near the clover, which may still
-          // sound - it waits for that line's end and is said then (within the life of a waiting line, 20 s of game time)
-          if (!(await gameUntil(() => __game.line === 'special_got', null, 25))) fail(`the clover taken, the cat says "${await g(() => __game.line)}", not special_got (waiting: ${await g(() => __game.waiting.join(' ') || 'none')}; waited too long: ${await g(() => __game.later.expired.join(' ') || 'none')})`);
-          console.log(`special: ${day} the fairies' find of the day the clover (20 ⭐ in the shop); the cat's word near it, taken into the stash with the world's flag, its word`);
-        } finally {
-          await g((w) => {
-            __game.trade.day(null); __game.collect.special.hold();
-            __game.save.stash = w.stash; const f = __game.save.worlds.fairy;
-            if (w.flag === undefined) delete f.flags.got_clover; else f.flags.got_clover = w.flag;
-            if (w.daily === undefined) delete f.daily; else f.daily = w.daily;
-            localStorage.setItem('amw-save', JSON.stringify(__game.save));
-          }, was);
-          await g((h) => { __game.teleport(h.x, h.z); }, home);
-          await calm();
-        }
       }
       // ---- the picture lost (src/core/contextloss.ts, decision of 2026-11-21): the WebGL context taken away by the
       // browser's own extension. Meanwhile the game stands (its clock, the heroine); given back, it goes on by itself and

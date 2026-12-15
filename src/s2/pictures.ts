@@ -4,7 +4,6 @@
  * and "goodbye" have no picture. A kind has at least 4 words: the most pictures of a task (PROPOSAL §11: one kind).
  * Here with the words of the book, not in the shared code: a word may be a character's name in a world.
  */
-import type { CollectKind } from '../game/collections';
 import type { WordId } from './types';
 
 export const EN_KINDS = {
@@ -30,12 +29,10 @@ export const STEP2_WORDS: readonly WordId[] = [
 ];
 
 /**
- * What a picture of a word shows: an animal or a thing as its emoji, a colour as a spot of it, a number as its digit, a
- * special find as the picture of the find (src/ui/finds.ts findIcon: the golden candy is not the book's "sweet").
+ * What a picture of a word shows: an animal or a thing as its emoji, a colour as a spot of it, a number as its digit, the
+ * fern flower - which has no emoji - as its own drawing (src/ui/finds.ts `drawnIcon`).
  */
-export type Picture = { emoji: string } | { colour: string } | { digit: number } | { find: CollectKind };
-/** The words that are special finds (PLAY-41), with the kind of each: drawn as the find, in the panel and in the book. */
-export const WORD_FIND = { clover: 'clover', fern_flower: 'fernflower', pearl: 'pearl', candy: 'goldcandy', kite: 'kite' } as const satisfies Partial<Record<WordId, CollectKind>>;
+export type Picture = { emoji: string } | { colour: string } | { digit: number } | { draw: 'fernflower' };
 export const PICTURE: Readonly<Record<(typeof EN_KINDS)[EnKind][number], Picture>> = {
   cat: { emoji: '🐱' }, bird: { emoji: '🐦' }, butterfly: { emoji: '🦋' }, bee: { emoji: '🐝' }, owl: { emoji: '🦉' },
   fox: { emoji: '🦊' }, hedgehog: { emoji: '🦔' }, rabbit: { emoji: '🐰' }, frog: { emoji: '🐸' },
@@ -44,7 +41,7 @@ export const PICTURE: Readonly<Record<(typeof EN_KINDS)[EnKind][number], Picture
   shell: { emoji: '🐚' }, boat: { emoji: '⛵' }, sun: { emoji: '☀️' }, cake: { emoji: '🎂' }, sweet: { emoji: '🍬' },
   ice_cream: { emoji: '🍦' }, biscuit: { emoji: '🍪' }, apple: { emoji: '🍎' }, cloud: { emoji: '☁️' },
   rainbow: { emoji: '🌈' }, star: { emoji: '⭐' }, balloon: { emoji: '🎈' },
-  ...(Object.fromEntries(Object.entries(WORD_FIND).map(([w, find]) => [w, { find }])) as Record<keyof typeof WORD_FIND, Picture>),
+  clover: { emoji: '🍀' }, fern_flower: { draw: 'fernflower' }, pearl: { emoji: '🦪' }, candy: { emoji: '🍭' }, kite: { emoji: '🪁' },
   red: { colour: '#e8413c' }, yellow: { colour: '#ffd23f' }, pink: { colour: '#ff8fc8' }, green: { colour: '#4cba5a' },
   blue: { colour: '#3f8cff' },
   one: { digit: 1 }, two: { digit: 2 }, three: { digit: 3 }, four: { digit: 4 }, five: { digit: 5 },

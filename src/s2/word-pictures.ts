@@ -15,6 +15,7 @@ export const WORD_EMOJI: Partial<Record<WordId, string>> = {
   fish: '🐟', crab: '🦀', shell: '🐚', boat: '⛵', sun: '☀️',
   cake: '🎂', sweet: '🍬', ice_cream: '🍦', biscuit: '🍪',
   cloud: '☁️', rainbow: '🌈', star: '⭐', balloon: '🎈', sheep: '🐑',
+  clover: '🍀', pearl: '🦪', candy: '🍭', kite: '🪁',
 };
 export const WORD_COLOUR: Partial<Record<WordId, string>> = { red: '#e8413a', yellow: '#ffd23f', pink: '#ff8fc8', green: '#4cbf5a', blue: '#3f8cff' };
 export const WORD_COUNT: Partial<Record<WordId, number>> = { one: 1, two: 2, three: 3, four: 4, five: 5 };

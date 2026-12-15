@@ -5,7 +5,7 @@
  * Finds: the card shows before the start which finds a session may earn (`offerKinds`, BOARD_OFFER kinds) - first
  * those a recipe she sees still lacks, the recipe of a potion she wants first (PLAY-48, ./potion-wish.ts), then the
  * recipe nearest to done, then the kinds of the open worlds she has
- * fewest of (`leastInStash`, src/game/stash.ts); never a special find (PLAY-41); a paid session played to its end lets her take one of them,
+ * fewest of (`leastInStash`, src/game/stash.ts); a paid session played to its end lets her take one of them,
  * BOARD_GIVES of it into the stash (`giveFind`). The rare finds (the hub's gold feather), the garden's
  * fruits and the pieces of pictures are never offered.
  *
@@ -16,7 +16,7 @@
  * Nothing of it depends on mistakes; a session closed half way pays nothing and draws nothing (LEARN-14).
  */
 import type { Save } from '../core/save';
-import { COLLECT_KINDS, isSet, tierOf, type CollectKind } from './collections';
+import { COLLECT_KINDS, isSet, type CollectKind } from './collections';
 import { haveFor, kindsOfRecipe, openWorlds, shownRecipes, type Recipe } from './cauldron';
 import { STOCK_MAX, stock, type WorldPotionId } from './shop';
 import { wishedPotions } from './potion-wish';
@@ -32,10 +32,10 @@ export const STROKES = 10;
 export const PICTURES = ['cat', 'tree', 'cauldron', 'rainbow'] as const;
 export type Picture = (typeof PICTURES)[number];
 
-/** A kind the board may offer: of an open world (never the hub's rare ones), one of a set, not a fruit of the garden, never a special find (PLAY-41). */
+/** A kind the board may offer: of an open world (never the hub's rare ones), one of a set, not a fruit of the garden. */
 const offerable = (open: ReadonlySet<string>) => (k: CollectKind): boolean => {
   const d = COLLECT_KINDS[k] as { world: string; grown?: boolean };
-  return d.world !== 'hub' && open.has(d.world) && isSet(k) && d.grown !== true && tierOf(k) !== 'special';
+  return d.world !== 'hub' && open.has(d.world) && isSet(k) && d.grown !== true;
 };
 
 /**

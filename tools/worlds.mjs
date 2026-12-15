@@ -1877,8 +1877,8 @@ async function hubScenarios({ url, shots, fail: report }) {
         const size = p.page.viewportSize();
         await p.g(() => {
           for (const w of ['forest', 'sea', 'sweet', 'sky']) __game.save.worlds[w] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
-          __game.save.stash = Object.fromEntries(['acorn', 'feather', 'mushroom', 'butterfly', 'cone', 'berry', 'shell', 'coral', 'lollipop', 'marmalade', 'cloudlet', 'balloon', 'stardust', 'treefeather',
-            'fairyflower', 'wildberry', 'seaberry', 'sugarflower', 'cloudpeach', 'clover', 'fernflower', 'pearl', 'goldcandy', 'kite'].map((k) => [k, 9]));
+          __game.save.stash = Object.fromEntries(['acorn', 'feather', 'mushroom', 'butterfly', 'cone', 'berry', 'shell', 'coral', 'lollipop', 'marmalade', 'cloudlet', 'balloon', 'treefeather',
+            'fairyflower', 'wildberry', 'seaberry', 'sugarflower', 'cloudpeach'].map((k) => [k, 9]));
         });
         const pot = await p.g(() => __game.hub.cauldron());
         await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [pot.x, pot.z]);

@@ -60,19 +60,6 @@ export const COLLECT_KINDS = {
   sugarflower: { icon: '🌼', color: '#ffd24d', world: 'sweet', grown: true, tier: 'common' },
   cloudpeach: { icon: '🍑', color: '#ffb38a', world: 'sky', grown: true, tier: 'common' },
   /**
-   * the special finds (PLAY-41, the customer's word of 2026-12-01): one a world, laid out by no world - each is the
-   * world's find of the day on its special days (`special`, src/game/daily-find.ts), drawn by the same mesh as any find
-   * of the day: no draw call more. Never a set, never grown again, never offered by the board, never paid by a resident.
-   * The fern flower has no emoji: its picture is drawn (`svg`, src/ui/finds.ts)
-   */
-  clover: { icon: '🍀', color: '#3fbf5a', world: 'fairy', tier: 'special', special: true },
-  fernflower: { icon: '', svg: 'fernflower', color: '#ff6fd0', world: 'forest', tier: 'special', special: true },
-  pearl: { icon: '🦪', color: '#f3eefc', world: 'sea', tier: 'special', special: true },
-  goldcandy: { icon: '🍬', color: '#ffc93a', world: 'sweet', gold: true, tier: 'special', special: true },
-  kite: { icon: '🪁', color: '#ff7a3d', world: 'sky', tier: 'special', special: true },
-  /** there is no emoji of a piece of amber: its picture is drawn (`svg`, src/ui/finds.ts) */
-  amber: { icon: '', svg: 'amber', color: '#ffab1f', world: 'reserve', tier: 'special', special: true },
-  /**
    * a piece of the picture of a world (PLAY-29): not a set (`set: false` - no row of the book's sets, no stars of a set,
    * no «Збирачка»), of every world that has a picture (`world: 'any'`, never an open world: no recipe, no trade asks it),
    * never in the stash and never the find of the day; its number among the world's pieces is its cell in the frame
@@ -86,15 +73,8 @@ export type CollectKind = keyof typeof COLLECT_KINDS;
  * how often it grows again (src/game/regrow.ts), what pays it, and its frame wherever its picture is shown. A kind
  * without one (the pieces of a picture) is common.
  */
-export type Tier = 'common' | 'rare' | 'special';
+export type Tier = 'common' | 'rare';
 export const tierOf = (k: CollectKind): Tier => (COLLECT_KINDS[k] as { tier?: Tier } | undefined)?.tier ?? 'common';
-/** Whether a kind is a world's special find: never laid out, the find of the day on its special days. */
-export const isSpecial = (k: CollectKind): boolean => (COLLECT_KINDS[k] as { special?: boolean } | undefined)?.special === true;
-/** The special find of a world, undefined - none (the hub). */
-export const specialOf = (world: string): CollectKind | undefined =>
-  (Object.keys(COLLECT_KINDS) as CollectKind[]).find((k) => isSpecial(k) && COLLECT_KINDS[k].world === world);
-/** The world's flag that its special find was taken at least once (no new version of the save): the shop sells it then. */
-export const gotFlag = (k: CollectKind) => `got_${k}`;
 /** The picture of a world's pieces (PLAY-29, CollectDef.picture). */
 export interface Picture { readonly image: string; readonly cols: number; readonly rows: number }
 /** Whether a kind makes a set (PLAY-25): every kind but the pieces of a picture. */
@@ -255,7 +235,6 @@ export function collectProblems(def: CollectDef): string[] {
   for (const [i, it] of def.items.entries()) {
     if (!(it.kind in COLLECT_KINDS)) out.push(`find ${i}: the kind "${it.kind}" is not in COLLECT_KINDS`);
     if (!COLLECT_WAYS.includes(it.way)) out.push(`find ${i}: the way "${it.way}" is not one of the six`);
-    if (isSpecial(it.kind)) out.push(`find ${i}: "${it.kind}" is a special find - the find of the day, never laid out`);
   }
   for (const k of setKindsOf(def)) {
     const n = itemsOf(def, k).length;
