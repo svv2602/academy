@@ -76,7 +76,7 @@ export interface VoyageHost {
   readonly middle: Record<'iskorka' | 'bulk' | 'kleshnya', number>;
   readonly chainDone: () => boolean;
   readonly holdOpen: () => boolean;
-  /** Calls home those another episode has taken away (Iskorka's lead, Bulk's call). */
+  /** Calls home those another episode has taken away (Iskorka's lead). */
   readonly recall: () => void;
   /** The voyage is played (the world gives him his new word of a meeting again). */
   readonly done: () => void;

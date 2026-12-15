@@ -234,7 +234,7 @@ the customer's charge of 2026-12-10 20:13 («…делай согласован�
 `book-card-fairy.webp`, `book-card-glade.webp`, `book-card-hub.webp`, `book-card-sea.webp`, `book-chg-burrow_lit.webp`,
 `book-chg-butterfly_flown.webp`, `book-chg-caterpillar.webp`, `book-chg-cocoon.webp`, `book-chg-crown_horns.webp`,
 `book-chg-crown_stump.webp`, `book-chg-dance.webp`, `book-chg-drawing_found.webp`, `book-chg-drawing_tree.webp`,
-`book-chg-echo_played.webp`, `book-chg-fence.webp`, `book-chg-figure_matched.webp`, `book-chg-firefly_all.webp`,
+`book-chg-fence.webp`, `book-chg-figure_matched.webp`, `book-chg-firefly_all.webp`,
 `book-chg-firefly_got.webp`, `book-chg-flight_flown.webp`, `book-chg-flowerbed.webp`, `book-chg-ledge_shown.webp`,
 `book-chg-niche_both.webp`, `book-chg-niche_half.webp`, `book-chg-niche_open.webp`, `book-chg-owlet_hide_played.webp`,
 `book-chg-saplings.webp`, `book-chg-sign_heart.webp`,

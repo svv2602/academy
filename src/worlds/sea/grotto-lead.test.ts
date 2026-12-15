@@ -192,8 +192,8 @@ describe('the course of a lead (./grotto-lead.ts createLead), in game time', () 
 
 describe('the sea calls home whoever an episode took away before any talk (./index.ts, the lead\'s condition 4 of 2026-12-04)', () => {
   const src = readFileSync(join(__dirname, 'index.ts'), 'utf8');
-  it('the residents away for an episode: Iskorka leading (PLAY-58), Bulk calling (PLAY-59)', () => {
-    expect(src).toMatch(/const awayOf = \(n: Npc\) => \(n === iskorka \? grottoLead : n === bulk \? echo : null\);/);
+  it('the residents away for an episode: Iskorka leading (PLAY-58)', () => {
+    expect(src).toMatch(/const awayOf = \(n: Npc\) => \(n === iskorka \? grottoLead : null\);/);
   });
   it('every talk of a character goes through talkTo, which calls them home first', () => {
     expect(src.match(/dialogue\.talk\(/g)).toHaveLength(1);
@@ -204,6 +204,6 @@ describe('the sea calls home whoever an episode took away before any talk (./ind
   it('their talk is on only at home; a tap on them while away is their episode\'s, before anything else of the world', () => {
     // (and none while Pantsyr's voyage holds them, ./voyage-play.ts)
     expect(src).toMatch(/a = awayOf\(n\);[\s\S]{0,200}return a \? \{ \.\.\.s, on: \(\) => a\.home\(\) && free\(\) \}/);
-    expect(src).toMatch(/tap: \(screenDist\) => player\.tap\(screenDist\) \|\| voyage\.tap\(screenDist\) \|\| grottoLead\.tap\(screenDist\) \|\| echo\.tap\(screenDist\)/);
+    expect(src).toMatch(/tap: \(screenDist\) => player\.tap\(screenDist\) \|\| voyage\.tap\(screenDist\) \|\| grottoLead\.tap\(screenDist\)/);
   });
 });

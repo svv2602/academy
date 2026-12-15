@@ -83,8 +83,6 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sweet', key: 'fence', looks: { '*': { icon: '🍪', caption: 'chg_fence' } } },
   // Pastila's figurine turned till its picture was whole, once at least (PLAY-62, src/worlds/sweet/figure-play.ts)
   { world: 'sweet', key: 'figure', looks: { matched: { icon: '🧩', caption: 'chg_figure_matched' } } },
-  // Bulk's call on the echo shells answered (PLAY-59, src/worlds/sea/echo-call-play.ts)
-  { world: 'sea', key: 'echo', looks: { played: { icon: '🎵', caption: 'chg_echo_played' } } },
   // Pantsyr's voyage at the captain's porthole, its value the order of the two acts she chose (src/worlds/sea/voyage-play.ts)
   { world: 'sea', key: 'voyage', looks: { 'light,bubbles': { icon: '🚢', caption: 'chg_voyage' }, 'bubbles,light': { icon: '🚢', caption: 'chg_voyage' } } },
   // hide-and-seek with the owlet in the squirrel grove, found once at least (PLAY-60, src/worlds/forest/owlet-play.ts)

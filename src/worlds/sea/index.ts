@@ -53,9 +53,8 @@ import { WINTER_SUN_COLOUR, createSeaMagic } from './magic';
 import { SEA_STORIES } from './story';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TRADES } from './trade';
-import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, SHELLS_FLAG, createSeaSecrets } from './secrets';
+import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, createSeaSecrets } from './secrets';
 import { createGrottoLeadPlay, grottoLeadEpisode } from './grotto-lead-play';
-import { createEchoPlay, echoEpisode } from './echo-call-play';
 import { createVoyagePlay, voyageEpisode } from './voyage-play';
 import { voyageOf } from './voyage';
 import { markOf } from '../../game/marks';
@@ -383,9 +382,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const holdOpen = () => ws.flags.pearl_ship === true;
   // the curtain of the grotto parts round Iskorka too while she leads there (PLAY-58, ./grotto-lead-play.ts, made below)
   let leadThrough: () => { x: number; z: number } | null = () => null;
-  // the echo shells are Bulk's call's while it holds them (PLAY-59, ./echo-call-play.ts, made below)
-  let echoClaims = () => false, echoTouch = (_i: number) => {};
-  const secrets = createSeaSecrets(g, scope, { chest, open: holdOpen, through: () => leadThrough(), echo: { claims: () => echoClaims(), touch: (i) => echoTouch(i) } });
+  const secrets = createSeaSecrets(g, scope, { chest, open: holdOpen, through: () => leadThrough() });
   // the place of the sea's potion (part C2b of the cauldron, ./potion.ts): the deep chest on the trench's arch
   const potion = createSeaPotion(g, scope);
   // Pip on his stone by the way in (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
@@ -431,11 +428,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const iskorka = npc('iskorka');
   const grottoLead = createGrottoLeadPlay({ g, ws, iskorka, steps: iskorka.def.steps.length, middle: (FIGURE.iskorka.lift ?? 0) + MODELS.iskorka / 2 }, scope);
   leadThrough = grottoLead.through;
-  // Bulk's call on the echo shells once his chain is done and the shells' secret found (PLAY-59, ./echo-call-play.ts)
   const bulk = npc('bulk');
-  const echo = createEchoPlay({ g, ws, bulk, steps: bulk.def.steps.length, middle: (FIGURE.bulk.lift ?? 0) + MODELS.bulk / 2, shells: secrets.shells,
-    tuneOn: () => secrets.active(SHELLS_FLAG) }, scope);
-  echoClaims = echo.claims; echoTouch = echo.touch;
   // Pantsyr's voyage at the captain's porthole once his chain is done and the hold open (./voyage-play.ts): Iskorka, Bulk
   // and Kleshnya play in its window; after it his word of a meeting again may be of it
   const pantsyr = npc('pantsyr'), middleOf = (id: string) => (FIGURE[id].lift ?? 0) + MODELS[id] / 2;
@@ -446,10 +439,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const voyage = createVoyagePlay({
     g, ws, hold, pantsyr, iskorka, bulk, kleshnya: npc('kleshnya'),
     middle: { iskorka: middleOf('iskorka'), bulk: middleOf('bulk'), kleshnya: middleOf('kleshnya') },
-    chainDone: () => finished(pantsyr), holdOpen, recall: () => { grottoLead.recall(); echo.recall(); }, done: tripAgain,
+    chainDone: () => finished(pantsyr), holdOpen, recall: () => grottoLead.recall(), done: tripAgain,
   }, scope);
   // the residents an episode takes from home: their talk on only at home, called home before any talk
-  const awayOf = (n: Npc) => (n === iskorka ? grottoLead : n === bulk ? echo : null);
+  const awayOf = (n: Npc) => (n === iskorka ? grottoLead : null);
 
   // ----- the pearls that lie in the world (WORLD-08): the step `part` of the dragon's and the turtle's chains -----
   const pearlGeo = new THREE.SphereGeometry(0.28, 16, 12);
@@ -678,7 +671,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
-      tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || grottoLead.tap(screenDist) || echo.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist) || wayside.tap(screenDist) || nest.tap(screenDist) || bigOnes.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || grottoLead.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist) || wayside.tap(screenDist) || nest.tap(screenDist) || bigOnes.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
@@ -711,7 +704,6 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         corals.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
         grottoLead.update(dt, canMove);
-        echo.update(dt, canMove);
         potion.update(dt, time, canMove);
         hold.update(dt, time);
         floor.partAt.copy(hp);
@@ -768,11 +760,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the episodes of the world for the walkthrough (tools/world-pass.mjs step 4e): Iskorka's lead to the grotto (PLAY-58),
-      // Bulk's call on the echo shells (PLAY-59)
       // a place to sit under water (src/game/perch.ts; the customer's «да» of 2026-12-09): the lookout of the whale, by its
       // rim (from its middle the edge of its gentle side is farther than she looks); the walkthrough's step of it
       // (tools/world-pass.mjs) puts her there
-      more: { episodes: [grottoLeadEpisode(grottoLead), echoEpisode(echo, bulk.pos, secrets.shells), voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { episodes: [grottoLeadEpisode(grottoLead), voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c): no snow under water, the garland a mesh of its own,
         // the numbers of the lanterns tapped as cards; the chest in the hold in the picture, not white
         winterCheck: { key: WINTER_KEY, resident: 'iskorka', task: 'lanterns', snowless: true, mesh: 'sea-winter-lanterns', cards: true, spots: [

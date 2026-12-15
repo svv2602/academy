@@ -1332,109 +1332,6 @@ export async function playWorld(h, o = {}) {
     console.log(`episode ${ep.id}: she set off at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)} with "${ep.lines.call}", waited ${apart.toFixed(1)} m ahead, a tap on her said it again; followed, she swam in (the grotto not found by that, ${inside.glows} flash(es) by then) and was home as the heroine swam away; called home by the heroine at her home (her talk on); the heroine found the shell - "sea_secret_grotto", she home again`);
   };
   /**
-   * An episode "echo" (step 4e, Bulk's call on the echo shells of PLAY-59): at `meet` (where she listens) he hides behind
-   * the great shell and asks (`lines.ask`, once a visit); each note of his call flashes its shell (named in the line, the
-   * colour and the note: seen without the sound, the walkthrough without the voice checks the same); she answers each of
-   * the `rounds` by real taps on the shells - the first after another order, which only sounds and brings the same call
-   * again; then he swims out glad (`lines.found`, the mark), and a tap on him says it again; no star, no skill, the shells'
-   * secret as it was. She swims away - he is home. Again, silently: the heroine at his home a moment calls him home.
-   */
-  const echoEpisode = async (ep, where) => {
-    const st = () => epState(ep.i);
-    const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-    const startedSince = (k, n) => gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [k, n], REACTS);
-    const keep = () => g((w) => JSON.stringify({ stars: window.__game.save.stars, skills: window.__game.save.skills, shells: window.__game.save.worlds[w]?.flags?.echo_shells === true }), worldId);
-    const lookAt = (p) => g((p) => { const h = window.__game.hero.root.position; window.__game.cam.yaw = Math.atan2(-(p.x - h.x), -(p.z - h.z)); }, p);
-    /** Where a point is on the screen and what is there. */
-    const onScreen = (p) => g((p) => {
-      const q = new window.__game.THREE.Vector3(p.x, p.y, p.z).project(window.__game.camera);
-      const x = (q.x * 0.5 + 0.5) * innerWidth, y = (-q.y * 0.5 + 0.5) * innerHeight, e = q.z < 1 ? document.elementFromPoint(x, y) : null;
-      return { x, y, on: q.z < 1 && Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1, under: e ? e.id || e.localName : 'nothing' };
-    }, p);
-    const tapAt = async (p, what) => {
-      const s = await onScreen(p);
-      if (!s.on) fail(`${where}: ${what} is off the screen: ${JSON.stringify(s)}`);
-      if (s.under !== 'c') fail(`${where}: ${what} cannot be tapped at ${Math.round(s.x)},${Math.round(s.y)}: there is "${s.under}"`);
-      if (touch) await page.touchscreen.tap(s.x, s.y); else await page.mouse.click(s.x, s.y);
-    };
-    const shells = await g((i) => window.__game.episodes[i].shells(), ep.i);
-    const tapShell = async (k) => {
-      const before = await st();
-      await tapAt(shells[k], `shell ${k}`);
-      if (!(await gameUntil(([i, b]) => { const s = window.__game.episodes[i].state(); return s.pos !== b.pos || s.round !== b.round || s.phase !== b.phase; }, [ep.i, { pos: before.pos, round: before.round, phase: before.phase }], REACTS))) {
-        fail(`${where}: a tap on shell ${k} was not heard: ${JSON.stringify(await st())}`);
-      }
-    };
-    const kept0 = await keep(), ask0 = await startsOf(ep.lines.ask);
-    // ---- a game: his ask, hidden; three rounds answered by real taps, the first after another order ----
-    await stand(ep.meet);
-    await lookAt(shells[1]);
-    if (!(await comesClosingCards((i) => window.__game.episodes[i].state().phase === 'call', ep.i, 15, where))) {
-      fail(`${where}: the game did not start at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
-    }
-    if (!(await st()).asked || !(await startedSince(ep.lines.ask, ask0))) errors.push(`episodes: ${mode} ${worldId}: ${where}: the game started without "${ep.lines.ask}"`);
-    const hid = await st();
-    if (dist(hid.bulk, ep.hide) > 0.05 || hid.home) errors.push(`episodes: ${mode} ${worldId}: ${where}: he is not hidden behind the great shell: ${JSON.stringify(hid.bulk)}, ${JSON.stringify(ep.hide)} expected`);
-    if (await gameUntil((i) => window.__game.episodes[i].state().flashes.length >= 1, ep.i, 15)) await shot(`episode-${ep.id}-call`);
-    const said = [];
-    for (let r = 0; r < ep.rounds.length; r++) {
-      if (!(await gameUntil(([i, r]) => { const s = window.__game.episodes[i].state(); return s.phase === 'listen' && s.round === r; }, [ep.i, r], 20))) fail(`${where}: round ${r + 1}: her turn did not come: ${JSON.stringify(await st())}`);
-      let s = await st();
-      const seq = s.seq, heard = s.flashes.slice(-seq.length);
-      if (seq.length !== ep.rounds[r] || JSON.stringify(heard.map((f) => f.shell)) !== JSON.stringify(seq) || heard.some((f) => f.flash < 0.99)) {
-        errors.push(`episodes: ${mode} ${worldId}: ${where}: round ${r + 1}: the call ${JSON.stringify(seq)} did not flash each of its shells: ${JSON.stringify(heard)}`);
-      }
-      let note = `round ${r + 1}: ${heard.map((f) => `${f.colour} ${Math.round(f.note)} Hz`).join(', ')}`;
-      if (r === 0) {
-        // another order: only sounds; the same call again, nothing counted against her
-        const wrong = [0, 1, 2].find((k) => k !== seq[0]);
-        await tapShell(wrong);
-        if ((await st()).phase !== 'again') errors.push(`episodes: ${mode} ${worldId}: ${where}: another order did not bring the call again: ${JSON.stringify(await st())}`);
-        if (!(await gameUntil(([i, r]) => { const s = window.__game.episodes[i].state(); return s.phase === 'listen' && s.round === r; }, [ep.i, r], 20))) fail(`${where}: after another order the call did not come again: ${JSON.stringify(await st())}`);
-        s = await st();
-        if (JSON.stringify(s.seq) !== JSON.stringify(seq) || s.repeats < 1) errors.push(`episodes: ${mode} ${worldId}: ${where}: after another order the call is not the same: ${JSON.stringify(s)}`);
-        note += ` (again after another order: ${s.flashes.slice(-seq.length).map((f) => `${f.colour} ${Math.round(f.note)} Hz`).join(', ')})`;
-      }
-      for (const k of seq) await tapShell(k);
-      said.push(note);
-    }
-    // ---- won: out beside the great shell, glad; a tap on him; nothing given, nothing recorded ----
-    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'glad', ep.i, REACTS))) fail(`${where}: the third call answered, he did not swim out: ${JSON.stringify(await st())}`);
-    const out = await st();
-    if (dist(out.bulk, ep.peek) > 0.05) errors.push(`episodes: ${mode} ${worldId}: ${where}: he is not out beside the great shell: ${JSON.stringify(out.bulk)}`);
-    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
-    if (marked?.v !== ep.values[0]) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "${ep.values[0]}" expected`);
-    if (!(await gameUntil((k) => Object.keys(window.__starts ?? {}).some((c) => c.includes(k)), ep.lines.found, REACTS))) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.lines.found}" was not said as he swam out`);
-    if ((await keep()) !== kept0) errors.push(`episodes: ${mode} ${worldId}: ${where}: the game changed the stars, a skill or the shells' secret: ${kept0} -> ${await keep()}`);
-    await gameUntil(() => !window.__game.speaking, null, 15);
-    await lookAt(out.middle);
-    await gameSeconds(1);
-    await shot(`episode-${ep.id}-out`);
-    const found1 = await startsOf(ep.lines.found);
-    await tapAt((await st()).middle, 'Bulk out');
-    if (!(await startedSince(ep.lines.found, found1))) errors.push(`episodes: ${mode} ${worldId}: ${where}: a tap on him did not say "${ep.lines.found}" again`);
-    if (await g(() => window.__game.busy || !document.getElementById('task').classList.contains('hidden'))) errors.push(`episodes: ${mode} ${worldId}: ${where}: a tap on him opened something`);
-    await gameUntil(() => !window.__game.speaking, null, 15);
-    // she swims away: he is home
-    await stand(ep.away);
-    if (!(await gameUntil(([i, h]) => { const s = window.__game.episodes[i].state(); return s.home && Math.hypot(s.bulk.x - h.x, s.bulk.z - h.z) < 0.05; }, [ep.i, ep.home], 10))) fail(`${where}: not home as she swam away: ${JSON.stringify(await st())}`);
-    // ---- a second game, silently: the heroine at his home a moment calls him home, his talk on ----
-    const ask1 = await startsOf(ep.lines.ask);
-    await stand(ep.meet);
-    if (!(await comesClosingCards((i) => window.__game.episodes[i].state().phase === 'call', ep.i, 15, where))) fail(`${where}: the second game did not start: ${JSON.stringify(await st())}`);
-    const byHome = await clearBy(ep.home, ep.talk - 1.2);
-    if (!byHome) fail(`${where}: no clear point within ${ep.talk} m of his home`);
-    await stand(byHome);
-    if (!(await gameUntil(([i, h]) => { const s = window.__game.episodes[i].state(); return s.home && s.end === 'recalled' && Math.hypot(s.bulk.x - h.x, s.bulk.z - h.z) < 0.05; }, [ep.i, ep.home], 15))) {
-      fail(`${where}: the heroine at his home: he is not called home: ${JSON.stringify(await st())}`);
-    }
-    if (!(await button())) fail(`${where}: no action button at his home once he is called home`);
-    const label = await g(() => document.getElementById('btnAct').textContent);
-    if (label !== ep.talkLabel) errors.push(`episodes: ${mode} ${worldId}: ${where}: at his home the action button says "${label}", "${ep.talkLabel}" expected: his talk is not on`);
-    if ((await startsOf(ep.lines.ask)) !== ask1) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.lines.ask}" said again in the visit`);
-    console.log(`episode ${ep.id}: hidden behind the great shell with "${ep.lines.ask}"; the shells flashed - ${said.join('; ')}; each call answered by taps, out beside the great shell ("${ep.lines.found}", the mark "${marked?.v}", a tap on him said it again), nothing given or recorded; home as she swam away; the second game silent, called home by the heroine at his home (his talk on)`);
-  };
-  /**
    * An episode "show" (step 4e, the ledge by the pier of the Sky Islands, PLAY-62): a wonder of the world that opens as
    * she comes to `meet` (in game time), and an action button there (`showLabel`) to show it to its resident: his line
    * (`lines.show`) and the mark (`values[0]`); the thing shown on the screen (`look` {x, y, z}), under no button and not
@@ -2148,11 +2045,6 @@ export async function playWorld(h, o = {}) {
     // `talk` (m: the reach of her talk at home), `talkLabel`, `pearl` and `found` (the shell and how near the heroine finds
     // it), `away` - a point far from her and the grotto; state() -> { due, phase, home, end, glows, waits, asked, armed,
     // found, iskorka, middle }. The pass: see leadEpisode; after the reload the flag stands, she is home, none is due.
-    // An episode of the kind "echo" (Bulk's call on the echo shells, PLAY-59): `meet` - where she listens, `home`, `hide`
-    // and `peek` - where he hides and swims out, `lines` { ask, found }, `values` [the mark], `rounds` - the notes of each
-    // call, `talk`, `talkLabel`, `away`, `shells()` - their middles; state() -> { due, phase, home, claims, round, seq, pos,
-    // wrongs, repeats, end, flashes [{ shell, colour, note, flash }], mark, asked, armed, bulk, middle }. The pass: see
-    // echoEpisode; after the reload the mark stands and he is home.
     // An episode of the kind "turn" (Pastila's figurine, PLAY-62): `meet` - where its action button stands, `turnLabel`,
     // `lines` { ask, done }, `values` [the mark], `look` - where the two halves meet; state() -> { due, grown, asked,
     // turning, presses, front, picture, need, matched, mark, shown }. The pass: see turnEpisode; after the reload the
@@ -2200,7 +2092,6 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'seek') { await calmBefore(where); await seekEpisode(ep, where); continue; }
       if (ep.kind === 'show') { await calmBefore(where); await showEpisode(ep, where); continue; }
       if (ep.kind === 'lead') { await calmBefore(where); await leadEpisode(ep, where); continue; }
-      if (ep.kind === 'echo') { await calmBefore(where); await echoEpisode(ep, where); continue; }
       if (ep.kind === 'turn') { await calmBefore(where); await turnEpisode(ep, where); continue; }
       if (ep.kind === 'flight') { await calmBefore(where); await flightEpisode(ep, where); continue; }
       if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
@@ -2257,11 +2148,11 @@ export async function playWorld(h, o = {}) {
     // played from "play" (the reload above stands on the start screen), then the page is loaded again onto the start
     // screen, where the steps after this one begin
     const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
-    const seeks = episodes.filter((e) => e.due && e.kind === 'seek'), leads = episodes.filter((e) => e.due && e.kind === 'lead'), echoes = episodes.filter((e) => e.due && e.kind === 'echo');
+    const seeks = episodes.filter((e) => e.due && e.kind === 'seek'), leads = episodes.filter((e) => e.due && e.kind === 'lead');
     const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight'), posts = episodes.filter((e) => e.due && e.kind === 'postcard'), fences = episodes.filter((e) => e.due && e.kind === 'fence');
     const sproutsDue = episodes.filter((e) => e.due && e.kind === 'sprouts');
     const voyages = episodes.filter((e) => e.due && e.kind === 'voyage');
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || voyages.length || sproutsDue.length) {
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || voyages.length || sproutsDue.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -2309,13 +2200,6 @@ export async function playWorld(h, o = {}) {
       if (!flag || s.due || !s.home || Math.hypot(s.iskorka.x - ep.home.x, s.iskorka.z - ep.home.z) > 0.05) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}, the flag ${flag}; the grotto found, she home, none due expected`);
       } else console.log(`episode ${ep.id} after the reload: the grotto found, she is home, no lead due`);
-    }
-    for (const ep of echoes) {
-      // the game won is kept, he is home
-      const s = await epState(ep.i), marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
-      if (s.mark !== ep.values[0] || marked?.v !== ep.values[0] || !s.home || Math.hypot(s.bulk.x - ep.home.x, s.bulk.z - ep.home.z) > 0.05) {
-        errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}, the mark ${JSON.stringify(marked)}; "${ep.values[0]}" and home expected`);
-      } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he is home`);
     }
     for (const ep of turns) {
       // the picture made whole is kept; a new visit: it grows again and turns again. On a slow runner the cards of the
@@ -2375,7 +2259,7 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}; "${ep.values[0]}" and the sail expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || sproutsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || sproutsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 5c. the seasons of a world that says what to check of them (WORLD-31: `__game.seasonChecks`, by season, and

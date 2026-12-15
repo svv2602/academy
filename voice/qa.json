@@ -5188,22 +5188,6 @@
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sea/bulk_echo_ask@Leda": {
-  "text": "Повториш мою пісеньку?",
-  "heard": "Повториш мою пісеньку?",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/bulk_echo_found@Leda": {
-  "text": "Ти мене почула! Це я, Бульк!",
-  "heard": "Ти мене почула! Це я, Бульк!",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "forest/forest_owlet_ask": {
   "text": "Совеня хоче погратися в хованки! Пограємо?",
   "heard": "Совеня хоче погратися в хованки. Пограємо?",

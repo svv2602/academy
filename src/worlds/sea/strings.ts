@@ -94,9 +94,6 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   iskorka_trade_thanks: 'Дякую! Ти сяєш, як я! Тримай.',
   // Iskorka leads to the grotto (PLAY-58, ./grotto-lead-play.ts): as she sets off, and at a tap on her on the way
   iskorka_grotto_call: 'Пливи за мною! Я покажу тобі щось гарне!',
-  // Bulk's call on the echo shells (PLAY-59, ./echo-call-play.ts): as a game starts; as he swims out after the third call
-  bulk_echo_ask: 'Повториш мою пісеньку?',
-  bulk_echo_found: 'Ти мене почула! Це я, Бульк!',
   bulk_coral_start: 'Ось така мушля! Шукай таку саму між коралами.',
   bulk_coral_found_1: 'Є! Це моя мушля!',
   bulk_coral_found_2: 'Ще одна! Ти бачиш краще за мене.',
@@ -197,7 +194,7 @@ const spoken = {
   kleshnya_trade_ask: 'joy', kleshnya_trade_far: 'joy', kleshnya_trade_thanks: 'joy', kleshnya_potion_hint: 'warm', kleshnya_potion_ask: 'joy', kleshnya_potion_thanks: 'joy',
   iskorka_trade_ask: 'joy', iskorka_trade_far: 'joy', iskorka_trade_thanks: 'joy',
   iskorka_grotto_call: 'joy',
-  bulk_echo_ask: 'joy', bulk_echo_found: 'joy',
+  
   bulk_coral_start: 'joy',
   bulk_coral_found_1: 'joy',
   bulk_coral_found_2: 'joy',
