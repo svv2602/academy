@@ -14,6 +14,7 @@
  * at once after every choice (`persist`). What is tried on never reaches the save.
  */
 import { scrollCue } from './scroll-cue';
+import { coverBubble } from './bubble-cover';
 import { sfx, say } from '../core/audio';
 import type { Save } from '../core/save';
 import { GEAR, type Gear, type GearId } from '../game/gear';
@@ -490,6 +491,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     sayBox.classList.add('quiet');
     render();
     root.classList.remove('hidden');
+    coverBubble('shop', true);   // the cat speaks in the window's own line (#shopSay): the bubble would lie under the card
     hooks.pause(true); hooks.closeup(CLOSEUP);
     // she turns to the one dressing her while the shop is open, and nods at each choice (src/game/hero-acts.ts, 2026-12-08)
     faceCamera(true);
@@ -509,6 +511,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     wearSaved(save, gear);
     wearSavedPets(save, hooks.wearPet);
     root.classList.add('hidden');
+    coverBubble('shop', false);
     release();
   };
   $('shopDone').addEventListener('click', close);

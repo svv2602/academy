@@ -4242,9 +4242,11 @@ async (ids) => {
         }
         // «Рецепти» (the second page of the tab of the collections): a recipe a tile, in colour once brewed (save.brewed), the
         // potion a silhouette until then, the line counting the brewed; then the collections again
-        await tap('#bookTabs [data-tab=collect]');
+        // (the tab of the collections is there only while it holds something: a find, a recipe to read - 2026-12-15)
+        const hasCollect = await g(() => !!document.querySelector('#bookTabs [data-tab=collect]'));
+        if (hasCollect) await tap('#bookTabs [data-tab=collect]');
         // the first world alone has no recipe: no page for them, and nothing to read there
-        if (await g(() => !!document.querySelector('#collectPages [data-page=recipes]'))) {
+        if (hasCollect && await g(() => !!document.querySelector('#collectPages [data-page=recipes]'))) {
         await tap('#collectPages [data-page=recipes]');
         await until(() => !document.querySelector('#recipes').classList.contains('hidden') && document.querySelector('#collect').classList.contains('hidden'), null, 'the page of the recipes does not open');
         const rc = await g(() => ({ tiles: [...document.querySelectorAll('#recipes .recipe')].map((d) => ({ id: d.dataset.recipe, got: d.classList.contains('got'), sil: d.classList.contains('sil') })),
@@ -4255,11 +4257,10 @@ async (ids) => {
         await shot(`30-book-${when}-recipes`);
         }
         await bookAllWorlds(when, { tap, until });
-        await tap('#collectPages [data-page=sets]');
         // the choice of a pet (R20): a pet is marked found for the check (the block does not walk to the fawn), chosen by a tap -
         // save.pet and the stored save -, then left at home again and the mark taken back
         await g(() => { __game.save.worlds.fairy.flags.pet = true; });
-        await tap('#collectPages [data-page=sets]');           // the book drawn again: the tab of the pets comes with the pet
+        await tap('#bookTabs [data-tab=shelf]');           // the book drawn again: the tab of the pets comes with the pet
         await tap('#bookTabs [data-tab=pets]');
         await until(() => !!document.querySelector('#pets [data-pet=fawn]:not(.sil)'), null, 'a found pet is still a silhouette');
         await tap('#pets [data-pet=fawn]');
@@ -4285,6 +4286,10 @@ async (ids) => {
             const boxes = [...document.querySelectorAll('#recipes:not(.hidden) .recipe, #collect:not(.hidden) .crow')].map((d) => d.getBoundingClientRect());
             return boxes.length ? Math.round(Math.max(...boxes.map((r) => r.bottom)) - say.top) : null;
           });
+          // (the tab of the collections is there only while it holds something: with every world open it holds the recipes)
+          await tap('#bookTabs [data-tab=shelf]');   // the book drawn again with the worlds opened
+          await until(() => !!document.querySelector('#bookTabs [data-tab=collect]'), null, 'the tab of the collections does not come with every world open');
+          await tap('#bookTabs [data-tab=collect]');
           {
             const pg = 'recipes';
             await tap(`#collectPages [data-page=${pg}]`);
