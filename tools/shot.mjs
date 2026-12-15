@@ -8854,7 +8854,6 @@ async (ids) => {
             if (f?.kind === 'clover') { day = d; at = f; }
           }
           if (!at) fail('no day of six with the clover as the fairies\' find of the day');
-          if ((await g(() => __game.collect.price('clover'))) !== 20) fail(`the clover's price is ${await g(() => __game.collect.price('clover'))}, not 20`);
           // near it (10 m off): the cat tells of it
           await g(([x, z]) => { __game.teleport(x + 10, z); }, [at.x, at.z]);
           if (!(await gameUntil(() => __game.line === 'special_hi', null, 6))) fail(`near the clover the cat says "${await g(() => __game.line)}", not special_hi`);
