@@ -1795,7 +1795,7 @@ export async function playWorld(h, o = {}) {
         const st = document.querySelector('#taskStage'), cls = st.className, all = (r, q) => [...r.querySelectorAll(q)];
         let mode, answer;
         if (cls.includes('ms-len')) { mode = 'len'; const r = all(st, '.ms-rope').map((x) => all(x, '.ms-m').length); answer = r.length === 1 ? r[0] : r[0] - r[1]; }
-        else if (cls.includes('ms-vol')) { mode = 'vol'; answer = all(st, '.ms-l').filter((e) => !e.classList.contains('ms-out')).length + all(st, '.ms-jug').length; }
+        else if (cls.includes('ms-vol')) { mode = 'vol'; answer = all(st, '.ms-l').length - Number((st.querySelector('.ms-pour')?.textContent ?? '').replace(/\D/g, '') || 0) + all(st, '.ms-jug').length; }
         else { mode = 'mass'; answer = all(st, '.ms-w').reduce((s, w) => s + Number(w.dataset.kg), 0); }
         const b = all(document, '#taskOpts .opt').find((o) => Number(o.textContent.trim()) === answer), r = b?.getBoundingClientRect();
         window.__schoolPic = st.querySelector('.ms-pic');
