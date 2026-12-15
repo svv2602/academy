@@ -56,8 +56,15 @@ const BUY = /export function buy\(s: Save, id: string\): boolean \{\n\s*if \(!ca
 const TAKE_WINGS = /export function takeWings\(s: Save, o: WingsOffer\): boolean \{\n\s*if \(!canTakeWings\(s, o\)\) return false;\n\s*s\.stars -= o\.price;\n/;
 /** The fourth (the potions of the old shop paid back, 2026-12-15): refundGonePotions in src/game/potion-refund.ts adds the worth of a stock - a sum of counts and prices, never negative - once. */
 const REFUND = /s\.stars \+= stars;/;
+/**
+ * The fifth (the star flower of the first world, 2026-12-15): payFlight in src/worlds/fairy/star-flower.ts, which takes
+ * PRICE only for a flight after the free one of the day, and not before it has seen that she has them; a flight cut off
+ * (a reload) is not paid twice.
+ */
+const PAY_FLIGHT = /export function payFlight\(s: Save, ws: WorldState, today: string\): boolean \{\n\s*const mood = moodOf\(ws, today\);\n\s*if \(mood === 'paid'\) \{\n\s*if \(s\.stars < PRICE\) return false;\n\s*s\.stars -= PRICE;\n/;
 const ALLOWED = [
   { file: 'src/game/potion-refund.ts', text: 's.stars += stars' },
+  { file: 'src/worlds/fairy/star-flower.ts', text: 's.stars -= PRICE' },
   { file: 'src/game/context.ts', text: 'save.stars += n' },
   { file: 'src/game/shop.ts', text: 's.stars -= price' },
   { file: 'src/game/world-wings.ts', text: 's.stars -= o.price' },
@@ -89,7 +96,9 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
     expect(REFUND.test(refund) && /if \(stars === 0\) return 0;/.test(refund), 'refundGonePotions in src/game/potion-refund.ts does not add only a worth of stock (stars === 0 returns first)').toBe(true);
     const boost = SOURCES.find((s) => s.path === 'src/game/boost.ts')?.text ?? '';
     expect(/export function takeBoost\(s: Save\): boolean \{\n\s*if \(s\.stars < 1\) return false;\n\s*s\.stars -= 1;\n/.test(boost), 'takeBoost in src/game/boost.ts does not refuse first when no star is left and then take one star').toBe(true);
-    expect(writes.length, `addStars, buy, takeWings, takeBoost and the refund must be the only writers of the stars, found: ${where(writes)}`).toBe(5);
+    const flower = SOURCES.find((s) => s.path === 'src/worlds/fairy/star-flower.ts')?.text ?? '';
+    expect(PAY_FLIGHT.test(flower), 'payFlight in src/worlds/fairy/star-flower.ts does not refuse first (fewer than PRICE stars) and then take the price').toBe(true);
+    expect(writes.length, `addStars, buy, takeWings, takeBoost, the refund and payFlight must be the only writers of the stars, found: ${where(writes)}`).toBe(6);
   });
 
   it('a "stars" field is set in an object only by the fresh save', () => {
