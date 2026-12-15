@@ -72,13 +72,13 @@ function starMaterial() {
  */
 /**
  * A star solved: counted once per star and day (a solved star opened again the same day adds nothing) - the world's
- * count, and a blue (English) one towards the winged shoes (./wardrobe.ts countGold, step 1в). False - it was solved already.
+ * count, and a blue (English) or a red one towards the winged shoes (./wardrobe.ts countGold, step 1в). False - it was solved already.
  */
 export function markSolved(save: Save, ws: WorldState, state: MysteryState, star: Pick<MysteryStar, 'id' | 'kind'>): boolean {
   if (state.solved.includes(star.id)) return false;
   countMystery(ws);
   state.solved.push(star.id);
-  if (star.kind === 'blue') { countGold(save); grantEarned(save); }
+  if (star.kind === 'blue' || star.kind === 'red') { countGold(save); grantEarned(save); }
   return true;
 }
 

@@ -9,7 +9,13 @@ import type { Save, WardrobeSave } from '../core/save';
 import type { Season } from './season';
 
 /** The pairs of shoes; `shoes` are the ones she always had. */
-export const SHOES = ['shoes', 'bow', 'boots', 'winged'] as const;
+export const SHOES = ['shoes', 'bow', 'winged'] as const;
+/**
+ * The rubber boots of an older build are gone (the customer 2026-12-14: «нет» to the boots, «Убрать совсем»): a save that
+ * has them keeps the id as it was (`owned`, `shoes`, `news`), but they are not a pair any more - she wears the plain shoes,
+ * the shop has no tile for them and the cat tells nothing of them.
+ */
+export const GONE_SHOES = ['boots'] as const;
 export type ShoesId = (typeof SHOES)[number];
 /**
  * Her dresses and hairdos (tools/hero/parts.json names them, her model holds each as a part: src/game/hero.ts partsOf).
@@ -153,14 +159,14 @@ export function dressWorld(id: string): string | null {
 }
 /** The finds found (all worlds' `found`) the shoes with a bow come for. */
 export const BOW_FINDS = 10;
-/** The golden stars solved (`wardrobe.gold`, counted from step 1в on) the winged shoes come for (the lead 2026-12-10: 3). */
+/** The blue or red stars solved (`wardrobe.gold`, the field keeps its name: the golden stars of before count, counted from step 1в on) the winged shoes come for (the lead 2026-12-10: 3). */
 export const WINGED_GOLD = 3;
 
 type Rights = Pick<Save, 'wardrobe' | 'worlds'>;
 /**
  * What her progress has earned, in the order it is given: a world's dress for the world passed, the yellow one for
- * all five, the bow for BOW_FINDS finds, the rubber boots for the first crop of the glade,
- * the winged shoes for WINGED_GOLD golden stars. Nothing before the wardrobe stands at home (`wardrobe.closet`).
+ * all five, the bow for BOW_FINDS finds, the bow for the first crop of the glade too (in place of the gone boots),
+ * the winged shoes for WINGED_GOLD stars of blue or red colour solved. Nothing before the wardrobe stands at home (`wardrobe.closet`).
  */
 export function earned(s: Rights): string[] {
   const w = ours(s);
@@ -169,9 +175,8 @@ export function earned(s: Rights): string[] {
   const out: string[] = Object.keys(WORLD_DRESS).filter(passed).map((id) => WORLD_DRESS[id]);
   if (Object.keys(WORLD_DRESS).every(passed)) out.push(ALL_WORLDS_DRESS);
   const finds = Object.values(worlds).reduce((n, ws) => n + (Array.isArray(ws?.found) ? ws.found.length : 0), 0);
-  if (finds >= BOW_FINDS) out.push('bow');
   const first = (worlds.glade as { first?: unknown } | undefined)?.first;
-  if (first && typeof first === 'object' && Object.keys(first).length > 0) out.push('boots');
+  if (finds >= BOW_FINDS || (first && typeof first === 'object' && Object.keys(first).length > 0)) out.push('bow');
   if ((w.gold ?? 0) >= WINGED_GOLD) out.push('winged');
   return out;
 }
@@ -192,18 +197,19 @@ export function putCloset(s: Save): boolean {
   return write(s, { closet: true });
 }
 
-/** A golden star solved (src/game/mystery-stars.ts): one more towards the winged shoes. */
+/** A blue or a red star solved (src/game/mystery-stars.ts; before A5a a golden one): one more towards the winged shoes. */
 export function countGold(s: Save): void {
   write(s, { gold: (ours(s)?.gold ?? 0) + 1 });
 }
 
 /** The news the cat tells at the glade, taken: 'dress' if a dress came among them, 'shoes' if only shoes, null - none. */
 export function takeNews(s: Save): 'dress' | 'shoes' | null {
-  const news = ours(s)?.news ?? [];
-  if (!news.length) return null;
+  const all = ours(s)?.news ?? [], news = all.filter(isWear);   // the gone boots are no news
+  if (!all.length) return null;
   const w = ours(s)!;
   const { news: _, ...rest } = w;
   s.wardrobe = { ...rest, v: 1 };
+  if (!news.length) return null;
   return news.some(isCut) ? 'dress' : 'shoes';
 }
 

@@ -67,7 +67,7 @@ export const ICON: Record<string, string> = {
  * The picture over a wardrobe tile (src/game/wardrobe.ts): the patterns drawn by style.css `.wear-<id>` add a sign where
  * a gradient would not read; the pairs are signs.
  */
-const WEAR_ICON: Record<string, string> = { shoes: '👟', bow: '🎀', boots: '🥾', winged: '🪽' };
+const WEAR_ICON: Record<string, string> = { shoes: '👟', bow: '🎀', winged: '🪽' };
 /** The white of the palette: the shoes as they were made. */
 const WHITE = '#ffffff';
 /** The price of a tile. */

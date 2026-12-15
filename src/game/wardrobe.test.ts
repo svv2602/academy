@@ -17,15 +17,15 @@ describe('the wardrobe in the save', () => {
 
   it('only what she has is worn; a given thing is kept and worn; the patterns of the heroine before her are no things', () => {
     const s = fresh();
-    expect(wear(s, 'boots')).toBe(false);
+    expect(wear(s, 'bow')).toBe(false);
     expect('wardrobe' in s).toBe(false);
-    expect(giveWear(s, 'boots')).toBe(true);
-    expect(giveWear(s, 'boots')).toBe(false);         // already hers
+    expect(giveWear(s, 'bow')).toBe(true);
+    expect(giveWear(s, 'bow')).toBe(false);           // already hers
     expect(giveWear(s, 'cape')).toBe(false);          // no such thing
     expect(giveWear(s, 'dots')).toBe(false);          // a pattern: gone with her (the customer 2026-12-12)
-    expect(wear(s, 'boots')).toBe(true);
-    expect(outfitOf(s)).toEqual({ shoes: 'boots', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
-    expect(s.wardrobe).toEqual({ v: 1, owned: ['boots'], shoes: 'boots' });
+    expect(wear(s, 'bow')).toBe(true);
+    expect(outfitOf(s)).toEqual({ shoes: 'bow', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
+    expect(s.wardrobe).toEqual({ v: 1, owned: ['bow'], shoes: 'bow' });
     expect(wear(s, 'shoes')).toBe(true);
     expect(outfitOf(s).shoes).toBe('shoes');
   });
@@ -121,7 +121,7 @@ describe('the wardrobe at home (step 1в): what her progress earns comes into it
     expect(Object.keys(WORLD_DRESS)).toEqual(['fairy', 'forest', 'sea', 'sweet', 'sky']);
     expect(takeNews(s)).toBe('dress');
   });
-  it('the shoes: the bow for the finds, the boots for the first crop, the winged ones for the golden stars; shoes only - their word', () => {
+  it('the shoes: the bow for the finds or the first crop, the winged ones for the blue and red stars; shoes only - their word', () => {
     const s = fresh();
     putCloset(s); grantEarned(s, true);
     s.worlds.fairy = { ...defaultWorld(), found: Array.from({ length: BOW_FINDS - 3 }, (_, i) => i) };
@@ -130,12 +130,39 @@ describe('the wardrobe at home (step 1в): what her progress earns comes into it
     s.worlds.sea.found!.push(2);
     expect(grantEarned(s)).toEqual(['bow']);
     (s.worlds as Record<string, unknown>).glade = { ...defaultWorld(), first: { carrot: '2030-01-02' } };
-    expect(grantEarned(s)).toEqual(['boots']);
+    expect(grantEarned(s)).toEqual([]);               // the first crop gives the bow: she has it already, nothing given twice
     for (let i = 1; i < WINGED_GOLD; i++) countGold(s);
     expect(grantEarned(s)).toEqual([]);
     countGold(s);
     expect(grantEarned(s)).toEqual(['winged']);
     expect(takeNews(s)).toBe('shoes');
+  });
+  it('the first crop of the glade gives the bow to one who has not got it; the boots are gone: an old save keeps them but wears the plain shoes, no news of them', () => {
+    const s = fresh();
+    putCloset(s); grantEarned(s, true);
+    (s.worlds as Record<string, unknown>).glade = { ...defaultWorld(), first: { carrot: '2030-01-02' } };
+    expect(grantEarned(s)).toEqual(['bow']);
+    expect(SHOES).not.toContain('boots');
+    const old = fresh();
+    old.wardrobe = { v: 1, owned: ['boots', 'bow'], shoes: 'boots', news: ['boots'] };
+    expect(outfitOf(old).shoes).toBe('shoes');
+    expect(wear(old, 'boots')).toBe(false);
+    expect(old.wardrobe!.owned).toEqual(['boots', 'bow']);   // kept as it was
+    expect(takeNews(old)).toBeNull();
+    expect(old.wardrobe!.news).toBeUndefined();
+  });
+  it('the winged shoes come for blue and red stars solved, the golden ones of before stay counted; a green one counts nothing', () => {
+    const s = fresh();
+    putCloset(s); grantEarned(s, true);
+    s.wardrobe = { ...s.wardrobe!, gold: 1 };          // one golden star of an old save
+    const ws = defaultWorld(), state = { day: '2030-01-02', solved: [] as number[] };
+    markSolved(s, ws, state, { id: 0, kind: 'green' });
+    markSolved(s, ws, state, { id: 1, kind: 'red' });
+    expect(s.wardrobe!.gold).toBe(2);
+    markSolved(s, ws, state, { id: 2, kind: 'blue' });
+    expect(s.wardrobe!.gold).toBe(3);
+    expect(outfitOf(s).shoes).toBe('shoes');
+    expect(hasWear(s, 'winged')).toBe(true);
   });
   it('a golden star solved counts once: another colour nothing, the same star again nothing (src/game/mystery-stars.ts markSolved)', () => {
     const s = fresh(), ws = defaultWorld(), state = { day: '2030-01-02', solved: [] as number[] };

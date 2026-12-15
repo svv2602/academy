@@ -2443,7 +2443,7 @@ async (ids) => {
               W.wear('shoes'); W.shoeColor(null);
             }
             const shapes = () => { const n = []; __game.hero.model.traverse((o) => { if (/^hero-(bow|wing)-/.test(o.name) && o.visible) n.push(o.name); }); return n.sort().join(','); };
-            const wantShapes = { shoes: '', boots: '', bow: 'hero-bow-l,hero-bow-r', winged: 'hero-wing-l,hero-wing-r' };
+            const wantShapes = { shoes: '', bow: 'hero-bow-l,hero-bow-r', winged: 'hero-wing-l,hero-wing-r' };
             for (const [pair, want] of Object.entries(wantShapes)) {
               W.wear(pair);
               if (shapes() !== want) out.push(`${pair}: the shapes on the shoes are "${shapes()}", "${want}" wanted`);
@@ -5324,10 +5324,10 @@ async (ids) => {
         {
           const keptWear = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
           try {
-            await g(() => __game.wardrobe.give(['shoes', 'bow', 'boots', 'winged']));
+            await g(() => __game.wardrobe.give(['shoes', 'bow', 'winged']));
             await tab('shoes');
             const pairs = await g(() => [...document.querySelectorAll('#shopItems [data-wear]')].map((b) => b.dataset.wear));
-            if (pairs.join() !== 'shoes,bow,boots,winged') fail(`the shoes' pairs: ${pairs.join(', ')}`);
+            if (pairs.join() !== 'shoes,bow,winged') fail(`the shoes' pairs: ${pairs.join(', ')}`);
             await tap('#shop .swatches [data-color="#ff5a5f"]'); await calm();
             if ((await g(() => __game.wardrobe.state().shoeColor)) !== '#ff5a5f' || (await stored()).wardrobe?.shoeColor !== '#ff5a5f') fail('a tap on red did not colour the shoes and store it');
             await shot('shop-wardrobe-shoes');
