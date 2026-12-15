@@ -64,6 +64,18 @@ export function numberTexture(n: number): THREE.Texture | null {
   });
 }
 
+/** The numbers of a row on round light cards side by side, one texture (card `i` is the `i`-th `1/n` of its width): one mesh draws them all. */
+export function numbersTexture(ns: readonly number[]): THREE.Texture | null {
+  const font = canvasFont(700, 72), text = ns.join(' ');
+  return labelTexture(128 * ns.length, 128, font, text, (x) => {
+    ns.forEach((n, i) => {
+      x.fillStyle = '#fff8e8'; x.beginPath(); x.arc(64 + 128 * i, 64, 56, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#5a3b8c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(String(n), 64 + 128 * i, 70);
+    });
+  });
+}
+
 /** An example ("8 + 5", "13 − ? = 6") on a wide white card, its text in `colour` (the clock, the cloud bridge). */
 export function exampleTexture(text: string, colour: string): THREE.Texture | null {
   const font = canvasFont(700, 68);

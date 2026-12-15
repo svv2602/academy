@@ -1,3 +1,4 @@
+import { createRide } from './ride-play';
 import { createLedgePlay, ledgeEpisode } from './ledge-play';
 import { lighten } from '../../game/own-tale';
 import { moveAll, type OldChain } from '../../game/chains';
@@ -276,6 +277,8 @@ function rayMesh(color: string): THREE.Group {
   return g;
 }
 
+let rideNow: ReturnType<typeof createRide> | null = null;
+
 function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
   // a save begun before item 1 «житель — одна задача» (2026-12-11): its chains counted again in the new steps, once
@@ -400,6 +403,9 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // Veterok's route of the winds (WORLD-23) and the airship's flight it starts (WORLD-05): no skill; the gangways fly
   // her there and back once it is made
   const veterok = FRIENDS.find((c) => c.id === 'veterok')!;
+  // the cloud ride: the first green add/sub star of the day is answered on a cloud in the open sky (./ride.ts)
+  const ride = createRide({ g, ws }, scope);
+  rideNow = ride; scope.own(() => { if (rideNow === ride) rideNow = null; });
   const winds = createWinds(g, player, scope, scenery.ship);
   winds.opened((ws.quests.veterok ?? 0) > veterok.steps.indexOf(WINDS_STEP));
   // the wonder of the sky (PLAY-62, ./ledge-play.ts): once his chain is done, the ledge by the pier's west edge and his sail
@@ -548,6 +554,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         bridge.update(dt, time, canMove);
         clock.update(dt, time, canMove);
         winds.update(dt, time, canMove);
+        ride.update(dt);
         seasonWord();
         // over the gap the camera keeps to the step ahead: the cloud bridge's middle moves with her (clouds.ts `center`);
         // and it looks lower than a task's frame on the ground: from above it would see the white sea of clouds under
@@ -641,7 +648,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the east edge of the pier's island
       // over the sea of clouds - away from Veterok's ledge (west), the bridge (north) and the airship (south); the walkthrough's
       // step of it (tools/world-pass.mjs) puts her there
-      more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { ride: ride.debug, episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         // the seasons' step of the pass (tools/world-pass.mjs 5c, the part sky-late): the winter's Chirika's «Годівничка» in
@@ -735,7 +742,7 @@ export const sky: WorldDef<SkyLoads, WorldSky> = {
   chest: CHEST_FLAG,
   collect: COLLECT,                  // little clouds and balloons (PLAY-25, ./collect.ts), the pieces of its picture (PLAY-29)
   easel: EASEL,                      // where she sets those pieces (./layout.ts)
-  mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
+  mystery: { spots: MYSTERY_SPOTS, play: (star, level) => rideNow?.play(star, level) ?? null },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   enPlaces: EN_PLACES,               // the places of Pip's command, the white clouds (WORLD-27, ./en-places.ts)
   readPlaces: READ_PLACES,           // the ways to the islands a signpost or a scroll can name (LEARN-40, ./en-places.ts)

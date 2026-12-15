@@ -49,8 +49,8 @@ export interface MotionView {
   name: string;
   /** The view from behind (arena places): what the camera looks at, its height over it, yaw (world), pitch, distance, and where the cat sits. */
   camera: { look: Spot; lookH: number; yaw: number; pitch: number; dist: number; cat: Spot };
-  /** Draws target `i` of three with its number; the engine adds it to the scene. */
-  target(i: number, n: number): Target;
+  /** Draws target `i` of three with its number (`all`: the three numbers, for a view that draws them together); the engine adds it to the scene. */
+  target(i: number, n: number, all: readonly number[]): Target;
   /** Her body for a frame: `moving`, `springing` back, standing at the `waiting` line of a drift. */
   pose(g: Game, o: { moving: boolean; springing: boolean; waiting: boolean; hopping?: boolean }): void;
   /** A hop's landing: the height of target `i` where she lands (the top of its stump), `heightAt` giving the edge's. */
@@ -60,6 +60,8 @@ export interface MotionView {
   hint?(ctx: MotionCtx): void;
   /** The right one reached: sparks, light (`at`: the world point behind the row). */
   win?(ctx: MotionCtx, i: number): void;
+  /** The floor at a world point for the camera, the cat and her feet, when it is not the ground's (a cloud over the empty sky: the sky's ground there is the sea of clouds far below). */
+  floorAt?(x: number, z: number): number;
   /** Her height at a world point, when it is not the ground's (the water: over the floor). */
   heightAt?(x: number, z: number, groundY: number): number;
   /** Hidden while the game runs, to spare the draw calls of the world (the sky has none to spare). */
@@ -94,8 +96,9 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     return open(spec, numbers, answer);
   }
 
+  const floor = (x: number, z: number) => (view.floorAt ? view.floorAt(x, z) : g.groundY(x, z));
   const vec = new THREE.Vector3();
-  const at = (s: Spot): THREE.Vector3 => { const w = toWorld(c, s); return vec.clone().set(w.x, g.groundY(w.x, w.z), w.z); };
+  const at = (s: Spot): THREE.Vector3 => { const w = toWorld(c, s); return vec.clone().set(w.x, floor(w.x, w.z), w.z); };
 
   function open(spec: AddSpec | SubSpec, numbers: number[], answer: number): Promise<TaskResult> {
     const hooks = g.hooksFor('🐱');
@@ -103,7 +106,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     const origin = g.hero.root.position.clone(), originHeading = g.hero.heading;
     const stops: (() => void)[] = [];
     const root = new THREE.Group(); root.name = view.name;
-    const targets: Target[] = centres(c).map((_, i) => view.target(i, numbers[i]));
+    const targets: Target[] = centres(c).map((_, i) => view.target(i, numbers[i], numbers));
     const tried = targets.map(() => false);
     for (const t of targets) root.add(t.object);
     g.scene.add(root);
@@ -120,14 +123,14 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     let arc: { y0: number; y1: number; u: number } | null = null, lastWrong = -1;
     const placeHero = (p: Spot) => {
       const w = toWorld(c, p), r = g.hero.root;
-      const gy = g.groundY(w.x, w.z);
+      const gy = floor(w.x, w.z);
       let y = view.heightAt ? view.heightAt(w.x, w.z, gy) : gy;
       if (arc && c.hop) y = arc.y0 + (arc.y1 - arc.y0) * arc.u + 4 * c.hop.h * arc.u * (1 - arc.u);
       r.position.set(w.x, y, w.z);
     };
     const cam = view.camera, look = toWorld(c, cam.look), catW = toWorld(c, cam.cat);
     pos = { a: c.startA ?? 0, d: c.startD }; placeHero(pos); g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
-    g.camTask = { target: new THREE.Vector3(look.x, g.groundY(look.x, look.z) + cam.lookH, look.z), yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, catAt: new THREE.Vector3(catW.x, g.groundY(catW.x, catW.z), catW.z) };
+    g.camTask = { target: new THREE.Vector3(look.x, floor(look.x, look.z) + cam.lookH, look.z), yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, catAt: new THREE.Vector3(catW.x, floor(catW.x, catW.z), catW.z) };
 
     // ---- the example, over the targets the whole time, with a speaker that says it again
     const card = document.createElement('div'); card.id = `${view.name}Card`;
@@ -199,7 +202,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
         spring += dt;
         const u = Math.min(1, spring / c.springS), e = 1 - (1 - u) * (1 - u);
         pos = { a: from.a, d: from.d + (c.springTo - from.d) * e };
-        if (c.hop) { const w = toWorld(c, pos); arc = { y0: view.landY?.(lastWrong) ?? 0, y1: g.groundY(w.x, w.z), u: e }; }
+        if (c.hop) { const w = toWorld(c, pos); arc = { y0: view.landY?.(lastWrong) ?? 0, y1: floor(w.x, w.z), u: e }; }
         if (u >= 1) { spring = -1; arc = null; }
         view.pose(g, { moving: false, springing: true, waiting: false, hopping: !!c.hop });
       } else {
