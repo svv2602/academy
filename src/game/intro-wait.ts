@@ -72,7 +72,7 @@ export async function playIntroNow(g: Game, why: IntroWhy, again: () => void = (
   g.ws.intro = 'short'; g.persist();
   // refused (another scene took the controls in the same frame): it waits again
   if (!(await playStory(g, INTRO_ID, { without: g.world.introAt?.without }))) { g.ws.intro = 'waits'; g.persist(); again(); return; }
-  await tour(g);
+  await tour(g, { silent: true });   // right after the scene at the Crystal: no word of the cat over the flight, the way follows
   firstDay(g);   // PLAY-21: the first day is marked, no star
   if (g.world.characters?.length) void g.speech.line('go_next', 'hint', 6000);
 }

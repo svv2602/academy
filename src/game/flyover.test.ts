@@ -118,6 +118,17 @@ describe('the tour on an entry (src/game/start.ts plays it)', () => {
     expect(player.active).toBe(false);
   });
 
+  it('a silent tour (right after the world\'s first scene) flies without the cat\'s line but is marked and ends as any', async () => {
+    const { g, flags, said, player } = game(() => false);
+    const played = tour(g, { silent: true });
+    expect(player.active).toBe(true);
+    expect(said).toEqual([]);
+    expect(flags.toured).toBe(true);
+    tap();
+    expect(await played).toBe(true);
+    expect(g.busy).toBe(false);
+  });
+
   it('a world visited (an old save played before): no tour, but the mark it never had (the world\'s description reads it)', async () => {
     const { g, flags, said, player } = game(() => true);
     expect(await tour(g)).toBe(false);

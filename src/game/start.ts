@@ -34,7 +34,7 @@ export async function enterWorld(g: Game, first: boolean, via: 'launch' | 'trave
   // the scene still waits from an earlier game: again from the spawn (./context.ts worldPart), after the meeting
   if (!first && introWaits(g.ws)) { if (via === 'launch') await meet(g); watchIntro(g); return; }
   if (first) await playStory(g, 'story_intro');
-  await tour(g);
+  await tour(g, { silent: first });   // after the world's first scene the flight says nothing: «ходімо гуляти» would bury «біжи за іскорками»
   if (first) {
     firstDay(g);   // PLAY-21: the first day is marked, no star
     if (g.world.characters?.length) void g.speech.line('go_next', 'hint', 6000);

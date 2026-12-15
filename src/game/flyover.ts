@@ -123,9 +123,9 @@ export const flyoverOf = (g: Game): Flyover | null => tours.get(g)?.player ?? nu
 /**
  * Plays the tour: only for a world not visited yet, and the world is marked visited as it starts (`record: false` -
  * the debug command - plays it anyway and marks nothing). Meanwhile the heroine stands (`g.busy`), the joystick and
- * the buttons are hidden, and a tap anywhere ends it; the cat's line is cut with it. True when it was played.
+ * the buttons are hidden, and a tap anywhere ends it; the cat's line is cut with it (`silent`: it has none). True when it was played.
  */
-export async function tour(g: Game, o: { record?: boolean } = {}): Promise<boolean> {
+export async function tour(g: Game, o: { record?: boolean; silent?: boolean } = {}): Promise<boolean> {
   const t = tours.get(g);
   const record = o.record ?? true;
   if (!t || t.player.active || g.busy) return false;
@@ -139,7 +139,8 @@ export async function tour(g: Game, o: { record?: boolean } = {}): Promise<boole
   // A capturing listener of the window: the tap reaches neither the canvas (no walk) nor a button.
   const skip = (e: Event) => { e.preventDefault(); e.stopPropagation(); t.player.skip(); };
   addEventListener('pointerdown', skip, { capture: true });
-  const line = t.player.path.line;
+  // `silent`: right after a scene of the world's own (the broken Crystal) the cat adds no word to the flight - the way to go is the one word that follows
+  const line = o.silent ? null : t.player.path.line;
   const said = line === null ? null : g.speech.line(line, 'story');
   try {
     const how = await t.player.start();
