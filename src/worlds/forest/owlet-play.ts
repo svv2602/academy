@@ -30,6 +30,7 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, holdCards, wi
 import { t } from '../../ui/strings';
 import { ZONES } from './layout';
 import { AWAY_R, FOUND_R, OFFER_R, OWLET_HEAP, createHide, hidePlaces, type HideEnd, type HidePhase, type HidePlace } from './owlet-hide';
+import { dueHere, seenNothing } from '../../game/next-coming';
 
 /** The world's mark of the game (src/game/marks.ts) and its value: played and found once at least. */
 export const OWLET_MARK = 'owlet_hide';
@@ -185,6 +186,7 @@ export function createOwletPlay(host: OwletPlayHost, scope: WorldScope): OwletPl
   // this visit: asked once (the card may come again silently), ✕ puts it off till the next visit; a game over, the card
   // comes again only once she has walked away from the heap and come back (`armed`)
   let open = false, asked = false, declined = false, armed = true, calm = 0, actionsAt = '';
+  const seen = seenNothing();
   const offer = () => {
     open = true; actionsAt = actionsNow();
     if (!asked) { asked = true; void g.speech.line('forest_owlet_ask', 'hint', 6000); }
@@ -233,6 +235,8 @@ export function createOwletPlay(host: OwletPlayHost, scope: WorldScope): OwletPl
         if (flight > 4) { flight = -1; feather.visible = false; }
       }
       const offerNear = fromHeap() < OFFER_R;
+      // its chain ended by the heap: the card not at once but at her next coming (the customer's word of 2026-12-15 on the queen)
+      if (dueHere(seen, due(), fromHeap() <= AWAY_FROM_HEAP)) armed = false;
       if (fromHeap() > AWAY_FROM_HEAP && hide.phase() === 'home') armed = true;
       const offerDue = due() && hide.phase() === 'home' && armed && !declined;
       // the cat's card of goals gives way while the game is offered and she is near the heap

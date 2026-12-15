@@ -31,6 +31,7 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, holdCards, wi
 import { t, type Key } from '../../ui/strings';
 import { DRAWING_TREE, treeMushrooms, treeTrunks, treeView } from './drawing-place';
 import { DRAWING_MARK } from './drawing';
+import { dueHere, seenNothing } from '../../game/next-coming';
 
 /** The world's mark of the game and the places it may name (the mark is where the ribbon was found last). */
 export const FOX_CACHE_MARK = 'ribbon';
@@ -134,6 +135,7 @@ export function createFoxCache(host: FoxCacheHost, scope: WorldScope): FoxCache 
   // ---- the course of a game ----
   let phase: CachePhase = 'home', hidden: CachePlace | null = null, open: string | null = null;
   let asked = false, declined = false, armed = true, calm = 0, timer = 0, actionsAt = '', parted = 0, parting = false;
+  const seen = seenNothing();
   /** Why the card went last with nothing picked (the walkthrough reads it): the screen not calm, the buttons changed. */
   let withdrawn: { n: number; why: string | null } = { n: 0, why: null };
   let goal: { x: number; z: number } | null = null, looking: CachePlace | null = null;
@@ -204,6 +206,8 @@ export function createFoxCache(host: FoxCacheHost, scope: WorldScope): FoxCache 
       const hp = g.hero.root.position;
       if (phase !== 'home') actor.heading = actor.root.rotation.y = facing;
       const busy = g.busy || !canMove || (cardsBusy() && open === null);
+      // due only now (its chain, or the drawing's tree, found by the tree): the card not at once but at her next coming
+      if (dueHere(seen, due(), fromTree() <= AWAY_R)) armed = false;
       if (fromTree() > AWAY_R && phase === 'home') armed = true;
       // over when she walks away or something else begins (a scene, a task, a conversation, a card of another)
       if (phase !== 'home' && (fromTree() > AWAY_R || (busy && open === null && phase !== 'done'))) goHome();

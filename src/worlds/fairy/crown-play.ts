@@ -28,6 +28,7 @@ import type { WorldScope } from '../../game/scope';
 import type { Npc } from '../../game/world';
 import { t, type SpokenKey } from '../../ui/strings';
 import { crownGeometry } from '../../game/regalia';
+import { dueHere, seenNothing } from '../../game/next-coming';
 import {
   BUSHES, bushFor, CARRY_MAX, CROWN_MARK, COUNT_R, DEER_RING, FOUND_R, FOX_IN, HORNS_AT, HORNS_R, STUMP, STUMP_R, behind, dayAfter, hidesToday, readState, valueOf,
   type Spot, type State, type Way,
@@ -38,6 +39,11 @@ const EMOJI = { queen: '👑', fox: '🦊', deer: '🦌' } as const;
 export const SMALL_R = 22;
 /** m: the queen asks as she comes this near; the cat tells of the crown on the stump this near it. */
 const ASK_R = 6, TELL_R = 12;
+/**
+ * m: her chain done while she stood by the queen (its last task is the queen's), the ask waits till she has gone this
+ * far and come back - the customer's word of 2026-12-15 («наверное прятки должны быть на следующем подходе?»).
+ */
+export const ASK_AWAY = ASK_R + 2;
 /** m/s: the fox's run, the deer's walk; s of game time: the crown's flight to the stump. */
 const RUN = 5, WALK = 2, FLY_S = 1.6;
 const C = { bark: '#7a5236', ring: '#d9b27c', moss: '#6aa84f', bush: '#3f8f45', bush2: '#57a858', gold: '#ffd24a', gem: '#e0508a' };
@@ -111,6 +117,9 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   });
 
   let st: State | null = readState(markOf(ws, CROWN_MARK));
+  // `armed`: the ask may come - off when her chain ends by the queen (../../game/next-coming.ts), on again once she is ASK_AWAY from her
+  let armed = true;
+  const seen = seenNothing();
   let phase: Phase = 'idle', askedThisVisit = false, toldThisVisit = false, held = false, way: Way | null = null, k = 0, bush = 0, first = !st;
   const said: string[] = [];
   const say = (key: SpokenKey, who: keyof typeof EMOJI | null = 'queen') => { said.push(key); return g.speech.line(key, 'story', 0, who ? EMOJI[who] : undefined); };
@@ -173,8 +182,11 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
       const free = !crownHold.held && !g.busy && !speaking();
       if (!blocked && done) { blocked = true; g.ground.block(STUMP.x, STUMP.z, 0.5); for (const b of BUSHES) g.ground.block(b.x, b.z, 0.9); }
       placeMesh.visible = done && near(STUMP, SMALL_R);
+      // the chain ended by the queen: not at once, at her next coming (`armed`); a chain done before the visit asks as she comes
+      if (dueHere(seen, done, near(homeOf(queen), ASK_AWAY))) armed = false;
+      if (!armed && !near(homeOf(queen), ASK_AWAY)) armed = true;
       // the ask, once a visit, as she comes near the queen; the crown into her hands once both are said
-      if (free && done && !st && phase === 'idle' && near(homeOf(queen), ASK_R)) {
+      if (free && done && armed && !st && phase === 'idle' && near(homeOf(queen), ASK_R)) {
         if (!askedThisVisit) {
           askedThisVisit = true; phase = 'ask';
           void say('queen_hide_ask').then(() => (gone ? undefined : say('queen_crown_give'))).then(() => { if (!gone && phase === 'ask') giveSoon(); });
@@ -260,7 +272,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
     },
     /** For the walkthrough (?debug, `__game.crown`). */
     debug: {
-      state: () => ({ done: chainDone(), phase, way, mark: markOf(ws, CROWN_MARK)?.v ?? null, day: markOf(ws, CROWN_MARK)?.day ?? null, bush, said: [...said], busy: g.busy, held: crownHold.held,
+      state: () => ({ done: chainDone(), phase, way, mark: markOf(ws, CROWN_MARK)?.v ?? null, day: markOf(ws, CROWN_MARK)?.day ?? null, bush, armed, said: [...said], busy: g.busy, held: crownHold.held,
         crown: crown.visible, place: placeMesh.visible, queen: { x: +queen.pos.x.toFixed(2), z: +queen.pos.z.toFixed(2) }, fox: { x: +fox.pos.x.toFixed(2), z: +fox.pos.z.toFixed(2) }, deer: { x: +deer.pos.x.toFixed(2), z: +deer.pos.z.toFixed(2) } }),
       /** A day later for the scene (it lives a day ahead of the clock), and the visit's step taken now (the queen hidden again). */
       nextDay: () => { ahead++; check(); },

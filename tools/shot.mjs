@@ -6615,9 +6615,17 @@ async (ids) => {
         const begin = await state();
         if (begin.mark !== null || !begin.held) fail(`before the block the crown is played or the scene is not held: ${JSON.stringify(begin)}`);
         await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
-        await g(() => { __game.crown.pretend(true); __game.crown.release(); });
         const meetQueen = { x: P.queen.x - 1, z: P.queen.z + 4 };
-        // her ask, then the crown in her hands
+        // her chain ends by the queen (its last task is hers): no ask at once, only at her next coming - the customer's
+        // word of 2026-12-15 (src/game/next-coming.ts; ASK_AWAY of src/worlds/fairy/crown-play.ts is 8 m)
+        await g(([x, z]) => __game.teleport(x, z), [meetQueen.x, meetQueen.z]);
+        await gameFor(() => false, null, 0.5).catch(() => {});
+        await g(() => { __game.crown.pretend(true); __game.crown.release(); });
+        if (await gameUntil(() => __game.crown.state().said.includes('queen_hide_ask') || __game.crown.state().phase !== 'idle', null, 4)) fail(`the queen asked at once, as her chain ended by her: ${JSON.stringify(await state())}`);
+        if ((await state()).armed !== false) fail(`her chain ended by the queen, the ask is not put off: ${JSON.stringify(await state())}`);
+        await g(([x, z]) => __game.teleport(x, z), [P.queen.x - 1, P.queen.z + 14]);
+        await through(() => __game.crown.state().armed === true, null, 'walked away from the queen, her ask is not ready again', 10);
+        // her next coming: her ask, then the crown in her hands
         await g(([x, z]) => __game.teleport(x, z), [meetQueen.x, meetQueen.z]);
         await through(() => __game.crown.state().phase === 'carry', null, 'the queen did not give her crown', 40);
         const s0 = await state();

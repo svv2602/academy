@@ -29,6 +29,7 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, holdCards, wi
 import { t } from '../../ui/strings';
 import { AWAY_R, FOUND_R, HIDE_HOME, OFFER_R, createHide, hidePlaces, type HideEnd, type HidePhase, type HidePlace } from './hide';
 import { ZONES } from './layout';
+import { dueHere, seenNothing } from '../../game/next-coming';
 
 /** The world's mark of the game (src/game/marks.ts) and its value: played and found once at least. */
 export const HIDE_MARK = 'hide';
@@ -101,6 +102,7 @@ export function createHidePlay(host: HidePlayHost, scope: WorldScope): HidePlay 
   // this visit: asked once (the card may come again silently), ✕ puts it off till the next visit; a game over, the card
   // comes again only once she has walked away from him and come back (`armed`)
   let open = false, asked = false, declined = false, armed = true, calm = 0, actionsAt = '';
+  const seen = seenNothing();
   const offer = () => {
     open = true; actionsAt = actionsNow();
     if (!asked) { asked = true; void g.speech.line('imbir_hide_ask', 'hint', 6000, '🍪'); }
@@ -125,6 +127,8 @@ export function createHidePlay(host: HidePlayHost, scope: WorldScope): HidePlay 
       // a game on: over when something else begins - a scene, a task, a conversation, a card of another
       hide.update(dt, { x: hp.x, z: hp.z }, g.busy || !canMove || cardsBusy());
       const near = fromHim() < OFFER_R;
+      // its chain ended by him: the card not at once but at her next coming (the customer's word of 2026-12-15 on the queen)
+      if (dueHere(seen, due(), fromHim() <= AWAY_FROM_HIM)) armed = false;
       if (fromHim() > AWAY_FROM_HIM && hide.phase() === 'home') armed = true;
       const offerDue = due() && hide.phase() === 'home' && armed && !declined && !host.signWaits();
       // the cat's card of goals gives way while the game is offered and she is near him
