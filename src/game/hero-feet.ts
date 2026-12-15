@@ -187,6 +187,16 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
     for (let i = 0; i < add; i++) idx[old.length + i] = count + i;
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
   }
+  // The wardrobe swaps her index from the whole one kept in userData.allIndex (./hero.ts showParts): a whole index made
+  // before the shapes came lacked their triangles, and the first change of a dress, a hairdo or a season thing dropped
+  // them. They are part 0, the body's: they join it. The userData object was shared with the source: a copy of its own.
+  const whole = src.userData.allIndex as ArrayLike<number> | undefined;
+  if (whole) {
+    const Arr = total > 65535 || whole instanceof Uint32Array ? Uint32Array : Uint16Array, all = new Arr(whole.length + add);
+    all.set(whole);
+    for (let i = 0; i < add; i++) all[whole.length + i] = count + i;
+    geo.userData = { ...src.userData, allIndex: all };
+  }
   geo.clearGroups();
   for (const gr of src.groups) geo.addGroup(gr.start, gr.count, gr.materialIndex);
   if (src.groups.length) geo.groups[geo.groups.length - 1].count += add;

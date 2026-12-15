@@ -66,3 +66,53 @@ describe('the shapes on her shoes (step 1г of the wardrobe)', () => {
     expect(agree).toBe(p.count / 3);
   });
 });
+
+/** A small skinned heroine: a body part (0), a dress (10) and a dress (11), the feet's vertices on foot_l/ball_l and foot_r/ball_r. */
+function littleHeroine() {
+  const mk = (n: string, x: number, y: number, z: number) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); return b; };
+  const root = mk('root', 0, 0, 0), fl = mk('foot_l', -0.1, 0.05, 0), bl = mk('ball_l', -0.1, 0.02, 0.1), fr = mk('foot_r', 0.1, 0.05, 0), br = mk('ball_r', 0.1, 0.02, 0.1);
+  root.add(fl, fr); fl.add(bl); fr.add(br);
+  const pos: number[] = [], skin: number[] = [], w: number[] = [], part: number[] = [];
+  const vert = (x: number, y: number, z: number, bone: number, p: number) => { pos.push(x, y, z); skin.push(bone, 0, 0, 0); w.push(1, 0, 0, 0); part.push(p); };
+  for (const [bone, x] of [[1, -0.1], [3, 0.1]] as const) for (let i = 0; i < 12; i++) vert(x + (i % 3) * 0.02, 0.02 + (i % 4) * 0.01, (i % 5) * 0.03, bone, 0);
+  const tri = (p: number, y: number) => { const at = pos.length / 3; vert(0, y, 0, 0, p); vert(0.1, y, 0, 0, p); vert(0, y, 0.1, 0, p); return [at, at + 1, at + 2]; };
+  const index = [...tri(0, 1), ...tri(10, 0.5), ...tri(11, 0.5)];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map(() => 0.5), 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skin, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));
+  g.setAttribute('_part', new THREE.Float32BufferAttribute(part, 1));
+  g.setIndex(index);
+  const mesh = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial());
+  const bones = [root, fl, bl, fr, br];
+  mesh.add(root);
+  mesh.bind(new THREE.Skeleton(bones));
+  mesh.updateMatrixWorld(true);
+  return { mesh, bones: Object.fromEntries(bones.map((b) => [b.name, b])) as Record<string, THREE.Object3D> };
+}
+
+describe('the shapes on her shoes stay through a change of her clothes (2026-12-15: bows and wings lost after a new dress)', () => {
+  it('every pair, after a dress, a hairdo, a season thing and back: the shapes\' triangles are in the index', async () => {
+    const { createFeet } = await import('./hero-feet');
+    const { showParts } = await import('./hero');
+    const { mesh, bones } = littleHeroine();
+    showParts(mesh.geometry, [0, 10]);                   // the whole index is kept before the shapes come, as in buildHero
+    const feet = createFeet(mesh, bones);
+    const count = mesh.geometry.getAttribute('position').count, own = (mesh.geometry.userData.allIndex as ArrayLike<number>);
+    expect(Array.from(own).filter((i) => i >= 42).length, 'the whole index has the shapes').toBeGreaterThan(0);
+    const shapes = () => Array.from(mesh.geometry.index!.array).filter((i) => i >= 42).length;
+    const before = shapes();
+    expect(before).toBeGreaterThan(0);
+    for (const parts of [[0, 11], [0, 10], [0, 10, 30], [0, 11, 50], [0, 10]]) {
+      showParts(mesh.geometry, parts);
+      expect(shapes(), `after ${parts}`).toBe(before);
+    }
+    for (const shoes of ['bow', 'winged', 'plain'] as const) {
+      feet.set(shoes as never, null, false);
+      showParts(mesh.geometry, [0, 11]);
+      expect(shapes(), shoes).toBe(before);
+    }
+    expect(count).toBeGreaterThan(42);
+  });
+});
