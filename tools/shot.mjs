@@ -8531,6 +8531,7 @@ async (ids) => {
                 for (const d of document.querySelectorAll('#colStats > div')) for (const n of d.childNodes) if (n.nodeType === 3) n.data = n.data.replace(/\d+/, '9999').replace('?', '✔');   // its text only: a drawn sign (src/ui/icons.ts) stays
                 const tabs = document.getElementById('bookTabs'), last = tabs.lastElementChild;
                 while (tabs.children.length < 8 && last) { const b = last.cloneNode(true); b.classList.remove('sel'); delete b.dataset.tab; tabs.appendChild(b); }
+                tabs.classList.toggle('many', tabs.children.length > 6); tabs.classList.toggle('crowd', tabs.children.length > 6);   // as renderTabs does for the tabs it draws
               });
               await tallestHead();
               await shot('picture-half-full');
