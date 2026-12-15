@@ -3012,6 +3012,7 @@ export async function playWorld(h, o = {}) {
         const a = new THREE.Vector3(b.x + f.dx, y - f.h / 2, b.z).project(camera), c = new THREE.Vector3(b.x + f.dx, y + f.h / 2, b.z).project(camera);
         const on = [a, c].every((p) => Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1);
         const ray = new THREE.Raycaster(), from = camera.position.clone(), dir = mid.clone().sub(from).normalize();
+        ray.camera = camera;      // a sprite in the scene (a star's label) reads the camera of the ray
         ray.set(from, dir);
         const hit = ray.intersectObjects(scene.children.filter((o) => o.visible && o !== window.__game.hero.root && o !== window.__game.cat.root), true)
           .find((x) => (x.object.isMesh || x.object.isInstancedMesh) && x.object.material?.visible !== false);

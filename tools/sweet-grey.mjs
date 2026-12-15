@@ -288,6 +288,7 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
       const skip = (o) => { for (let x = o; x; x = x.parent) if (x === __game.hero.root || x === __game.cat.root) return true; return false; };
       const targets = scene.children.filter((o) => o.visible && !skip(o));
       const ray = new THREE.Raycaster(), from = camera.position.clone();
+      ray.camera = camera;      // a sprite in the scene (a star's label) reads the camera of the ray
       let hits = 0;
       const met = [];
       const nameOf = (o) => { for (let x = o; x; x = x.parent) if (x.name) return x.name; return o.type; };

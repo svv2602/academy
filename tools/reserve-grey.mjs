@@ -454,6 +454,7 @@ async function measure(browser, url, out, q = 2, budget = false) {
       const box = new THREE.Box3().setFromObject(lm), c = box.getCenter(new THREE.Vector3());
       const tops = [1, 0.75, 0.5, 0.3].map((k) => new THREE.Vector3(c.x, box.min.y + (box.max.y - box.min.y) * k, c.z));
       const ray = new THREE.Raycaster(), from = camera.position.clone();
+      ray.camera = camera;      // a sprite in the scene (a star's label) reads the camera of the ray
       let hits = 0;
       const met = [];
       const nameOf = (o) => { for (let x = o; x; x = x.parent) if (x.name) return x.name; return o.type; };
