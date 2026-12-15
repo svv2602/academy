@@ -212,6 +212,10 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
   it('after a reload: the progress is under worlds.<id>, as the game held it; the other world is untouched', () => {
     const stored = () => ({ stars: 12, worlds: { ...structuredClone(KEPT), meadow: structuredClone(PART) } });
     expect(reloadProblems(stored(), 'meadow', PART, KEPT, 12)).toEqual([]);
+    // the day of the mysterious stars is set by the pass and taken again by the game: not compared; what was solved is
+    const d1 = stored(), d2 = structuredClone(PART); d1.worlds.meadow.mystery = { day: '2026-12-15', solved: [] }; d2.mystery = { day: '2030-01-02', solved: [], told: true };
+    expect(reloadProblems(d1, 'meadow', d2, KEPT, 12)).toEqual([]);
+    d1.worlds.meadow.mystery.solved = ['a']; expect(reloadProblems(d1, 'meadow', d2, KEPT, 12)).toHaveLength(1);
     const s1 = stored(); delete s1.worlds.meadow;
     expect(one(reloadProblems(s1, 'meadow', PART, KEPT, 12))).toBe('the stored save has no worlds.meadow');
     const s2 = stored(); s2.worlds.meadow.quests.owl = 1;

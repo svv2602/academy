@@ -517,6 +517,17 @@ export function travelProblems(rows) {
 }
 
 /**
+ * The part of a world without the day of its mysterious stars: the pass sets that day by the lever (a day with a green sum, a day with
+ * the stars to open) and the game of the next load takes the real one - in a world whose lanes read the stars of the day at
+ * the start (the reserve) it is written at once. The day and the word told of it are no progress of the pass; what was solved is kept.
+ */
+function withoutDay(part) {
+  if (!part?.mystery) return part;
+  const { day, told, ...rest } = part.mystery;
+  return { ...part, mystery: rest };
+}
+
+/**
  * The stored save after a reload: the progress of the world played is its own part, exactly as the game held it before
  * the reload (`was`: that part), under worlds.<id> and not on top of the save; the parts of the worlds the save started
  * with (`kept`) are as they were; the stars are the game's (`stars`). Returns the problems, [] when it is right.
@@ -525,7 +536,7 @@ export function reloadProblems(stored, worldId, was, kept, stars) {
   const out = [];
   const own = stored.worlds?.[worldId];
   if (!own) out.push(`the stored save has no worlds.${worldId}`);
-  else if (JSON.stringify(own) !== JSON.stringify(was)) out.push(`worlds.${worldId} is ${JSON.stringify(own)} in the stored save, the game held ${JSON.stringify(was)}`);
+  else if (JSON.stringify(withoutDay(own)) !== JSON.stringify(withoutDay(was))) out.push(`worlds.${worldId} is ${JSON.stringify(own)} in the stored save, the game held ${JSON.stringify(was)}`);
   for (const [id, part] of Object.entries(kept)) {
     if (JSON.stringify(stored.worlds?.[id]) !== JSON.stringify(part)) out.push(`worlds.${id} changed: ${JSON.stringify(stored.worlds?.[id])}, was ${JSON.stringify(part)}`);
   }
@@ -2937,12 +2948,7 @@ export async function playWorld(h, o = {}) {
         { const pay = { green: 10, blue: 15, red: 25 }[star.kind]; if (got !== stars0 + pay) fail(`the mysterious stars: a solved ${star.kind} star gave ${got - stars0} stars, not ${pay}`); }
         if (!(await g(([w, id]) => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.[w]?.mystery?.solved?.includes(id), [worldId, star.id]))) fail('the mysterious stars: the solved star is not stored');
         if ((await g(() => window.__game.mystery.unsolved().length)) !== 4) fail('the mysterious stars: the solved star is still among the unsolved ones (the compass)');
-        await g(() => window.__game.mystery.day('2030-01-02'));
-        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.day === '2030-01-02' && window.__game.mystery.unsolved().length === 5, worldId, REACTS))) fail('the mysterious stars: the next day did not bring its stars');
-        const day2 = await g(() => window.__game.mystery.today.map((s) => `${s.pos.x},${s.pos.z}`));
-        const same = day2.filter((p) => day1.some((s) => `${s.x},${s.z}` === p)).length;
-        if (same === 5) fail('the mysterious stars: the next day they stand at the same places');
-        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 2))) fail('the mysterious stars: the cat did not tell of the stars of the next day');
+        // (before the next day is set: the day of the game's star is left behind with the star it solved)
         // the world's game of motion (src/game/motion; `__game.hop|rings|slide|ride|stork`): a green addition or subtraction star plays it -
         // the cross in the middle of it gives her back and the star stays; then she plays it with the keys to the end, as a child does
         const lever = await g(() => ['hop', 'rings', 'slide', 'ride', 'stork'].find((k) => typeof window.__game[k]?.state === 'function') ?? null);
@@ -2983,6 +2989,12 @@ export async function playWorld(h, o = {}) {
           if (gain < 10) fail(`the game of motion: a green star won paid ${gain} stars, 10 expected`);
           played = `game "${lever}" (${way}): the cross gave her back, the star stayed; played with the keys to the end, +${gain}`;
         }
+        await g(() => window.__game.mystery.day('2030-01-02'));
+        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.day === '2030-01-02' && window.__game.mystery.unsolved().length === 5, worldId, REACTS))) fail('the mysterious stars: the next day did not bring its stars');
+        const day2 = await g(() => window.__game.mystery.today.map((s) => `${s.pos.x},${s.pos.z}`));
+        const same = day2.filter((p) => day1.some((s) => `${s.x},${s.z}` === p)).length;
+        if (same === 5) fail('the mysterious stars: the next day they stand at the same places');
+        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 2))) fail('the mysterious stars: the cat did not tell of the stars of the next day');
         console.log(`mystery: ${places} places, 5 stars of the day, the ${star.kind} one opened "${type}"; ${far}; ${played}; closed - it stayed; solved - the stars of its colour, stored under worlds.${worldId}; the next day ${5 - same} of 5 places new`);
       } finally {
         await g(() => { window.__game.mystery.hold(); window.__game.mystery.day(null); }).catch(() => {});
