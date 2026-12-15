@@ -466,9 +466,10 @@ export const TRY_ALL_MAX = 3;
  *   then (2026-12-15, the lead) the session of Pages for 17a82d8e was killed by the 7200 s at the block cpa (7044 s in, no error)
  *   on a slow runner whose frame median was 1.4-1.6 s - the same session had taken 69-100 min before, and a trial passed in
  *   118 min the same day -> 10800 s, a job of 195 minutes (its setup besides).
+ *   Then (2026-12-16) the trial 49640921643 took 8808 s of 10800 (82 %) on a slow runner -> 14400 s, a job of 255 minutes.
  * tools/run-limit.mjs warns in the summary of every run whose walkthrough leaves less than 15 % of its limit.
  */
-export const TRY_LIMITS = { piece: { runMs: 1_800_000, minutes: 40 }, all: { runMs: 10_800_000, minutes: 195 } };
+export const TRY_LIMITS = { piece: { runMs: 1_800_000, minutes: 40 }, all: { runMs: 14_400_000, minutes: 255 } };
 /** Where the seconds of the whole sessions come from. */
 export const SESSION_MEASURED = '2026-12-05, the five last green whole sessions of the phone (pages.yml, nightly.yml, try/mobile/all): the line «walkthrough mobile: N s of …» of the job';
 /**
