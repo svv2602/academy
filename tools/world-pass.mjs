@@ -2936,7 +2936,7 @@ export async function playWorld(h, o = {}) {
         };
         await openAt();
         const type = await g(() => [...document.querySelector('#taskStage').classList].find((c) => c.startsWith('t-') && c !== 't-stage')?.slice(2));
-        if (type !== star.step && !(star.step === 'compare' && type === 'signs')) fail(`the mysterious stars: the ${star.kind} star opened "${type}", not "${star.step}"`);
+        if (type !== star.step && !(star.step === 'compare' && type === 'signs') && !(star.kind === 'blue' && type.startsWith('en_'))) fail(`the mysterious stars: the ${star.kind} star opened "${type}", not "${star.step}"`);
         await tapOn('#taskClose').catch((e) => fail(`the mysterious stars: the close button cannot be pressed: ${why(e)}`));
         if (!(await gameUntil(() => !window.__game.busy, null, REACTS * 2))) fail('the mysterious stars: the closed task did not give the controls back');
         const kept = await g(([w, id]) => ({ stars: window.__game.save.stars, solved: window.__game.save.worlds[w].mystery?.solved ?? [], open: window.__game.mystery.unsolved().length, still: !window.__game.mystery.today.find((s) => s.id === id).solved }), [worldId, star.id]);

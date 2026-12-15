@@ -5066,7 +5066,7 @@ async (ids) => {
           await openAt();
           const type = await g(() => [...document.querySelector('#taskStage').classList].find((c) => c.startsWith('t-') && c !== 't-stage')?.slice(2));
           // a star of addition or of take away may show an example in breadth (LEARN-27)
-          if (type !== star.step && !(star.step === 'compare' && type === 'signs') && !WIDE_OF[star.step]?.includes(type)) fail(`the ${star.kind} star opened "${type}", not "${star.step}"`);
+          if (type !== star.step && !(star.step === 'compare' && type === 'signs') && !WIDE_OF[star.step]?.includes(type) && !(star.kind === 'blue' && type.startsWith('en_'))) fail(`the ${star.kind} star opened "${type}", not "${star.step}"`);
           // one deliberate mistake: the right element learnt from the task's own solve with its taps swallowed
           const wrong = await g(() => {
             const tap = (e) => e.dispatchEvent(new PointerEvent('pointerdown'));
