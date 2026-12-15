@@ -1982,8 +1982,11 @@ async function hubScenarios({ url, shots, fail: report }) {
           return { before, after };
         };
         const take = earn.offer[0];
+        // the pay of a first session of the day is the board's table (BOARD_PAY, src/game/trainer.ts): the cat's advice 30, any other skill 15
+        const pay = (() => { const m = /BOARD_PAY = \{ advice: (\d+), first: (\d+), usual: (\d+) \}/.exec(readFileSync('src/game/trainer.ts', 'utf8')); if (!m) fail('keepsakes: BOARD_PAY not found in src/game/trainer.ts'); return { advice: +m[1], first: +m[2] }; })();
+        const advised = await p.g(() => __game.hub.board().card.advice);
         const { before, after } = await session(take, 'the first');
-        if (after.tasks !== before.tasks + 4 || after.answers !== Math.min(20, before.answers + 4) || after.stars !== before.stars + 1 || after.train?.paid !== 1 || after.train?.days !== 1)
+        if (after.tasks !== before.tasks + 4 || after.answers !== Math.min(20, before.answers + 4) || after.stars !== before.stars + (advised === 'add' ? pay.advice : pay.first) || after.train?.paid !== 1 || after.train?.days !== 1)
           fail(`keepsakes: the session on the board: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
         if (JSON.stringify(after.dots.slice(0, 4)) !== JSON.stringify(['0', '1', '2', '3'])) fail(`keepsakes: the dots over the board's tasks ${JSON.stringify(after.dots)}`);
         if (after.took !== take || (after.stash[take] ?? 0) !== (before.stash[take] ?? 0) + 2) fail(`keepsakes: the find taken on the board (${take}): ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}`);
