@@ -52,6 +52,7 @@ import { voices } from './voices';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
+import { createSlide } from './slide-play';
 import { createSweetCritters } from './critters';
 import { buildSweetAir, buildSweetClouds, buildSweetGrass, buildSweetLife } from './life';
 import { SWEET_DOME_NAME, SWEET_SKY_STEPS, createSweetMagic } from './magic';
@@ -214,6 +215,8 @@ export const MODELS: Readonly<Record<string, number>> = Object.fromEntries(FRIEN
 export const ZHELEYKA = { x: ZONES.garden.x - 5, z: ZONES.garden.z - 6.5 };
 
 /** The files of the grey build: the characters' models (the heroine and the cat are the game's). Null = failed (TECH-08). */
+let slideNow: ReturnType<typeof createSlide> | null = null;
+
 async function loadSweet(_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<{ rigs: Record<string, Rig> } | null> {
   const [rigs] = await Promise.all([
     Promise.all(Object.entries(MODELS).map(async ([id, h]) => [id, await rig(`sweet/${id}`, h)] as const))
@@ -373,6 +376,9 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const fence = createFencePlay({ g, ws, imbir: npc('imbir'), chainDone: () => (ws.quests.imbir ?? 0) >= imbir.steps.length, busy: () => !hide.home(), done: fenceAgain }, scope);
   // Pastila's figurine (PLAY-62, ./figure-play.ts): once her chain is done it grows by her and turns to make a picture whole
   const pastila = FRIENDS.find((c) => c.id === 'pastila')!;
+  // the glaze slide: the first green add/sub star of the day is answered by sliding to an arch (./slide.ts)
+  const slide = createSlide({ g, ws }, scope);
+  slideNow = slide; scope.own(() => { if (slideNow === slide) slideNow = null; });
   const figurine = createFigurePlay({ g, ws, due: () => (ws.quests.pastila ?? 0) >= pastila.steps.length,
     cheer: () => { const a = npc('pastila').actor; if (a.has('Cheer') && a.has('Idle')) a.once('Cheer', 'Idle'); } }, scope);
   // Tyanuchka's scales with candies (WORLD-22): a task in the foreground at his scales on the market, recorded in
@@ -585,6 +591,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         hide.update(dt, canMove);
         fence.update(dt, time);
         figurine.update(dt, canMove);
+        slide.update(dt);
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
         if (ws.flags.ruby_house === true && ws.flags[INVITED] !== true && canMove && !speaking()
           && Math.hypot(hp.x - HOUSE_DOOR.x, hp.z - HOUSE_DOOR.z) < 4) { ws.flags[INVITED] = true; g.persist(); void g.speech.line('imbir_room', 'hint', 5000, imbir.emoji); }
@@ -634,7 +641,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { slide: slide.debug, pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c)
         winterCheck: { key: WINTER_KEY, resident: 'pastila', task: 'half', spots: [
           // the heaviest of the land in the plan of the seasons: the square with the fountain and the figurine in the frame
@@ -715,7 +722,7 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
   noSkill: [HOUSE_STEP],
   collect: COLLECT,                  // swirl lollipops and jelly sweets (PLAY-25, ./collect.ts), the pieces of its picture (PLAY-29)
   easel: EASEL,                      // where she sets those pieces (./layout.ts)
-  mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
+  mystery: { spots: MYSTERY_SPOTS, play: (star, level) => slideNow?.play(star, level) ?? null },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   enPlaces: EN_PLACES,               // the places of Pip's command, the big cakes (WORLD-27, ./en-places.ts)
   readPlaces: READ_PLACES,           // the big cakes by their icing: what a scroll can name (LEARN-40, PLAY-42)

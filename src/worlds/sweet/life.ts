@@ -1,3 +1,4 @@
+import { inSlide } from './slide';
 import * as THREE from 'three';
 import { season } from '../../game/season';
 import { mulberry32, vnoise } from '../../core/util';
@@ -63,7 +64,7 @@ let keep: { x: number; z: number; r: number }[] | undefined;
 /** Whether a thing of the ground may lie at x, z (`blocked` - the colliders of the land and the characters, built before). */
 export function groundFree(x: number, z: number, blocked: readonly Collider[] = colliders): boolean {
   return Math.hypot(x, z) < HALF - 4 && pathDist(x, z) > PATH_CLEAR && riverDist(x, z) > RIVER_HALF + RIVER_CLEAR
-    && !onBridge(x, z) && !inRoom(x, z)
+    && !onBridge(x, z) && !inRoom(x, z) && !inSlide(x, z, 1)   // the glaze slide's meadow stays open (./slide.ts)
     && blocked.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + COLLIDER_CLEAR) && keepPlaces().every((p) => Math.hypot(p.x - x, p.z - z) > p.r);
 }
 
