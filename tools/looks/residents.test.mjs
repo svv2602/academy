@@ -21,7 +21,7 @@ const THINGS = {
   pantsyr: ['Head', 'Neck'],
   tyanuchka: ['ForeR'],
   kakao: ['ForeR', 'Spine'],
-  polosatik: ['ArmR', 'Body'],
+  polosatik: ['ArmR', 'Body', 'Head'],
   pushok: [],
 };
 
@@ -86,5 +86,55 @@ describe('the residents\' looks', () => {
     for (let f = 0; f < idx.getCount(); f++) { const i = idx.getScalar(f), js = J.getElement(i, []), ws = W.getElement(i, []); if (js.some((j, k) => wings.includes(j) && ws[k] > 0.5)) on++; }
     expect(wings).not.toContain(-1);
     expect(on).toBe(0);
+  });
+});
+
+/** The raw positions of a primitive (the mesh's own frame, the same for the body and for its things: one skin). */
+const positions = (prim) => prim.getAttribute('POSITION').getArray();
+const bodyOfFile = async (id) => {
+  const doc = await io.read(LOOKS[id].file), root = doc.getRoot();
+  const body = root.listNodes().find((n) => n.getMesh() && !n.getName().startsWith(LOOK));
+  const things = root.listNodes().find((n) => n.getName() === LOOK + 'things');
+  const joints = things.getSkin().listJoints().map((j) => j.getName()), J = things.getMesh().listPrimitives()[0].getAttribute('JOINTS_0');
+  const pts = positions(things.getMesh().listPrimitives()[0]), of = (bone) => {
+    const out = [];
+    for (let i = 0; i < J.getCount(); i++) if (joints[J.getElement(i, [])[0]] === bone) out.push([pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]]);
+    return out;
+  };
+  return { body, of, bodyPrim: body.getMesh().listPrimitives()[0] };
+};
+
+describe('the things sit on the residents (nothing stands off its body)', () => {
+  it('polosatik: the model\'s swirl cap is off his head, a cap of ours stands on it, the staff passes through his fist', async () => {
+    const { of, bodyPrim } = await bodyOfFile('polosatik');
+    // the faces that are left: none stands off the skull's ring or over its brow (the swirl was a plank over his head)
+    const pos = positions(bodyPrim), J = bodyPrim.getAttribute('JOINTS_0'), W = bodyPrim.getAttribute('WEIGHTS_0'), idx = bodyPrim.getIndices().getArray();
+    const joints = (await io.read(LOOKS.polosatik.file)).getRoot().listNodes().find((n) => n.getSkin()).getSkin().listJoints().map((j) => j.getName());
+    const headJ = joints.indexOf('Head');
+    const onHead = (i) => J.getElement(i, []).some((x, k) => x === headJ && W.getElement(i, [])[k] > 0.5);
+    const used = new Set(idx);
+    let worst = 0, top = 0;
+    for (const i of used) if (onHead(i)) { top = Math.max(top, pos[i * 3 + 1]); if (pos[i * 3 + 1] > 0.64) worst = Math.max(worst, Math.hypot(pos[i * 3], pos[i * 3 + 2])); }
+    expect(worst).toBeLessThanOrEqual(0.165);
+    expect(top).toBeLessThanOrEqual(0.8);
+    // our cap: its foot is on the skull's cut, its ring is no wider than the head
+    const cap = of('Head');
+    expect(Math.min(...cap.map((p) => p[1]))).toBeLessThanOrEqual(top + 0.04);
+    expect(Math.max(...cap.map((p) => Math.hypot(p[0], p[2])))).toBeLessThanOrEqual(0.2);
+    // the staff's shaft and the hand (the arm's end, 0.22 / 0.30) are the same place
+    const shaft = of('ArmR').filter((p) => p[1] < 0.9);
+    expect(Math.min(...shaft.map((p) => Math.hypot(p[0] + 0.22, p[2] - 0.03)))).toBeLessThanOrEqual(0.04);
+  });
+  it('mertsal: no clasp hangs on his beard (the gold of his hat\'s star only, high on his head)', async () => {
+    const { of } = await bodyOfFile('mertsal');
+    expect(of('Head').every((p) => p[1] > 1.4)).toBe(true);
+  });
+  it('kleshnya: the cook\'s cap stands among the eyes, not over them', async () => {
+    const { of, bodyPrim } = await bodyOfFile('kleshnya');
+    const pos = positions(bodyPrim);
+    let eyeTop = -9;
+    for (let i = 0; i < pos.length; i += 3) eyeTop = Math.max(eyeTop, pos[i + 1]);
+    const foot = Math.min(...of('Body').filter((p) => p[1] > 1).map((p) => p[1]));
+    expect(foot).toBeLessThan(eyeTop - 0.05);
   });
 });

@@ -576,7 +576,7 @@ export const LOOKS = {
       await recolour(doc, body, 'Material_0', [{ when: ({ h, s }) => (h < 0.11 || h > 0.93) && s > 0.28, to: ({ s, l }) => ({ h: 0.73, s: Math.min(0.5, s * 0.65), l: l * 0.6 + 0.36 }) }]);
       const top = surface(body, { x: 0, y: 1.5, r: 0.25 });
       // the cap: a tall band, and the puffs of its top - a cook's toque, not a cloud
-      const cx = top.x, cz = top.z - 0.1, base = top.y - 0.02;
+      const cx = top.x, cz = top.z - 0.1, base = top.y - 0.14;   // the band's foot stands on the shell between the stalks of the eyes, not over them
       const band = shape(CYL(0.12, 0.11, 0.2, 18), '#fbfbf7', { at: [cx, base + 0.1, cz] });
       const puffs = [[0, 0.27, 0, 0.12], [-0.09, 0.22, 0.03, 0.09], [0.09, 0.22, 0.03, 0.09], [0, 0.22, -0.09, 0.09], [0, 0.22, 0.09, 0.09]]
         .map(([x, y, z, r]) => shape(BALL(r, 12), '#ffffff', { at: [cx + x, base + y, cz + z] }));
@@ -602,14 +602,11 @@ export const LOOKS = {
         // his mantle and hat: not a famous wizard's blue (the lead's review of 2026-12-10) - a deep sea-green
         { when: ({ h, s }) => h > 0.74 && h < 0.96 && s > 0.22, to: ({ s, l }) => ({ h: 0.47, s: Math.min(0.62, s * 0.95), l: l * 0.95 + 0.03 }) },
       ]);
-      // a big gold star on the front of his hat (a crescent there read as the letter «C»), and a gold clasp near the end of
-      // his beard
+      // a big gold star on the front of his hat (a crescent there read as the letter «C»); the gold clasp on his beard
+      // is gone: it was no thing of his story and read as a reel of gold thread hanging off it (the lead's review, 2026-12-15)
       const hat = surface(body, { x: 0, y: 1.6, r: 0.06 });
-      const star = shape(STAR(0.075, 0.032, 0.022), '#ffd75a', { at: [hat.x, hat.y, hat.z + 0.006] });
-      const tip = surface(body, { x: 0, y: 0.93, r: 0.04 });   // the front of his beard near its end
-      const clasp = [shape(CYL(0.034, 0.03, 0.07, 14), '#e0a93a', { at: [tip.x, tip.y, tip.z - 0.01] }),
-        shape(new THREE.TorusGeometry(0.036, 0.011, 8, 16), '#ffd75a', { at: [tip.x, tip.y + 0.035, tip.z - 0.01], rot: [Math.PI / 2, 0, 0] }),
-        shape(new THREE.TorusGeometry(0.032, 0.011, 8, 16), '#ffd75a', { at: [tip.x, tip.y - 0.035, tip.z - 0.01], rot: [Math.PI / 2, 0, 0] })];
+      // sunk a little into the cloth and leaning back with the cone, so it lies on the hat and does not stand off it
+      const star = shape(STAR(0.075, 0.032, 0.022), '#ffd75a', { at: [hat.x, hat.y, hat.z - 0.012], rot: [-0.22, 0, 0] });
             // the telescope in his right hand (-x): three tubes, wide to narrow, pointing up and out
       const hand = surface(body, { x: -0.33, y: 0.68, r: 0.05 }).add(new THREE.Vector3(0, 0, 0.02));   // his hand on his hip
       const dir = new THREE.Vector3(-0.35, 1, 0.25).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
@@ -617,7 +614,7 @@ export const LOOKS = {
       const tubes = [[0.045, 0.2, -0.02, '#7a4a26'], [0.035, 0.16, 0.15, '#d9a640'], [0.026, 0.12, 0.28, '#7a4a26']]
         .map(([r, h, off, col]) => shape(CYL(r, r, h, 12), col, { at: hand.clone().addScaledVector(dir, off).toArray(), rot }));
       const rim = shape(CYL(0.052, 0.052, 0.025, 12), '#d9a640', { at: hand.clone().addScaledVector(dir, -0.12).toArray(), rot });
-      putOn(doc, 'things', { Head: [star, ...clasp], ForeR: [...tubes, rim] }, { roughness: 0.45 });
+      putOn(doc, 'things', { Head: [star], ForeR: [...tubes, rim] }, { roughness: 0.45 });
     },
   },
   // the fairy of the clouds (the review: pale blue hair and a white dress read a famous ice queen; the lead's of 2026-12-10:
@@ -795,14 +792,42 @@ export const LOOKS = {
   polosatik: {
     file: 'models-src/sweet/polosatik.glb',
     async apply(doc, body) {
+      // The model's own cap is a candy-cane swirl standing off his head (a plank leaning over it, its hook behind): its
+      // faces are taken off - every one with a vertex of the head's bone over the skull's ring (r > HEAD_R) or over its
+      // crown (y > CROWN_Y) - and a striped cap of our own is put on in its place, its foot on his brow.
+      const HEAD_R = 0.165, CROWN_Y = 0.8, HEAD = jointAt(doc, 'Head');
+      for (const { node, prim, at } of body) {
+        const joints = node.getSkin()?.listJoints().map((j) => j.getName()), j = joints?.indexOf('Head') ?? -1;
+        if (j < 0) continue;
+        const J = prim.getAttribute('JOINTS_0'), W = prim.getAttribute('WEIGHTS_0'), idx = prim.getIndices(), cut = new Set();
+        for (let i = 0; i < J.getCount(); i++) {
+          const js = J.getElement(i, []), ws = W.getElement(i, []);
+          if (!js.some((x, k) => x === j && ws[k] > 0.5)) continue;
+          if (Math.hypot(at[i * 3], at[i * 3 + 2]) > HEAD_R && at[i * 3 + 1] > 0.64 || at[i * 3 + 1] > CROWN_Y) cut.add(i);
+        }
+        if (!idx || !cut.size) continue;
+        const keep = [], a = idx.getArray();
+        for (let t = 0; t < a.length; t += 3) if (!cut.has(a[t]) && !cut.has(a[t + 1]) && !cut.has(a[t + 2])) keep.push(a[t], a[t + 1], a[t + 2]);
+        idx.setArray(a instanceof Uint32Array ? new Uint32Array(keep) : new Uint16Array(keep));
+      }
       const hand = tipOf(doc, body, 'ArmR'), chest = surface(body, { x: 0, y: 0.45, r: 0.04 });
-      const x = hand.x - 0.03, z = hand.z + 0.03, H = 0.95, seg = 0.08;
+      // the staff's shaft goes through his fist (the hand's own place), its hook turned out to his side
+      const x = hand.x + 0.01, z = hand.z, H = 0.95, seg = 0.08;
       const staff = [];
       for (let k = 0; k * seg < H; k++) staff.push(shape(CYL(0.018, 0.018, seg, 10), k % 2 ? '#ffffff' : '#e8364f', { at: [x, k * seg + seg / 2, z] }));
       // the hook at its top, out to his side, its stripes the same
       for (let k = 0; k < 6; k++) staff.push(shape(new THREE.TorusGeometry(0.06, 0.018, 8, 4, Math.PI / 6).rotateZ((k * Math.PI) / 6), k % 2 ? '#ffffff' : '#e8364f', { at: [x - 0.06, H, z] }));
       const badge = shape(STAR(0.045, 0.02, 0.012), '#ffcb45', { at: [chest.x, chest.y, chest.z + 0.008] });
-      putOn(doc, 'things', { ArmR: staff, Body: [badge] }, { roughness: 0.5 });
+      // the cap: four stripes of a cone leaning a little back, a white brim and a ball at its tip, its foot a little
+      // below the crown so that it sits on his head and not over it
+      const cap = [], foot = HEAD.y + 0.15, lean = -0.16;
+      for (let k = 0; k < 4; k++) {
+        const r0 = 0.16 - k * 0.035, r1 = 0.16 - (k + 1) * 0.035, h = 0.075;
+        cap.push(shape(new THREE.CylinderGeometry(r1, r0, h, 16, 1, true), k % 2 ? '#ffffff' : '#e8364f', { at: [0, foot + 0.03 + k * h + h / 2 - k * 0.012, -0.012 - k * 0.012], rot: [lean * 0.5, 0, 0] }));
+      }
+      cap.push(shape(new THREE.TorusGeometry(0.158, 0.02, 8, 18), '#ffffff', { at: [0, foot + 0.03, 0], rot: [Math.PI / 2 + lean * 0.5, 0, 0] }));
+      cap.push(shape(BALL(0.035, 10), '#ffffff', { at: [0, foot + 0.03 + 4 * 0.075 - 0.04, -0.06] }));
+      putOn(doc, 'things', { ArmR: staff, Body: [badge], Head: cap }, { roughness: 0.5 });
     },
   },
   // the cloud lamb (the review: a dark face and dark legs under white wool are a famous lamb of clay): wool pure white with
