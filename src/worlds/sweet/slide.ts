@@ -13,7 +13,7 @@ import type { Course } from '../../game/motion/course';
 export const SLIDE_AT = { x: -12, z: -54 } as const;
 export const SLIDE_ROW = 10;
 /** m the slope's top stands over the floor at the way's back end; it falls evenly to the floor at its far end. */
-export const SLIDE_TOP = 2.4;
+export const SLIDE_TOP = 5.5;
 
 export const SLIDE_COURSE: Course = {
   x: SLIDE_AT.x, z: SLIDE_AT.z, yaw: 0, way: 'drift', rowD: SLIDE_ROW, gap: 4.6, open: 3.4,

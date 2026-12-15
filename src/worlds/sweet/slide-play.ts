@@ -19,33 +19,45 @@ import { SLIDE_COURSE, SLIDE_ROW, slideHeight } from './slide';
 /** The mark of the world that says the slide was run today (one star a day). */
 export const SLIDE_DAY_KEY = 'slide';
 const c = SLIDE_COURSE;
-const GINGER = new THREE.Color('#b9733a'), ICING = new THREE.Color('#fff3e2');
+const HONEY = new THREE.Color('#e9a85a'), ICING = new THREE.Color('#fff6ea');
+const RIM = new THREE.Color('#fffaf0');
 const BAND = [new THREE.Color('#ffbad6'), new THREE.Color('#ffd7e8')];
 const LABEL = 1.7, LABEL_TINT = '#f4efe4';
-const POST = 0.4, ARCH_H = 2.1;
+const LEG = 0.24, ARCH_H = 2.75;
 const SWELL_FROM = 0.5, SWELL_GAP = 0.45, SWELL_S = 0.5, POP_S = 0.35;
 const STREAKS = 70, STREAK_LEN = 1.8;
 
 export interface SlideHost { readonly g: Game; readonly ws: WorldState }
 
-/** A box with its colour in the vertices, put at (x, y, z) by its middle. */
-function box(w: number, h: number, d: number, x: number, y: number, z: number, col: THREE.Color): THREE.BufferGeometry {
-  const geo = new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z), n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
+/** A sphere of one colour at (x, y, z). */
+function bead(r: number, x: number, y: number, z: number, col: THREE.Color): THREE.BufferGeometry {
+  const geo = new THREE.SphereGeometry(r, 7, 5).toNonIndexed().translate(x, y, z), n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) col.toArray(rgb, i * 3);
-  geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-  geo.deleteAttribute('uv');
+  geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3)); geo.deleteAttribute('uv');
   return geo;
 }
+const tinted = (geo: THREE.BufferGeometry, col: THREE.Color): THREE.BufferGeometry => {
+  const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) col.toArray(rgb, i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3)); geo.deleteAttribute('uv');
+  return geo;
+};
+const DRAGEES = ['#ff6fa8', '#6fc7ff', '#79e08b', '#ffd84d', '#c58bff'].map((h) => new THREE.Color(h));
 
-/** A gingerbread arch: two posts and a lintel, white icing along the lintel and in bands on the posts. */
+/** A gingerbread arch: honey-coloured legs and a rounded top, white icing in a wave along its edge, a few coloured dragees. */
 function archGeometry(): THREE.BufferGeometry {
-  const half = c.open / 2 + POST / 2, top = ARCH_H;
-  const parts = [
-    box(POST, top, POST, -half, top / 2, 0, GINGER), box(POST, top, POST, half, top / 2, 0, GINGER),
-    box(c.open + POST * 2, 0.55, POST, 0, top + 0.1, 0, GINGER),
-    box(c.open + POST * 2 + 0.1, 0.14, POST + 0.1, 0, top + 0.42, 0, ICING),
-    ...[0.6, 1.5].flatMap((y) => [box(POST + 0.1, 0.14, POST + 0.1, -half, y, 0, ICING), box(POST + 0.1, 0.14, POST + 0.1, half, y, 0, ICING)]),
-  ];
+  const R = c.open / 2 + LEG, legH = 1.3, squash = 0.7, parts: THREE.BufferGeometry[] = [];
+  for (const sx of [-1, 1]) parts.push(tinted(new THREE.CylinderGeometry(LEG, LEG * 1.08, legH, 10).toNonIndexed().translate(sx * R, legH / 2, 0), HONEY));
+  const top = tinted(new THREE.TorusGeometry(R, LEG, 8, 18, Math.PI).toNonIndexed(), HONEY);
+  top.scale(1, squash, 1).translate(0, legH, 0); parts.push(top);
+  // the icing: beads along the edge of the top, their size and height a wave, and rings at the feet
+  const N = 16;
+  for (let k = 0; k <= N; k++) {
+    const an = (k / N) * Math.PI, w = 0.5 + 0.5 * Math.sin(k * 1.9), ro = R + LEG * 0.55;
+    parts.push(bead(0.15 + 0.08 * w, Math.cos(an) * ro, legH + Math.sin(an) * ro * squash, -LEG * 0.9, ICING));
+  }
+  for (const sx of [-1, 1]) for (const y of [0.18, 0.55]) parts.push(tinted(new THREE.TorusGeometry(LEG * 1.1, 0.07, 5, 12).toNonIndexed().rotateX(Math.PI / 2).translate(sx * R, y, 0), ICING));
+  DRAGEES.forEach((col, k) => { const an = ((k + 0.5) / DRAGEES.length) * Math.PI; parts.push(bead(0.2, Math.cos(an) * R, legH + Math.sin(an) * R * squash, -LEG * 1.0, col)); });
   const merged = mergeGeometries(parts, false)!;
   parts.forEach((p) => p.dispose());
   return merged;
@@ -63,7 +75,25 @@ function slopeGeometry(g: Game): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  return geo;
+  // the rims of white icing along both edges, a hand high, in the same mesh
+  const rims: THREE.BufferGeometry[] = [geo];
+  for (let i = 0; i < segs; i += 1) {
+    const d0 = c.backD + (i / segs) * (c.fwdD - c.backD), d1 = c.backD + ((i + 1) / segs) * (c.fwdD - c.backD), dm = (d0 + d1) / 2, len = d1 - d0;
+    for (const sa of [-1, 1]) {
+      const w = toWorld(c, { a: sa * wide, d: dm }), y = g.groundY(w.x, w.z) + slideHeight(dm) + 0.16;
+      const b = new THREE.BoxGeometry(0.45, 0.4, len * 1.02).toNonIndexed();
+      const slopeTilt = Math.atan2(slideHeight(d0) - slideHeight(d1), len);
+      b.rotateX(slopeTilt).rotateY(c.yaw).translate(w.x, y, w.z);
+      const n = b.attributes.position.count, rgb = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) RIM.toArray(rgb, k * 3);
+      b.setAttribute('color', new THREE.BufferAttribute(rgb, 3)); b.deleteAttribute('uv');
+      rims.push(b);
+    }
+  }
+  geo.deleteAttribute('uv');
+  const merged = mergeGeometries(rims, false)!;
+  rims.forEach((r) => r.dispose());
+  return merged;
 }
 
 export function createSlide({ g, ws }: SlideHost, scope: WorldScope) {
@@ -98,7 +128,7 @@ export function createSlide({ g, ws }: SlideHost, scope: WorldScope) {
       wrong: () => {
         pop = 0; sfx('pop');
         const at = group.position.clone(); at.y += 1.2;
-        g.sparks.burst(at, '#b9733a', 30, 3.2); g.sparks.burst(at, '#fff3e2', 30, 3.2);
+        g.sparks.burst(at, '#e9a85a', 30, 3.2); g.sparks.burst(at, '#fff3e2', 30, 3.2);
         label.visible = false;
       },
       win: () => { group.visible = false; },
@@ -109,9 +139,10 @@ export function createSlide({ g, ws }: SlideHost, scope: WorldScope) {
   const view: MotionView = {
     course: c, mark: SLIDE_DAY_KEY, name: 'slide', heightAt,
     // from behind and above the slope: she slides down it, the three arches across the middle, the number over each
-    camera: { look: { a: 0, d: 6.2 }, lookH: slideHeight(6.2) + 2.0, yaw: Math.PI, pitch: 0.12, dist: 6.2, cat: { a: 3, d: -0.5 } },
+    camera: { look: { a: 0, d: 6.2 }, lookH: slideHeight(6.2) + 1.7, yaw: Math.PI, pitch: 0.3, dist: 7, cat: { a: 3, d: -0.5 } },
     target: (i, n) => buildArch(i, n),
-    pose: (gg, o) => { if (o.springing || o.waiting || !o.moving) gg.hero.play('Idle', 0.25); else gg.hero.play('Run', 0.2); },
+    // she slides sitting: the sitting clip of the perches, the whole way down
+    pose: (gg) => { gg.hero.play('Sit', 0.2); },
     intro: ({ scope: sc, closed, pos }) => { sc.timeout(() => sugarAhead(closed, pos, sc), 300); },
     hint: ({ scope: sc, closed, pos }) => sugarAhead(closed, pos, sc),
     win: (_ctx, right) => {
