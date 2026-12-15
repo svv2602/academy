@@ -125,7 +125,7 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
     over.style.cssText = 'position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:30;';
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = '✕'; b.setAttribute('aria-label', '✕');
-    b.style.cssText = 'width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:rgba(40,30,70,.55);color:#fff;font:700 26px/1 Nunito,sans-serif;touch-action:manipulation;';
+    b.style.cssText = 'width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:rgba(40,30,70,.55);color:#fff;font-weight:700;font-size:26px;line-height:1;font-family:inherit;touch-action:manipulation;';
     b.onclick = () => land();
     over.appendChild(b); document.body.appendChild(over);
   };
@@ -133,7 +133,7 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
     if (n <= 0 || gone) return;
     gain = document.createElement('div');
     gain.textContent = `+${n} ⭐`;
-    gain.style.cssText = 'position:fixed;left:50%;top:38%;transform:translate(-50%,0);z-index:30;font:800 54px/1 Nunito,sans-serif;color:#ffe066;text-shadow:0 3px 0 #b8860b,0 0 18px #ffb300;pointer-events:none;transition:opacity .8s,transform 1.6s;opacity:1;';
+    gain.style.cssText = 'position:fixed;left:50%;top:38%;transform:translate(-50%,0);z-index:30;font-weight:800;font-size:54px;line-height:1;font-family:inherit;color:#ffe066;text-shadow:0 3px 0 #b8860b,0 0 18px #ffb300;pointer-events:none;transition:opacity .8s,transform 1.6s;opacity:1;';
     document.body.appendChild(gain);
     const gg = gain;
     scope.timeout(() => { gg.style.transform = 'translate(-50%,-40px)'; }, 30);
