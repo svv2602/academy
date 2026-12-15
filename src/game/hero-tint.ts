@@ -134,6 +134,8 @@ export const RIM_SHARE = 0.5;
 export const HAT_REACH = 1.9;
 /** Beyond this share of the hat's radius the cut begins at the hat's base: what stands out of the rim is no hair under the hat. */
 export const HAT_OUT = 1.05;
+/** Her own hair and the ponytail have a tail at the nape: under a closed hat the box behind the head (this far back in hat radii, this deep under its base in m, this wide in radii) is cut whole, not left as a flat piece (2026-12-15). */
+export const TAIL_BACK = 0.5, TAIL_DEEP = 0.018, TAIL_WIDE = 1.2;
 export function hairBothSides(m: THREE.Material, clip?: HatClip): void {
   const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
   m.side = THREE.DoubleSide;
@@ -142,12 +144,12 @@ export function hairBothSides(m: THREE.Material, clip?: HatClip): void {
     own(sh, renderer);
     const part = sh.vertexShader.includes('attribute float _part;') ? '' : '\nattribute float _part;';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>${part}\nvarying float vHairSide;${clip ? '\nuniform mat4 hatInv;\nvarying vec3 vHatP;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvHairSide = ${hair} ? 1.0 : 0.0;`);
+      .replace('#include <common>', `#include <common>${part}\nvarying float vHairSide;\nvarying float vTail;${clip ? '\nuniform mat4 hatInv;\nvarying vec3 vHatP;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvHairSide = ${hair} ? 1.0 : 0.0;\nvTail = (_part < 1.5 || (_part > 29.5 && _part < 30.5)) ? 1.0 : 0.0;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vHairSide;${clip ? '\nuniform float hatR;\nuniform float hatFloor;\nuniform float hatIn;\nvarying vec3 vHatP;' : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying float vHairSide;\nvarying float vTail;${clip ? '\nuniform float hatR;\nuniform float hatFloor;\nuniform float hatIn;\nvarying vec3 vHatP;' : ''}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (!gl_FrontFacing && vHairSide < 0.5) discard;${clip
-        ? `\nif (vHairSide > 0.5 && hatR > 0.0 && vHatP.y > (length(vHatP.xz) < hatIn ? hatFloor : length(vHatP.xz) > hatR * ${HAT_OUT.toFixed(2)} ? ${HAT_FLOOR.toFixed(4)} : hatFloor * ${RIM_SHARE.toFixed(2)} + ${HAT_FLOOR.toFixed(4)}) && dot(vHatP.xz, vHatP.xz) < hatR * hatR * ${(HAT_REACH * HAT_REACH).toFixed(2)}) discard;` : ''}`);
+        ? `\nif (vHairSide > 0.5 && hatR > 0.0 && vHatP.y > (length(vHatP.xz) < hatIn ? hatFloor : length(vHatP.xz) > hatR * ${HAT_OUT.toFixed(2)} ? ${HAT_FLOOR.toFixed(4)} : hatFloor * ${RIM_SHARE.toFixed(2)} + ${HAT_FLOOR.toFixed(4)}) && dot(vHatP.xz, vHatP.xz) < hatR * hatR * ${(HAT_REACH * HAT_REACH).toFixed(2)}) discard;\nif (vTail > 0.5 && vHairSide > 0.5 && hatR > 0.0 && vHatP.z < -hatR * ${TAIL_BACK.toFixed(2)} && vHatP.y > -${TAIL_DEEP.toFixed(3)} && abs(vHatP.x) < hatR * ${TAIL_WIDE.toFixed(2)}) discard;` : ''}`);
     if (clip) {
       sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHatP = (hatInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.uniforms.hatInv = clip.inv;
