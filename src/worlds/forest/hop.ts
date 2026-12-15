@@ -27,7 +27,7 @@ export const HOP_REACH = 2.6;
 
 export const HOP_COURSE: Course = {
   x: P.x - N.x * HOP_ROW, z: P.z - N.z * HOP_ROW, yaw: Math.atan2(N.x, N.z), way: 'hop', rowD: HOP_ROW, gap: 3.0, open: 2.0,
-  startD: HOP_ROW - HOP_REACH, startA: 1.5, boundA: 4.6, backD: -1.5, fwdD: HOP_ROW + 1.5, speed: 3.2,
+  startD: HOP_ROW - HOP_REACH, startA: 1.0, boundA: 4.6, backD: -1.5, fwdD: HOP_ROW + 1.5, speed: 3.2,
   hold: 0, springTo: HOP_ROW - HOP_REACH, springS: 0.8, waitD: HOP_REACH, dwellS: 0.6, hop: { s: 0.75, h: 0.9 },
 };
 

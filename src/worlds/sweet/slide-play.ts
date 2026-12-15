@@ -162,7 +162,7 @@ export function createSlide({ g, ws }: SlideHost, scope: WorldScope) {
   }
 
   const streaks = createStreaks(g, c, { count: STREAKS, len: STREAK_LEN, colour: '#fff7ee', opacity: 0.85, lowest: 0.3, highest: 2.2 });
-  const glow = createHeroGlow(g);
+  const glow = createHeroGlow(g, 0.07);
   const dropSlope = () => { if (!slope) return; g.scene.remove(slope); slope.geometry.dispose(); (slope.material as THREE.Material).dispose(); slope = null; };
   scope.own(() => { streaks.drop(); glow(false); dropSlope(); });
 

@@ -70,7 +70,7 @@ export function createHop({ g, ws }: HopHost, scope: WorldScope) {
           group.position.y = -u * 1.6;
           if (u >= 1) group.visible = false;
         } else stump.scale.setScalar(swell);
-        if (isRight && lit) { const k = 0.5 + 0.5 * Math.sin(t * 6); mat.emissive.set('#ffe9b0'); mat.emissiveIntensity = 0.2 + 0.4 * k; }
+        if (isRight && lit) { const k = 0.5 + 0.5 * Math.sin(t * 6); mat.emissive.set('#ffe9b0'); mat.emissiveIntensity = 0.08 + 0.12 * k; }
       },
       // a wrong stump gives way: it sinks in a splash and no longer holds her
       wrong: () => {
@@ -103,7 +103,7 @@ export function createHop({ g, ws }: HopHost, scope: WorldScope) {
     for (let k = 0; k < 3; k++) sc.timeout(() => { if (!closed()) g.sparks.burst(stumpAt(k).add(new THREE.Vector3(0, 0.3, 0)), '#fff3b0', 10, 1.2); }, k * 140);
   }
 
-  const glow = createHeroGlow(g);
+  const glow = createHeroGlow(g, 0.06);   // half the sea's: her hair is dark in the forest's light
   scope.own(() => glow(false));
   const motion = createMotion({ g, ws }, scope, view);
   return {

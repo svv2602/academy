@@ -46,8 +46,8 @@ export function createStreaks(g: Game, c: Course, look: StreakLook) {
   };
 }
 
-/** Her warm glow while a game is played: the emissive of her materials, put back by `glow(false)` (no light is added). */
-export function createHeroGlow(g: Game) {
+/** Her warm glow while a game is played: the emissive of her materials at `strength` (a world's own: dark hair turns grey-pink in a strong one), put back by `glow(false)` (no light is added). */
+export function createHeroGlow(g: Game, strength = 0.12) {
   let glowed: { m: THREE.MeshStandardMaterial; c: THREE.Color; i: number }[] | null = null;
   return (on: boolean) => {
     if (on && !glowed) {
@@ -58,7 +58,7 @@ export function createHeroGlow(g: Game) {
           const st = m as THREE.MeshStandardMaterial;
           if (!st.isMeshStandardMaterial || seen.has(m)) continue;
           seen.add(m); glowed!.push({ m: st, c: st.emissive.clone(), i: st.emissiveIntensity });
-          st.emissive.set('#ffd9c4'); st.emissiveIntensity = 0.12;
+          st.emissive.set('#ffd9c4'); st.emissiveIntensity = strength;
         }
       });
     } else if (!on && glowed) { for (const x of glowed) { x.m.emissive.copy(x.c); x.m.emissiveIntensity = x.i; } glowed = null; }

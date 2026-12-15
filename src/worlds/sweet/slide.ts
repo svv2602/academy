@@ -17,7 +17,7 @@ export const SLIDE_TOP = 5.5;
 
 export const SLIDE_COURSE: Course = {
   x: SLIDE_AT.x, z: SLIDE_AT.z, yaw: 0, way: 'drift', rowD: SLIDE_ROW, gap: 4.0, open: 3.0,
-  startD: 0.2, startA: 0, boundA: 5.9, backD: -2, fwdD: SLIDE_ROW + 3, speed: 3.2,
+  startD: 0.2, startA: 2.0, boundA: 5.9, backD: -2, fwdD: SLIDE_ROW + 3, speed: 3.2,
   hold: 0.3, springTo: SLIDE_ROW - 5, springS: 0.8, flow: 2.6, waitD: 3.2, dwellS: 0.8,
 };
 
@@ -38,4 +38,4 @@ export const ARCH_H = 2.75, LABEL_SIZE = 1.7;
 export const ARCH_TOP = ARCH_H + 0.45 + LABEL_SIZE;
 
 /** From behind and above the slope: she slides down it, the three arches across the middle, the number over each. */
-export const VIEW = { look: { a: 0, d: 5.0 }, lookH: slideHeight(5.0) + 2.2, yaw: Math.PI, pitch: 0.3, dist: 5.2, cat: { a: 3, d: -0.5 } } as const;
+export const VIEW = { look: { a: 0, d: 5.0 }, lookH: slideHeight(5.0) + 2.2, yaw: Math.PI, pitch: 0.3, dist: 4.6, cat: { a: 3, d: -0.5 } } as const;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BANNER_FRAC, BANNER_GAP, labelTopFrac } from '../../game/motion/room';
-import { centres, toWorld } from '../../game/motion/course';
+import { centres, targetOf, toWorld } from '../../game/motion/course';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGE, CAKE, CAROUSEL, CAVE, EASEL, FOUNTAIN, GUM_MACHINE, HALF, HOUSE, LANDMARKS, MILL, MYSTERY_SPOTS, SCALES_AT, SHRINE, SPAWN, TREE_ARCH, ZONES } from './layout';
 import { groundFree, keepPlaces } from './life';
@@ -44,7 +44,8 @@ describe('the arena of the glaze slide', () => {
     expect([m - l, r - m]).toEqual([c.gap, c.gap]);
     expect(c.gap).toBeGreaterThan(c.open);
     expect(SLIDE_ROW - (c.waitD ?? 0) - c.startD).toBeGreaterThanOrEqual(5);
-    // she starts well before the waiting line, so being over an arch's opening at the start holds nothing
+    // she starts between two arches: doing nothing chooses none (the flow brings her to the waiting line where she is)
+    expect(targetOf(c, c.startA ?? 0)).toBe(-1);
     expect(c.startD).toBeLessThan(SLIDE_ROW - (c.waitD ?? 0) - 4);
     expect(c.boundA).toBeGreaterThan(r + c.open / 2 - 0.5);
   });

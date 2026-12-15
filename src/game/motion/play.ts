@@ -192,7 +192,8 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       if (closed) return;
       t += dt;
       targets.forEach((tg, i) => tg.animate(t, dt, lit, i === right));
-      if (!core.alive) return;
+      // the game is over (solved or closed): she stays where the last frame left her - on a stump over the water, not on the floor under it
+      if (!core.alive) { if (arc) { placeHero(pos); if (c.way === 'hop') view.pose(g, { moving: false, springing: false, waiting: true, hopping: false }); } return; }
       let waiting = false, moving = false;
       if (spring >= 0) {
         spring += dt;
