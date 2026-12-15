@@ -60,6 +60,8 @@ export interface MotionView {
   hint?(ctx: MotionCtx): void;
   /** The right one reached: sparks, light (`at`: the world point behind the row). */
   win?(ctx: MotionCtx, i: number): void;
+  /** ms the game stays open after the right answer (800 when absent): the time of a reward to be seen. */
+  winHoldMs?: number;
   /** The floor at a world point for the camera, the cat and her feet, when it is not the ground's (a cloud over the empty sky: the sky's ground there is the sea of clouds far below). */
   floorAt?(x: number, z: number): number;
   /** Her height at a world point, when it is not the ground's (the water: over the floor). */
@@ -242,7 +244,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       hooks.good();
       view.win?.(ctx, right);
       targets[right].win(); lit = true;
-      core.solve(800);
+      core.solve(view.winHoldMs ?? 800);
     }
 
     function finish(solvedNow: boolean) {

@@ -18,7 +18,7 @@ const points = (() => {
 
 describe('the arena of the run after the stork', () => {
   it('lies in the reserve on open grass: off the paths, the sea and every reserved place', () => {
-    const keep = reserved();
+    const keep = reserved(false);
     const bad = points.flatMap((p) => [
       Math.hypot(p.x, p.z) > RADIUS - 2 && 'the edge',
       onPath(p.x, p.z, 1) && 'a path',

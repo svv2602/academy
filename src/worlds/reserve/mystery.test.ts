@@ -27,7 +27,7 @@ describe('the places of the mysterious stars of the reserve', () => {
   });
 
   it('stand on open ground: inside the reserve, off the paths, the sea, the yard and every place of its own', () => {
-    const keep = reserved(), trees = forestTrees(), finds = [...COLLECT.items, ...DAILY_PLACES];
+    const keep = reserved(false), trees = forestTrees(), finds = [...COLLECT.items, ...DAILY_PLACES];
     const landmarks = [{ x: LANDS.forest.x - 2, z: LANDS.forest.z - 3 }, { x: LANDS.desert.x - 4, z: LANDS.desert.z + 8 }, { x: LANDS.polar.x - 7, z: LANDS.polar.z - 5 }, { x: LANDS.shore.x - 3, z: LANDS.shore.z - 9 }, TABLE];
     const bad = MYSTERY_SPOTS.flatMap((p, i) => [
       Math.hypot(p.x, p.z) > RADIUS - 8 && 'near the edge',

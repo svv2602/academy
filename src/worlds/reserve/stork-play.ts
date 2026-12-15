@@ -24,6 +24,8 @@ const LABEL_TINT = '#d6d0c0';
 const CARD_OFF = 0.2;
 /** s the stork takes to come from her side to its circle; to settle in the nest; the head's shake. */
 const COME_S = 1.2, LAND_S = 0.55, SHAKE_S = 0.9;
+/** ms the game stays open after the right answer: the landing and then the stork sits in the nest about a second and a half (the reward). */
+const SIT_MS = LAND_S * 1000 + 1500;
 const C = { pole: '#8a6a45', wheel: '#6b4a2e', straw: ['#d9b95a', '#c9a24a'], white: '#f6f3ee', black: '#2a2a30', red: '#e4572e', lit: '#ffe066' };
 
 export interface StorkHost { readonly g: Game; readonly ws: WorldState }
@@ -145,7 +147,7 @@ export function createStork({ g, ws }: StorkHost, scope: WorldScope) {
   }
 
   const view: MotionView = {
-    course: c, mark: STORK_DAY_KEY, name: 'stork', camera: VIEW, floorAt,
+    course: c, mark: STORK_DAY_KEY, name: 'stork', camera: VIEW, floorAt, winHoldMs: SIT_MS,
     target: (i, _n, all) => buildNest(i, all),
     pose: (gg, o) => { if (o.springing) gg.hero.play('Idle', 0.2); else if (o.moving) gg.hero.play('Run', 0.15); else gg.hero.play('Idle', 0.2); },
     // the first show: a trail of sparks runs forward from her feet; again after she has stood still a while
