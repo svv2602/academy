@@ -679,7 +679,8 @@ export function wrongProblems(state, voice, n = 1) {
 
 /** What a step of a task records, in memory and in the stored save: the world's part (but where she stands), the stars, the skills. */
 export const RECORD = (id) => {
-  const part = (w) => { const { pos, ...rest } = w ?? {}; return rest; };
+  // the clock of the yellow lanes (src/game/star-lanes.ts) runs with the game's time: it is not a step
+  const part = (w) => { const { pos, lanes, ...rest } = w ?? {}; return lanes ? { ...rest, lanes: { ...lanes, clock: 0 } } : rest; };
   const st = JSON.parse(localStorage.getItem('amw-save') || '{}'), s = window.__game.save;
   return {
     state: window.__game.worldTask.state,
