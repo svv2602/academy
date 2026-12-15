@@ -19,7 +19,7 @@ import { dayKey } from '../../game/playtime';
 import { CAPS, DRAW_R, placed as mush } from './mushrooms';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
-import { el, setAct } from '../../ui/ui';
+import { el, hideAnswers, setAct, showClose } from '../../ui/ui';
 import {
   BUTTON_R, FLIGHT_S, FLOWER, HEAD_H, LAND_S, LIFT_S, PRICE, RING_OFF, RING_R, STEER, arcAt, canFly, caught, follow, landed, moodOf, payFlight, placeOf, rings,
 } from './star-flower';
@@ -93,7 +93,7 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
   let x0: number | null = null, keyAxis = 0;
   const keys = new Set<string>();
   const onDown = (e: PointerEvent) => {
-    if ((e.target as HTMLElement | null)?.closest?.('#flowerOver')) return;
+    if ((e.target as HTMLElement | null)?.closest?.('#answersClose')) return;
     e.preventDefault(); e.stopPropagation(); x0 = e.clientX;
   };
   const onMove = (e: PointerEvent) => { if (x0 !== null) stick = Math.max(-1, Math.min(1, (e.clientX - x0) / 70)); };
@@ -107,7 +107,7 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
       e.preventDefault(); e.stopPropagation();
     }
   };
-  let over: HTMLElement | null = null, gain: HTMLElement | null = null;
+  let closeOn = false, gain: HTMLElement | null = null;
   const hide = [el.joy, el.btnJump, el.btnDown], was: boolean[] = [];
   /** The fingers and keys of the flight, through the scope (it takes them off with the world). */
   let stops: (() => void)[] = [];
@@ -120,15 +120,9 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
       scope.on(window, 'keydown', onKey, { capture: true }), scope.on(window, 'keyup', onKey, { capture: true }),
     ];
   };
-  const overlay = () => {
-    over = document.createElement('div'); over.id = 'flowerOver';
-    over.style.cssText = 'position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:30;';
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = '✕'; b.setAttribute('aria-label', '✕');
-    b.style.cssText = 'width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:rgba(40,30,70,.55);color:#fff;font-weight:700;font-size:26px;line-height:1;font-family:inherit;touch-action:manipulation;';
-    b.onclick = () => land();
-    over.appendChild(b); document.body.appendChild(over);
-  };
+  // the cross is the game's own (src/ui/ui.ts showClose: the white round button at the top right, as in the games of motion and the windows)
+  const overlay = () => { showClose(() => land()); closeOn = true; };
+  const unshow = () => { if (closeOn) { closeOn = false; hideAnswers(); } };
   const showGain = (n: number) => {
     if (n <= 0 || gone) return;
     gain = document.createElement('div');
@@ -167,7 +161,7 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
   function finish() {
     phase = 'idle';
     listen(false);
-    over?.remove(); over = null;
+    unshow();
     hide.forEach((e, i) => e.classList.toggle('hidden', was[i]));
     g.camOverride = null; g.camPitchMin = null;
     ringMesh.visible = false;
@@ -183,7 +177,7 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
 
   scope.own(() => {
     gone = true;
-    if (phase !== 'idle') { listen(false); over?.remove(); hide.forEach((e, i) => e.classList.toggle('hidden', was[i])); g.camOverride = null; g.camPitchMin = null; g.hero.model.rotation.z = 0; g.busy = false; }
+    if (phase !== 'idle') { listen(false); unshow(); hide.forEach((e, i) => e.classList.toggle('hidden', was[i])); g.camOverride = null; g.camPitchMin = null; g.hero.model.rotation.z = 0; g.busy = false; }
     gain?.remove();
     g.scene.remove(flower, ringMesh);
     flower.geometry.dispose(); (flower.material as THREE.Material).dispose();
