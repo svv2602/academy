@@ -29,7 +29,7 @@ export const SUPPORTS: readonly Support[] = [
 export const STEP_UP = 0.35;
 
 /** A acorn `out` m from the trunk of a oak, toward the middle of the valley (the side she comes from), `y` m high. */
-const acorn = (p: Oak, out: number, y: number, way: 'jump' | 'potion'): CollectItem => {
+const acorn = (p: Oak, out: number, y: number, way: 'jump'): CollectItem => {
   const d = Math.hypot(p.x, p.z) || 1;
   return { kind: 'acorn', way, x: p.x - (p.x / d) * out, z: p.z - (p.z / d) * out, y };
 };
@@ -53,9 +53,9 @@ export const COLLECT: CollectDef = {
     { kind: 'mushroom', way: 'run', x: -28.7, z: 33.6, y: 0.28 }, { kind: 'mushroom', way: 'run', x: 36, z: 28.5, y: 0.28 },
     { kind: 'mushroom', way: 'run', x: -39, z: 39, y: 0.28 }, { kind: 'mushroom', way: 'run', x: -18, z: -33, y: 0.28 },
     onTop(SUPPORTS[0], 'mushroom'), onTop(SUPPORTS[1], 'mushroom'),
-    // acorns: four a jump high, two only with the jumping potion (src/game/collections.ts, ./collect.test.ts)
+    // acorns: six a jump high (the two that hung only for the jumping potion were let down on 2026-12-15, src/game/collections.ts, ./collect.test.ts)
     acorn(OAKS[0], 1, 2.5, 'jump'), acorn(OAKS[1], 1, 2.5, 'jump'), acorn(OAKS[2], 1, 2.5, 'jump'), acorn(OAKS[3], 1, 2.5, 'jump'),
-    acorn(OAKS[4], 0.8, 4.1, 'potion'), acorn(OAKS[5], 0.8, 4.1, 'potion'),
+    acorn(OAKS[4], 0.8, 2.5, 'jump'), acorn(OAKS[5], 0.8, 2.5, 'jump'),
     // feathers: three on the pond (out of her wading reach: touched), two on the flat stones, one in the grass
     onWater(POND.x + 3.3, POND.z + 2.3), onWater(POND.x - 4.2, POND.z + 2), onWater(POND.x - 0.6, POND.z - 5.4),
     onTop(SUPPORTS[2], 'feather'), onTop(SUPPORTS[3], 'feather'),

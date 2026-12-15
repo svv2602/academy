@@ -21,7 +21,7 @@ afterEach(() => knowWorlds(before));
 const part = (final: boolean) => ({ quests: {}, final, starsTaken: [], flags: {}, pos: null });
 const cones = { items: Array(6).fill({ kind: 'cone' }) };
 const WORLDS: ArtifactWorld[] = [{ id: 'fairy', shelf: 0, secrets: ['f1', 'f2'], collect: cones }, { id: 'forest', shelf: 1, secrets: ['g1'] }, { id: 'hub' }];
-const jumpFinds = (s: Save) => { addToStash(s, 'acorn', 2); addToStash(s, 'feather', 1); };
+const jumpFinds = (s: Save) => { addToStash(s, 'cone', 3); addToStash(s, 'butterfly', 1); };
 
 describe('the cat\'s word as she comes in to the hub (hubLeft)', () => {
   it('a new world, then a dozing arch, then the cauldron, then the other worlds asleep', () => {

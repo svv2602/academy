@@ -285,11 +285,8 @@ async function boot() {
     bringPrologue,
   });
 
-  // ---------- the potions and the compass (src/game/supplyfx.ts): the game's own, through every world ----------
-  const supplies = opened.scope.shared(() => installSupplies(g, {
-    glimmer: () => travel.built?.glimmer?.() ?? [],
-    cramped: () => travel.built?.cramped?.() ?? false,
-  }));
+  // ---------- the potions (src/game/supplyfx.ts): the game's own, through every world ----------
+  const supplies = opened.scope.shared(() => installSupplies(g));
   // The cat's line answers the child's own tap: as the shop's lines, it is not a hint a sounding line turns away.
   supplies.onFrame(initSupplyRow(supplies, { say: (key) => { void g.speech.line(key, 'story'); } }));
 

@@ -378,7 +378,7 @@ print(json.dumps({'calls': calls, 'sent': rec.sent, 'score': res['score']}))`);
   });
 
   it('--max-tries with --dry-run prints the most requests the lines can take, and sends nothing', () => {
-    const r = execFileSync('python3', ['-I', '-B', join(root, 'tools/gen_voice.py'), '--dry-run', '--max-tries=2', '--only=sup_jump'],
+    const r = execFileSync('python3', ['-I', '-B', join(root, 'tools/gen_voice.py'), '--dry-run', '--max-tries=2', '--only=sup_cloud'],
       { encoding: 'utf8', env: { ...process.env, ACADEMY_GEMINI_ENV: join(tmp, 'no-such.env') } });
     expect(r).toMatch(/^requests: at most 2 \(1 lines x 2\)$/m);
     const en = execFileSync('python3', ['-I', '-B', join(root, 'tools/gen_voice.py'), '--en', '--dry-run', '--max-tries=2'],
@@ -401,7 +401,7 @@ describe('tools/gen_voice.py: its arguments (2026-11-19: an unknown one recorded
     { encoding: 'utf8', env: { ...process.env, ACADEMY_GEMINI_ENV: join(tmpdir(), 'gen-voice-no-such.env') } });
 
   it('an argument it does not know stops it before anything is read or sent', () => {
-    for (const bad of [['--help-me'], ['--dryrun'], ['--only', 'sup_speed'], ['sup_speed'], ['--dry-run', '--forse'], ['--max-tries'], ['--max-tries', '2']]) {
+    for (const bad of [['--help-me'], ['--dryrun'], ['--only', 'sup_firefly'], ['sup_firefly'], ['--dry-run', '--forse'], ['--max-tries'], ['--max-tries', '2']]) {
       const r = cli(bad);
       expect(r.status, bad.join(' ')).not.toBe(0);
       expect(r.stderr, bad.join(' ')).toMatch(/^gen_voice: nothing was sent\. Unknown argument: /m);
@@ -436,8 +436,8 @@ except SystemExit as e:
   });
 
   it('the known arguments still pass the check', () => {
-    expect(cli(['--dry-run', '--model=old', '--only=sup_jump']).status).toBe(0);
-    expect(cli(['--dry-run', '--max-tries=2', '--only=sup_jump']).status).toBe(0);
+    expect(cli(['--dry-run', '--model=old', '--only=sup_cloud']).status).toBe(0);
+    expect(cli(['--dry-run', '--max-tries=2', '--only=sup_cloud']).status).toBe(0);
   });
 
   it('--max-tries that is no whole number from 1 stops it before anything is read or sent', () => {

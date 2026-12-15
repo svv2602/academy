@@ -118,13 +118,12 @@ export const isSet = (k: CollectKind) => (COLLECT_KINDS[k] as { set?: boolean } 
  * How a find is taken:
  * - `run` - it lies low: she walks into it;
  * - `jump` - it hangs above her reach standing, within her reach in a jump;
- * - `potion` - above the reach of a jump, even a giant's, within the reach of a jump with the jumping potion;
  * - `hop` - it lies on top of a support (a stump, a flat stone): she has to stand up there;
  * - `tap` - out of her way (on the water): a touch on the screen within TAP_R of her;
  * - `chase` - a butterfly that flies off round its place while she is near: she catches it up.
  */
-export type CollectWay = 'run' | 'jump' | 'potion' | 'hop' | 'tap' | 'chase';
-export const COLLECT_WAYS: readonly CollectWay[] = ['run', 'jump', 'potion', 'hop', 'tap', 'chase'];
+export type CollectWay = 'run' | 'jump' | 'hop' | 'tap' | 'chase';
+export const COLLECT_WAYS: readonly CollectWay[] = ['run', 'jump', 'hop', 'tap', 'chase'];
 
 /** A find of a world: where it is (`y` - the height of its middle over the ground), its kind and the way to take it. */
 export interface CollectItem {

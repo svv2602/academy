@@ -36,51 +36,42 @@ const open = (s: Save) => { book.bookView(true, s); q('#bookTabs [data-tab=colle
 
 describe('the page «Рецепти» of the book', () => {
   it('two pages by the tab of the collections; the recipes of the open worlds, brewed in colour, the rest silhouettes', () => {
-    const s = inWorlds('fairy'); s.brewed = ['jump'];
+    const s = inWorlds('fairy', 'forest', 'sea'); s.brewed = ['firefly'];
     open(s);
-    expect([...document.querySelectorAll<HTMLElement>('#collectPages button')].map((b) => b.dataset.page)).toEqual(['sets', 'recipes', 'strong']);   // the strong recipes on a page of their own (PLAY-41)
+    expect([...document.querySelectorAll<HTMLElement>('#collectPages button')].map((b) => b.dataset.page)).toEqual(['sets', 'recipes']);
     expect($('recipes').classList.contains('hidden')).toBe(true);      // the collections first
     q('#collectPages [data-page=recipes]').click();
     expect(book.collectState.page()).toBe('recipes');
     expect($('collect').classList.contains('hidden')).toBe(true);
     expect($('recipes').classList.contains('hidden')).toBe(false);
-    const shown = shownRecipes(s).filter((r) => !r.makes);
+    const shown = shownRecipes(s);
+    expect(shown.map((r) => r.id)).toEqual(['firefly', 'bubbles']);        // the Sweet Land and the sky not open yet
     expect(tiles().map((d) => d.dataset.recipe)).toEqual(shown.map((r) => r.id));
-    expect(shown.map((r) => r.id)).not.toContain('rainbow');              // the hub's recipe: its world not open yet
-    for (const d of tiles()) expect(d.classList.contains(d.dataset.recipe === 'jump' ? 'got' : 'sil')).toBe(true);
+    for (const d of tiles()) expect(d.classList.contains(d.dataset.recipe === 'firefly' ? 'got' : 'sil')).toBe(true);
     expect($('collectSay').textContent).toBe(`Зварено зілля: 1 з ${shown.length}`);
-    expect(q('#recipes [data-recipe=jump]').title).toBe('Зілля стрибучості');
-    // the strong ones: their own page, «×3» by the potion, counted apart
-    q('#collectPages [data-page=strong]').click();
-    expect(book.collectState.page()).toBe('strong');
-    const strong = shownRecipes(s).filter((r) => r.makes);
-    expect(tiles().map((d) => d.dataset.recipe)).toEqual(strong.map((r) => r.id));
-    expect(strong.map((r) => r.id)).toEqual(['rainbow3']);
-    expect(q('#recipes [data-recipe=rainbow3] .x3').textContent).toBe('×3');
-    expect($('collectSay').textContent).toBe(`Зварено зілля: 0 з ${strong.length}`);
+    expect(q('#recipes [data-recipe=firefly]').title).toBe(strings.t('supn_firefly' as never));
     q('#collectPages [data-page=sets]').click();
     expect($('recipes').classList.contains('hidden')).toBe(true);
     expect($('collect').classList.contains('hidden')).toBe(false);
   });
 
-  it('an old save, nothing brewed: every recipe a silhouette; the hub open - the rainbow too', () => {
-    const s = inWorlds('fairy', 'hub');
+  it('nothing brewed: every recipe a silhouette; no page of the strong ones any more', () => {
+    const s = inWorlds('fairy', 'hub', 'forest');
     open(s); q('#collectPages [data-page=recipes]').click();
-    expect(tiles().map((d) => d.dataset.recipe)).toContain('rainbow');
+    expect(tiles().map((d) => d.dataset.recipe)).toEqual(['firefly']);
     expect(tiles().every((d) => d.classList.contains('sil'))).toBe(true);
     expect($('collectSay').textContent).toBe(`Зварено зілля: 0 з ${tiles().length}`);
-    expect(tiles().some((d) => d.dataset.recipe?.endsWith('3'))).toBe(false);    // the strong ones are on their own page
   });
 });
 
 describe('the pages of the collections after the satchel went (2026-12-15)', () => {
-  it('a save that still owns the satchel gets the three pages and no fourth; the old page is not offered', () => {
-    const s = inWorlds('fairy');
+  it('a save that still owns the satchel gets the two pages; the old page is not offered', () => {
+    const s = inWorlds('fairy', 'forest');
     s.owned = ['satchel'];
     s.satchelFind = 'acorn';
     s.gear = { ...s.gear, side: 'satchel' } as typeof s.gear;
     open(s);
-    expect([...document.querySelectorAll<HTMLElement>('#collectPages button')].map((b) => b.dataset.page)).toEqual(['sets', 'recipes', 'strong']);
+    expect([...document.querySelectorAll<HTMLElement>('#collectPages button')].map((b) => b.dataset.page)).toEqual(['sets', 'recipes']);
     expect(document.getElementById('satchel')).toBeNull();
   });
 });

@@ -185,7 +185,7 @@ export function bookThings(save: Save, world: WorldEntry | null = achGame?.world
   for (const k of (Object.keys(COLLECT_KINDS) as CollectKind[]).filter(isSpecial)) {
     if (save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true) out.push({ key: `spec:${k}`, tab: 'collect', page: 'sets' });
   }
-  for (const r of shownRecipes(save)) if (wasBrewed(save, r)) out.push({ key: `rec:${r.id}`, tab: 'collect', page: r.makes ? 'strong' : 'recipes' });
+  for (const r of shownRecipes(save)) if (wasBrewed(save, r)) out.push({ key: `rec:${r.id}`, tab: 'collect', page: 'recipes' });
   // the recipe of a potion she wants (src/game/potion-wish.ts): the book opens on it, once (src/ui/book-new.ts RANK)
   const want = wishedPotions(save) as readonly string[];
   const wish = shownRecipes(save).find((r) => !r.makes && want.includes(r.gives));
@@ -533,36 +533,31 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
  * cauldron (the customer's word of 2026-11-28: a page of the book), two buttons by the page. A second page and not an
  * eighth tab: seven tabs and the scenes again fill the row of a phone held flat (844x390).
  */
-let collectPage: 'sets' | 'recipes' | 'strong' = 'sets';
+let collectPage: 'sets' | 'recipes' = 'sets';
 /** What the walkthrough reads of the tab of the collections (?debug). */
 export const collectState = { page: () => collectPage };
 
 function renderCollectPages(save: Save, persist: () => void) {
   const box = $('collectPages');
   box.innerHTML = '';
-  // the strong recipes (PLAY-41) on a page of their own: fifteen recipes on one page ran into its line on a phone held flat
-  const strong = shownRecipes(save).some((r) => r.makes);
-  if (collectPage === 'strong' && !strong) collectPage = 'recipes';
   type Page = typeof collectPage;
-  const pages: [Page, string, string][] = [['sets', '🦋', t('book_collect_t')], ['recipes', '📜', t('book_recipes_t')], ...(strong ? [['strong', '📜<sup class="x3">×3</sup>', `${t('book_recipes_t')} ×3`] as [Page, string, string]] : []),];
+  const pages: [Page, string, string][] = [['sets', '🦋', t('book_collect_t')], ['recipes', '📜', t('book_recipes_t')]];
   for (const [id, icon, label] of pages) {
     const b = button(id === collectPage ? 'sel' : '', icon, () => { collectPage = id; renderProfile(save); });
     b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
     box.appendChild(b);
   }
-  // four pages stand two by two on a phone held flat (src/style.css)
-  box.classList.toggle('pairs', pages.length > 3);
   $('collect').classList.toggle('hidden', collectPage !== 'sets');
-  $('recipes').classList.toggle('hidden', collectPage !== 'recipes' && collectPage !== 'strong');
-  if (collectPage === 'recipes' || collectPage === 'strong') renderRecipes(save, collectPage === 'strong');
+  $('recipes').classList.toggle('hidden', collectPage !== 'recipes');
+  if (collectPage === 'recipes') renderRecipes(save);
 }
 
 /**
  * «Рецепти»: the recipes she may see (those of the open worlds, PLAY-26 - never one of a world not open), each with the
  * finds it asks and the potion it gives: brewed once - in colour, not yet - the potion a silhouette.
  */
-function renderRecipes(save: Save, strong = false) {
-  const box = $('recipes'), list = shownRecipes(save).filter((r) => !!r.makes === strong);
+function renderRecipes(save: Save) {
+  const box = $('recipes'), list = shownRecipes(save);
   // the recipe of a potion she wants (src/game/potion-wish.ts: a place told of, the wings' card short of it) glows, its
   // potion in colour: the card's 🏮 and the book's recipe are one picture
   const want = wishedPotions(save), wish = list.find((r) => (want as readonly string[]).includes(r.gives));
@@ -577,7 +572,7 @@ function renderRecipes(save: Save, strong = false) {
   }
   // the promises (src/game/potion-ask.ts): a resident hinted at a potion of a world not open yet - its picture over the
   // potion's silhouette, the recipe unknown
-  for (const a of strong ? [] : promises(save)) {
+  for (const a of promises(save)) {
     const d = document.createElement('div');
     d.className = 'recipe promise sil';
     d.dataset.promise = a.who;

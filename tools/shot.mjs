@@ -5367,80 +5367,8 @@ async (ids) => {
         shopped = { wand: 'wand_star', head, wings: null, hair, wingColor };
         console.log(`shop: tried ${tryId} on and took it off, ${shortChecked ? 'the sparkles showed "N ⭐ more" and bought nothing, ' : ''}bought the star wand ${start.stars} -> ${s3.stars} stars${heads.length ? ` and ${heads.join(', ')}` : ''}, hair ${hair}, wings ${wingColor} then none`);
       }
-      // ---- the potions and the compass (decision of 2026-11-19, src/game/supplies.ts, src/game/supplyfx.ts) ----
-      // Bought on the tab of the potions (each purchase one more in the stock, the watch of the stars told of it), drunk
-      // from the row of their buttons by one tap: the speed and the jump over the tuning, the glow's halo, the funny
-      // potion's size and camera; the time stands while the game stands (the shop open); the save keeps the seconds;
-      // the effect ends and all is as before. The compass in a world without mysterious stars is dimmed and not spent.
-      if (has('potions')) {
-        const fail = (what) => { throw new Error(`potions: ${what}`); };
-        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
-        // The first purchase and the first potion are real taps (nothing covers the button, it stands still); the others
-        // are clicks of the same buttons from the page - the same handlers, without Playwright's wait for two still
-        // frames, which costs seconds each on a CI runner (2026-11-20: the block took 76-102 s there).
-        const press1 = async (sel) => { if (!(await g((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, sel))) fail(`no ${sel} to press`); await framesDrawn(1); };
-        const st = () => g(() => ({ stars: __game.save.stars, supplies: { ...(__game.save.supplies ?? {}) }, effects: { ...(__game.save.effects ?? {}) },
-          speed: __game.tuning.speed, jump: __game.tuning.jump, camDist: __game.tuning.camDist, scale: __game.hero.root.scale.x,
-          halo: __game.hero.root.getObjectByName('glow halo')?.visible ?? null,
-          row: [...document.querySelectorAll('#supplies .sup')].map((b) => `${b.dataset.id}${b.classList.contains('dim') ? ' dim' : ''}`),
-          rowShown: !document.querySelector('#supplies')?.classList.contains('hidden') }));
-        // the stars for the purchases: won stars are stored at once (the watch of the stars reads both in the same frame)
-        await g(() => { __game.save.stars += 160; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
-        await calm();
-        const base = await st();
-        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        await tap('#shopTabs [data-tab=potions]'); await calm();
-        const buys = [['speed', 25], ['speed', 25], ['jump', 25], ['funny', 20], ['glow', 30], ['compass', 30]];
-        for (const [n, [id, price]] of buys.entries()) {
-          if (n === 0) { await tap(`#shopItems [data-id=${id}]`); await calm(); } else await press1(`#shopItems [data-id=${id}]`);
-          const before = await st();
-          const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
-          if (!label.includes(`${price} ⭐`)) fail(`the button under ${id} (${price} ⭐) with ${before.stars} stars: "${label}"`);
-          await g((it) => { window.__stars.buy = it; }, { id, price, stock: (before.supplies[id] ?? 0) + 1 });
-          if (n === 0) { await tap('#shopBuy'); await calm(); } else await press1('#shopBuy');
-          const after = await st();
-          if (after.stars !== before.stars - price || after.supplies[id] !== (before.supplies[id] ?? 0) + 1) fail(`buying ${id}: ${before.stars} -> ${after.stars} stars, the stock ${before.supplies[id] ?? 0} -> ${after.supplies[id]}`);
-          await gameFor(() => !window.__stars.buy, null, 10).catch(() => fail(`the watch of the stars did not see the purchase of ${id}`));
-        }
-        await shot('potions-shop');
-        // the time stands while the shop is open: nothing acts yet, and nothing of the row is shown over the shop
-        if ((await st()).rowShown) fail('the row of the potions is shown over the shop');
-        await tap('#shopDone'); await calm();
-        const bought = await st();
-        if (!bought.rowShown || bought.row.join() !== 'speed,jump,glow,funny,compass dim') fail(`the row after the shop: shown ${bought.rowShown}, ${JSON.stringify(bought.row)}; expected speed,jump,glow,funny and a dimmed compass (no mysterious stars here)`);
-        // the compass: dimmed and not spent
-        await tap('#supplies [data-id=compass]'); await calm();
-        if ((await st()).supplies.compass !== 1) fail('the compass was spent in a world without mysterious stars');
-        // drunk by one tap each (the first a real tap, see press1)
-        for (const id of ['speed', 'jump', 'glow', 'funny']) { if (id === 'speed') { await tap(`#supplies [data-id=${id}]`); await calm(); } else await press1(`#supplies [data-id=${id}]`); }
-        await gameSeconds(1);
-        const on = await st();
-        const size = on.effects.tiny ? 0.5 : on.effects.giant ? 1.6 : null;
-        if (!(on.effects.speed > 50 && on.effects.jump > 50 && on.effects.glow > 50 && size)) fail(`after drinking the effects are ${JSON.stringify(on.effects)}`);
-        if (Math.abs(on.speed / base.speed - 1.5) > 0.01 || Math.abs(on.jump / base.jump - Math.SQRT2) > 0.01) fail(`the speed ${base.speed} -> ${on.speed}, the jump ${base.jump} -> ${on.jump}: expected x1.5 and x1.41`);
-        if (Math.abs(on.scale - size) > 0.02 || Math.abs(on.camDist / base.camDist - (size === 0.5 ? 0.6 : 1.5)) > 0.01) fail(`her size ${on.scale} (expected ${size}), the camera ${base.camDist} -> ${on.camDist}`);
-        if (on.halo !== true) fail('the glow acts and there is no halo around her');
-        if (on.supplies.speed !== 1 || 'jump' in on.supplies) fail(`the stock after drinking: ${JSON.stringify(on.supplies)}`);
-        await shot('potions-on');
-        const kept = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').effects ?? {});
-        if (!(kept.speed > 0 && kept.glow > 0)) fail(`the seconds of the effects are not stored: ${JSON.stringify(kept)}`);
-        // the time stands while the game stands: the shop open for a while
-        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        const t0 = (await st()).effects.speed;
-        await gameSeconds(0.5);   // the game's clock runs on while the shop holds the game; a running effect would lose 0.5 s
-        const t1 = (await st()).effects.speed;
-        await tap('#shopDone'); await calm();
-        if (t1 !== t0) fail(`the time of the speed ran while the shop was open: ${t0} -> ${t1}`);
-        // the end: everything as before
-        await g(() => { for (const k of Object.keys(__game.save.effects)) __game.save.effects[k] = 0.1; });
-        await gameSeconds(1);   // her size eases back within about 0.7 s of game time (src/game/supplyfx.ts)
-        const off = await st();
-        if (Object.keys(off.effects).length || off.speed !== base.speed || off.jump !== base.jump || off.camDist !== base.camDist || Math.abs(off.scale - 1) > 0.001 || off.halo !== false) fail(`after the end: ${JSON.stringify(off)}, before: speed ${base.speed}, jump ${base.jump}, camera ${base.camDist}`);
-        console.log(`potions: bought ${buys.length} for ${base.stars - bought.stars} stars, drunk four by one tap each (speed x1.5, jump x1.41, the halo, ${size === 0.5 ? 'tiny' : 'a giant'}), the time stood while the shop was open, stored, ended as before; the compass dimmed and kept`);
-      }
-
       // ---- the helpers of a task (decision of 2026-11-19, src/game/helpers.ts) ----
-      // Bought on the tab of the potions; in a task of counting on level 2 (opened by __game.task) the owl says the
+      // Bought on the tab of the helpers; in a task of counting on level 2 (opened by __game.task) the owl says the
       // first rung at once - the way, no answer lit - and is spent once; the abacus lays the things out in ten frames;
       // the stock goes down, today's count of each goes up (the parents' section reads it); the result says "helped".
       if (has('helpers')) {
@@ -5450,7 +5378,7 @@ async (ids) => {
         await g(() => { __game.save.stars += 35; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
         await calm();
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        await tap('#shopTabs [data-tab=potions]'); await calm();
+        await tap('#shopTabs [data-tab=helpers]'); await calm();
         for (const [id, price] of [['owl', 15], ['abacus', 20]]) {
           // the owl by real taps; the abacus by clicks of the same buttons from the page (as the potions, press1 there)
           const press = async (sel) => { if (id === 'owl') { await tap(sel); await calm(); } else { await g((s) => document.querySelector(s)?.click(), sel); await framesDrawn(1); } };
@@ -8413,19 +8341,6 @@ async (ids) => {
             if (!w2.said.includes('collect_first') || w2.waiting.length || w2.expired.length || w2.turned.length || w2.cut) fail(`the word of the first acorn after its wait: ${JSON.stringify(w2)}`);
             log.push('a jump, the word of the find waited for the line that sounded and was said after it');
           } else log.push('a jump (the word of the find not looked at: an acorn was found before this block)');
-          // only with the jumping potion: a plain jump does not reach it, a jump with the potion does
-          const high = of('acorn', 'potion');
-          await g((p) => { __game.teleport(p.x, p.z); }, high); await gameSeconds(1);
-          await page.keyboard.press('Space'); await gameSeconds(1.5);
-          if (await taken(high.id)) fail('a plain jump took an acorn of the jumping potion');
-          const plain = await g(() => __game.tuning.jump);
-          await g(() => { __game.save.effects = { ...(__game.save.effects ?? {}), jump: 30 }; });
-          await until((v) => __game.tuning.jump > v * 1.3, plain, 'the jumping potion did not act', 3);
-          await page.keyboard.press('Space');
-          await until((id) => __game.collect.items[id].taken, high.id, 'a jump with the potion did not take the high acorn', 3);
-          await g(() => { delete __game.save.effects.jump; });
-          await until((v) => Math.abs(__game.tuning.jump - v) < 1e-6, plain, 'the jump did not come back after the potion', 3);
-          log.push(`a jump with the potion (${plain} -> ${(plain * Math.SQRT2).toFixed(2)} m/s)`);
           // up onto a support: walked into, she stops at its side; with a jump she is up there
           const top = of('mushroom', 'hop');
           await face(top.x, top.z, 4);

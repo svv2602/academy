@@ -8,7 +8,6 @@ import { Actor, shadowFromBody } from '../../game/actor';
 import type { Game } from '../../game/context';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
-import { left } from '../../game/supplies';
 import { CAVE, FAIRY_RING, ROOTS, SONG_TREE, ZONES } from './layout';
 import { FIND_R, ROOTLET_TOP, ROOTS_CAM_OUT, ROOTS_PITCH, ROOTS_R, glowGeometry, rootletGeometry, rootletSwing, rootsCamDist, rootsGeometry, rootsLumps, rootsOf, rootsTree } from './roots';
 import { HOUSE_STEM_TOP, villageHouses } from './scenery';
@@ -34,9 +33,9 @@ import { createWaterfall, WATER } from '../../game/waterfall';
  *   mushrooms inside; walking up to the glowing stone at its back is the find.
  * - hollow: the room in Shustrik's tree (./tree-room.ts) - its little door in the grove's great tree is there once his
  *   chain is done; the first time in is the find.
- * - ring: the ring of fairy mushrooms - in its middle she is tiny for RING_SECONDS (the funny potion's size, PLAY-26:
- *   the camera and her radius follow it), sparkles round her, the cat laughs; her controls stay hers. Every time she
- *   steps in; the stars and the word the first time.
+ * - ring: the ring of fairy mushrooms - in its middle sparkles gather round her for RING_SECONDS and the cat laughs (she
+ *   was tiny here until 2026-12-15, the funny potion's size); her controls stay hers. Every time she steps in; the stars
+ *   and the word the first time.
  *
  * Each is drawn only within SHOW_R of her: the forest's frame is close to its budget of draw calls (TECH-06).
  */
@@ -46,7 +45,7 @@ export const FOREST_SECRETS = [CAVE_FLAG, BOUNCE_FLAG, SONG_FLAG, RING_FLAG, ROO
 export const SHOW_R = 22;
 /** s: the cat's word of a find waits this long at most for the line that sounds to end (else it is not said). */
 export const WORD_WAIT = 8;
-/** s: how long the ring keeps her tiny. */
+/** s: how long the ring's sparkles stay with her. */
 export const RING_SECONDS = 5.5;
 
 // ---------- the house's roof and the trampoline ----------
@@ -176,7 +175,7 @@ export function caveCamDist(d: number, far: number): number {
 }
 
 export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o: { hollowOpen: () => boolean }): ForestSecrets {
-  const { scene, ws, save, hero } = g;
+  const { scene, ws, hero } = g;
   const { line } = g.speech;
   const groundY = height;
   const found = (flag: string) => ws.flags[flag] === true;
@@ -356,9 +355,9 @@ export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o
   ringLook.add(ring);
   scene.add(ringLook);
   const ringAt = new THREE.Vector3(rx, groundY(rx, rz), rz);
-  let inRing = false, sparkT = 0;
+  let inRing = false, sparkT = 0, ringLeft = 0;
   function enterRing() {
-    save.effects = { ...save.effects, tiny: Math.max(left(save, 'tiny'), RING_SECONDS) };
+    ringLeft = RING_SECONDS;
     sfx('good');
     g.sparks.burst(g.above(hero.root.position, 0.8), '#ff9be0', 30, 2.5);
     if (!found(RING_FLAG)) { give(RING_FLAG, false, ringAt); tell('forest_secret_ring'); }
@@ -506,7 +505,8 @@ export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o
       const d = Math.hypot(hp.x - rx, hp.z - rz);
       if (canMove && !inRing && d < 0.7) { inRing = true; enterRing(); }
       if (inRing && d > FAIRY_RING.r) inRing = false;
-      if (left(save, 'tiny') > 0 && d < FAIRY_RING.r + 3 && (sparkT += dt) > 0.3) { sparkT = 0; g.sparks.burst(g.above(hp, 0.4), '#ffc4ec', 3, 0.8); }
+      if (ringLeft > 0) ringLeft -= dt;
+      if (ringLeft > 0 && d < FAIRY_RING.r + 3 && (sparkT += dt) > 0.3) { sparkT = 0; g.sparks.burst(g.above(hp, 0.4), '#ffc4ec', 3, 0.8); }
     },
     animate: (dt) => { chest.update(dt); },
     debug: { song: () => song, trampoline: tAt, roof: { x: house.x, z: house.z, y: roofY }, chest: { x: cx, z: cz }, roots: ro, hollow: { door: treeDoorOf(), room: roomOf(), inside: () => room.inside() } },

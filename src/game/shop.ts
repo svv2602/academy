@@ -84,11 +84,12 @@ export const CATALOG: readonly Item[] = [
 export const item = (id: string): Item | undefined => CATALOG.find((i) => i.id === id);
 
 /**
- * The potions and the compass: drunk in the game, from the row of their buttons (src/game/supplies.ts). The rainbow is
- * not sold (it is not in SUPPLIES): only brewed in the cauldron from finds of two worlds (PLAY-26, src/game/cauldron.ts).
- * So are the four potions of the worlds (part C2 of the cauldron, WORLD_POTION_IDS): each opens a place of its world.
+ * The potions: the four of the worlds (part C2 of the cauldron, WORLD_POTION_IDS), drunk in the game from the row of their
+ * buttons (src/game/supplies.ts); brewed only, never sold - each opens a place of its world and buys the world's wings.
+ * (The speed, jump, glow, funny, compass and rainbow potions went out of the game on 2026-12-15; a stock of them in an
+ * old save is read and kept, not shown.)
  */
-export const POTION_IDS = ['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow', 'bubbles', 'firefly', 'light', 'cloud'] as const;
+export const POTION_IDS = ['bubbles', 'firefly', 'light', 'cloud'] as const;
 /** The potions of the worlds (part C2), by the world whose place each opens: brewed only, never sold. */
 export const WORLD_POTION_IDS = ['firefly', 'bubbles', 'light', 'cloud'] as const;
 export type WorldPotionId = (typeof WORLD_POTION_IDS)[number];
@@ -107,11 +108,6 @@ export interface Supply { id: SupplyId; price: number; supply: true }
  * shop are what the stars are saved for.
  */
 export const SUPPLIES: readonly Supply[] = [
-  { id: 'speed', price: 25, supply: true },
-  { id: 'jump', price: 25, supply: true },
-  { id: 'funny', price: 20, supply: true },
-  { id: 'glow', price: 30, supply: true },
-  { id: 'compass', price: 30, supply: true },
   // the helpers of a task (decision of 2026-11-19): the owl says the first rung of the hint at once, the abacus lays the
   // things out in ten frames
   { id: 'owl', price: 15, supply: true },

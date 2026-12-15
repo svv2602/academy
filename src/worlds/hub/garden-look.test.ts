@@ -80,7 +80,7 @@ describe('the cat\'s word of the garden (hubLeft): after a dozing arch, before t
     knowWorlds(WORLDS);
     const s: Save = defaultSave(); s.pip.met = true; s.freeArches = true;
     s.worlds.fairy = part(true) as never; s.worlds.forest = part(true) as never;
-    addToStash(s, 'acorn', 2); addToStash(s, 'feather', 1);
+    addToStash(s, 'cone', 3); addToStash(s, 'butterfly', 1);
     dailyState.day = '2026-11-29';
     expect(hubLeft(s, 'entry')).toBe('hub_cauldron_call');
     s.garden = { fairy: { planted: '2026-11-29', picked: 0 } };

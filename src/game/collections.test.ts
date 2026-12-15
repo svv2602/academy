@@ -14,7 +14,6 @@ import {
 } from './collections';
 import { HERO_TOP } from './hero';
 import { groundUnder, jumpStep } from './player';
-import { EFFECT_TUNING, SCALE } from './supplies';
 import { HUB_COLLECT } from '../worlds/hub/feathers';
 
 /** Every world of the registry with its code (a next world's is loaded on demand, src/worlds/index.ts). */
@@ -27,11 +26,11 @@ vi.mock('../core/voice', async (orig) => ({ ...(await orig<object>()), willSay: 
 
 /** Her reach in a jump: the top of the jump, her size and the speed upwards she jumps with. */
 const top = (v: number, scale = 1) => handsAt(jumpApex(v, GRAVITY), scale);
-const NORMAL = tuning.jump, POTION = tuning.jump * EFFECT_TUNING.jump!.jump!;
+const NORMAL = tuning.jump;
 
 describe('how high she reaches (PLAY-25, the physics of src/game/player.ts)', () => {
-  it('no find hangs out of the reach of a jump (the free flight and the rainbow drops are gone, 2026-12-15): every world\'s list is whole', () => {
-    const giant = SCALE.giant, jumpBest = Math.max(top(POTION, giant), top(POTION), top(NORMAL, giant));
+  it('no find hangs out of the reach of a plain jump (the free flight, the rainbow drops and the jumping potion are gone, 2026-12-15): every world\'s list is whole', () => {
+    const jumpBest = top(NORMAL);   // no potion lifts a jump any more (2026-12-15): what hangs is within a plain jump
     for (const w of WORLDS.filter((w) => w.collect)) {
       if (w.test) continue;
       for (const it of w.collect!.items) expect(it.y, `${w.id} ${it.kind}`).toBeLessThanOrEqual(jumpBest);
@@ -51,27 +50,20 @@ describe('how high she reaches (PLAY-25, the physics of src/game/player.ts)', ()
     expect(HUB_COLLECT.items.every((i) => i.kind === 'treefeather')).toBe(true);
   });
 
-  it('a jump rises 1.2 m, with the jumping potion twice that', () => {
+  it('a jump rises 1.2 m', () => {
     expect(jumpApex(NORMAL, GRAVITY)).toBeCloseTo(1.2, 1);
-    expect(jumpApex(POTION, GRAVITY) / jumpApex(NORMAL, GRAVITY)).toBeCloseTo(2, 5);
   });
 
-  it('the heights of the ways: standing < "jump" <= a jump < a giant\'s jump < "potion" <= a jump with the potion', () => {
+  it('the heights of the ways: standing < "jump" <= a jump', () => {
     const fairy = WORLDS.find((w) => w.id === 'fairy')!.collect!;
-    const high = (way: string) => fairy.items.filter((i) => i.way === way).map((i) => i.y);
-    const standing = handsAt(0, 1), giantJump = top(NORMAL, SCALE.giant), potionJump = top(POTION);
-    for (const y of high('jump')) { expect(y).toBeGreaterThan(standing); expect(y).toBeLessThanOrEqual(top(NORMAL)); }
-    for (const y of high('potion')) {
-      expect(y).toBeGreaterThan(giantJump);     // the decision of 2026-11-20: a giant with a plain jump does not reach it
-      expect(y).toBeGreaterThan(top(NORMAL));
-      expect(y).toBeLessThanOrEqual(potionJump);
-    }
-    expect(high('potion').length).toBeGreaterThanOrEqual(2);
-    expect(high('potion').length).toBeLessThanOrEqual(3);
+    const standing = handsAt(0, 1);
+    const jumps = fairy.items.filter((i) => i.way === 'jump').map((i) => i.y);
+    for (const y of jumps) { expect(y).toBeGreaterThan(standing); expect(y).toBeLessThanOrEqual(top(NORMAL)); }
+    expect(jumps.length).toBeGreaterThanOrEqual(6);
   });
 
   it('the top of a jump as the frame plays it is the same at 20 and at 60 frames a second', () => {
-    for (const v of [NORMAL, POTION]) for (const dt of [0.05, 1 / 60, 1 / 120]) {
+    for (const v of [NORMAL]) for (const dt of [0.05, 1 / 60, 1 / 120]) {
       let y = 0, vy = v, max = 0;
       while (vy > -v) { [y, vy] = jumpStep(y, vy, dt); max = Math.max(max, y); }
       expect(max, `${v} m/s, ${dt} s`).toBeGreaterThan(jumpApex(v, GRAVITY) - 0.01);
@@ -113,7 +105,7 @@ describe('the rule of the collections (src/game/collections.ts)', () => {
     expect(collectProblems(def)).toEqual([]);
     expect(collectProblems({ items: def.items.slice(1) })).toEqual(['the set "acorn" has 5 finds, not 6']);
     expect(collectProblems({ items: [{ ...def.items[0], kind: 'moonstone' as never, way: 'bend' as never }] }).length).toBe(3);
-    expect(COLLECT_WAYS).toEqual(['run', 'jump', 'potion', 'hop', 'tap', 'chase']);
+    expect(COLLECT_WAYS).toEqual(['run', 'jump', 'hop', 'tap', 'chase']);
     expect(kindsOf(def)).toEqual(['acorn', 'feather']);
     expect(itemsOf(def, 'feather')).toEqual([6, 7, 8, 9, 10, 11]);
     expect(setDone(def, 'acorn', [0, 1, 2, 3, 4])).toBe(false);
@@ -184,7 +176,7 @@ function host(def: CollectDef | undefined) {
 describe('the finds in the world (src/game/collect-items.ts)', () => {
   const def: CollectDef = { items: [
     ...Array.from({ length: SET_SIZE }, (_, i): CollectItem => ({ kind: 'mushroom', way: 'run', x: i * 10, z: 0, y: 0.12 })),
-    { kind: 'acorn', way: 'jump', x: 0, z: 30, y: 2.5 }, { kind: 'acorn', way: 'potion', x: 10, z: 30, y: 4.1 },
+    { kind: 'acorn', way: 'jump', x: 0, z: 30, y: 2.5 }, { kind: 'acorn', way: 'jump', x: 10, z: 30, y: 2.5 },
     { kind: 'acorn', way: 'tap', x: 20, z: 30, y: 0.1 }, { kind: 'acorn', way: 'chase', x: 30, z: 30, y: 1.2 },
     { kind: 'acorn', way: 'run', x: 40, z: 30, y: 0.1, flock: 1 }, { kind: 'acorn', way: 'run', x: 41.8, z: 30, y: 0.1, flock: 1 },
   ] };
@@ -266,12 +258,12 @@ describe('the finds in the world (src/game/collect-items.ts)', () => {
     expect(h.ws.found).toEqual([90, 91, 92, 0]);
   });
 
-  it('a jump for a acorn a jump high, the potion\'s for one higher; a touch for the one to touch', () => {
+  it('a jump for a acorn a jump high; a touch for the one to touch', () => {
     const h = host(def), c = createCollections(h.g);
     at(h, 0, 0, 30); c.update(0.016, 0, true); expect(h.ws.found ?? []).toEqual([]);
     at(h, 0, 0.8, 30); c.update(0.016, 0, true); expect(h.ws.found).toEqual([6]);
-    at(h, 10, jumpApex(NORMAL, GRAVITY), 30); c.update(0.016, 0, true); expect(h.ws.found).toEqual([6]);
-    at(h, 10, jumpApex(POTION, GRAVITY), 30); c.update(0.016, 0, true); expect(h.ws.found).toEqual([6, 7]);
+    at(h, 10, 0, 30); c.update(0.016, 0, true); expect(h.ws.found).toEqual([6]);
+    at(h, 10, jumpApex(NORMAL, GRAVITY), 30); c.update(0.016, 0, true); expect(h.ws.found).toEqual([6, 7]);
     at(h, 20, 0, 30); c.update(0.016, 0, true); expect(h.ws.found).toEqual([6, 7]);     // walked into: no
     expect(c.tap(() => 200)).toBe(false);                                               // a touch far from it on the screen
     at(h, 20, 0, 30 + 7); expect(c.tap(() => 10)).toBe(false);                          // farther than TAP_R from her

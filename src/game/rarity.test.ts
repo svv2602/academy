@@ -9,15 +9,14 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { defaultSave, worldState, type Save } from '../core/save';
+import { defaultSave, worldState } from '../core/save';
 import { loadWorlds } from '../worlds';
 import { BOARD_OFFER, DEW_TOPICS, noteTopic, offerKinds, topicsToday } from './board-finds';
-import { RECIPES, brewReady, canBrew, finishBrew, forKind, makesOf, putIn, sourcesFor, startBrew, type Recipe } from './cauldron';
+import { brewReady, canBrew, finishBrew, forKind, putIn, sourcesFor, startBrew, type Recipe } from './cauldron';
 import { createCollections, type CollectHost } from './collect-items';
 import { COLLECT_KINDS, collectProblems, gotFlag, isSpecial, isWild, setKindsOf, specialOf, tierOf, type CollectKind } from './collections';
 import { SPECIAL_EVERY, createDaily, dailyOf, dailyState, specialDay, specialHold } from './daily-find';
 import { regrowOf } from './regrow';
-import { STOCK_MAX } from './shop';
 import { addToStash } from './stash';
 
 vi.mock('../core/audio', async (orig) => ({ ...(await orig<object>()), sfx: vi.fn() }));
@@ -115,50 +114,10 @@ describe('the special finds: the find of the day on a special day', () => {
   });
 });
 
-describe('the strong recipes', () => {
-  const STRONG = RECIPES.filter((r) => r.makes);
-  const POTION_OF: Record<string, string> = { fairy: 'rainbow', forest: 'firefly', sea: 'bubbles', sweet: 'light', sky: 'cloud' };
-  const open = (s: Save) => { for (const w of [...VALLEY, 'hub']) worldState(s, w); return s; };
-
-  it('one a world of the valley: two common finds, one rare and its special find make three of its potion', () => {
-    expect(STRONG.map((r) => COLLECT_KINDS[Object.keys(r.need).find((k) => isSpecial(k as CollectKind)) as CollectKind].world).sort()).toEqual([...VALLEY].sort());
-    for (const r of STRONG) {
-      const kinds = Object.keys(r.need) as CollectKind[], world = COLLECT_KINDS[kinds[0]].world;
-      expect(kinds.every((k) => COLLECT_KINDS[k].world === world), r.id).toBe(true);
-      const n = (t: string) => kinds.filter((k) => tierOf(k) === t).reduce((a, k) => a + (r.need[k] ?? 0), 0);
-      expect([n('common'), n('rare'), n('special')], r.id).toEqual([2, 1, 1]);
-      expect(r.gives).toBe(POTION_OF[world]);
-      expect(makesOf(r)).toBe(3);
-    }
-    // the plain ones: one potion, the plain potions of the worlds two (one for the wings, ./wings-lead.test.ts)
-    expect(RECIPES.filter((r) => !r.makes).every((r) => makesOf(r) === (r.brews ?? 1) && makesOf(r) < 3)).toBe(true);
-  });
-
-  it('brewed: three into the stock, the four finds spent; no room for three - refused, nothing spent', () => {
-    const r = STRONG.find((x) => x.gives === 'firefly')!;
-    const s = open(defaultSave());
-    addToStash(s, 'cone', 2); addToStash(s, 'berry', 1); addToStash(s, 'fernflower', 1);
-    expect(canBrew(s, r)).toBe(true);
-    const b = startBrew(r);
-    for (const k of ['cone', 'cone', 'berry', 'fernflower'] as CollectKind[]) expect(putIn(s, b, k)).toBe('put');
-    expect(brewReady(b)).toBe(true);
-    expect(finishBrew(s, b)).toBe(true);
-    expect(s.supplies?.firefly).toBe(3);
-    expect(s.stash).toEqual({});
-    const full = open(defaultSave());
-    full.supplies = { firefly: STOCK_MAX - 2 };
-    addToStash(full, 'cone', 2); addToStash(full, 'berry', 1); addToStash(full, 'fernflower', 1);
-    expect(putIn(full, startBrew(r), 'cone')).toBe('refused');
-    const b2 = startBrew(r);
-    for (const k of ['cone', 'cone', 'berry', 'fernflower'] as const) (b2.put as Record<string, number>)[k] = (b2.put[k] ?? 0) + 1;
-    expect(finishBrew(full, b2)).toBe(false);
-    expect(full.stash).toEqual({ cone: 2, berry: 1, fernflower: 1 });
-    expect(full.supplies.firefly).toBe(STOCK_MAX - 2);
-  });
-
+describe('what fills a kind of a recipe', () => {
   it('one place says what fills a kind: a find counted for one kind only', () => {
     // two kinds with the same stand-in: one fruit does not fill both
-    const r: Recipe = { id: 't', gives: 'glow', need: { butterfly: 1, acorn: 1 }, alt: { butterfly: 'fairyflower', acorn: 'fairyflower' } };
+    const r: Recipe = { id: 't', gives: 'firefly', need: { butterfly: 1, acorn: 1 }, alt: { butterfly: 'fairyflower', acorn: 'fairyflower' } };
     const s = defaultSave();
     addToStash(s, 'fairyflower', 1);
     expect(canBrew(s, r)).toBe(false);
@@ -172,7 +131,7 @@ describe('the board', () => {
   it('never offers a special find, even when a recipe she sees lacks only it', () => {
     const s = defaultSave();
     for (const w of [...VALLEY, 'hub']) worldState(s, w);
-    s.stash = { acorn: 2, feather: 1 };                    // the strong rainbow lacks its clover alone
+    s.stash = { cone: 3, butterfly: 1, shell: 3 };
     for (let i = 0; i < 20; i++) {
       const offer = offerKinds(s);
       expect(offer).toHaveLength(BOARD_OFFER);
@@ -183,7 +142,8 @@ describe('the board', () => {
 });
 
 describe('the dew drop of the Great Tree (the customer\'s word of 2026-12-01: «капля особую не заменяет»)', () => {
-  const RAINBOW3 = RECIPES.find((r) => r.id === 'rainbow3')!;   // acorn 2, feather 1, clover 1
+  // a strong recipe of the old kind (the four of 2026-12-15 have none): acorn 2, feather 1, clover 1
+  const RAINBOW3: Recipe = { id: 'rainbow3', gives: 'firefly', makes: 3, need: { acorn: 2, feather: 1, clover: 1 } };
 
   it('stands in for any one common or rare find of a recipe, never for a special one', () => {
     expect(sourcesFor(RAINBOW3, 'acorn')).toEqual(['acorn', 'dew']);
@@ -212,7 +172,7 @@ describe('the dew drop of the Great Tree (the customer\'s word of 2026-12-01: «
     expect(brewReady(b)).toBe(true);
     expect(finishBrew(s, b)).toBe(true);
     expect(s.stash).toEqual({});
-    expect(s.supplies?.rainbow).toBe(3);
+    expect(s.supplies?.firefly).toBe(3);
   });
 
   it('a day of three different skills on the board pays one drop, no more that day; never sold, never offered by the board', () => {

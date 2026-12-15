@@ -56,7 +56,6 @@ export const BLOCKS = [
   'lanterns',       // the feast of the lanterns at the pond: the evening let go, the cat's call, seven lanterns by the button, the count of the sky on the fifth, the flag, a light on the water by a real tap
   'context-loss',   // the picture lost: the game stands and goes on when it is back; not back in 10 s - saved, then "reload"
   'shop',           // the shop and the fitting room (PLAY-04, PLAY-05)
-  'potions',        // the potions and the compass: bought, drunk by one tap, the time stands with the game, the end
   'helpers',        // the helpers of a task: the owl's first rung at once, the abacus's ten frames, spent and counted
   'diff',           // find the differences (LEARN-18): two pictures drawn, a miss counts nothing, every difference found by a real touch, no leak
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
@@ -309,7 +308,7 @@ export const GROUPS = {
   // of the piece (2026-12-05: 441 s of desktop-tall's 1441, 80 % of the limit): it is tasks2's now, from the same save.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['book', 'shop', 'potions', 'pet-gear', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['book', 'shop', 'pet-gear', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // The heroine in a piece of her own from the shop's save (2026-12-13): with the new heroine's season wear and medallion
   // her block took 882-1481 s of desktop shop's 1800 (killed at the limit on the slow runner; on dev with the old heroine

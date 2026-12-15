@@ -12,17 +12,17 @@ import { RECIPES } from '../game/cauldron';
 import { TRAIN_PAID } from '../game/trainer';
 import { dayKey } from '../game/playtime';
 
-const fairy = (stash: Record<string, number> = {}): Save => { const s = defaultSave(); (s.worlds as Record<string, unknown>).fairy ??= { found: [], flags: {} }; s.stash = { ...stash }; return s; };
-const speed = RECIPES.find((r) => r.id === 'speed')!;
+const fairy = (stash: Record<string, number> = {}): Save => { const s = defaultSave(); for (const w of ['fairy', 'forest']) (s.worlds as Record<string, unknown>)[w] ??= { found: [], flags: {} }; s.stash = { ...stash }; return s; };
+const speed = RECIPES.find((r) => r.id === 'firefly')!;
 
 describe('the card of the board', () => {
   it('shows what a session may earn while the day pays; the skill chosen carries it', () => {
-    const s = fairy({ mushroom: 2 });
+    const s = fairy({ cone: 3 });
     let got: unknown = null;
     openBoard({ save: s, pause: () => {}, pick: (k, offer) => { got = { k, offer }; } });
     const shown = [...document.querySelectorAll('#board .bd-earn .bd-find')].map((e) => (e as HTMLElement).dataset.kind);
     expect(shown).toEqual(boardState.offer);
-    expect(shown[0]).toBe('feather');
+    expect(shown[0]).toBe('butterfly');
     (document.querySelector('#board .bd-skill') as HTMLElement).click();
     expect(got).toEqual({ k: expect.any(String), offer: shown });
   });
@@ -56,15 +56,15 @@ describe('the card of the board', () => {
 
 describe('the cat at the cauldron sends her to the board', () => {
   it('for a find the recipe lacks and the board offers', () => {
-    expect(boardHas(fairy({ mushroom: 2 }), speed)).toEqual(['feather']);
+    expect(boardHas(fairy({ cone: 3 }), speed)).toEqual(['butterfly']);
   });
   it('not when the day\'s sessions pay no more', () => {
-    const s = fairy({ mushroom: 2 });
+    const s = fairy({ cone: 3 });
     s.train = { days: 1, last: dayKey(new Date()), paid: TRAIN_PAID };
     expect(boardHas(s, speed)).toEqual([]);
   });
   it('not for a recipe she can brew', () => {
-    expect(boardHas(fairy({ mushroom: 2, feather: 1 }), speed)).toEqual([]);
+    expect(boardHas(fairy({ cone: 3, butterfly: 1 }), speed)).toEqual([]);
   });
 });
 

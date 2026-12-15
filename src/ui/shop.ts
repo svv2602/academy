@@ -4,8 +4,8 @@
  * wings, the head, the wand, the sparkles. A tap on a thing puts it on at once, free, for as long as the screen is
  * open (trying on); one that is not hers has a single button under it, "buy for N ⭐", or "N ⭐ more" when she has not
  * got the stars yet (soft lilac, no error sound). What she tried on and did not buy comes off when the screen closes.
- * The colours of the dress, the hair and the wings are free for ever (R15). The last tab sells the potions and the
- * compass (src/game/supplies.ts): a tap on one picks it, its button buys one more for her stock (no trying on, no
+ * The colours of the dress, the hair and the wings are free for ever (R15). The last tab sells the helpers of a task (the owl
+ * and the abacus, src/game/helpers.ts): a tap on one picks it, its button buys one more for her stock (no trying on, no
  * "for ever" - the cat says nothing, a chime and the new count).
  * The tabs of the pets (decision of 2026-11-20): the cat's things, and the fawn's once it is found. A tap tries the thing
  * on the pet as on the heroine.
@@ -31,13 +31,13 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 /** The free colours of the wings; the first is the one the petals always had (save.ts WING_COLOR). */
 export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0'];
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
-type Tab = 'dress' | 'shoes' | 'hair' | 'season' | Slot | PetWearer | 'potions';
+type Tab = 'dress' | 'shoes' | 'hair' | 'season' | Slot | PetWearer | 'helpers';
 const TABS: readonly { id: Tab; icon: string }[] = [
   { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' },
   // the heroine's season wear (src/game/wardrobe.ts SEASON_WEAR)
   { id: 'season', icon: '🧣' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
-  { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'potions', icon: '🧪' },
+  { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'helpers', icon: '🦉' },
 ];
 /** The picture of each thing on its tile; `none` is the empty slot (no hat, no wand, no wings, no sparkles). */
 export const ICON: Record<string, string> = {
@@ -330,8 +330,8 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     act.appendChild(b);
   }
 
-  /** The tab of the potions: a tile per kind (its price, how many she has); the one picked has its "buy" button. */
-  function renderPotions() {
+  /** The tab of the helpers of a task (the owl, the abacus; no potion is sold since 2026-12-15): a tile per kind (its price, how many she has); the one picked has its "buy" button. */
+  function renderHelpers() {
     const row = document.createElement('div');
     row.className = 'tiles';
     for (const x of SUPPLIES) {
@@ -435,7 +435,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       tabs.appendChild(b);
     }
     items.innerHTML = '';
-    if (tab === 'potions') { renderPotions(); return; }
+    if (tab === 'helpers') { renderHelpers(); return; }
     if (tab === 'season') { renderSeason(); return; }
     if (isWearer(tab)) { renderPet(tab); return; }
     if (tab === 'dress' || tab === 'hair') {

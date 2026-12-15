@@ -278,7 +278,7 @@ describe('the tabs of the book', () => {
     const full = save(HUB, { pip: { met: true, pieces: [], cap: 'purple' }, achievements: { first_shard: 1 } });
     full.worlds.fairy = { ...full.worlds.fairy, flags: { ...(full.worlds.fairy?.flags ?? {}), pet: true } } as Save['worlds'][string];
     book.bookView(true, full);
-    expect(tabs()).toEqual(['shelf', 'collect', 'pets', 'ach', 'words']);   // the first world open: its recipes to read
+    expect(tabs()).toEqual(['shelf', 'pets', 'ach', 'words']);   // no recipe to read before the second world is open
     book.bookView(false, s);
     // Pip met, no word yet: the tab is there for his page
     book.bookView(true, save([], { pip: { met: true, pieces: [], cap: 'purple' } }));

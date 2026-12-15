@@ -1549,11 +1549,6 @@
   "tp": -3.34,
   "sha256": "a63cd103bfad38bf3518bbf239ddb12d3482896211da3fbff8c861ee890d1aeb"
  },
- "public/voice/sup_all_found.mp3": {
-  "lufs": -18.06,
-  "tp": -3.97,
-  "sha256": "16e38131c7a5d6c4db0e17f184259df99d70cccb26ea7c4d948389c4ce4b9971"
- },
  "public/voice/sup_bubbles.mp3": {
   "lufs": -17.96,
   "tp": -4.15,
@@ -1564,50 +1559,15 @@
   "tp": -3.02,
   "sha256": "d03581665e964e6bc58df2b31f7f921981c0af8aef4c1968f170bf14a59a3656"
  },
- "public/voice/sup_compass.mp3": {
-  "lufs": -18.06,
-  "tp": -1.96,
-  "sha256": "7b525c28c34181202fefa294903275999aa85a4167385a8e3ffa8e9a7fdd8121"
- },
  "public/voice/sup_firefly.mp3": {
   "lufs": -18.03,
   "tp": -1.7,
   "sha256": "9b1069adea65019f9f2bc5b3f5e5f2b838adfbebda219106a2d72171410b6af5"
  },
- "public/voice/sup_giant.mp3": {
-  "lufs": -17.92,
-  "tp": -3.64,
-  "sha256": "e03617a771e75b384466b229d849bd0f3427b2e67f0dcd3a5a375601aa515673"
- },
- "public/voice/sup_glow.mp3": {
-  "lufs": -18.07,
-  "tp": -2.28,
-  "sha256": "e8b16ca2f08538fdbac01044dd7ad432c820ae5e939c00611f4ad21d1cdd721e"
- },
- "public/voice/sup_jump.mp3": {
-  "lufs": -18.28,
-  "tp": -3.02,
-  "sha256": "ded81bb95d1b2660edf28f062db14f0ec2a39d82cf94bc64f87662e3155073cd"
- },
  "public/voice/sup_light.mp3": {
   "lufs": -17.97,
   "tp": -2.19,
   "sha256": "b7a30a9f0544223439ea947fd97b99d3b184bb70b1a7f669330a6f7a1c480a90"
- },
- "public/voice/sup_rainbow.mp3": {
-  "lufs": -18.04,
-  "tp": -4.02,
-  "sha256": "dd4f7e9213da2e8cc0667a002f176f6e2f6be8235e783e11db3205c1bf397b07"
- },
- "public/voice/sup_speed.mp3": {
-  "lufs": -18.0,
-  "tp": -2.81,
-  "sha256": "37fc7f7b7eebacb68f5f7d32957ae7567525f64da7130bd2d2e2b649ab300c83"
- },
- "public/voice/sup_tiny.mp3": {
-  "lufs": -18.02,
-  "tp": -4.35,
-  "sha256": "d66f753955af4e379cdd1ea0f3492797cc7c3fee2e40c9769f439ac29b1ba5b3"
  },
  "public/voice/t_riddle.mp3": {
   "lufs": -18.19,

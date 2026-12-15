@@ -18,9 +18,9 @@ function saveWith(open: string[], stash: Record<string, number> = {}): Save {
 
 describe('the finds the board offers', () => {
   it('first the finds a recipe she sees lacks, the recipe nearest to done first', () => {
-    // speed (mushroom 2, feather 1) lacks a feather only; jump (acorn 2, feather 1) lacks two acorns and a feather
-    const s = saveWith(['fairy'], { mushroom: 2, butterfly: 3 });
-    expect(offerKinds(s)[0]).toBe('feather');
+    // the fireflies' recipe (three cones, a butterfly) lacks a butterfly only
+    const s = saveWith(['fairy', 'forest'], { cone: 3 });
+    expect(offerKinds(s)[0]).toBe('butterfly');
     expect(offerKinds(s)).toHaveLength(BOARD_OFFER);
   });
 
@@ -38,8 +38,8 @@ describe('the finds the board offers', () => {
   });
 
   it('every recipe brewable: the kinds she has fewest of', () => {
-    const s = saveWith(['fairy'], { mushroom: 20, feather: 20, acorn: 20, butterfly: 1 });
-    expect(offerKinds(s)[0]).toBe('butterfly');
+    const s = saveWith(['fairy', 'forest'], { cone: 20, butterfly: 20, acorn: 20, mushroom: 20, berry: 20, feather: 1 });
+    expect(offerKinds(s)[0]).toBe('feather');
   });
 
   it('three different kinds, also when one recipe lacks them all', () => {

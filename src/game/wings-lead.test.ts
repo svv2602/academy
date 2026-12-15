@@ -1,7 +1,7 @@
 /**
  * The way to a world's wings (./wings-lead.ts, ./potion-wish.ts; the customer's «ок, делаем» of 2026-12-14): the card of
  * the wings short of their potion wishes it - the cauldron's call, its card and the board take it first -, the sparkles
- * of the world lead to a mysterious star while its star dust is short, else to the way to the Tree, and back to the
+ * of the world lead to a find of the recipe while the stash lacks it, else to the way to the Tree, and back to the
  * resident once the potion is hers; the plain potions of the worlds brew two.
  */
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { offerKinds } from './board-finds';
 import { WINGS_WISH, wishWings, wingsWish, wishedPotions } from './potion-wish';
 import { STOCK_MAX, WORLD_POTION_IDS } from './shop';
 import { addToStash } from './stash';
-import { dustShort, wingsLead } from './wings-lead';
+import { kindsShort, wingsLead } from './wings-lead';
 import type { WingsOffer } from './world-wings';
 
 const part = () => ({ quests: {}, final: false, starsTaken: [], flags: {} as Record<string, boolean>, pos: null });
@@ -23,19 +23,19 @@ function forest(stash: Record<string, number> = {}, wished = true): Save {
   for (const [k, n] of Object.entries(stash)) addToStash(s, k, n);
   return s;
 }
-const STAR_NEAR = { x: 2, z: 0, id: 'near' }, STAR_FAR = { x: 30, z: 0, id: 'far' };
+const CONE_NEAR = { kind: 'cone', pos: { x: 2, z: 0, id: 'near' } }, CONE_FAR = { kind: 'cone', pos: { x: 30, z: 0, id: 'far' } }, SHELL = { kind: 'shell', pos: { x: 1, z: 0, id: 'shell' } };
 const TREE = { x: 0, z: 40, id: 'tree' }, ASH = { x: -10, z: 5, id: 'ash' };
-const at = (mysteries = [STAR_FAR, STAR_NEAR]) => ({ hero: { x: 0, z: 0 }, mysteries, tree: TREE, resident: ASH });
+const at = (finds = [CONE_FAR, SHELL, CONE_NEAR]) => ({ hero: { x: 0, z: 0 }, finds, tree: TREE, resident: ASH });
 
 describe('the wish of the wings', () => {
   it('wished while none of its potion is in her stock: the cauldron calls to it, its card opens on it, the board offers its finds first', () => {
-    const s = forest({ berry: 2, butterfly: 1, stardust: 1, acorn: 2, feather: 1 });
+    const s = forest({ cone: 3, butterfly: 1, acorn: 2, feather: 1 });
     expect(wingsWish(s, 'forest')).toBe(true);
     expect(wishedPotions(s)).toEqual(['firefly']);
     expect(brewable(s)?.gives).toBe('firefly');
     expect(wishedRecipe(s)?.id).toBe('firefly');
     const short = forest({ acorn: 2, feather: 1 });
-    expect(offerKinds(short).slice(0, 2)).toEqual(['berry', 'butterfly']);
+    expect(offerKinds(short).slice(0, 2)).toEqual(['cone', 'butterfly']);
     s.supplies = { firefly: 1 };
     expect(wingsWish(s, 'forest')).toBe(false);
     expect(wishedPotions(s)).toEqual([]);
@@ -49,13 +49,13 @@ describe('the wish of the wings', () => {
 });
 
 describe('where the sparkles lead for the wings', () => {
-  it('no potion, the star dust short: to the nearest mysterious star not solved', () => {
-    const s = forest({ berry: 2, butterfly: 1 });
-    expect(dustShort(s, LEAF)).toBe(true);
-    expect(wingsLead(s, 'forest', LEAF, at())).toBe(STAR_NEAR);
+  it('no potion, finds of the recipe short: to the nearest such find, not one of another kind', () => {
+    const s = forest({ butterfly: 1 });
+    expect(kindsShort(s, LEAF)).toEqual(['cone']);
+    expect(wingsLead(s, 'forest', LEAF, at())).toBe(CONE_NEAR.pos);
   });
-  it('no potion, the star dust there - or no star left: to the way to the Tree', () => {
-    expect(wingsLead(forest({ stardust: 1 }), 'forest', LEAF, at())).toBe(TREE);
+  it('no potion, the finds in the stash - or none left to take: to the way to the Tree', () => {
+    expect(wingsLead(forest({ cone: 3, butterfly: 1 }), 'forest', LEAF, at())).toBe(TREE);
     expect(wingsLead(forest(), 'forest', LEAF, at([]))).toBe(TREE);
     expect(wingsLead(forest(), 'forest', LEAF, { ...at([]), tree: null })).toBeNull();   // the sea: no arch to the Tree
   });
@@ -82,7 +82,7 @@ describe('the plain potions of the worlds brew two', () => {
     expect(RECIPES.filter((r) => !r.makes && !(WORLD_POTION_IDS as readonly string[]).includes(r.gives)).every((r) => makesOf(r) === 1)).toBe(true);
   });
   it('a brew puts two in her stock; no room for two below STOCK_MAX - refused, nothing spent', () => {
-    const s = forest({ berry: 2, butterfly: 1, stardust: 1 });
+    const s = forest({ cone: 3, butterfly: 1 });
     const r = RECIPES.find((x) => x.id === 'firefly')!, b = startBrew(r);
     Object.assign(b.put, r.need);
     expect(finishBrew(s, b)).toBe(true);

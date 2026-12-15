@@ -157,11 +157,11 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
         const n = world.npcs?.().find((x) => x.def.id === a.who);
         if (n) return near.copy(n.pos);
       }
-      // the wings short of their potion (./wings-lead.ts): a mysterious star for the star dust, the way to the Tree, or
+      // the wings short of their potion (./wings-lead.ts): a find of the recipe, the way to the Tree, or
       // the potion got - back to the resident with the wings
       const o = wingsNow.offer;
       const w = o && wingsLead(g.save, g.worldId, o, {
-        hero: g.hero.root.position, mysteries: g.mystery.unsolved(), tree: world.treeWay?.() ?? null,
+        hero: g.hero.root.position, finds: places().finds, tree: world.treeWay?.() ?? null,
         resident: world.npcs?.().find((x) => x.def.id === o.who)?.pos ?? null,
       });
       if (w) return near.copy(w);

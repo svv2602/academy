@@ -39,7 +39,7 @@ describe('the card of the cauldron and a potion she wants', () => {
   });
 
   it('wished and brewable: its recipe chosen and breathing, the greeting', () => {
-    const s = saveWith({ berry: 2, butterfly: 1, stardust: 1 });
+    const s = saveWith({ cone: 3, butterfly: 1 });
     wishPlace(s.worlds.forest, 'forest');
     const { said, button } = open(s);
     expect(cauldronState.brew?.recipe.id).toBe('firefly');
@@ -48,7 +48,7 @@ describe('the card of the cauldron and a potion she wants', () => {
   });
 
   it('wished, its finds missing: chosen, and the cat says where to get them in place of the greeting - the board\'s finds in the pot', () => {
-    const s = saveWith({ berry: 1, butterfly: 1 });
+    const s = saveWith({ cone: 1, butterfly: 1 });
     wishPlace(s.worlds.forest, 'forest');
     const { said } = open(s);
     expect(cauldronState.brew?.recipe.id).toBe('firefly');
