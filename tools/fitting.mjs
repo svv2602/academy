@@ -12,7 +12,7 @@ mkdirSync(OUT, { recursive: true });
 const stop = () => {};
 const b = await chromium.launch({ executablePath: chromePath(), args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 const page = await (await b.newContext({ viewport: { width: 800, height: 800 }, deviceScaleFactor: 1 })).newPage();
-page.on('console', (m) => { if (/BANDFIT|OVAL|SHIFT/.test(m.text())) console.log(m.text()); });
+page.on('console', (m) => { if (/BANDFIT|OVAL|SHIFT|RING/.test(m.text())) console.log(m.text()); });
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 await page.goto(`${URL_.replace(/\/$/, '')}/?debug&q=2`);
 await page.waitForSelector('#play', { state: 'visible', timeout: 120000 });
@@ -41,7 +41,18 @@ await page.evaluate(() => {
       o.visible = false; hidden.push(o);
     }
     const was = { bg: scene.background, fog: scene.fog }; scene.background = new T.Color('#b9d7c4'); scene.fog = null;
-    const a = hero.root.rotation.y + yaw, cam = camera.clone(); cam.aspect = 1; cam.fov = 30; cam.updateProjectionMatrix();
+    // her head is turned a little by the idle: the head views are taken square to where it looks (its turn from the bind pose)
+    let turn = 0;
+    if (what === 'head') {
+      let sk = null; hero.model.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; });
+      const i = sk.skeleton.bones.findIndex((b) => /^head$/i.test(b.name));
+      if (i >= 0) {
+        const d = sk.skeleton.bones[i].matrixWorld.clone().multiply(sk.skeleton.boneInverses[i]).premultiply(hero.model.matrixWorld.clone().invert());
+        const f = new T.Vector3(0, 0, 1).transformDirection(d);
+        turn = Math.atan2(f.x, f.z);
+      }
+    }
+    const a = hero.root.rotation.y + yaw + turn, cam = camera.clone(); cam.aspect = 1; cam.fov = 30; cam.updateProjectionMatrix();
     cam.position.set(at.x + Math.sin(a) * d * Math.cos(up), at.y + d * Math.sin(up), at.z + Math.cos(a) * d * Math.cos(up)); cam.lookAt(at);
     renderer.render(scene, cam);
     const c = renderer.domElement, m = Math.min(c.width, c.height);

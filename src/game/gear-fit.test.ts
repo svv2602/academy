@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FIT, FIT_ITEM, GEAR, HAIR_FIT_MAX, HAIR_SHOWN, RING_THINGS, bandFits, hairFits, isHairPart, MODEL_IDS, OLD_REST, OWN_HAIR_PART, UPRIGHT } from './gear';
+import { HAIRDOS } from './wardrobe';
+import { FIT, FIT_ITEM, GEAR, HAIR_FIT_MAX, HAIR_SHOWN, RING_THINGS, ringFits, hairFits, isHairPart, MODEL_IDS, OLD_REST, OWN_HAIR_PART, UPRIGHT } from './gear';
 
 describe('the items fitted to the new heroine (./gear.ts loadGear)', () => {
   it('knows the old place and her size of every bone an item hangs on', () => {
@@ -64,36 +65,25 @@ describe('an item on her head sits on the hairdo she wears (./gear.ts hairFits)'
   });
 });
 
-describe('the open things on her head sit by their band (the fitting room, 2026-12-15)', () => {
-  // a dome of hair r 0.08 about (0, 0.9, 0); a hairdo of the same with a bun 6 cm over its top, off to one side
-  const dome = (part: number, pos: number[], parts: number[], bun = false) => {
-    for (let i = 0; i < 600; i++) {
-      const y = (i + 0.5) / 600, a = i * 2.399963, s = Math.sqrt(1 - y * y);
-      pos.push(Math.cos(a) * s * 0.08, 0.9 + y * 0.08, Math.sin(a) * s * 0.08); parts.push(part);
-    }
-    if (bun) for (let i = 0; i < 200; i++) { const a = i * 2.399963, h = (i % 10) / 10; pos.push(0.05 + Math.cos(a) * 0.03, 0.96 + h * 0.06, Math.sin(a) * 0.03); parts.push(part); }
-  };
-  // the band: a ring of r 0.075 at y 0.92
-  const band = Array.from({ length: 64 }, (_, i) => [Math.cos(i / 10.2) * 0.075, 0.92, Math.sin(i / 10.2) * 0.075]).flat();
-
+describe('the open things on her head sit by a table (the fitting room, 2026-12-15)', () => {
   it('is for the crowns, tiaras and wreaths, each of a kind', () => {
     expect([...RING_THINGS.keys()].sort()).toEqual(['crown', 'feather_crown', 'shell_tiara', 'sugar_wreath', 'tiara', 'wreath']);
     for (const id of RING_THINGS.keys()) expect(GEAR[id as keyof typeof GEAR].slot).toBe('head');
   });
-  it('a bun or a tail beside the band does not throw it up: it sits as on the hair without them, within a few centimetres', () => {
-    const pos: number[] = [], parts: number[] = [];
-    dome(OWN_HAIR_PART, pos, parts); dome(31, pos, parts); dome(32, pos, parts, true);
-    const by = bandFits(pos, parts, band);
-    expect(by.get(OWN_HAIR_PART)).toEqual({ dy: 0, s: 1 });
-    expect(Math.abs(by.get(31)!.dy - by.get(32)!.dy)).toBeLessThan(0.02);
-    for (const f of by.values()) { expect(f.dy).toBeLessThan(0.05); expect(f.s).toBe(1); }
-  });
-  it('a fuller hairdo lifts the band, the least that clears it; none is sunk past three centimetres', () => {
-    const pos: number[] = [], parts: number[] = [];
-    dome(OWN_HAIR_PART, pos, parts);
-    for (let i = 0; i < 600; i++) { const y = (i + 0.5) / 600, a = i * 2.399963, s = Math.sqrt(1 - y * y); pos.push(Math.cos(a) * s * 0.08, 0.93 + y * 0.08, Math.sin(a) * s * 0.08); parts.push(33); }
-    const by = bandFits(pos, parts, band);
-    expect(by.get(33)!.dy).toBeGreaterThan(0.01);
-    for (const f of by.values()) expect(f.dy).toBeGreaterThanOrEqual(-0.03);
+  it('has a row of the table for every hairdo and every kind of ring, never tilted sideways, and none sunk past three centimetres', () => {
+    // the hairdos besides her own take the parts 30, 31, ... in the order of HAIRDOS (tools/hero/parts.json); a new one needs its rows
+    const hairdos = HAIRDOS.slice(1).map((_, i) => 30 + i);
+    for (const kind of new Set(RING_THINGS.values())) {
+      const fits = ringFits(kind);
+      expect(fits.get(OWN_HAIR_PART), kind).toEqual({ dy: 0, s: 1 });
+      for (const p of hairdos) {
+        const f = fits.get(p);
+        expect(f, `${kind} on hairdo part ${p}`).toBeDefined();
+        expect(f!.rz ?? 0).toBe(0);
+        expect(f!.dy).toBeGreaterThanOrEqual(-0.03);
+        expect(Math.abs(f!.dz ?? 0)).toBeLessThan(0.08);
+        expect(f!.sx ?? 1).toBeLessThanOrEqual(1.4);
+      }
+    }
   });
 });
