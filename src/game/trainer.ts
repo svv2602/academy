@@ -61,6 +61,19 @@ export function trainDays(s: Pick<Save, 'train'>, today = dayKey(new Date())): n
 }
 
 /**
+ * The stars a session of `skill` pays now (the customer's table of 2026-12-15: «ок, доску делай по этой таблице»): the
+ * skill the cat advises today, 30 once a day; any other skill, 15 for the first session of the day; later ones the usual
+ * 1. The number stands on the skill's button. It does not depend on the answers: trying is what counts.
+ */
+export const BOARD_PAY = { advice: 30, first: 15, usual: 1 } as const;
+export function sessionPay(s: Pick<Save, 'train' | 'homework'>, skill: string, today = dayKey(new Date())): number {
+  const a = s.homework?.advice;
+  if (a && a.day === today && a.skill === skill && s.homework?.done !== today) return BOARD_PAY.advice;
+  if (!s.train || s.train.last !== today) return BOARD_PAY.first;
+  return BOARD_PAY.usual;
+}
+
+/**
  * A session played to its end on `today`: moves the days in a row and the paid sessions of the day, and says what it
  * pays - 2 for the first session of a day that goes on from yesterday (`again`: the cat's word of it), 1 for any other
  * paid one, 0 past TRAIN_PAID.
@@ -117,9 +130,12 @@ export async function runTraining(g: TrainHost, skill: SkillId, h: TrainSay = {}
     g.persist();
   }
   h.progress?.(TRAIN_TASKS, TRAIN_TASKS);
+  const today = dayKey(new Date()), worth = sessionPay(g.save, skill, today);
   const r = trainReward(g.save);
-  // the reward does not depend on mistakes (src/game/no-penalties.test.ts reads the literals)
-  if (r.pay > 0) g.addStars(r.pay === 2 ? 2 : 1, g.above(g.hero.root.position, 1.4));
+  // the reward does not depend on mistakes (src/game/no-penalties.test.ts reads the literals); the table is BOARD_PAY
+  if (worth === BOARD_PAY.advice) g.addStars(30, g.above(g.hero.root.position, 1.4));
+  else if (r.pay > 0 && worth === BOARD_PAY.first) g.addStars(15, g.above(g.hero.root.position, 1.4));
+  else if (r.pay > 0) g.addStars(1, g.above(g.hero.root.position, 1.4));
   else g.persist();
   const offer = h.offer ?? [];
   if (r.pay > 0 && offer.length > 0 && h.pick) {

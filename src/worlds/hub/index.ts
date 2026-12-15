@@ -33,7 +33,7 @@ import { SUPPLY_LOOK } from '../../ui/supplies';
 import { BOARD, boardGeometry, paintBoard } from './board-look';
 import { boardDots, boardState, chooseFind, openBoard } from '../../ui/trainer';
 import { pictureOf } from '../../game/board-finds';
-import { runTraining, trainDays } from '../../game/trainer';
+import { runTraining, sessionPay, trainDays } from '../../game/trainer';
 import { adviceOf, homeworkDone, markHomework, streakPiece } from '../../game/homework';
 import { dayKey } from '../../game/playtime';
 import { fanfare } from '../../ui/ui';
@@ -325,7 +325,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // the cat's advice of the day (src/game/homework.ts): the button it advises wears the cat, a tick once the homework is done;
   // the cat says it while the homework is not done, its usual word after
   const advised = () => { const day = dayKey(new Date()); return { advice: adviceOf(save, day), done: homeworkDone(save, day) }; };
-  const openTrainer = () => openBoard({ save, pause: boardPause, ...advised(),
+  const openTrainer = () => openBoard({ save, pause: boardPause, ...advised(), pay: (k) => sessionPay(save, k),
     say: () => { void g.speech.line(homeworkDone(save, dayKey(new Date())) ? 'board_hi' : 'board_advice', 'hint', 5000); },
     pick: (skill, offer) => {
       training.skill = skill; training.end = null;

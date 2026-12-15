@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { TRAIN_PAID, TRAIN_TASKS, runTraining, trainDays, trainPays, trainReward, trainSkills, trainType, type TrainHost } from './trainer';
+import { TRAIN_PAID, TRAIN_TASKS, runTraining, sessionPay, trainDays, trainPays, trainReward, trainSkills, trainType, type TrainHost } from './trainer';
+import { dayKey } from './playtime';
 import { BOARD_GIVES, STROKES } from './board-finds';
 import type { CollectKind } from './collections';
 import type { TaskResult } from './taskviews/panel';
@@ -111,7 +112,7 @@ describe('a session', () => {
     expect(await runTraining(h.g, 'add')).toBe('done');
     expect(h.asked).toHaveLength(TRAIN_TASKS);
     expect(h.save.skills.add.tasks).toBe(TRAIN_TASKS);
-    expect(h.stars).toEqual([1]);
+    expect(h.stars).toEqual([15]);
     expect(h.praised).toBe(1);
     expect(h.save.train?.paid).toBe(1);
   });
@@ -123,7 +124,7 @@ describe('a session', () => {
     expect(h.asked.map((a) => a.type)).toEqual(Array(TRAIN_TASKS).fill('riddle'));
     expect(h.asked[0].level).toBe(2);
     expect(h.save.skills.problems.tasks).toBe(1 + TRAIN_TASKS);
-    expect(h.stars).toEqual([1]);
+    expect(h.stars).toEqual([15]);
   });
 
   it('every task at the level the skill has then: two clean solves step it up once its fast climb is over', async () => {
@@ -163,13 +164,13 @@ describe('a session', () => {
   it('mistakes take nothing: a session of wrong answers pays as a clean one', async () => {
     const h = host(Array.from({ length: TRAIN_TASKS }, () => ({ solved: true, wrong: 3 })));
     await runTraining(h.g, 'count');
-    expect(h.stars).toEqual([1]);
+    expect(h.stars).toEqual([15]);
   });
 
   it('past the paid sessions of the day: no star, the praise still', async () => {
     const h = host([]);
     for (let i = 0; i < TRAIN_PAID + 1; i++) await runTraining(h.g, 'count');
-    expect(h.stars).toEqual(Array(TRAIN_PAID).fill(1));
+    expect(h.stars).toEqual([15, ...Array(TRAIN_PAID - 1).fill(1)]);
     expect(h.praised).toBe(TRAIN_PAID + 1);
   });
 });
@@ -195,7 +196,7 @@ describe('what a paid session pays besides its star (LEARN-32)', () => {
     expect(h.save.train?.drawn).toBe(1);
     expect(drawn).toEqual([false]);
     expect(said).toEqual([]);
-    expect(h.stars).toEqual([1]);
+    expect(h.stars).toEqual([15]);
   });
 
   it('a day going on from yesterday: its word, then the choice', async () => {
@@ -251,5 +252,29 @@ describe('what a paid session pays besides its star (LEARN-32)', () => {
     expect(s.train).toEqual({ days: 2, last: '2026-11-27', paid: 1, drawn: 7 });
     trainReward(s, '2026-11-30');
     expect(s.train?.drawn).toBe(7);
+  });
+});
+
+describe('the table of the board (the customer 2026-12-15): 30 for the cat\'s advice, 15 for the first other session of a day, then 1', () => {
+  it('the advised skill pays 30 once a day, whatever came before; another first session pays 15; the rest 1', async () => {
+    const day = dayKey(new Date());
+    const h = host([]);
+    h.save.homework = { advice: { day, skill: 'add' } };
+    expect(sessionPay(h.save, 'add', day)).toBe(30);
+    expect(sessionPay(h.save, 'sub', day)).toBe(15);
+    await runTraining(h.g, 'sub');                       // another skill first: 15
+    expect(sessionPay(h.save, 'sub', day)).toBe(1);
+    expect(sessionPay(h.save, 'add', day)).toBe(30);     // the advice still waits
+    await runTraining(h.g, 'add');
+    h.save.homework = { ...h.save.homework, done: day };
+    expect(sessionPay(h.save, 'add', day)).toBe(1);      // once done, the advised skill pays as any
+    expect(h.stars).toEqual([15, 30]);
+  });
+
+  it('the number does not depend on mistakes', async () => {
+    const h = host([]);
+    h.save.homework = { advice: { day: dayKey(new Date()), skill: 'add' } };
+    await runTraining(h.g, 'add');
+    expect(h.stars).toEqual([30]);
   });
 });

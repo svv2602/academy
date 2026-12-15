@@ -30,6 +30,8 @@ export const SKILL_ICON: Partial<Record<SkillId, string>> = {
 export interface BoardHooks {
   save: Save; pause(on: boolean): void; say?(): void; pick(skill: SkillId, offer: CollectKind[]): void;
   advice?: SkillId | null; done?: boolean;
+  /** The stars a session of the skill pays now (src/game/trainer.ts sessionPay): written on its button. */
+  pay?(skill: SkillId): number;
 }
 
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -95,6 +97,8 @@ export function openBoard(h: BoardHooks): void {
     b.append(make('span', 'ic', SKILL_ICON[k] ?? '⭐'), make('span', 'nm', t(('sk_' + k) as Key)));
     // the cat's advice of the day (src/game/homework.ts): a badge on the corner of its button - the cat, a tick once done
     if (k === h.advice) { b.classList.add('bd-advice'); const m = make('span', 'bd-cat', h.done ? '✅' : '🐱'); m.dataset.done = h.done ? '1' : ''; b.appendChild(m); }
+    const pay = h.pay?.(k);
+    if (pay) { const p = make('span', 'bd-pay', `${pay}⭐`); p.dataset.pay = String(pay); b.appendChild(p); }
     b.addEventListener('click', () => { shut(); h.pick(k, offer); });
     list.appendChild(b);
   }
