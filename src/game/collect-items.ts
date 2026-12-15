@@ -43,6 +43,8 @@ const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 
   pebble: 2.8, eggshell: 2.8 };
 /** A find not found yet within this many metres of her twinkles every TWINKLE seconds: the eye is led to it. */
 const NEAR = 16, TWINKLE = 1.6;
+/** The frame time of the last frame and of the last one she was near a find grown again: the word of it is asked while she stays (`still`). */
+const grownSeen = { frame: 0, near: -1e9 };
 /** m: nearer than this to her a find moves (bobs, flaps, flies off); farther it stands still at rest. */
 const LIVE = 30;
 /** m: a kind of find is drawn while one of it not taken lies nearer than this to her (a mesh of a kind spans the world). */
@@ -353,6 +355,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
     daily: () => daily.at(),
     regrown: () => grown.map((r) => ({ n: r.n, kind: r.kind, x: r.pos.x, y: r.pos.y, z: r.pos.z, taken: r.taken })),
     update: (dt, time, canMove) => {
+      grownSeen.frame = time;
       if (gone) return;
       daily.update(dt, time, canMove);
       const hp = g.hero.root.position, scale = g.hero.root.scale.x, floor = floorOf(g, hp.x, hp.z);
@@ -418,11 +421,12 @@ export function createCollections(g: CollectHost): CollectInWorld {
         e.set(0, time * 0.8 + r.n, 0);
         mesh.setMatrixAt(r.slot, m4.compose(r.pos, q.setFromEuler(e), s.setScalar(k)));
         if (d < NEAR) {
+          grownSeen.near = time;
           if (sparkle) g.sparks.burst(r.pos.clone(), TWINKLE_OF[tierOf(r.kind)], 3, 0.8);
           // told only once the planner takes it: while another line sounds she is told when it is over, not never today;
           // and only once she can walk - under the start screen (the frame runs there too) nobody would hear it, and it
           // would count as told
-          if (canMove && !regrowTold(g.ws, grownDay)) g.speech.later('regrow_hi', 4000, { life: 20, offer: 'word', then: (said) => { if (said) { markRegrowTold(g.ws, grownDay); g.persist(); } } });
+          if (canMove && !regrowTold(g.ws, grownDay)) g.speech.later('regrow_hi', 4000, { life: 20, offer: 'word', still: () => grownSeen.frame - grownSeen.near < 0.5, then: (said) => { if (said) { markRegrowTold(g.ws, grownDay); g.persist(); } } });
         }
         if (canMove && reaches('run', r.pos, hp, scale, floor)) takeGrown(r);
       }

@@ -2888,7 +2888,7 @@ export async function playWorld(h, o = {}) {
       try {
         await g(() => { window.__game.mystery.day('2030-01-01'); window.__game.mystery.release(); });
         if (!(await gameUntil(() => window.__game.mystery.today.length === 10, null, REACTS))) fail(`the mysterious stars: not ten of the day once the hold is let go (${places} places)`);
-        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 2))) fail('the mysterious stars: the cat did not tell of the new stars of the day');
+        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 2))) fail(`the mysterious stars: the cat did not tell of the new stars of the day ${JSON.stringify(await g(() => ({ line: window.__game.line, speaking: window.__game.speaking, busy: window.__game.busy, later: window.__game.later, told: window.__game.save.worlds[window.__game.world]?.mystery, today: window.__game.mystery.today.length })))}`);
         const day1 = await g(() => window.__game.mystery.today.map((s) => ({ id: s.id, kind: s.kind, step: s.step, x: s.pos.x, z: s.pos.z })));
         const star = day1.find((s) => s.kind === 'blue') ?? day1[0];
         const showR = await g(() => window.__game.mystery.showR);
