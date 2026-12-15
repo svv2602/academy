@@ -285,6 +285,8 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       wrong: () => live?.wrong() ?? false,
       close: () => { live?.close(); return live !== null; },
       at: (a: number, d: number) => toWorld(c, { a, d }),
+      /** The `a` of the centre of the target `i` (the walkthrough steers by it). */
+      centre: (i: number) => centres(c)[i],
       here: () => { const p = g.hero.root.position; return toArena(c, p.x, p.z); },
     },
   };

@@ -2893,7 +2893,8 @@ export async function playWorld(h, o = {}) {
         if (!(await gameUntil(() => window.__game.mystery.today.length === 5, null, REACTS))) fail(`the mysterious stars: not five of the day once the hold is let go (${places} places)`);
         if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 12))) fail(`the mysterious stars: the cat did not tell of the new stars of the day ${JSON.stringify(await g(() => ({ line: window.__game.line, speaking: window.__game.speaking, busy: window.__game.busy, later: window.__game.later, told: window.__game.save.worlds[window.__game.world]?.mystery, today: window.__game.mystery.today.length })))}`);
         const day1 = await g(() => window.__game.mystery.today.map((s) => ({ id: s.id, kind: s.kind, step: s.step, x: s.pos.x, z: s.pos.z })));
-        const star = day1.find((s) => s.kind === 'blue') ?? day1[0];
+        // a green addition or subtraction star plays the world's game (src/game/motion), not the panel: the panel's star is a blue one, else any other
+        const star = day1.find((s) => s.kind === 'blue') ?? day1.find((s) => !(s.kind === 'green' && ['add', 'sub'].includes(s.step))) ?? day1[0];
         const showR = await g(() => window.__game.mystery.showR);
         await stand({ x: star.x + 2.2, z: star.z + 2.2 });
         if (!(await g(() => window.__game.mystery.drawn))) fail(`the mysterious stars: not drawn by the ${star.kind} one`);

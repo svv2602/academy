@@ -3806,6 +3806,54 @@ async (ids) => {
             log.push(`the star: Idle under its panel (${w.clips.join(', ')})`);
             await g(() => { __game.mystery.hold(); __game.mystery.day(null); });
           });
+          // ---- a green addition or subtraction star plays the world's game (src/worlds/fairy/gates-play.ts, the gates): she runs to
+          // the gate with the answer with the keys, the way a child does - the only place of the walkthrough where the game is played ----
+          await holdAchDuring(async () => {
+            await until(() => !__game.speaking, null, 'a line still sounds before the game of the star', 30);
+            const day = await g(() => {
+              for (let d = 1; d <= 28; d++) {
+                const k = `2029-11-${String(d).padStart(2, '0')}`; __game.mystery.day(k);
+                if (__game.mystery.today.some((s) => s.kind === 'green' && ['add', 'sub'].includes(s.step) && !s.solved)) return k;
+              }
+              return null;
+            });
+            if (!day) fail('no day of November 2029 has a green addition or subtraction star');
+            await g(() => __game.mystery.release());
+            await gameSeconds(0.5);
+            const star = await g(() => { const s = __game.mystery.today.find((s) => s.kind === 'green' && ['add', 'sub'].includes(s.step) && !s.solved); return { x: s.pos.x, z: s.pos.z }; });
+            const had = await g(() => __game.save.stars);
+            await face(star.x, star.z, 6); await gameSeconds(0.5);
+            await runUpAndAct(star.x, star.z, 'a green star (its game)');
+            await until(() => __game.gates.state() !== null || !!document.querySelector('#task:not(.hidden)'), null, 'the action button opened neither the game nor the task of the green star', 20);
+            if (await g(() => __game.gates.state() === null)) fail('a green addition or subtraction star opened the panel, not the gates of the world');
+            // the first game closed with the cross, back to the place, the star not taken
+            const open0 = await g(() => ({ stars: __game.save.stars, solved: __game.mystery.today.filter((s) => s.solved).length }));
+            await page.keyboard.press('Escape');
+            await until(() => __game.gates.state() === null && !__game.busy, null, 'the cross did not close the game of the star', 20);
+            if (await g(() => __game.mystery.today.filter((s) => s.solved).length) !== open0.solved) fail('the star was taken by a game closed with the cross');
+            if (await g(() => __game.save.stars) !== open0.stars) fail('the stars changed on closing the game of the star');
+            // and again: run through the right gate (ArrowUp held, ArrowLeft / ArrowRight to its centre, as the keys of the game)
+            await face(star.x, star.z, 6); await gameSeconds(0.5);
+            await runUpAndAct(star.x, star.z, 'a green star (its game, again)');
+            await until(() => __game.gates.state() !== null, null, 'the green star did not open its game the second time', 20);
+            await gameSeconds(1.5);
+            await page.keyboard.down('ArrowUp');
+            try {
+              let won = false;
+              for (let i = 0; i < 160 && !won; i++) {
+                const t = await g(() => { const st = __game.gates.state(); return st ? { a: st.at.a, goal: __game.gates.centre(st.right) } : null; });
+                if (!t) { won = true; break; }
+                const dir = Math.abs(t.a - t.goal) < 0.3 ? null : t.a < t.goal ? 'ArrowLeft' : 'ArrowRight';
+                if (dir) { await page.keyboard.down(dir); await gameSeconds(0.12); await page.keyboard.up(dir); } else await gameSeconds(0.12);
+              }
+              if (!won) fail('she ran for 160 steps and the game of the green star did not end');
+            } finally { await page.keyboard.up('ArrowUp'); }
+            await until(() => !__game.busy, null, 'the controls did not come back after the game of the star', 30);
+            const gain = (await g(() => __game.save.stars)) - had;
+            if (gain < 10) fail(`the game of the green star paid ${gain} stars, 10 expected`);
+            log.push(`the green star: its game run to the right gate with the keys, +${gain}, the cross returns her without the star`);
+            await g(() => { __game.mystery.hold(); __game.mystery.day(null); });
+          });
           // ---- a friend whose chain is done: the talk (its own Talk) and then its task's panel (Idle) ----
           await holdAchDuring(async () => {
             const n = await g(() => { const n = __game.npcs.find((n) => n.def.id === 'unicorn'); return { x: n.pos.x, z: n.pos.z }; });
@@ -5005,7 +5053,8 @@ async (ids) => {
           await until(() => __game.mystery.today.length === 5, null, 'no five mysterious stars once the hold is let go');
           await until(() => __game.save.worlds.fairy.mystery?.told === true, null, 'the cat did not tell of the new stars of the day');
           const day1 = await g(() => __game.mystery.today.map((s) => ({ id: s.id, kind: s.kind, step: s.step, x: s.pos.x, z: s.pos.z })));
-          const star = day1.find((s) => s.kind === 'blue') ?? day1[0];
+          // a green addition or subtraction star plays the world's game, not the panel (the block of the gates above plays it): the panel's star is a blue one, else any other
+          const star = day1.find((s) => s.kind === 'blue') ?? day1.find((s) => !(s.kind === 'green' && ['add', 'sub'].includes(s.step))) ?? day1[0];
           const stars0 = await g(() => __game.save.stars);
           const openAt = async () => {
             await g((s) => { __game.teleport(s.x + 1.0, s.z + 1.0); __game.cam.yaw = Math.atan2(1, 1); }, star);
