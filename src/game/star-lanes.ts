@@ -92,7 +92,7 @@ export interface StarLanes {
 }
 
 /** m: how near she takes a star; how near a lane must be for it to be drawn (a world with no call to spare draws it nearer: `showR`). */
-const TAKE_R = 1.3, SHOW_R = 40;
+const TAKE_R = 1.3, SHOW_R = 28;
 /** m over the grass a star floats. */
 const FLOAT = 0.8;
 
@@ -110,29 +110,31 @@ export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: World
   mesh.castShadow = false;
   g.scene.add(mesh);
   scope.own(() => { g.scene.remove(mesh); mat.dispose(); mesh.dispose(); });
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(0.7, 0.7, 0.7), none = new THREE.Vector3();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(0.7, 0.7, 0.7);
   return {
     open: () => all.filter((s) => !s.taken).map((s) => ({ x: s.pos.x, z: s.pos.z, lane: s.lane, i: s.i })),
     update: (dt, time, canMove) => {
       state.clock += dt;
       const hp = g.hero.root.position;
-      let near = false;
+      // only the stars near her, the ones not taken, are drawn (the first `n` instances): the triangles of a lane's star count for a
+      // world's budget only where she can see it
+      let n = 0;
       all.forEach((s, k) => {
         s.taken = takenOf(state, s.lane).includes(s.i);
-        if (s.taken) { mesh.setMatrixAt(k, m4.compose(s.pos, q.identity(), none)); return; }
+        if (s.taken) return;
         const d = Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z);
-        if (d < showR) near = true;
         if (canMove && !laneHold.held && d < TAKE_R) {
           const l = (state.lanes[s.lane] ??= { at: state.clock, taken: [] });
           l.taken.push(s.i); l.at = state.clock; s.taken = true;
           g.addStars(1, s.pos.clone());
-          mesh.setMatrixAt(k, m4.compose(s.pos, q.identity(), none));
           return;
         }
+        if (d >= showR) return;
         s.pos.y = g.groundY(s.pos.x, s.pos.z) + FLOAT + 0.08 * Math.sin(time * 2 + k);
-        mesh.setMatrixAt(k, m4.compose(s.pos, q.setFromAxisAngle(up, time * 1.8 + k), one));
+        mesh.setMatrixAt(n++, m4.compose(s.pos, q.setFromAxisAngle(up, time * 1.8 + k), one));
       });
-      mesh.visible = near && !g.busy;      // a talk or a task is on: the stars of the lanes do not float over its place
+      mesh.count = n;
+      mesh.visible = n > 0 && !g.busy;      // a talk or a task is on: the stars of the lanes do not float over its place
       mesh.instanceMatrix.needsUpdate = true;
     },
   };
