@@ -14,8 +14,8 @@ export interface Course {
   way: Way;
   /** m from her start to the row of targets; between the centres of two targets; the opening of a target (between its posts). */
   rowD: number; gap: number; open: number;
-  /** m her start is behind the origin line; the bounds: across (± from the middle), back and forward. */
-  startD: number; boundA: number; backD: number; fwdD: number;
+  /** m her start is behind the origin line (and `startA` across: a drift starts between two targets, so that doing nothing chooses none); the bounds: across (± from the middle), back and forward. */
+  startD: number; startA?: number; boundA: number; backD: number; fwdD: number;
   /** m/s she moves at: her run, or her steering across for a drift. */
   speed: number;
   /** m the row holds her off before the posts, how far a wrong target takes her back, s that lasts. */
@@ -72,9 +72,9 @@ export const freshDrift = (): Drift => ({ at: -1, held: 0, chosen: -1 });
 /**
  * One step of a drift: the flow carries her along; `steer` (-1..1) moves her across. Before the row (`waitD`) the flow stops
  * and waits: staying in the opening of one target for `dwellS` is the choice, and then the flow carries her through it. The
- * sides and the back are kept; nothing happens to her for missing: she steers on. `through` as for `run`.
+ * sides and the back are kept; a target in `blocked` (tried) is no choice; nothing happens to her for missing: she steers on. `through` as for `run`.
  */
-export function drift(c: Course, p: Spot, steer: number, dt: number, st: Drift): { to: Spot; through: number } {
+export function drift(c: Course, p: Spot, steer: number, dt: number, st: Drift, blocked: readonly boolean[] = []): { to: Spot; through: number } {
   const flow = c.flow ?? 2.4, waitD = c.waitD ?? 2.4, dwell = c.dwellS ?? 0.8;
   let a = p.a, d = p.d;
   if (st.chosen >= 0) {
@@ -92,7 +92,7 @@ export function drift(c: Course, p: Spot, steer: number, dt: number, st: Drift):
     d = Math.min(stop, d + flow * k * dt);
   } else {
     d = stop;
-    const at = targetOf(c, a);
+    const at0 = targetOf(c, a), at = at0 >= 0 && blocked[at0] ? -1 : at0;   // a target that was tried holds nothing
     if (at >= 0 && at === st.at) st.held += dt; else { st.at = at; st.held = 0; }
     if (at >= 0 && st.held >= dwell) st.chosen = at;
   }

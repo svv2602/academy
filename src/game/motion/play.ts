@@ -37,6 +37,8 @@ export interface Target {
   wrong(): void;
   /** The right one was reached: it is gone (the view's effects come with `win`). */
   win(): void;
+  /** Whatever the engine's sweep of the scene does not free (a sprite's texture and material). */
+  dispose?(): void;
 }
 
 /** What a world gives to the game: the course, how the targets look, the view, the first show. */
@@ -56,6 +58,8 @@ export interface MotionView {
   hint?(ctx: MotionCtx): void;
   /** The right one reached: sparks, light (`at`: the world point behind the row). */
   win?(ctx: MotionCtx, i: number): void;
+  /** Her height at a world point, when it is not the ground's (the water: over the floor). */
+  heightAt?(x: number, z: number, groundY: number): number;
   /** Hidden while the game runs, to spare the draw calls of the world (the sky has none to spare). */
   hide?(): (() => void);
 }
@@ -102,7 +106,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     for (const t of targets) root.add(t.object);
     g.scene.add(root);
 
-    let lit = false, t = 0, standStill = 0, spring = -1, from: Spot = { a: 0, d: 0 }, pos: Spot = { a: 0, d: c.startD }, hintAt = -1, closed = false;
+    let lit = false, t = 0, standStill = 0, spring = -1, from: Spot = { a: 0, d: 0 }, pos: Spot = { a: c.startA ?? 0, d: c.startD }, hintAt = -1, closed = false;
     let sr = 0, sf = 0, x0: number | null = null, y0 = 0;
     const flow = freshDrift();
     const keys = new Set<string>();
@@ -112,10 +116,11 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     // ---- the frame: fixed, all three targets and the whole way to them in the view
     const placeHero = (p: Spot) => {
       const w = toWorld(c, p), r = g.hero.root;
-      r.position.set(w.x, g.groundY(w.x, w.z), w.z);
+      const gy = g.groundY(w.x, w.z);
+      r.position.set(w.x, view.heightAt ? view.heightAt(w.x, w.z, gy) : gy, w.z);
     };
     const cam = view.camera, look = toWorld(c, cam.look), catW = toWorld(c, cam.cat);
-    pos = { a: 0, d: c.startD }; placeHero(pos); g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
+    pos = { a: c.startA ?? 0, d: c.startD }; placeHero(pos); g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
     g.camTask = { target: new THREE.Vector3(look.x, g.groundY(look.x, look.z) + cam.lookH, look.z), yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, catAt: new THREE.Vector3(catW.x, g.groundY(catW.x, catW.z), catW.z) };
 
     // ---- the example, over the targets the whole time, with a speaker that says it again
@@ -193,7 +198,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
         const v = velocity();
         let s: { to: Spot; through: number };
         if (c.way === 'drift') {
-          s = drift(c, pos, Math.max(-1, Math.min(1, v.a / c.speed)), dt, flow);
+          s = drift(c, pos, Math.max(-1, Math.min(1, v.a / c.speed)), dt, flow, tried);
           waiting = flow.chosen < 0 && s.to.d >= c.rowD - (c.waitD ?? 2.4) - 0.01;
           moving = !waiting;
           standStill = Math.abs(v.a) > 0.4 ? 0 : standStill + dt;
@@ -229,6 +234,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       hide.forEach((n, i) => n.classList.toggle('hidden', wasHidden[i]));
       unhide?.();
       g.scene.remove(root);
+      targets.forEach((tg) => tg.dispose?.());
       root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const mm = m.material as THREE.Material | THREE.Material[]; (Array.isArray(mm) ? mm : [mm]).forEach((x) => { (x as THREE.MeshStandardMaterial).map?.dispose(); x.dispose(); }); } });
       // she goes back to where she came from, as the star's scene left her
       g.hero.root.position.copy(origin); g.hero.heading = originHeading; g.hero.root.rotation.y = originHeading; g.camTask = null;

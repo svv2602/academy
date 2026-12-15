@@ -5,6 +5,7 @@ import { SPIRE_WALL } from './hiding';
 import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
 import { buildLandmarks } from './landmarks';
+import { inRings } from './rings';
 import { FLOWER_COLOURS, flowerGeometry, springFlowers } from './spring-flowers';
 import { FAR_RIDGES as FAR_RIDGES_N, FLOOR_LIVELY, farRidgeGeometry, farRidges, laminariaGeometry, litThrough, richRockGeometry, rockMaterial, type Grove } from './sea-look';
 import { ANEMONE_COLOURS, KELP_COLOURS, REEF_COLOURS, REEF_KINDS, SHELL_COLOURS, anemoneGeometry, coralGeometry, kelpGeometry, shellGeometry, swayMaterial, type CoralKind } from './life';
@@ -66,7 +67,7 @@ export function kelpGroves(): Grove[] {
     if (out.length && bd < GROVE_GAP) break;
     out.push(free.splice(best, 1)[0]);
   }
-  return out;
+  return out.filter((g) => !inRings(g.x, g.z, g.r));   // the arena of the bubble rings stays open water (./rings.ts)
 }
 
 /** A placed thing: where, how big, turned how. */
@@ -124,7 +125,9 @@ export function placeLife(seed = 11): { corals: Put[]; kelp: Put[]; rocks: Put[]
   // the grotto behind the seaweed (./secrets.ts): nothing grows in it or before its curtain - taken out after the
   // scattering, so that everything else stands where it stood before the grotto was made
   const out = (puts: Put[]) => puts.filter((t) => Math.hypot(GROTTO.x - t.x, GROTTO.z - t.z) > GROTTO.clear);
-  return { corals: out(corals), kelp: out(kelp), rocks: out(rocks), rim, reef: out(reef), anemones: out(anemones), sprinkle: out(sprinkle) };
+  // the arena of the bubble rings (./rings.ts) stays open water: what fell in it is left out after the placing, the rest stays where it was
+  const open = (list: Put[]) => list.filter((p) => !inRings(p.x, p.z, 1));
+  return { corals: open(out(corals)), kelp: open(out(kelp)), rocks: open(out(rocks)), rim, reef: open(out(reef)), anemones: open(out(anemones)), sprinkle: open(out(sprinkle)) };
 }
 
 const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...extra });

@@ -17,6 +17,7 @@ import { swimming } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { createStarLanes } from '../../game/star-lanes';
 import { LANES } from './lanes';
+import { createRings } from './rings-play';
 import { loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
 import { createSeaSchool, schoolEpisode } from './school-play';
@@ -290,6 +291,9 @@ function buildSky(scene: THREE.Scene): WorldSky {
 const MODELS = SEA_MODELS;
 
 /** The files of the grey build: the swimming clips (the heroine and the cat are the game's) and the characters' models. Null = failed (TECH-08). */
+/** The bubble rings of the build in play, for the world's mysterious stars (a definition has no scope of its own). */
+let ringsNow: ReturnType<typeof createRings> | null = null;
+
 async function loadSea(_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope) {
   const [swim, rigs, wreck, chest] = await Promise.all([
     gltf(SWIM_CLIPS),
@@ -476,6 +480,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   scope.own(() => lock.dispose());
   lock.opened(finished(npc('khvylia')));
   // Bulk's search among the corals (WORLD-17): its last shell found brings his pearl to light (the mark of his `part`)
+  const rings = createRings({ g, ws }, scope);
+  ringsNow = rings; scope.own(() => { if (ringsNow === rings) ringsNow = null; });
   const corals = createCoralsSearch(g, () => { ws.flags.bulk_hint = true; g.persist(); });
   scope.own(() => corals.dispose());
   // Pantsyr's second half of a shell (WORLD-18): before him, he asks, the cat hints; solved - the shell closes, he speaks
@@ -697,6 +703,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         grandpa.update(dt, time);
         lock.update(dt, canMove);
         corals.update(dt, time, canMove);
+        rings.update(dt);
         secrets.update(dt, time, canMove);
         potion.update(dt, time, canMove);
         hold.update(dt, time);
@@ -756,7 +763,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       // the episodes of the world for the walkthrough (tools/world-pass.mjs step 4e):       // a place to sit under water (src/game/perch.ts; the customer's «да» of 2026-12-09): the lookout of the whale, by its
       // rim (from its middle the edge of its gentle side is farther than she looks); the walkthrough's step of it
       // (tools/world-pass.mjs) puts her there
-      more: { episodes: [voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { rings: rings.debug, episodes: [voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c): no snow under water, the garland a mesh of its own,
         // the numbers of the lanterns tapped as cards; the chest in the hold in the picture, not white
         winterCheck: { key: WINTER_KEY, resident: 'iskorka', task: 'lanterns', snowless: true, mesh: 'sea-winter-lanterns', cards: true, spots: [
@@ -847,7 +854,7 @@ export const sea: WorldDef<SeaLoads, WorldSky> = {
   worldTasks: [LOCK, HALF_STEP],
   collect: COLLECT,                  // shells and coral twigs (PLAY-25, ./collect.ts), the pieces of its picture (PLAY-29)
   easel: EASEL,                      // where she sets those pieces (./layout.ts)
-  mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
+  mystery: { spots: MYSTERY_SPOTS, play: (star, level) => ringsNow?.play(star, level) ?? null },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   enPlaces: EN_PLACES,               // the places of Pip's command, the big shells (WORLD-27, ./en-places.ts)
   readPlaces: READ_PLACES,           // the big shells by their colours: what a scroll can name (LEARN-40, PLAY-42)
