@@ -48,6 +48,7 @@ import { createFirefly } from './firefly';
 import { createCaterpillar } from './caterpillar-play';
 import { createCrown } from './crown-play';
 import { createStarFlower } from './star-flower-play';
+import { createGates } from './gates-play';
 import { capSupport, springAt } from './mushrooms';
 import { createCastleDoor } from './castle-door';
 import { createStones } from './stones-play';
@@ -95,6 +96,9 @@ import { COLLECT, DAILY_PLACES, support } from './collect';
 import { voices } from './voices';
 import { perform } from '../../game/hero-acts';
 import { signHtml } from '../../ui/icons';
+
+/** The gates of the world played now (the world's definition below is static): the green star of addition and take away is run through them. */
+let gatesNow: ReturnType<typeof createGates> | null = null;
 
 /**
  * The first world, built (ARCH-05): its objects in the order they always joined the scene (and the colliders) in, its
@@ -171,6 +175,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     deerFree: () => !search.active, wearCrown: (on) => { characters.queenCrown.visible = on; } }, scope);
   // the star flower by the spawn meadow: a short flight along an arc through rings of stars (./star-flower-play.ts)
   const starFlower = createStarFlower({ g, ws }, scope);
+  const gates = createGates({ g, ws }, scope);
+  gatesNow = gates; scope.own(() => { if (gatesNow === gates) gatesNow = null; });
   // the three singing stones of the glade behind the waterfall (PLAY-62, ./stones.ts)
   const stones = createStones(g, scope);
   const { bf } = butterflies;
@@ -432,6 +438,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       caterpillar.update(dt, time);
       crown.update(dt, time);
       starFlower.update(dt);
+      gates.update(dt);
       castleDoor.update(dt);
       stones.update(dt);
       lanterns.update(dt, canMove);
@@ -476,7 +483,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
     // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the first rock of the waterfall glade's
     // ring; the walkthrough's block perch (tools/shot.mjs) puts her there
-    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, starFlower: starFlower.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
+    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, starFlower: starFlower.debug, gates: gates.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),
@@ -682,7 +689,7 @@ export const fairy: WorldDef<FairyOwnLoads, FairySky> = {
   worldTasks: WORLD_TASKS,
   chest: 'chest',
   groundStars: 4,
-  mystery: { spots: MYSTERY_SPOTS },
+  mystery: { spots: MYSTERY_SPOTS, play: (star, level) => gatesNow?.play(star, level) ?? null },
   collect: COLLECT,
   easel: EASEL,
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
