@@ -286,7 +286,7 @@ const S = {
     gift_star_1: 'А це тобі зірочка — подарунок на сьогодні!',
     gift_star_2: 'Мур! Зірочка для тебе — просто так!',
     // the mysterious stars (src/game/mystery-stars.ts)
-    mystery_found: 'Загадкова зірка! Розвʼяжи — і вона твоя.', mystery_won: 'Зірка твоя! Аж три зірочки!',
+    mystery_found: 'Загадкова зірка! Розвʼяжи — і вона твоя.', mystery_won: 'Зірка твоя! Молодчинка!',
     // the explorer's key (src/game/explore-lead.ts, PLAY-36): after the final, too little explored; the half; every point
     explore_more: 'Тут ще є таємниці! Дослідимо половину — і прокинеться нова арка.',
     explore_half: 'Половину досліджено! Нова арка прокидається.',

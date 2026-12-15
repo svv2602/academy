@@ -1359,8 +1359,8 @@
   "model": "gemini-2.5-flash-preview-tts"
  },
  "mystery_won": {
-  "text": "Зірка твоя! Аж три зірочки!",
-  "heard": "Зірка твоя аж три зірочки!",
+  "text": "Зірка твоя! Молодчинка!",
+  "heard": "Зірка твоя, молодчинка!",
   "score": 1.0,
   "style": "joy",
   "voice": "Puck",

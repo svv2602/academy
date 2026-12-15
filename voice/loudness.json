@@ -1075,9 +1075,9 @@
   "sha256": "922353cc6c434a111806857c8182e2f13df1b68a33b4e0a157f212435f7b44f1"
  },
  "public/voice/mystery_won.mp3": {
-  "lufs": -18.01,
-  "tp": -1.57,
-  "sha256": "c22a5b3fef14304df3f36a25b20f64aae7887e8b0070063ad57edb08a6b81759"
+  "lufs": -18.0,
+  "tp": -5.22,
+  "sha256": "72e64fbf66b12ec775ede21398dd7ac9ef55b7b74ce3649b427b47add6bbc473"
  },
  "public/voice/need_net.mp3": {
   "lufs": -18.22,
