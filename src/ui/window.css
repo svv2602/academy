@@ -1,0 +1,49 @@
+/* The window of the game (the customer 2026-12-15 «да, макеты нравятся, делай в игре»; mock-ups: development-checklists/handoff/windows-mock):
+   parchment in a thin golden line, bookmarks by its side, a round cross at the corner. One place for the frame: the shop
+   wears it first, the board, the task and the book follow. A window is `.win`; inside it `.win-tabs` (bookmarks, each
+   `button`, the open one `.sel`), `.win-x` (the cross), `.win-head` (a title and the star count `.win-pill`), `.win-kinds`
+   (a small row of kinds inside one bookmark). Bookmarks stand out past the card's left side where there is room (a phone
+   held flat), and lie in a row at its top when the screen stands upright. */
+.win { position: absolute; background: radial-gradient(circle at 50% 40%, #fffaf0, #f8ecd4); border: 3px solid #d9b36c; border-radius: 22px;
+  box-shadow: inset 0 0 0 3px #fff8ea, inset 0 0 0 4px #e8cf9c, 0 8px 22px rgba(60,35,90,.35); color: #5b3a78; overflow: visible; }
+.win-x { position: absolute; right: -12px; top: -12px; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fffaf0;
+  border: 3px solid #d9b36c; box-shadow: 0 3px 8px rgba(60,35,90,.3); z-index: 3; display: grid; place-items: center; font-size: 24px; line-height: 1; color: #a56bff; }
+.win-x .ico { width: 26px; height: 26px; }
+.win-tabs { position: absolute; left: -53px; top: 16px; display: flex; flex-direction: column; gap: 6px; z-index: -1; }
+.win-tabs button { width: 56px; height: 60px; padding: 0 6px 0 0; border-radius: 16px 0 0 16px; background: #e9d9f6; border: 3px solid #d9b36c; border-right: 0;
+  box-shadow: none; display: grid; place-items: center; font-size: 30px; line-height: 1; }
+.win-tabs button .ico { width: 40px; height: 40px; }
+.win-tabs button.sel { width: 64px; margin-left: -8px; background: #fffaf0; box-shadow: none; }
+.win-tabs button.sel .ico { width: 46px; height: 46px; }
+.win-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding-right: 30px; flex-shrink: 0; }
+.win-head h2 { margin: 0; font-size: 23px; font-weight: 900; color: #7a3fc0; }
+.win-pill { display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 2px solid #ecd6a4; border-radius: 99px; padding: 2px 12px 2px 6px; font-size: 18px; font-weight: 900; }
+.win-pill .ico { width: 24px; height: 24px; }
+.win-kinds { display: flex; gap: 6px; justify-content: center; flex-shrink: 0; }
+.win-kinds.hidden { display: none; }
+.win-kinds button { width: 52px; height: 44px; border-radius: 14px; background: #f3ecfa; box-shadow: none; display: grid; place-items: center; font-size: 24px; line-height: 1; padding: 0; }
+.win-kinds button .ico { width: 32px; height: 32px; }
+.win-kinds button.sel { background: #fffaf0; box-shadow: 0 0 0 3px #a56bff; }
+@media (max-aspect-ratio: 5/4) {
+  .win-tabs { position: static; flex-direction: row; justify-content: center; z-index: auto; }
+  .win-tabs button { border-radius: 16px; border-right: 3px solid #d9b36c; padding: 0; }
+  .win-tabs button.sel { width: 56px; margin-left: 0; }
+}
+
+/* ---- the shop in it ---- */
+#shop .shop-card.win { overflow: visible; padding: 12px 14px; gap: 6px; align-items: stretch; background-color: #f8ecd4; }
+#shop .shop-card.win::before { content: none; }
+#shop .shop-items { align-items: center; }
+/* a tile of the shop: not smaller than 96x100, a picture over its caption */
+#shop .shop-items .tile { width: 96px; height: 100px; border-radius: 16px; background: #fff; border: 2px solid #ead9f3; box-shadow: 0 3px 0 #e0cdec; gap: 3px; padding: 4px; }
+#shop .shop-items .tile.sel { background: #fff; border: 3px solid #a56bff; box-shadow: 0 3px 0 #8a4fe0, 0 0 14px rgba(165,107,255,.35); }
+#shop .shop-items .tile .ic { font-size: 44px; }
+#shop .shop-items .tile .ic .ico { width: 56px; height: 56px; }
+#shop .shop-items .tile .wear { width: 72px; height: 66px; font-size: 40px; }
+#shop .shop-items .tile .wear-shoes, #shop .shop-items .tile .wear-bow, #shop .shop-items .tile .wear-boots, #shop .shop-items .tile .wear-winged { font-size: 44px; }
+#shop .shop-items .tile .cap { font-size: 17px; font-weight: 900; color: #5b3a78; display: flex; align-items: center; gap: 3px; }
+#shop .shop-items .tile .cap .ico { width: 19px; height: 19px; }
+#shop .shop-items .tile.sil { width: 96px; }
+#shop .shop-items .tiles { gap: 8px; }
+#shop .shop-items { scroll-snap-type: y proximity; }
+#shop .shop-items .tile, #shop .shop-items .swatches { scroll-snap-align: start; }

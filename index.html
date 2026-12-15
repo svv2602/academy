@@ -132,8 +132,11 @@
   <!-- The shop and the fitting room (PLAY-04, PLAY-05): the heroine stays in view on the free side of the screen. -->
   <div id="shop" class="hidden">
     <div id="shopSay"><div class="cat">🐱</div><p id="shopSayText"></p></div>
-    <div class="shop-card">
-      <div id="shopTabs" class="shop-tabs"></div>
+    <div class="shop-card win">
+      <div id="shopTabs" class="win-tabs"></div>
+      <button id="shopX" class="win-x" type="button"><span class="ico" data-ico="close" data-icon="✕">✕</span></button>
+      <div class="win-head"><h2 id="shopTitle"></h2><span class="win-pill"><span class="ico" data-ico="star" data-icon="⭐">⭐</span><b id="shopStars">0</b></span></div>
+      <div id="shopKinds" class="win-kinds"></div>
       <div id="shopItems" class="shop-items scroll-area"></div>
       <!-- «buy» (or what is short) and «Готово» side by side (2026-12-08): apart by a gap, and the tiles keep the height -->
       <div class="shop-foot"><div id="shopAct" class="shop-act"></div><button id="shopDone" class="big small"></button></div>

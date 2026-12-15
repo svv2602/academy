@@ -13,6 +13,7 @@
  * The rules are src/game/shop.ts: this screen spends stars only through `buy`, on the child's tap, and stores the save
  * at once after every choice (`persist`). What is tried on never reaches the save.
  */
+import './window.css';
 import { scrollCue } from './scroll-cue';
 import { coverBubble } from './bubble-cover';
 import { sfx, say } from '../core/audio';
@@ -33,12 +34,25 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0'];
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
 type Tab = 'dress' | 'shoes' | 'hair' | 'season' | Slot | PetWearer | 'helpers';
+/** The sign of each kind. */
 const TABS: readonly { id: Tab; icon: string }[] = [
   { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' },
   // the heroine's season wear (src/game/wardrobe.ts SEASON_WEAR)
   { id: 'season', icon: '🧣' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
   { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'helpers', icon: '🦉' },
+];
+/**
+ * The five bookmarks of the window (the customer 2026-12-15 «макеты нравятся, делай в игре»): the dress with the shoes; the
+ * hair and the head; the wings, the wands and the trails; the season wear; the pets and the helpers. Inside a bookmark
+ * the kinds are told apart by a small row (`#shopKinds`); `lastKind` remembers the one she had open.
+ */
+const GROUPS: readonly { id: string; kinds: readonly Tab[]; icon: string; sign: string }[] = [
+  { id: 'outfit', kinds: ['dress', 'shoes'], icon: '👗', sign: 'tab-dress' },
+  { id: 'head', kinds: ['hair', 'head'], icon: '💇‍♀️', sign: 'tab-hair' },
+  { id: 'magic', kinds: ['wings', 'wand', 'trail'], icon: '🪽', sign: 'tab-wings' },
+  { id: 'season', kinds: ['season'], icon: '🧣', sign: 'tab-season' },
+  { id: 'pets', kinds: ['cat', 'fawn', 'owlet', 'bulchik', 'helpers'], icon: '🐱', sign: 'tab-cat' },
 ];
 /** The picture of each thing on its tile; `none` is the empty slot (no hat, no wand, no wings, no sparkles). */
 export const ICON: Record<string, string> = {
@@ -116,8 +130,10 @@ export function wearSavedPets(save: Save, wearPet: ShopHooks['wearPet']): void {
 
 /** Sets up the screen once, before the first frame; returns its opener (the same as openShop). */
 export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: boolean) => void {
-  const root = $('shop'), tabs = $('shopTabs'), items = $('shopItems'), act = $('shopAct'), sayBox = $('shopSay'), sayText = $('shopSayText');
+  const root = $('shop'), tabs = $('shopTabs'), kinds = $('shopKinds'), title = $('shopTitle'), starsBox = $('shopStars'), items = $('shopItems'), act = $('shopAct'), sayBox = $('shopSay'), sayText = $('shopSayText');
   let tab: Tab = 'dress';
+  /** The kind she had open in each bookmark. */
+  let lastKind: Record<string, Tab> = {};
   /** Opened as the wardrobe at home (`openShop(true)`): its tabs only. */
   let closet = false;
   /** What she tries on and has not bought, by slot: put back to the save's thing when the screen closes. */
@@ -412,29 +428,59 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
   function render() {
     const top = drawn === tab ? items.scrollTop : 0;
     draw();
+    fitRows();
     items.scrollTop = top;
     drawn = tab;
     scrollCue(items);
   }
+  /**
+   * When the tiles do not fit, the window shows whole rows of them (a row is never cut in the middle: the box is as high as
+   * a whole number of rows, the rows snap to its top) and the rest scrolls, the fade at its foot telling it goes on.
+   */
+  function fitRows() {
+    items.style.maxHeight = '';
+    const tile = items.querySelector<HTMLElement>('.tile');
+    if (!tile || items.scrollHeight <= items.clientHeight + 1) return;
+    const rowH = tile.offsetHeight + 8, pad = 16;
+    const rows = Math.max(1, Math.floor((items.clientHeight - pad + 8) / rowH));
+    items.style.maxHeight = `${pad + rows * rowH - 8}px`;
+  }
   function draw() {
-    tabs.innerHTML = '';
-    for (const tb of TABS) {
-      if (closet && !CLOSET_TABS.includes(tb.id)) continue;            // the wardrobe at home: its tabs only
-      if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
-      if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
-      const b = button(tb.id === tab ? 'sel' : '', signHtml(`tab-${tb.id}`, tb.icon), () => {
-        const was = tab;
-        tab = tb.id; peek = null; potion = null;
-        wearPeek = null;
-        if (wearTry) { wearTry = null; showWear(); }
-        // the season tab: the things of her place's season, or winter's; off it, her place's again
-        if (tab === 'season' && was !== 'season') { seasonTry = null; seasonShown = placeSeasonNow() === 'autumn' ? 'autumn' : 'winter'; showSeason(); }
-        else if (was === 'season' && tab !== 'season') { seasonTry = null; void putSeason(); }
-        render();
-      });
-      b.dataset.tab = tb.id;
+    tabs.innerHTML = ''; kinds.innerHTML = '';
+    const shownKind = (id: Tab) => !(closet && !CLOSET_TABS.includes(id)) && !(isWearer(id) && !petOpen(save, id));   // the wardrobe at home: its kinds only; a pet's once it is found
+    const goTo = (id: Tab) => {
+      const was = tab;
+      tab = id; peek = null; potion = null;
+      wearPeek = null;
+      if (wearTry) { wearTry = null; showWear(); }
+      // the season tab: the things of her place's season, or winter's; off it, her place's again
+      if (tab === 'season' && was !== 'season') { seasonTry = null; seasonShown = placeSeasonNow() === 'autumn' ? 'autumn' : 'winter'; showSeason(); }
+      else if (was === 'season' && tab !== 'season') { seasonTry = null; void putSeason(); }
+      render();
+    };
+    const mine = GROUPS.find((gr) => gr.kinds.includes(tab))!;
+    lastKind[mine.id] = tab;
+    for (const gr of GROUPS) {
+      const ks = gr.kinds.filter(shownKind);
+      if (!ks.length) continue;
+      const b = button(gr === mine ? 'sel' : '', signHtml(gr.sign, gr.icon), () => goTo(gr === mine ? tab : (lastKind[gr.id] && ks.includes(lastKind[gr.id]) ? lastKind[gr.id] : ks[0])));
+      b.dataset.group = gr.id; b.dataset.kinds = ks.join(' ');
+      if (ks.length === 1) b.dataset.tab = ks[0];
+      b.setAttribute('aria-label', t(`shop_k_${ks[0]}` as Key));
       tabs.appendChild(b);
     }
+    const ks = mine.kinds.filter(shownKind);
+    if (ks.length > 1) {
+      for (const k of ks) {
+        const tb = TABS.find((x) => x.id === k)!;
+        const b = button('kind' + (k === tab ? ' sel' : ''), signHtml(`tab-${k}`, tb.icon), () => goTo(k));
+        b.dataset.tab = k; b.title = t(`shop_k_${k}` as Key); b.setAttribute('aria-label', t(`shop_k_${k}` as Key));
+        kinds.appendChild(b);
+      }
+    }
+    kinds.classList.toggle('hidden', ks.length < 2);
+    title.textContent = t(`shop_k_${tab}` as Key);
+    starsBox.textContent = String(save.stars);
     items.innerHTML = '';
     if (tab === 'helpers') { renderHelpers(); return; }
     if (tab === 'season') { renderSeason(); return; }
@@ -484,7 +530,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
 
   const open = (atHome = false) => {
     if (!root.classList.contains('hidden')) return;
-    trial = {}; petTrial = {}; peek = null; potion = null; wearTry = null; wearPeek = null; seasonTry = null; tab = 'dress'; drawn = null; closet = atHome;
+    trial = {}; petTrial = {}; peek = null; potion = null; wearTry = null; wearPeek = null; seasonTry = null; tab = 'dress'; lastKind = {}; drawn = null; closet = atHome;
     // what her progress earned comes into the wardrobe (src/game/wardrobe.ts, step 1в): its tiles show it now
     if (grantEarned(save).length) hooks.persist();
     $('shopDone').textContent = t('shop_done');
@@ -515,6 +561,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     release();
   };
   $('shopDone').addEventListener('click', close);
+  $('shopX').addEventListener('click', close);
 
   closeupHook = hooks.closeup;
   initLooks(save, gear, hooks);

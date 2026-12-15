@@ -211,7 +211,7 @@ const S = {
     p_code_nosave: 'У цьому коді немає збереження гри.', p_code_oldgame: 'Це код зі старої гри: гра почалася спочатку, його не завантажити.', p_code_toolong: 'Це не код цієї гри: він задовгий.', p_code_restore: 'Повернути попередню гру', p_code_restore_sure: 'Повернути гру, що була до коду? Натисни ще раз.',
     p_code_unpack: 'Цей браузер не може прочитати стиснений код. Онови браузер або скопіюй код на старому пристрої в новішому браузері.', p_code_storage: 'Браузер не дав записати гру. Звільни місце й спробуй ще раз.',
     // --- the shop and the fitting room (PLAY-04, PLAY-05): a screen of the book
-    shop: 'Лавка', shop_done: 'Готово', shop_buy: 'Купити за {n} ⭐', shop_short: 'ще {n} ⭐',
+    shop: 'Лавка', shop_k_dress: 'Сукні', shop_k_shoes: 'Взуття', shop_k_hair: 'Зачіски', shop_k_head: 'Прикраси', shop_k_wings: 'Крила', shop_k_wand: 'Чарівні палички', shop_k_trail: 'Сліди', shop_k_season: 'Сезонне', shop_k_cat: 'Кішка', shop_k_fawn: 'Оленя', shop_k_owlet: 'Сова', shop_k_bulchik: 'Бульчик', shop_k_helpers: 'Помічники', shop_done: 'Готово', shop_buy: 'Купити за {n} ⭐', shop_short: 'ще {n} ⭐',
     shop_find: 'Знайдеш, коли відновиш Кристал Світла', shop_niche: 'Лежить у ніші біля водоспаду фей', shop_fireflies: 'Подарунок світлячків біля дерева з рисунка', shop_achieve: 'за досягнення',
     shop_hi: 'Це чарівна лавка{, name}! Торкнись речі, і вона одразу на тобі.',
     shop_more: 'Ще трішки зірочок, і ця річ буде твоя!',

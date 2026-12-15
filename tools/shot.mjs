@@ -960,6 +960,12 @@ try {
     // sizes) 5 s was not always enough for the tuning button.
     return touch ? page.tap(sel, { timeout: T(15000) }) : page.click(sel, { timeout: T(15000) }); /* clock: input-event */
   };
+  // A kind of the shop (the window has five bookmarks, the kinds of one bookmark in a small row, 2026-12-15): its own button if
+  // it is on show, else its bookmark first (`data-kinds` names the kinds a bookmark holds).
+  const shopKind = async (id) => {
+    if (!(await page.evaluate((x) => !!document.querySelector(`#shop [data-tab="${x}"]`), id))) await tapOn(`#shop [data-kinds~="${id}"]`);
+    await tapOn(`#shop [data-tab="${id}"]`);
+  };
   // Why a tap failed: the first line of the error and the last steps of Playwright's call log (what covered the element,
   // or that it never stood still) - the first line alone says only "Timeout exceeded".
   const why = (e) => {
@@ -5156,7 +5162,7 @@ async (ids) => {
         const fail = (what) => { throw new Error(`shop: ${what}`); };
         const stored = () => g(() => JSON.parse(localStorage.getItem('amw-save') || '{}'));
         const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
-        const tab = async (id) => { await tap(`#shopTabs [data-tab=${id}]`); await calm(); };
+        const tab = async (id) => { await shopKind(id).catch((e) => fail(`the kind ${id} cannot be pressed: ${why(e)}`)); await calm(); };
         const state = () => g(() => ({ stars: __game.save.stars, owned: [...__game.save.owned], gear: { ...__game.save.gear },
           worn: Object.fromEntries(['head', 'wand', 'wings', 'trail'].map((k) => [k, __game.gear.get(k)])),
           hair: __game.save.hair, wingColor: __game.save.wingColor, tint: __game.gear.color, hud: document.querySelector('#stars').textContent }));
@@ -5445,7 +5451,7 @@ async (ids) => {
         await g(() => { __game.save.stars += 35; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
         await calm();
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        await tap('#shopTabs [data-tab=helpers]'); await calm();
+        await shopKind('helpers'); await calm();
         for (const [id, price] of [['owl', 15], ['abacus', 20]]) {
           // the owl by real taps; the abacus by clicks of the same buttons from the page (as the potions, press1 there)
           const press = async (sel) => { if (id === 'owl') { await tap(sel); await calm(); } else { await g((s) => document.querySelector(s)?.click(), sel); await framesDrawn(1); } };
@@ -8134,8 +8140,8 @@ async (ids) => {
         // the whole session (no --only) finds the fawn in the block pet before; a piece comes here without it
         const fawnFound = await g(() => (__game.save.pets ?? []).includes('fawn') || __game.save.worlds.fairy?.flags?.pet === true);
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        if (await g(() => !!document.querySelector('#shopTabs [data-tab=fawn]')) !== fawnFound) fail(fawnFound ? 'no fawn\'s tab with the fawn found' : 'the fawn\'s tab is there before the fawn is found');
-        await tap('#shopTabs [data-tab=cat]'); await calm();
+        if (await g(() => !!document.querySelector('#shop [data-kinds~=fawn]')) !== fawnFound) fail(fawnFound ? 'no fawn\'s tab with the fawn found' : 'the fawn\'s tab is there before the fawn is found');
+        await shopKind('cat'); await calm();
         const bell = await g(() => { const e = document.querySelector('#shopItems [data-id=cat_gold_bell]'); return e && { sil: e.classList.contains('sil'), cap: __game.icons.text(e) }; });
         if (!bell || bell.sil || !bell.cap.includes('30')) fail(`the golden bell, once rare: ${JSON.stringify(bell)}, expected an ordinary tile with its price 30`);
         await tap('#shopItems [data-id=cat_gold_bell]'); await calm();
@@ -8154,7 +8160,7 @@ async (ids) => {
         if (stored?.cat !== 'cat_hat') fail(`the stored petGear: ${JSON.stringify(stored)}`);
         await g(() => { __game.save.pets = [...new Set([...(__game.save.pets ?? []), 'fawn'])]; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        await tap('#shopTabs [data-tab=fawn]'); await calm();
+        await shopKind('fawn'); await calm();
         await buyIt('fawn_wreath', 15);
         const both = await worn();
         if (both.fawn !== 'fawn_wreath' || both.fawnBone !== 'Head') fail(`the fawn wears ${JSON.stringify(both)}, expected fawn_wreath under the bone Head`);
@@ -8233,7 +8239,7 @@ async (ids) => {
         if ((await g(() => __game.save.stars)) !== stars0 || (await g(() => __game.trade.card.open))) fail('"goodbye" did something');
         // 5. the gift in the shop: the cap hers, the crown of feathers "від жителя", no "buy" under it
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        await tap('#shopTabs [data-tab=head]'); await calm();
+        await shopKind('head'); await calm();
         const wornHead = await g(() => __game.save.gear.head);   // what she wears: put back, the block leave checks it after a reload
         const tiles = await g(() => Object.fromEntries(['acorn_cap', 'feather_crown'].map((id) => [id, document.querySelector(`#shopItems [data-id=${id}]`)?.textContent ?? null])));
         if (tiles.acorn_cap === null || /жителя/.test(tiles.acorn_cap)) fail(`the acorn cap in the shop: ${JSON.stringify(tiles.acorn_cap)}, expected hers`);
@@ -10207,7 +10213,7 @@ async (ids) => {
         await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open');
         await tap('#btnShop');
         await until(() => !document.querySelector('#shop').classList.contains('hidden'), null, 'the fitting room did not open');
-        await tap('#shopTabs [data-tab=hair]');
+        await shopKind('hair');
         // (the colour re-paints her hairdo - wardrobe.hairColor - and the look's own colour of the hair stays)
         const hair = await g((h) => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== h && c !== 'own'), witch.hair);
         if (!hair) fail('the fitting room shows no other hair colour');
