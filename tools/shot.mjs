@@ -277,7 +277,7 @@ const SHOWS = {
   // step 3: the card of the ask, the key words of the sign, the word under the picture, its first letters (or the word
   // faint in its places), what the guest asks about marked, the numbers of the recipe's steps
   en_give: '#taskStage .give-card', tell: '#taskStage .tell-w.key', en_letter: '#taskStage .letter-word', en_word: '#taskStage .wl.first, #taskStage .word-slot[data-ghost]',
-  en_talk: '#taskStage .talk-mark', recipe: '#taskStage .recipe-n',
+  en_talk: '#taskStage .talk-mark',
   sum3: '#taskStage .it i', gap: '#taskStage .it.gone i', chain: '#taskStage .group em', exprs: '#taskStage .side .tf > .pt', story: '#taskStage .group em',
   // the numbers of the story as groups, the one too many crossed out; in a catch the sentences between crossed out
   riddle: '#taskStage .riddle-parts, #taskStage .riddle-s.crossed',
@@ -285,14 +285,14 @@ const SHOWS = {
 // The kinds of task no chain of the first world asks (they belong to later worlds): each is closed with its button -
 // PLAY-02, nothing recorded - in the block that opens it, not in a chain; the block names itself here.
 const OWN_CLOSE = { diff: 'diff', en_tap: 'en-tasks', en_count: 'en-tasks', note: 'en-tasks',
-  en_give: 'en-tasks', tell: 'en-tasks', en_letter: 'en-tasks', en_word: 'en-tasks', en_talk: 'en-tasks', recipe: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide', riddle: 'riddles',
+  en_give: 'en-tasks', tell: 'en-tasks', en_letter: 'en-tasks', en_word: 'en-tasks', en_talk: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide', riddle: 'riddles',
   ...Object.fromEntries(Object.keys(LOGIC_QUESTIONS).map((t) => [t, 'logic'])) };
 // What gives the answer away (HINTS.md, "Проверка ступени 1"): after the first mistake none of it may be on screen (R16).
 const GIVEAWAY = ['#taskStage .it i', '#taskStage .group em', '#taskStage .dots', '#task .grow', '#task .shrink', '#task .alike', '#taskStage.units',
   '#task .pulse', '#taskStage.watch', '#taskStage .track', '#task .try', '#task .own', '#task .glow', '#task .away', '#taskStage .it.hit',
   '#taskStage .up', '#taskStage .dots-up', '#taskStage .cell.said', '#taskStage .side .tens', '#taskStage .en-pic.outline', '#taskStage .en-word', '#taskStage .note-w.key',
   '#taskStage .give-card', '#taskStage .tell-w.key', '#taskStage .letter-word', '#taskStage .wl.first', '#taskStage .word-slot[data-ghost]', '#taskStage .talk-mark',
-  '#taskStage .recipe-n', '#taskStage .recipe-find.outline', '#taskStage .riddle-parts', '#taskStage .riddle-s.crossed'].join(', ');
+  '#taskStage .riddle-parts', '#taskStage .riddle-s.crossed'].join(', ');
 let origin, host, basePath;
 try { ({ origin, hostname: host, pathname: basePath } = new URL('.', url)); } catch { usage(`bad url "${url}"`); }
 const T = (ms) => Math.round(ms * slow);
@@ -6064,7 +6064,7 @@ async (ids) => {
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'fairy/stones', state: fairy.stones ? 'got' : 'sil', fresh: fairy.stonesFresh, icon: '🎵' }, { id: 'fairy/caterpillar', state: fairy.cat ? 'got' : 'sil', fresh: fairy.catFresh, icon: { cocoon: '🌿', flown: '🦋' }[fairy.cat] ?? '🐛' }, { id: 'fairy/crown', state: fairy.crown ? 'got' : 'sil', fresh: fairy.crownFresh, icon: '👑' }, { id: 'fairy/castle_door', state: fairy.door ? 'got' : 'sil', fresh: fairy.doorFresh, icon: fairy.door === 'lit' ? '🏮' : '🚪' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'forest/sprouts', state: 'sil', fresh: false, icon: '🌱' }, { id: 'forest/wings', state: 'sil', fresh: false, icon: '🍃' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'fairy/stones', state: fairy.stones ? 'got' : 'sil', fresh: fairy.stonesFresh, icon: '🎵' }, { id: 'fairy/caterpillar', state: fairy.cat ? 'got' : 'sil', fresh: fairy.catFresh, icon: { cocoon: '🌿', flown: '🦋' }[fairy.cat] ?? '🐛' }, { id: 'fairy/crown', state: fairy.crown ? 'got' : 'sil', fresh: fairy.crownFresh, icon: '👑' }, { id: 'fairy/castle_door', state: fairy.door ? 'got' : 'sil', fresh: fairy.doorFresh, icon: fairy.door === 'lit' ? '🏮' : '🚪' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'forest/sprouts', state: 'sil', fresh: false, icon: '🌱' }, { id: 'forest/wings', state: 'sil', fresh: false, icon: '🍃' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
             { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }, { id: 'sweet/fence', state: 'sil', fresh: false, icon: '🍪' }, { id: 'sweet/figure', state: 'sil', fresh: false, icon: '🧩' }, { id: 'sweet/wings', state: 'sil', fresh: false, icon: '🍯' },
             // the Tree in bloom (WORLD-06): the hub's row after the worlds', a silhouette where she has been to the hub - a whole
             // session comes here from it; no block plays the final chapter before this one
@@ -6742,7 +6742,7 @@ async (ids) => {
           await page.locator('#task:not(.hidden) #taskStage > *').first().waitFor({ timeout: 20000 }).catch(() => fail(`${type}: the panel did not open`));
         };
         // with the kinds of step 3 (docs/18): each a skill of its own
-        const SKILL_OF = { en_tap: 'en_words', en_count: 'en_words', note: 'read', en_give: 'en_phrases', tell: 'read', en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases', recipe: 'read' };
+        const SKILL_OF = { en_tap: 'en_words', en_count: 'en_words', note: 'read', en_give: 'en_phrases', tell: 'read', en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases' };
         const KINDS = Object.keys(SKILL_OF);
         for (const type of KINDS) {
           const skill = await g((k) => JSON.stringify(__game.save.skills[k] ?? null), SKILL_OF[type]);
@@ -7988,7 +7988,7 @@ async (ids) => {
           late: Object.fromEntries(late.map((k) => [k, __game.save.skills[k] ?? null])) }), LATE);
         let told = '';
         await holdAchDuring(async () => {
-          // Pip met (no meeting over the board), a stash whose speed potion lacks a feather, no session yet today; every
+          // Pip met (no meeting over the board), a stash with a mushroom, no session yet today; every
           // late skill of the board played once - the card at its fullest, as a child's who has played them (PLAY-67)
           await g((late) => {
             const s = __game.save; s.pip = { ...s.pip, met: true }; s.stash = { mushroom: 2 };
@@ -8011,7 +8011,7 @@ async (ids) => {
           if (advice.card !== 'add' || advice.done || advice.button !== 'add' || advice.cat !== '🐱' || advice.all !== 1) fail(`the cat's advice on the card: ${JSON.stringify(advice)} (addition with the cat, one button, not done expected)`);
           await until(() => window.__boardLines.includes('board_advice'), null, 'the cat did not say its advice as the card opened');
           const card = await g(() => { const c = document.querySelector('#board .bd-card'); return { offer: __game.hub.board().card.offer, h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
-          if (card.offer[0] !== 'feather') fail(`the finds to earn ${JSON.stringify(card.offer)}: the feather the speed potion lacks first`);
+          if (card.offer.length !== 3) fail(`the finds to earn ${JSON.stringify(card.offer)}: three expected (the cauldron's four recipes ask the finds of the worlds open)`);
           if (card.scrolls || card.room < 24 + 16) fail(`the board's card leaves too little room in ${mode}: ${JSON.stringify(card)} (24 px to spare expected)`);
           // a skill's name breaks between its words only (fitNames, src/ui/trainer.ts): no word left broken or sticking out
           const names = () => g(() => [...document.querySelectorAll('#board .bd-skill .nm')].map((n) => ({ name: n.textContent, px: getComputedStyle(n).fontSize, squeezed: n.classList.contains('squeezed'), out: n.scrollWidth > n.clientWidth + 0.5 })));

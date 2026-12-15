@@ -1842,6 +1842,7 @@ async function hubScenarios({ url, shots, fail: report }) {
         const pot = await p.g(() => __game.hub.cauldron());
         await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [pot.x, pot.z]);
         await p.gameSeconds(1);
+        pot.calling = (await p.g(() => __game.hub.cauldron())).calling;   // the forest was opened just now: the call is written on the next half second
         // the call (PLAY-37): finds enough for the fireflies' potion - the brew glows its colour
         if (!pot.calling) fail(`keepsakes: finds enough for a potion, the cauldron does not call (${JSON.stringify(pot)})`);
         await p.shot('hub-cauldron-call.png');
