@@ -68,7 +68,6 @@ export const BLOCKS = [
   'prologue',       // the prologue «Ліра» (src/game/prologue.ts): two contexts of its own - a new save with ?hero=new (no name, the prologue by taps, then the introduction; none after a reload; the book; none without the flag), a first launch without network (none, the pack comes later, once at the next launch, «Пропустити»); a new game begun at home (?morning: the family room with no prologue, its parts on her way out - bridge, Tree, arch - then the introduction)
   'seasons',        // the seasons (WORLD-31): the pack of the seasons brought, the winter of the first world pinned and loaded - snow, the cat's word said and kept; the fox's snowman (a wrong move, solved, +3, the sticker kept); loaded again - the snowman in the pack
   'changes',        // «Що змінилось у світах» (PLAY-54): the shelf's second page by its own save - a silhouette, a mark in colour and new, one known by its world's flag; a tap tells it; eight tiles
-  'fly',            // the flight on bought wings: the butterfly's up to the ceiling, a glide, the button down, landed by a task
   'perch',          // a place to sit up high (2026-12-09): a rock of the waterfall glade - «Посидіти», sits on its edge, a move gets her up
   'dare',           // «А складніше зможеш?» (LEARN-28): the card after a clean solve, put off, taken with a mistake, taken and solved - her level; not in the climb, not with a level fixed
   'cpa',            // the steps «things → picture → numbers» of the number tasks: each task at each step pictured, solved
@@ -430,7 +429,7 @@ export const GROUPS = {
   // past the 60 % of TRY_LIMITS), the block collect alone 564-602 s of it on desktop and desktop-tall, these three
   // 460 s. Both task blocks need a finished chain with addition in it (the unicorn's) and put the skills back as they
   // were; the picture lost reads nothing of any block.
-  wide: { save: () => unicornDone(), friends: [], blocks: ['wide', 'dare', 'fly', 'perch', 'daytime', 'lanterns', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  wide: { save: () => unicornDone(), friends: [], blocks: ['wide', 'dare', 'perch', 'daytime', 'lanterns', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
   // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
   // the shelf's page of what changed in the worlds (PLAY-54) sets its own save: here, a piece with room (TRY_LIMITS, tools/ci-pieces.mjs)

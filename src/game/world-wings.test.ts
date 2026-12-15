@@ -1,7 +1,6 @@
 /** The wings of the worlds (./world-wings.ts): a resident's, for a potion of its world and stars. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave } from '../core/save';
-import { ceilingOf, OTHER_CEILING, OWN_CEILING } from './flight-wings';
 import { GEAR, MODEL_IDS } from './gear';
 import { BUILT } from './gear-shapes';
 import { CATALOG } from './shop';
@@ -45,8 +44,7 @@ describe('the wings of the worlds', () => {
     expect(offerNow(ws, LEAF)).toBe(false);
   });
 
-  it('each pair is worn on the back, built by code, never sold, and lifts to 6 m in its own world, 4 elsewhere', () => {
-    const worlds = { wings_leaf: 'forest', wings_fin: 'sea', wings_caramel: 'sweet', wings_cloud: 'sky' } as const;
+  it('each pair is worn on the back, built by code, never sold', () => {
     for (const id of WORLD_WINGS_IDS) {
       expect(GEAR[id].slot).toBe('wings');
       expect(MODEL_IDS).toContain(id);
@@ -55,9 +53,6 @@ describe('the wings of the worlds', () => {
       expect(item.reward).toBe('trade');
       const g = BUILT[id]();
       expect(g.getObjectByName('wing_l') && g.getObjectByName('wing_r')).toBeTruthy();
-      expect(ceilingOf(id, worlds[id])).toBe(OWN_CEILING);
-      expect(ceilingOf(id, 'fairy')).toBe(OTHER_CEILING);
-      expect(ceilingOf(id, 'hub')).toBe(OWN_CEILING);
     }
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
-import { COLLECT_KINDS, collectProblems, isHigh } from '../../game/collections';
+import { COLLECT_KINDS, collectProblems } from '../../game/collections';
 import { easelStand } from '../../game/easel-place';
 import { COLLECT, DAILY_PLACES, STEP_UP, SUPPORTS, support } from './collect';
 import { colliders, ground } from './index';
@@ -19,8 +19,8 @@ vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
 type P = { x: number; z: number };
 const near = (a: P, b: P) => Math.hypot(a.x - b.x, a.z - b.z);
-/** The finds on the ground and on a support: the drops up high are apart. */
-const sets = COLLECT.items.filter((i) => !isHigh(i.kind));
+/** The finds on the ground and on a support. */
+const sets = COLLECT.items;
 const PARTS = Object.keys(LANDS) as LandId[];
 /** m from the nearest way; from the yard's middle paths lead to every land. */
 const way = (p: P) => Math.min(...PARTS.filter((l) => l !== 'yard').map((l) => toPath(p.x, p.z, l as Exclude<LandId, 'yard'>)));
@@ -39,13 +39,12 @@ function solid(): { x: number; z: number; r: number }[] {
 }
 
 describe('the collections of the reserve (PLAY-25, the customer\'s word of 2026-12-14)', () => {
-  it('pebbles and eggshells, six of each, one of each in every part; three drops up high', () => {
+  it('pebbles and eggshells, six of each, one of each in every part', () => {
     expect(collectProblems(COLLECT)).toEqual([]);
     for (const kind of ['pebble', 'eggshell'] as const) {
       expect(COLLECT_KINDS[kind].world).toBe('reserve');
       expect(COLLECT.items.filter((i) => i.kind === kind).map((i) => landOf(i.x, i.z, 0)).sort(), kind).toEqual([...PARTS].sort());
     }
-    expect(COLLECT.items.filter((i) => isHigh(i.kind))).toHaveLength(3);
     expect(DAILY_PLACES.map((p) => landOf(p.x, p.z, 0)).sort()).toEqual([...PARTS].sort());
   });
 
@@ -97,12 +96,5 @@ describe('the collections of the reserve (PLAY-25, the customer\'s word of 2026-
       expect(sets.some((i) => i.way === 'hop' && i.x === s.x && i.z === s.z && i.y > s.top)).toBe(true);
     }
     colliders.length = 0;
-  });
-
-  it('a drop up high is within her reach across: not inside an obstacle of the house, the oak or the berg', () => {
-    // what keeps her out as she flies (./scenery.ts), with her own radius; TAKE_R is 1 m
-    const walls = [...[-1, 0, 1].map((i) => ({ x: HOUSE.x + i * 2, z: HOUSE.z, r: 1.9 })),
-      { x: LANDS.forest.x - 2, z: LANDS.forest.z - 3, r: 1 }, { x: LANDS.polar.x - 7, z: LANDS.polar.z - 5, r: 2.6 }];
-    for (const d of COLLECT.items.filter((i) => isHigh(i.kind))) for (const w of walls) expect(near(w, d), `(${d.x}, ${d.z})`).toBeGreaterThan(w.r + 0.4 - 1);
   });
 });

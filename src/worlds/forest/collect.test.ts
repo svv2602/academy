@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { collectProblems, isHigh } from '../../game/collections';
+import { collectProblems } from '../../game/collections';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { ALTAR, EASEL, HALF, HOLLOW, LANDMARKS, MAZE_END, MAZE_IN, OWL_TREE, PATHS, SECRET_CLEARINGS, STREAM_HALF, ZONES, inMaze } from './layout';
 import { lineDist, pathDist, streamDist } from './terrain';
@@ -8,8 +8,8 @@ import { placeTrees, villageHouses } from './scenery';
 import { FIND_CLEAR, placePlants } from './undergrowth';
 import { easelStand } from '../../game/easel-place';
 
-/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
-const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+/** The finds on the ground and a jump high. */
+const GROUND = COLLECT.items;
 
 /** The squirrel's tracks (the last path of the map): Shustrik's nuts lie along them (./tracks.ts). */
 const TRACKS = PATHS[PATHS.length - 1];

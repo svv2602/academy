@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../core/util';
 import { GRAVITY, tuning } from '../../core/tuning';
-import { TAKE_R, TAP_R, collectProblems, reaches, isHigh } from '../../game/collections';
+import { TAKE_R, TAP_R, collectProblems, reaches } from '../../game/collections';
 import { COLLECT, DAILY_PLACES, OAKS, STEP_UP, SUPPORTS, clearOfFinds, support } from './collect';
 import { EASEL, CASTLE, CHEST, CRYSTAL, GLADE, HOUSE, MYSTERY_SPOTS, PATCH, POND, SHOP_SIGN, SPAWN, UNICORN, WORLD_R } from './layout';
 import { QUESTS, SHRINE } from './quests';
@@ -10,8 +10,8 @@ import { easelStand } from '../../game/easel-place';
 import { height, pathDist } from './terrain';
 import { BOULDERS } from './hiding';
 
-/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
-const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+/** The finds on the ground and a jump high. */
+const GROUND = COLLECT.items;
 
 /** m: how far from the middle of the pond she wades at most (./terrain.ts `resolve`). */
 const WADE = POND.r - 1.3;

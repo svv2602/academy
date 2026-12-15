@@ -6843,80 +6843,6 @@ async (ids) => {
         await g(([was, fixed]) => { __game.save.skills = JSON.parse(was); __game.save.fixed.add = fixed; }, [skillsBefore, fixedBefore]);
         console.log(`dare: after the unicorn's game of level 3 solved cleanly the unicorn asked and the card came (buttons ${card.b.map((x) => `${x.text} ${x.w}x${x.h}`).join(', ')}); put off - nothing more; taken with a mistake - a star, the level stayed, the example not kept; taken and solved cleanly - addition on level 4; no card in the fast climb nor with the level fixed`);
       }
-      // ---- the flight on bought wings (src/game/flight-wings.ts; the customer's words of 2026-12-07 and «да» to the button
-      // down of 2026-12-08) ----
-      // The butterfly's wings put on (her first world: their own, 6 m), under a low rainbow drop: Space held - one rise (the
-      // drop taken on the way, a star) from the ground to the
-      // ceiling over the relief and a hover under it, never above (picture fly-top in every size; on a touch screen the
-      // button down is on the screen then, measured with the rest); let go - a glide, slower than a jump's fall; the button
-      // down held (by its own press on a touch screen, C on a computer) - quicker down, no fall; then a task opened in the
-      // air takes the controls - she lands quickly and stands; closed with its cross, nothing recorded. Short in game time
-      // (the runner plays it ×25 slower): the lower ceiling of wings of another world is held by the unit tests. What it
-      // changed in the save is put back after it: the wings worn, the cat's word of holding the button (fly_hint) told; the
-      // rainbow drop she takes on her way up (a low one of the first world, a star) stays found, as the star stays won.
-      if (has('fly')) {
-        const fail = (what) => { throw new Error(`fly: ${what}`); };
-        const was = await g(() => ({ wings: __game.save.gear.wings ?? null, told: [...(__game.save.pip?.told ?? [])] }));
-        // under the first low rainbow drop of the world (src/game/collections.ts isHigh): she takes it on her way up
-        const drop = await g(() => __game.collect.items.find((i) => i.kind === 'rainbow' && !i.taken && i.y - i.ground < 6) ?? null);
-        if (!drop) fail('no rainbow drop up high to fly to in the first world');
-        await g((d) => { __game.teleport(d.home.x, d.home.z); __game.cam.yaw = 0; __game.save.gear.wings = 'wings_butterfly'; __game.gear.set('wings', 'wings_butterfly'); }, drop);
-        const starsBefore = await g(() => __game.save.stars);
-        await framesDrawn(2);
-        // her height over the relief under her (not over a roof: the ground's height at her x and z)
-        const air = () => g(() => { const p = __game.hero.root.position, y = p.y; __game.teleport(p.x, p.z); const ground = p.y; p.y = y; return { over: y - ground, y }; });
-        const downShown = () => g(() => !document.getElementById('btnDown').classList.contains('hidden'));
-        if (touch && (await downShown())) fail('the button down is on the screen with her on the ground');
-        // 1. up: Space held until she hovers (her height still for a while) - 6 m at most, 5.9 at least
-        await page.keyboard.down('Space');
-        let top;
-        try {
-          await gameFor(() => { const h = __game.hero.root.position.y; const w = window.__flyTop ??= { h, t: __game.time }; if (Math.abs(h - w.h) > 0.01) { w.h = h; w.t = __game.time; } return __game.time - w.t > 0.4 && h > 1; }, null, 8)
-            .catch(() => fail('Space held: she did not come to hover under the ceiling in 8 s of game time'));
-          top = await air();
-          const took = await g((id) => ({ taken: __game.collect.items[id].taken, found: __game.save.worlds.fairy.found.includes(id), stars: __game.save.stars }), drop.id);
-          if (!took.taken || !took.found || took.stars < starsBefore + 1) fail(`on her way up under the rainbow drop ${drop.id} (${(drop.y - drop.ground).toFixed(1)} m up) it is ${took.taken ? '' : 'not '}taken, ${took.found ? '' : 'not '}in the save, the stars ${starsBefore} -> ${took.stars}`);
-          if (!(top.over > 5.9 && top.over <= 6 + 1e-3)) fail(`Space held in the butterfly's wings in their own world: she hovers ${top.over.toFixed(3)} m over the relief, 6 m expected (the ceiling, never above)`);
-          if (touch && !(await downShown())) fail('up in the air the button down is not on the screen');
-          await shot('fly-top');
-        } finally { await page.keyboard.up('Space'); await g(() => { delete window.__flyTop; }); }
-        // 2. let go: a glide for 0.6 s of game time - down, slowly
-        const t0 = await g(() => __game.time);
-        await gameFor((t) => __game.time - t > 0.6, t0, 5).catch(() => fail('the game time did not run on in the glide'));
-        const glided = await air();
-        const glideV = (top.y - glided.y) / 0.6;
-        if (!(glideV > 0.1 && glideV < 2)) fail(`let go at the ceiling she came down ${(top.y - glided.y).toFixed(2)} m in 0.6 s of game time: a glide (1.2 m/s at most) expected, not a hover nor a fall`);
-        // 3. the button down held for 0.6 s of game time: quicker than the glide, no fall
-        const t1 = await g(() => __game.time);
-        let box = null;
-        if (touch) {
-          box = await page.locator('#btnDown').boundingBox();
-          if (!box) fail('in the glide the button down is not on the screen');
-          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-        } else await page.keyboard.down('KeyC');
-        let dived;
-        try {
-          await gameFor((t) => __game.time - t > 0.6, t1, 5).catch(() => fail('the game time did not run on with the button down held'));
-          dived = await air();
-        } finally { if (touch) await page.mouse.up(); else await page.keyboard.up('KeyC'); }
-        const diveV = (glided.y - dived.y) / 0.6;
-        if (!(diveV > glideV + 0.5 && diveV < 3.5)) fail(`the button down held 0.6 s: down ${(glided.y - dived.y).toFixed(2)} m (${diveV.toFixed(2)} m/s, the glide ${glideV.toFixed(2)}): quicker than the glide and 3 m/s at most expected`);
-        // 4. a task opened in the air takes the controls: she lands quickly and stands; its cross closes it
-        if (!(dived.over > 0.5)) fail(`after the button down she is ${dived.over.toFixed(2)} m over the ground already: nothing left to land`);
-        await g(() => { void __game.task('add', 1); });
-        await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 10).catch(() => fail('the task opened in the air did not come'));
-        await gameFor(() => { const p = __game.hero.root.position, y = p.y; __game.teleport(p.x, p.z); const ground = p.y; p.y = y; return y - ground < 0.01; }, null, 5)
-          .catch(() => fail('with a task open she did not land in 5 s of game time'));
-        if (touch && (await downShown())) fail('with a task open the button down is still on the screen');
-        await tapOn('#taskClose').catch((e) => fail(`the task cannot be closed: ${why(e)}`));
-        await controlsBack(30, 'fly: the task closed');
-        if (touch && (await downShown())) fail('landed, the button down is still on the screen');
-        // the cat's word of holding the button (asked at the first jump in these wings) said, the voice silent again
-        await gameFor(() => (__game.save.pip?.told ?? []).includes('fly_hint'), null, 20).catch(() => fail('the cat\'s word of holding the button (fly_hint) was not said'));
-        await quiet('fly');
-        await g((w) => { __game.save.gear.wings = w.wings; __game.gear.set('wings', w.wings); if (__game.save.pip) __game.save.pip.told = w.told; }, was);
-        console.log(`fly: the butterfly's wings in their own world - up to ${top.over.toFixed(2)} m over the relief and a hover, the rainbow drop ${drop.id} taken on the way up; let go a glide ${glideV.toFixed(2)} m/s; the button down ${diveV.toFixed(2)} m/s${touch ? ` (its own press, ${Math.round(box.width)}x${Math.round(box.height)} px)` : ' (C)'}; a task opened in the air landed her, closed with its cross`);
-      }
       // ---- A place to sit up high in the first world (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): a rock
       // of the waterfall glade's ring (`__game.perchAt`) - she is put over it and lands on it, the button «Посидіти», a press
       // (E) - she sits on its edge (the clip Sit), a picture; a move - she gets up and walks off. Nothing is saved. ----
@@ -8756,9 +8682,8 @@ async (ids) => {
         // a character near: a tap there would walk her to it)
         const home = await g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z, yaw: __game.cam.yaw, heading: __game.hero.heading }));
         const items = await g(() => __game.collect.items);
-        // the rainbow drops up high (taken in flight, the block fly) are not of the sets nor the picture
-        const low = items.filter((i) => i.kind !== 'rainbow'), drops = items.length - low.length;
-        if (low.length !== 30 || drops !== 3) fail(`${low.length} finds in the world and ${drops} rainbow drops up high, not 24 of the sets, 6 pieces of the picture and 3 drops`);
+        // 24 of the sets and 6 pieces of the picture (the rainbow drops up high are gone with the flight, 2026-12-15)
+        if (items.length !== 30) fail(`${items.length} finds in the world, not 24 of the sets and 6 pieces of the picture`);
         const of = (kind, way) => items.find((i) => i.kind === kind && i.way === way && !i.taken) ?? fail(`no ${kind} to take by "${way}"`);
         const taken = (id) => g((id) => __game.collect.items[id].taken && (__game.save.worlds.fairy.found ?? []).includes(id), id);
         const stars = () => g(() => __game.save.stars);
@@ -8916,7 +8841,7 @@ async (ids) => {
         await until(() => !document.querySelector('#bookCollect').classList.contains('hidden'), null, 'the tab of the collections did not open', 5);
         // the sets' rows (the row of the special finds, PLAY-41, is checked by the block of the book with every world)
         const page2 = await g(() => ({ rows: [...document.querySelectorAll('#collect .crow:not(.specials)')].map((r) => ({ kind: r.dataset.kind, got: +r.dataset.got, cells: r.querySelectorAll('.cell').length, sil: r.querySelectorAll('.cell.sil').length, whole: r.classList.contains('whole') })),
-          found: (__game.save.worlds.fairy.found ?? []).filter((i) => __game.collect.items[i]?.kind !== 'rainbow').length, say: document.querySelector('#collectSay').textContent }));
+          found: (__game.save.worlds.fairy.found ?? []).filter((i) => __game.collect.items[i]).length, say: document.querySelector('#collectSay').textContent }));
         const left = [];
         if (page2.rows.length !== 4) left.push(`${page2.rows.length} rows, not 4`);
         for (const r of page2.rows) { if (r.cells !== 6) left.push(`${r.kind}: ${r.cells} cells`); if (r.cells - r.sil !== r.got) left.push(`${r.kind}: ${r.got} found, ${r.cells - r.sil} in colour`); }
@@ -9075,10 +9000,8 @@ async (ids) => {
           const p1 = await page();
           kinds = p1.tiles.filter((t) => t.kind !== 'none').map((t) => t.kind);
           // the kinds of the fairies' sets she has found one of at least, in the order of the world's list: not the pieces of
-          // the picture, nor the finds up high taken in flight (the rainbow drops: not a set - src/game/satchel.ts takes
-          // isSet kinds only; a find up high is exactly one taken by "fly", src/game/collections.ts checks it). A whole
-          // session flies to one before this block (2026-12-08, the probe of a session): the pieces never see it
-          const want = await g(() => { const out = []; for (const it of __game.collect.items) if (it.kind !== 'piece' && it.way !== 'fly' && it.taken && !out.includes(it.kind)) out.push(it.kind); return out; });
+          // the picture (src/game/satchel.ts takes isSet kinds only)
+          const want = await g(() => { const out = []; for (const it of __game.collect.items) if (it.kind !== 'piece' && it.taken && !out.includes(it.kind)) out.push(it.kind); return out; });
           if ([...kinds].sort().join() !== [...want].sort().join()) fail(`the page shows ${kinds.join(', ')}, the finds found are ${want.join(', ')}`);
           if (p1.tiles[p1.tiles.length - 1]?.kind !== 'none') fail('no ✕ after the kinds');
           if (p1.tiles.filter((t) => t.sel).map((t) => t.kind).join() !== 'mushroom') fail(`ringed: ${p1.tiles.filter((t) => t.sel).map((t) => t.kind).join(', ') || 'none'}, the mushroom expected`);

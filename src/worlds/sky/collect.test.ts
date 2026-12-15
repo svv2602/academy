@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { COLLECT_KINDS, collectProblems, isHigh } from '../../game/collections';
+import { COLLECT_KINDS, collectProblems } from '../../game/collections';
 import { easelStand } from '../../game/easel-place';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { FRIENDS, PUSHOK, RAYS } from './index';
@@ -12,8 +12,8 @@ import { placeTrees } from './scenery';
 import { millOf, nestOf } from './secrets';
 import { islandAt, lineDist, pathDist } from './terrain';
 
-/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
-const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+/** The finds on the ground and a jump high. */
+const GROUND = COLLECT.items;
 
 // the world's module draws the glow of the sparks on a canvas as it loads (src/game/fx.ts): not needed here
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));

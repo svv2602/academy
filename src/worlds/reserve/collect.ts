@@ -1,10 +1,10 @@
 import type { CollectDef, CollectItem } from '../../game/collections';
-import { HOUSE, LANDS } from './layout';
+import { LANDS } from './layout';
 
 /**
  * The collections of «Заповідник» (PLAY-25, the customer's word of 2026-12-14): only what nature has left by itself -
  * flat stony pebbles and empty eggshells, six of each, one of each in every part of the reserve (the yard and the five
- * lands), a few steps off a way; three rainbow drops up high and six pieces of a picture. Two of the eggshells lie on supports to jump up onto:
+ * lands), a few steps off a way; and six pieces of a picture. Two of the eggshells lie on supports to jump up onto:
  * on the stump of the forest and on a flat stone of the steppe. Their places are checked by ./collect.test.ts.
  */
 
@@ -38,10 +38,6 @@ export const COLLECT: CollectDef = {
     // eggshells, in the same order
     lies('eggshell', -8, 3.7), onTop(SUPPORTS[0]), onTop(SUPPORTS[1]), lies('eggshell', 25.2, -15.2),
     lies('eggshell', 14.6, 19.8), lies('eggshell', -19.9, 25.3),
-    // three rainbow drops up high: by the crown of the oak, before the house's eaves and, the highest, by the berg
-    { kind: 'rainbow', way: 'fly', x: LANDS.forest.x + 0.6, z: LANDS.forest.z - 1.4, y: 5.6 },
-    { kind: 'rainbow', way: 'fly', x: HOUSE.x + 2.6, z: HOUSE.z + 2.4, y: 5.3 },
-    { kind: 'rainbow', way: 'fly', x: LANDS.polar.x - 3.8, z: LANDS.polar.z - 4.5, y: 7.2 },
     // the pieces of the picture (PLAY-29), one in every part, set on the easel in the yard (./layout.ts EASEL); their
     // order is their cell of the frame, row by row
     ...[[10, 5], [-19, -5], [5, -21], [32, -10], [19, 26], [-18, 14]].map(([x, z]): CollectItem => ({ kind: 'piece', way: 'run', x, z, y: 0.35 })),

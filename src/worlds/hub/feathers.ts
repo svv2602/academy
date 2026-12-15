@@ -27,25 +27,13 @@ const at = (k: number, r: number): CollectItem => {
  * The six feathers, in the order they are given (their numbers in the save: only ever added to at the end); out on the
  * glade, the one of the day alone (CollectDef.shown, asked by the game each frame).
  */
-/**
- * m from the trunk's middle of the rainbow drops up high: over the way from an arch to the tree (the gaps between the
- * arches have the tree's low branches, the edge of the glade its ring of trees), under the crown (TREE.crown 15 m up).
- */
-export const HIGH_R = 9.5;
-const high = (k: number, y: number): CollectItem => {
-  const a = PORTALS[k].facing;
-  return { kind: 'rainbow', way: 'fly', x: Math.sin(a) * HIGH_R, z: Math.cos(a) * HIGH_R, y };
-};
 export const HUB_COLLECT: CollectDef = {
-  items: [at(0, FEATHER_R), at(2, FEATHER_R), at(4, FEATHER_R), at(1, FEATHER_R + 1.4), at(3, FEATHER_R), at(0, FEATHER_R + 3.2),
-    // three rainbow drops up high over the ways from three arches to the tree (src/game/collections.ts HIGH_LOW, HIGH_TOP): out every day
-    high(0, 5.3), high(2, 5.6), high(3, 7.2)],
-  shown: (ws) => { const i = featherOfDay(ws, featherDay()); return i === null ? HIGH_IDS : [i, ...HIGH_IDS]; },
+  items: [at(0, FEATHER_R), at(2, FEATHER_R), at(4, FEATHER_R), at(1, FEATHER_R + 1.4), at(3, FEATHER_R), at(0, FEATHER_R + 3.2)],
+  shown: (ws) => { const i = featherOfDay(ws, featherDay()); return i === null ? [] : [i]; },
 };
-/** The numbers of the feathers and of the rainbow drops in HUB_COLLECT. */
+/** The numbers of the feathers in HUB_COLLECT. */
 export const FEATHER_IDS = HUB_COLLECT.items.flatMap((it, n) => (it.kind === 'treefeather' ? [n] : []));
-const HIGH_IDS: readonly number[] = HUB_COLLECT.items.flatMap((it, n) => (it.kind === 'rainbow' ? [n] : []));
-/** The feathers found (the hub's found has the rainbow drops too). */
+/** The feathers found (an old save's found may still hold the numbers of the drops that were up high: they are not feathers). */
 export const feathersFound = (ws: Partial<WorldState>): number[] => (Array.isArray(ws.found) ? ws.found : []).filter((n) => FEATHER_IDS.includes(n));
 
 /** The gap of the feather `i` (where its bird sleeps). */

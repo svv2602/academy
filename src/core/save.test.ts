@@ -205,6 +205,21 @@ describe('startNewEra: the old game is set aside, the game begins anew (2026-12-
     expect(loadSave().stars).toBe(12);
   });
 
+  it('reads a save that held the flight on wings and the rainbow drops (taken in flight, gone 2026-12-15): wings worn, words told, drops found', () => {
+    const was = { ...defaultSave(), played: true, stars: 77 } as Save;
+    was.gear = { ...was.gear, wings: 'wings_butterfly' } as Save['gear'];
+    was.owned = [...(was.owned ?? []), 'wings_butterfly'] as Save['owned'];
+    was.pip = { ...(was.pip ?? {}), told: ['fly_hint', 'drop_first', 'fly_higher'] } as Save['pip'];
+    was.worlds = { ...was.worlds, fairy: { ...defaultWorld(), found: [0, 1, 30, 31, 32] } };
+    storeSave(was);
+    const back = loadSave();
+    expect(back.stars).toBe(77);
+    expect(back.gear.wings).toBe('wings_butterfly');
+    expect(back.pip?.told).toEqual(['fly_hint', 'drop_first', 'fly_higher']);
+    expect(back.worlds.fairy.found).toEqual([0, 1, 30, 31, 32]);
+    expect(worldState(back, 'fairy').found).toEqual([0, 1, 30, 31, 32]);
+  });
+
   it('never writes over the old game set aside once, and a second launch changes nothing', () => {
     storage.setItem(OLD_GAME, 'the first old game');
     storage.setItem(KEY, JSON.stringify({ v: 5, stars: 40 }));

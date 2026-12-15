@@ -4,8 +4,7 @@
  * its world's wings for a potion of that world and stars. On the choice of its talk («Обміняти») a card shows what goes - the
  * potion (from her stock) and the stars - and what comes; she has both: they go, the wings are hers ("my things", worn in
  * the fitting room, src/ui/shop.ts), its words of giving; she has not: the card says what is short, nothing goes. No penalty,
- * nothing to lose. In their own world they lift her to 6 m, elsewhere to 4 m (./flight-wings.ts WINGS_WORLD); in the sea
- * she swims, she does not fly there (the customer's «а»).
+ * nothing to lose. They are an outfit and a jump as any: there is no flight (the customer's «1 - убираем», 2026-12-15).
  *
  * The world names its resident (WorldDef of ./dialogue.ts `wings`): the shared code names none. Its lines are
  * `<who>_wings_offer` (said once, the first time the choice offers them) and `<who>_wings_give`, in the resident's voice.

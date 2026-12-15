@@ -29,15 +29,10 @@ const CLIPS: Record<string, string> = {
   Carry: 'Walk_Carry_Loop',
   // bending down: the find of the day picked up, a look into a burrow, kneeling at the easel and at a fence
   PickUp: 'PickUp_Table', Crouch: 'Crouch_Idle_Loop', Kneel: 'Fixing_Kneeling',
-  // flying in her wings (src/game/player.ts): up and hovering, then the glide once the button is let go (the customer's
-  // choice of 2026-12-14: «Swim_Idle + Swim_Fwd»); named apart from the sea's Float and Swim (WORLD_CLIPS), which that
-  // world lends from its own file
-  Hover: 'Swim_Idle_Loop', Glide: 'Swim_Fwd_Loop',
 };
 /**
  * Game names -> clips of the same library that a world may bring for the heroine in a file of its own (her "world
- * clips", `worldClips` below): the swimming of a water world (WorldDef.move). The shared hero/anims.glb holds the same two
- * clips under the names of flight (Hover, Glide), not these.
+ * clips", `worldClips` below): the swimming of a water world (WorldDef.move).
  */
 const WORLD_CLIPS: Record<string, string> = { Swim: 'Swim_Fwd_Loop', Float: 'Swim_Idle_Loop' };
 /**
@@ -75,9 +70,7 @@ export function carryIdle(idle: THREE.AnimationClip, carry: THREE.AnimationClip)
  * her feet up to 4.7 cm into the ground (the block heroine, 2026-12-11). `groundClips` puts each down by its lowest foot
  * against Idle's.
  */
-// (the flight's too: she lands from them - a foot of the treading or of the swimming forward under her standing feet would
-// go into the ground in the fade to Idle)
-const GROUNDED = ['Crouch', 'Jump', 'Land', 'Plant', 'Kneel', 'Hover', 'Glide'];
+const GROUNDED = ['Crouch', 'Jump', 'Land', 'Plant', 'Kneel'];
 /** The foot bones a pose stands on (the measure of the block heroine of tools/shot.mjs). */
 const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r'];
 /**

@@ -373,7 +373,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const notes: number[] = [];
   // The feather of the day (./feathers.ts): when the hub's found grows, today is its day, the bird of the next one falls
   // asleep on its branch; the first feather ever - the cat's word.
-  let foundN = feathersFound(ws).length;    // the feathers alone: a rainbow drop taken up high is no feather of the day
+  let foundN = feathersFound(ws).length;    // the feathers alone (an old save's found may hold other numbers)
   const sleep = () => tree.bird.show(birdAsleep(ws, featherDay()));
   /** The open arches whose world has its special find out today, not taken yet (PLAY-41, src/game/daily-find.ts). */
   const specialArches = () => { const day = dailyDay(); return portals.filter((p) => p.world !== null && !!specialOf(p.world) && specialDay(p.world, day) && save.worlds[p.world]?.daily !== day); };

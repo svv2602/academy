@@ -1,5 +1,5 @@
 import type { CollectDef, CollectItem } from '../../game/collections';
-import { DEFAULT_SCALE, PATHS, SCALE } from './layout';
+import { DEFAULT_SCALE, SCALE } from './layout';
 
 /**
  * The collections of the Enchanted Forest (PLAY-25, the customer's word of 2026-11-22, «А»): spruce cones and
@@ -26,10 +26,6 @@ export const COLLECT: CollectDef = {
     // on the easel in the village (./layout.ts EASEL); their order is their cell of the frame, row by row
     ...[[-0.5, -4.4], [-27.8, 58], [26.8, 45], [41.1, -40.8], [-34.3, -25.2], [30.7, 9.9], [-30.4, 6], [2.1, 60.6], [21.6, -14.8]]
       .map(([x, z]): CollectItem => ({ kind: 'piece', way: 'run', x: x * S, z: z * S, y: 0.35 })),
-    // three rainbow drops up high over the bends of the paths (clear of the trees' crowns, away from the residents):
-    // two within the hands of any wings that fly, one only of the wings of the world (src/game/collections.ts HIGH_LOW, HIGH_TOP)
-    { kind: 'rainbow', way: 'fly', ...PATHS[0][1], y: 5.3 }, { kind: 'rainbow', way: 'fly', ...PATHS[4][1], y: 5.6 },
-    { kind: 'rainbow', way: 'fly', ...PATHS[6][1], y: 7.2 },
   ],
   // the heroine at the arch into the sleeping forest: the beginning of its story, nothing told away
   picture: { image: 'story/forest/w2_intro_3', cols: 3, rows: 3 },

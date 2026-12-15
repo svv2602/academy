@@ -6,11 +6,9 @@ import { el, setAct } from '../ui/ui';
 import { catTap } from '../ui/welcome';
 import { guideState } from './guide-rule';
 import { swimRise, swimY } from './swim';
-import { ceilingOf, flightStep } from './flight-wings';
 import { EDGE_DROP, EDGE_IN, LEDGE_DROP, PERCH_CAM, PERCH_MIN, SEAT, UP_SPEED, edgeOf, onLedge, perched, perchedSwim, sinkOf } from './perch';
 import { createHeroActs, heroActs } from './hero-acts';
 import { parting } from './parting';
-import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
 import { CARRY_NAMES, SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
@@ -19,14 +17,6 @@ import type { Key } from '../ui/strings';
 import type { Game } from './context';
 import type { WorldFrame } from './loop';
 import type { WorldGround } from './world';
-
-/** m over the ground under her: the glide of her wings turns upright again below it, to land on her feet. */
-export const LAND_UPRIGHT = 1.5;
-/**
- * The pace of the glide's clip: the library's swimming forward strokes with the arms, at its own pace a breaststroke
- * plain to see; at half it is a slow beat of a flight (the lead 2026-12-14: slowed, not one still frame).
- */
-export const GLIDE_PACE = 0.5;
 
 /** A place the heroine can do something at: the last one that fits wins (the world lists them in that order). */
 
@@ -154,7 +144,7 @@ export function rearmed(d: number, again: number): boolean {
 
 export function createPlayer(g: Game): Player {
   const { hero, cat, cam, camera, touch, groundY, started } = g;
-  let vy = 0, grounded = true, rise = 0, flying = false, hintAsked = false, aloft = false;
+  let vy = 0, grounded = true, rise = 0, aloft = false;
   // a place to sit up high (./perch.ts): she stands on one (`perch`), sits there (`sitting`), gets up (`rising` s left of
   // the clip; she stays where she is meanwhile); the camera is the sitting's while she sits
   let perch = false, sitting = false, rising = 0;
@@ -309,7 +299,7 @@ export function createPlayer(g: Game): Player {
       hero.rename(swim ? SWIM_NAMES : acts.carrying ? CARRY_NAMES : null);
       if (swim) {
         // up while the button (Space) is held, down softly once let go (./swim.ts)
-        vy = 0; grounded = true; flying = false;
+        vy = 0; grounded = true;
         if (sitting) {
           // sitting on a top under water: she stays on it (a move, a jump or the button up stands her up, above)
           rise = 0; aloft = false; perch = true;
@@ -323,54 +313,34 @@ export function createPlayer(g: Game): Player {
       }
       else if (sitting) {
         // sitting where she sat (a top, or the rail of clouds on a ledge): no fall (a move, a jump stands her up, above)
-        rise = 0; vy = 0; grounded = true; flying = false; aloft = false; perch = true;
+        rise = 0; vy = 0; grounded = true; aloft = false; perch = true;
       }
       else {
         rise = 0;
         if (input.jump && grounded && canMove) {
           vy = tuning.jump * (g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump');
-          // the first jump in wings that fly: the cat's word of holding the button, once a game (./flight-wings.ts)
-          if (!hintAsked && ceilingOf(g.save?.gear?.wings, g.world?.id ?? '') > 0 && !(g.save?.pip?.told ?? []).includes('fly_hint')) {
-            hintAsked = true;
-            g.speech.later('fly_hint', 0, { then: (said) => { if (said) tellOnce(g.save, 'fly_hint'); else hintAsked = false; } });
-          }
         }
-        // in bought wings a held jump is a flight: up to the ceiling over the relief, a glide once let go, down quickly
-        // when something takes the controls (./flight-wings.ts), quickly and softly down while the button down is held;
-        // the free petals only jump
-        const ceiling = grounded ? 0 : ceilingOf(g.save?.gear?.wings, g.world?.id ?? '');
-        const down = input.downHeld && canMove;
-        if (ceiling > 0 && (flying || ((input.jumpHeld || down) && canMove))) {
-          flying = true;
-          ({ y: hp.y, vy } = flightStep({ y: hp.y, vy }, input.jumpHeld && canMove, groundY(hp.x, hp.z), ceiling, dt, !canMove, down));
-        } else [hp.y, vy] = jumpStep(hp.y, vy, dt);
+        [hp.y, vy] = jumpStep(hp.y, vy, dt);
         if (hp.y <= ground) {
           // landing on a springy top (WorldGround.bounce) from a jump or a fall throws her up again
           const spring = vy < -BOUNCE_FROM ? g.ground.bounce?.(hp.x, hp.z) ?? null : null;
           hp.y = ground;
           if (spring) { vy = spring; grounded = false; sfx('jump'); } else { vy = 0; grounded = true; }
-          flying = false;
         }
-        aloft = ceiling > 0 && !grounded;
         const relief = groundY(hp.x, hp.z);
         perch = perched(grounded, ground, relief, hp.y)
           || (!!g.ground.ledges && onLedge(grounded, ground, relief, hp.y, (x, z) => groundUnder(g.ground, groundY(x, z), x, z, hp.y + 0.01), hp.x, hp.z));
       }
       if (sitting && !perch) stand();
       // the umbrella of her season wear only in a free hand (src/game/hero.ts handFree; the new heroine only)
-      g.heroRig?.handFree?.(!swim && !acts.carrying && !flying);
+      g.heroRig?.handFree?.(!swim && !acts.carrying);
       // held facing the camera (a screen that dresses her: ./hero-acts.ts faceCamera), wherever the camera has gone
       if (acts.facing) { const yaw = Math.atan2(camera.position.x - hp.x, camera.position.z - hp.z); hero.heading = yaw; hero.root.rotation.y = yaw; }
       input.jump = false;
       const v = real(hp.x, hp.z, dt);
       if (!g.busy && !sitting && rising <= 0 && !acts.acting) {
-        // in the air: a jump, or the flight of her wings - up and hovering while the button is held, the glide once
-        // it is let go, upright again near the ground to land on her feet (./hero.ts Hover and Glide; a rig without
-        // them jumps)
-        if (!grounded) {
-          const air = flying && hero.has('Hover') ? (input.jumpHeld || hp.y - ground < LAND_UPRIGHT ? 'Hover' : 'Glide') : 'Jump';
-          hero.play(air, flying ? 0.3 : 0.12, air === 'Glide' ? GLIDE_PACE : 1);
-        }
+        // in the air: a jump
+        if (!grounded) hero.play('Jump', 0.12);
         // the clip by the speed asked for, its pace by the speed she goes at (src/game/stride.ts)
         else if (mag > 0.08) hero.play(speed > tuning.runFrom ? 'Run' : 'Walk', 0.18, pace(v, speed > tuning.runFrom ? GROUND.heroRun : GROUND.heroWalk));
         else hero.play('Idle', 0.25);
@@ -402,7 +372,7 @@ export function createPlayer(g: Game): Player {
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !canMove);
-      // the button down beside it only in the air in wings and high in the water (the customer's «да» of 2026-12-08)
+      // the button down beside it only high in the water (the customer's «да» of 2026-12-08)
       el.btnDown?.classList.toggle('hidden', !(canMove && aloft));
       if (input.act && near) run(near);
       input.act = false;

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectProblems } from '../../game/collections';
 import { FEATHER_IDS, HUB_COLLECT, birdAsleep, featherOfDay, featherTaken, gapOf, gapSide } from './feathers';
-import { PORTALS, PORTAL_R, RADIUS, TREE, arrivalAt, trunkR } from './layout';
+import { PORTALS, RADIUS, arrivalAt, trunkR } from './layout';
 import { STUMP, stumpAt, treeShape } from './tree-look';
 import { inPassage, placeGlade } from './glade-look';
 import { HUB_FLYOVER } from './flyover-path';
@@ -15,25 +15,16 @@ describe('the places of the feathers', () => {
     expect(collectProblems(HUB_COLLECT)).toEqual([]);
     expect(FEATHER_IDS.every((n) => HUB_COLLECT.items[n].way === 'run')).toBe(true);
     expect(FEATHER_IDS).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(HUB_COLLECT.items.slice(6).every((i) => i.kind === 'rainbow' && i.way === 'fly')).toBe(true);
+    expect(HUB_COLLECT.items).toHaveLength(6);
   });
 
-  it('the rainbow drops hang over the ways from the arches to the tree: past its roots, short of the arches, under its crown', () => {
-    for (const d of HUB_COLLECT.items.filter((i) => i.kind === 'rainbow')) {
-      const r = Math.hypot(d.x, d.z);
-      expect(r).toBeGreaterThan(trunkR(0) + 4);
-      expect(r).toBeLessThan(PORTAL_R - 2);
-      expect(d.y).toBeLessThan(TREE.crown - 5);
-    }
-  });
-
-  it('the rainbow drops up high are out every day; taken, they are no feather of the day and wake no bird', () => {
-    const highs = [6, 7, 8], today = '2026-12-08';
-    expect(HUB_COLLECT.shown!(ws({ found: [] }))).toEqual([0, ...highs]);
+  it('a save that still holds the numbers of the drops that hung up high (7-9 of the old list) reads as before: no feather, no bird', () => {
+    const today = '2026-12-08';
+    expect(HUB_COLLECT.shown!(ws({ found: [] }))).toEqual([0]);
     const w = ws({ found: [6, 7] });
     expect(featherOfDay(w, today)).toBe(0);
     expect(birdAsleep(w, today)).toBeNull();
-    expect(featherTaken(ws({ found: [6, 0] }), today)).toBe(true);    // the first feather, though a drop was taken before it
+    expect(featherTaken(ws({ found: [6, 0] }), today)).toBe(true);
     expect(featherOfDay(ws({ found: [0, 1, 2, 3, 4, 5, 6] }), today)).toBeNull();
   });
 

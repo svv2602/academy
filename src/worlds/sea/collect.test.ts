@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLECT_KINDS, collectProblems, isHigh } from '../../game/collections';
+import { COLLECT_KINDS, collectProblems } from '../../game/collections';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { CABIN, CASTLE, EASEL, CORAL_NEST, EDGE, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, SHIP, SQUARE_ARCH, ZONES } from './layout';
 import { placeLife } from './scenery';
@@ -7,8 +7,8 @@ import { shellsOf } from './secrets';
 import { pathDist } from './terrain';
 import { easelStand } from '../../game/easel-place';
 
-/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
-const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+/** The finds on the ground and a jump high. */
+const GROUND = COLLECT.items;
 
 const places = [...GROUND, ...DAILY_PLACES.map((p) => ({ ...p, kind: 'daily', way: 'run' }))];
 const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);

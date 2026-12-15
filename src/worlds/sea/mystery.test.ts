@@ -7,7 +7,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mysteryProblems } from '../../game/mystery';
 import { hiddenFromPath, nearestOn } from '../../game/mystery-hide';
-import { isHigh } from '../../game/collections';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { HIDE, SPIRE_WALL, spireOccluders } from './hiding';
 import {
@@ -24,8 +23,8 @@ const { BULCHIK, FRIENDS, sea: SEA } = await import('./index');
 const d = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const sh = shellsOf();
 const BUSY = [...Object.values(LANDMARKS), CABIN, CORAL_NEST, SQUARE_ARCH, ...sh.at, sh.front, SPAWN, EASEL, BULCHIK, ...FRIENDS, ...TOWERS];
-// the finds on the floor (the rainbow drops hang 5-7 m over it: no thing there)
-const FINDS = [...COLLECT.items.filter((i) => !isHigh(i.kind)), ...DAILY_PLACES];
+// the finds on the floor
+const FINDS = [...COLLECT.items, ...DAILY_PLACES];
 const life = placeLife(), LIFE = [...life.corals, ...life.kelp, ...life.rocks, ...life.reef, ...life.anemones];
 /** Out of the big things of the sea: each the same for a place and a spire. */
 const away = (p: { x: number; z: number }) => [
