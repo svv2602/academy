@@ -75,6 +75,11 @@ export function hideNotice() {
   el.start.classList.add('hidden');
 }
 
+/** Who speaks, in the bubble's corner: the cat is the drawn one (as at the windows' corners), a resident - the emoji of its face. */
+function speakerFace(speaker: string) {
+  const f = $('speaker');
+  if (speaker === '🐱') f.innerHTML = signHtml('tab-cat', '🐱'); else f.textContent = speaker;
+}
 let bubbleTimer = 0;
 /** The line the bubble shows now (its key and who says it): a new text of the same line does not pop it again. */
 let bubbleOf: { key: Key; speaker: string } | null = null;
@@ -84,7 +89,7 @@ export function bubble(key: Key | null, holdMs = 0, speaker = '🐱', text?: str
   // the same line shown, only its text new (a count going up, WORLD-15): the text changes, the bubble does not pop
   const same = !el.bubble.classList.contains('hidden') && bubbleOf?.key === key && bubbleOf.speaker === speaker;
   bubbleOf = { key, speaker };
-  $('speaker').textContent = speaker;
+  speakerFace(speaker);
   el.bubbleText.textContent = text ?? t(key);
   el.bubble.classList.remove('hidden');
   if (!same) { el.bubble.style.animation = 'none'; void el.bubble.offsetWidth; el.bubble.style.animation = ''; }
@@ -97,7 +102,7 @@ export function bubble(key: Key | null, holdMs = 0, speaker = '🐱', text?: str
 export function bubbleEnglish(text: string, translation: string, holdMs = 0, speaker = '🐦') {
   clearTimeout(bubbleTimer);
   bubbleOf = null;
-  $('speaker').textContent = speaker;
+  speakerFace(speaker);
   el.bubbleText.textContent = text;
   const small = document.createElement('small');
   small.className = 'bubble-en';
@@ -287,7 +292,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   const bookCard = $('book'), parents = $('parents');
   const show = (node: HTMLElement, v: boolean) => { node.classList.toggle('hidden', !v); coverBubble('card', v); on.open(v); };
   const renderBook = () => {
-    $('colTitle').textContent = t('col_title'); $('bookClose').textContent = t('close'); $('btnParents').textContent = t('parents');
+    $('colTitle').textContent = t('col_title'); $('bookClose').setAttribute('aria-label', t('close')); $('btnParents').textContent = t('parents');
     // the deal of the day not taken yet: a mark on the button (src/game/deal.ts)
     $('btnShop').innerHTML = `${iconHtml('shop')} ${t('shop')}`;
     $('shards').innerHTML = '';

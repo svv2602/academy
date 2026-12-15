@@ -70,9 +70,9 @@
 }
 
 /* a gift of a world not hers yet: the thing itself, muted (the customer approved this look), a small gift and the world's name */
-#shop .shop-items .tile.shut .wear { filter: saturate(.45); opacity: .6; }
+#shop .shop-items .tile.shut .wear { filter: saturate(.8); opacity: .85; }
 #shop .shop-items .tile .cap { white-space: nowrap; }
-#shop .shop-items .tile .gc { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; }
+#shop .shop-items .tile .gc { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; padding: 0 6px; box-sizing: border-box; font-size: 13px; }
 #shop .shop-items .tile .gc .ico { width: 16px; height: 16px; }
 /* the tiles from the top of the window, not from its middle */
 #shop .shop-card.win #shopItems { margin-top: 0; }
@@ -83,8 +83,8 @@
   #shop .shop-items .tile .wear { width: 100px; height: 90px; }
   #shop .shop-items .tile .ic { font-size: 64px; }
   #shop .shop-items .tile .ic .ico { width: 76px; height: 76px; }
-  #shop .shop-items .tile .gc { font-size: 18px; }
-  #shop .shop-items .tile .gc .ico { width: 22px; height: 22px; }
+  #shop .shop-items .tile .gc { font-size: 15px; gap: 0; }
+  #shop .shop-items .tile .gc .ico { width: 20px; height: 20px; }
   #shop .shop-items .tiles { gap: 12px; }
   #shop .shop-card.win { width: min(50vw, 540px); }
 }

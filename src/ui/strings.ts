@@ -329,7 +329,7 @@ const S = {
     part_eclairbench: 'Лавка-еклер', part_cloudswing: 'Гойдалка-хмаринка',
     seed_raspberry: 'Насіння малини', seed_blueberry: 'Насіння чорниці', seed_watermelon: 'Насіння кавуна', seed_cottoncandy: 'Насіння цукрової вати', seed_starflower: 'Насіння зоряної квітки',
     talk_play: 'Грати', talk_trade: 'Обмін', talk_bye: 'Бувай', trade_go: 'Обміняти', trade_later: 'Не зараз',
-    trade_have: 'у тебе {n}', trade_left: 'залишиться {n}', trade_short: 'ще {n}', shop_trade: 'подарунок', shop_trade_get: 'Подарунок жителя — за обмін знахідками',
+    trade_have: 'у тебе {n}', trade_left: 'залишиться {n}', trade_short: 'ще {n}', shop_trade: 'Подарунок', shop_trade_get: 'Подарунок жителя — за обмін знахідками',
     // the names under the pictures of a trade's card (src/ui/trade.ts, the customer's «подписи», 2026-12-15): a find as "one|many",
     // a thing and a potion by one name; written, never said
     find_butterfly: 'Метелик|Метелики', find_acorn: 'Жолудь|Жолуді', find_mushroom: 'Грибочок|Грибочки', find_feather: 'Пірʼїнка|Пірʼїнки',

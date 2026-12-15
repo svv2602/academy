@@ -337,11 +337,7 @@ under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-
 `src/ui/signs/shop-season.webp` (2026-12-15) is the picture of the season scarf of the section above (`public/models/hero-season/icons/season-scarf.webp`, Tripo v3.1 through Magnific, CC0) cut to 96x96 as the other signs.
 Made into webp of 96 px by trimming, squaring and `sharp` (at most 4 KB each).
 
-`src/ui/frames/vine.webp` — the frame of the menus' large cards (the shop, the book; a vine with pink and lilac flowers and
-golden stars) — generated with the model Seedream 5.5 through the Magnific service on 2026-12-10/11 (paid Plus subscription),
-dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-11 («да,
-рисуем, страницы сказочной книги»). Made into a 9-slice of its corners and a run of each edge, its paper made transparent, by
-`sharp`.
+(`src/ui/frames/vine.webp`, the vine frame of the shop and the book, was taken out on 2026-12-15 when the windows moved to the parchment frame.)
 
 `src/ui/frames/thin.webp` (the thin frame of the small cards of a choice and a trade: a golden line with sprigs at its corners)
 and `src/ui/frames/scroll.webp` (the cat's line: an unrolled scroll) — generated with the model Seedream 5.5 through the

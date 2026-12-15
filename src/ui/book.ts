@@ -258,9 +258,13 @@ function renderShelf(save: Save, world: WorldEntry | null) {
     // the postcard of its world, once she has been there (the lead's choice of 2026-12-10: a postcard for the first visit,
     // the artifact stays the reason to come back): a 🖼️ in the corner; a tap on the place picked opens it large
     const card = !!wid && cards.includes(wid);
-    const b = button(cls + (card ? ' card' : ''), `<span class="ic">${p.icon}</span><span class="cap">${cap}</span>${card ? '<span class="pc">🖼️</span>' : ''}`,
+    // the world's picture on the place (the mock-up of 2026-12-15), the crystals of its explorer's key under it once she was there
+    const pe = pw && save.worlds[pw.id] !== undefined ? exploreOf(save, pw) : null;
+    const gems = pe && pe.of > 0 ? `<span class="gems">${exploreDots(pe, false)}</span>` : '';
+    const b = button(cls + (card ? ' card' : ''), `<span class="ic">${p.icon}</span><span class="cap">${cap}</span>${gems}${card ? '<span class="pc">🖼️</span>' : ''}`,
       () => { if (card && pickedPlace === i) { void openPostcard(cards, wid!); return; } pickedPlace = i; renderShelf(save, world); });
     if (card) b.dataset.card = wid!;
+    if (wid) putArt(b.querySelector('.ic'), cardArt(wid));
     const id = shelfWorld(p, i);
     b.dataset.place = String(i); b.dataset.state = s.kind; if (id) b.dataset.world = id;
     b.setAttribute('aria-label', card ? `${t(p.art)} · ${t('book_card')}` : t(p.art));

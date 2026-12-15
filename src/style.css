@@ -237,6 +237,8 @@ button.it { min-width: 44px; min-height: 44px; }
 .group em { right: 8px; top: 8px; min-width: 34px; height: 34px; border-radius: 17px; font-size: 20px; line-height: 34px; }
 .opt { min-width: clamp(48px, 8vw, 74px); height: clamp(48px, 8vw, 74px); padding: 0 10px; border-radius: 20px; font-size: clamp(24px, 4vw, 38px); font-weight: 800;
   background: linear-gradient(#fff, #ffe9f4); box-shadow: inset 0 0 0 3px #ffb3d6, 0 6px 0 #ee87b8; color: #b23a86; }
+/* nine answers and more (counting to ten): one row on a screen lying, as before the window's margins (not under 48 px a button) */
+@media (min-aspect-ratio: 5/4) { .t-opts:has(> :nth-child(9)) { flex-wrap: nowrap; gap: 6px; } .t-opts:has(> :nth-child(9)) > .opt { flex: 1 1 0; min-width: 48px; max-width: 74px; padding: 0; } }
 .opt:active { transform: translateY(4px); box-shadow: inset 0 0 0 3px #ffb3d6, 0 2px 0 #ee87b8; }
 .opt.num { min-width: clamp(60px, 10vw, 92px); height: clamp(60px, 10vw, 92px); font-size: clamp(30px, 5vw, 46px); }
 .yes { background: linear-gradient(#eaffd6, #b9f08b) !important; box-shadow: 0 6px 0 #6fc24b !important; color: #2d7a1f !important; animation: bump .5s; }
@@ -564,6 +566,7 @@ button.it { min-width: 44px; min-height: 44px; }
   background: rgba(255,255,255,.92); box-shadow: 0 6px 18px rgba(90,60,130,.2); }
 #shopSay:empty, #shopSay.quiet, #bookSay.quiet { display: none; }
 #shopSay .cat, #bookSay .cat { font-size: 30px; line-height: 1; }
+#bubble .cat .ico, #shopSay .cat .ico, #bookSay .cat .ico { display: block; width: 1.2em; height: 1.2em; }
 #shopSay p, #bookSay p { margin: 0; font-size: clamp(15px, min(2.2vw, 4.6vh), 21px); font-weight: 600; line-height: 1.25; }
 /* However many things a tab holds and however low the screen, the tabs and «Готово» stay on it: the card never grows
    past the screen, and its tiles scroll inside it when they do not fit (a swipe, as a list on the phone). The tabs, the
@@ -880,16 +883,36 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 body.building #giftCaption { display: none !important; }
 #buildSide button.end { background: linear-gradient(#b9f08b, #6fc24b); box-shadow: 0 4px 0 #3f8a2a; }
 
-/* ---------- the pages of a fairy-tale book (the customer 2026-12-11 «да, рисуем, страницы сказочной книги») ----------
-   The shop's card and the book's: warm paper in a frame of a vine with flowers (src/ui/frames/vine.webp: its corners and a
-   run of each edge, a 9-slice). The frame is a layer of its own under the card's content (the card isolates it: over its
-   paper, under its buttons) that takes no room and no tap, so nothing inside moves. The tab picked: light paper in a lilac ring - the lilac signs keep their contrast. */
-#book .book-card { background: #f8efde; border-radius: 14px; isolation: isolate; }
-#book .book-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  border: 44px solid transparent; border-image: url('./ui/frames/vine.webp') 91 / 44px / 0 round; }
+/* ---------- the book as a window (the customer 2026-12-15 «да, макеты нравятся, делай в игре»; src/ui/window.css) ----------
+   Parchment in a gold line, the tabs as bookmarks at its left side, a round cross at the corner; the vine frame of
+   2026-12-11 went with the last window that wore it. The tab picked: light paper in a lilac ring (`.shop-tabs` of a page). */
 #book .shop-tabs button.sel { background: #fffaf0; box-shadow: 0 0 0 3px #a56bff; }
+#book .book-card.win { border-radius: 22px; overflow: visible; background: radial-gradient(circle at 50% 40%, #fffaf0, #f8ecd4); }
+#book #bookClose { position: absolute; right: -12px; top: -12px; left: auto; }
+#book .win-tabs button.sel { box-shadow: none; }
+#book .win-tabs.many { gap: 4px; }
+#book .book-head { justify-content: flex-start; padding-right: 34px; }
+#book .book-head h2 { color: #7a3fc0; font-weight: 900; }
+#book .book-head .stats { margin-left: auto; font-size: 16px; }
+#book .book-head .stats div { background: #fff; border: 2px solid #ecd6a4; border-radius: 99px; padding: 2px 12px; }
+/* a place of the shelf with its world's picture: the picture fills it, the crystals under it */
+#book .place .ic:not(.art) { flex: 1 1 auto; display: grid; place-items: center; padding-bottom: 14px; }
+#book .place { position: relative; overflow: hidden; width: clamp(56px, 15vw, 96px); min-height: 84px; background: #fff; box-shadow: 0 0 0 2px #ead9f3, 0 4px 0 #e0cdec; justify-content: flex-start; padding: 0 0 2px; }
+#book .place .ic.art { display: block; width: 100%; height: calc(100% - 18px); flex: none; }
+#book .place { justify-content: flex-start; }
+#book .place .ic.art img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px 16px 0 0; }
+#book .place.parts .ic.art img, #book .place.sil .ic.art img { filter: grayscale(.75); opacity: .75; }
+#book .place.sil .ic.art { filter: none; opacity: 1; }
+#book .place.found.gold { box-shadow: 0 0 0 3px #f2b705, 0 4px 0 #e0a800; }
+#book .place .cap { position: absolute; right: 4px; top: 4px; min-height: 0; padding: 0 4px; border-radius: 8px; background: rgba(255,255,255,.85); }
+#book .place .cap:empty { display: none; }
+#book .place .gems { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; display: flex; gap: 3px; align-items: center; justify-content: center; background: #fff; }
+#book .place .gems i { width: 8px; height: 12px; border-radius: 3px 3px 5px 5px; background: #e6dcef; box-shadow: none; margin: 0; clip-path: polygon(50% 0, 100% 35%, 80% 100%, 20% 100%, 0 35%); }
+#book .place .gems i.on { background: #b56bf0; }
 @media (max-height: 480px) {
-  #book .book-card::before { border-width: 34px; border-image-width: 34px; }
+  #book .win-tabs button { width: 46px; height: 40px; padding: 0 4px 0 0; font-size: 22px; } #book .win-tabs button .ico { width: 30px; height: 30px; }
+  #book .win-tabs button.sel { width: 54px; } #book .win-tabs button.sel .ico { width: 34px; height: 34px; }
+  #book .win-tabs { top: 10px; gap: 4px; }
 }
 
 /* The small cards of a choice and a trade (#trade): the same paper in a thin frame - a golden line with sprigs at its

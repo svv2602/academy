@@ -100,7 +100,7 @@
     </div>
   </div>
   <!-- After the task panel, so that it lies over it: a tap on the bubble says its line again. -->
-  <div id="bubble" class="hidden" role="button"><div class="cat" id="speaker">🐱</div><p id="bubbleText"></p></div>
+  <div id="bubble" class="hidden" role="button"><div class="cat" id="speaker"><span class="ico" data-ico="tab-cat" data-icon="🐱">🐱</span></div><p id="bubbleText"></p></div>
 
   <!-- The cut-scenes (WORLD-13, src/game/story.ts): over everything; a tap goes on, the button skips the whole scene. -->
   <div id="story" class="hidden"><p id="storySub" class="hidden"></p><button id="storySkip" aria-label="skip"><span class="ico" data-ico="forward" data-icon="⏭">⏭</span></button></div>
@@ -109,10 +109,11 @@
        free side and the card with tabs by pictures - the magic shelf (five places, the lands open), the secrets, the
        pets, the achievements. Nothing scrolls. -->
   <div id="book" class="hidden">
-    <div id="bookSay" class="quiet"><div class="cat">🐱</div><p id="bookSayText"></p></div>
-    <div class="card book-card">
+    <div id="bookSay" class="quiet"><div class="cat"><span class="ico" data-ico="tab-cat" data-icon="🐱">🐱</span></div><p id="bookSayText"></p></div>
+    <div class="card book-card win">
+      <div id="bookTabs" class="win-tabs"></div>
+      <button id="bookClose" class="win-x" type="button"><span class="ico" data-ico="close" data-icon="✕">✕</span></button>
       <div class="book-head"><h2 id="colTitle"></h2><div id="colStats" class="stats"></div></div>
-      <div class="book-row"><div id="bookTabs" class="shop-tabs"></div></div>
       <!-- The shelf's two pages (PLAY-54): the shelf, and «Що змінилось у світах» - what she changed in the worlds (src/game/changes.ts) -->
       <div id="bookShelf" class="book-pane"><div class="collect-body"><div id="shelfPages" class="shop-tabs book-pages"></div><div id="shelf" class="shelf"></div><div id="changes" class="tiles changes"></div><div id="changePages" class="shop-tabs book-pages"></div><div id="riddles" class="tiles riddles"></div><button id="riddleText" class="rid-read"></button><div id="riddlePages" class="shop-tabs book-pages"></div><div id="school" class="school"></div><div id="year" class="year"></div><div id="reserveCards" class="rcards"></div></div><p id="shelfSay" class="book-line"></p><div id="shards" class="shards"></div></div>
       <div id="bookSecrets" class="book-pane hidden"><p id="secretsSay" class="book-line"></p><div id="secrets" class="tiles"></div></div>
@@ -126,12 +127,12 @@
       <div id="bookWords" class="book-pane hidden"><div class="word-bar"><div id="wordPages" class="word-pages"></div><div id="wordGames" class="word-games"></div></div><div id="words" class="word-grid"></div><div id="wordGame" class="word-game hidden"></div><p id="wordsSay" class="book-line"></p></div>
       <div id="bookMap" class="book-pane hidden"><div id="pipMap" class="pip-map"></div><p id="mapSay" class="book-line"></p></div>
       <div id="bookNotes" class="book-pane hidden"><div id="notes" class="tiles notes"></div><div id="noteText" class="note-text hidden"></div><p id="notesSay" class="book-line"></p></div>
-      <div class="sheet-btns"><div class="sheet-row"><button id="btnShop" class="big small"></button><button id="bookClose" class="big small"></button><button id="btnParents" class="link"></button></div></div>
+      <div class="sheet-btns"><div class="sheet-row"><button id="btnShop" class="big small"></button><button id="btnParents" class="link"></button></div></div>
     </div>
   </div>
   <!-- The shop and the fitting room (PLAY-04, PLAY-05): the heroine stays in view on the free side of the screen. -->
   <div id="shop" class="hidden">
-    <div id="shopSay"><div class="cat">🐱</div><p id="shopSayText"></p></div>
+    <div id="shopSay"><div class="cat"><span class="ico" data-ico="tab-cat" data-icon="🐱">🐱</span></div><p id="shopSayText"></p></div>
     <div class="shop-card win">
       <div id="shopTabs" class="win-tabs"></div>
       <button id="shopX" class="win-x" type="button"><span class="ico" data-ico="close" data-icon="✕">✕</span></button>

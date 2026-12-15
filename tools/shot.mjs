@@ -8242,7 +8242,7 @@ async (ids) => {
         await shopKind('head'); await calm();
         const wornHead = await g(() => __game.save.gear.head);   // what she wears: put back, the block leave checks it after a reload
         const tiles = await g(() => Object.fromEntries(['acorn_cap', 'feather_crown'].map((id) => [id, document.querySelector(`#shopItems [data-id=${id}]`)?.textContent ?? null])));
-        if (tiles.acorn_cap === null || /подарунок/.test(tiles.acorn_cap)) fail(`the acorn cap in the shop: ${JSON.stringify(tiles.acorn_cap)}, expected hers`);
+        if (tiles.acorn_cap === null || /подарунок/i.test(tiles.acorn_cap)) fail(`the acorn cap in the shop: ${JSON.stringify(tiles.acorn_cap)}, expected hers`);
         if (!/від жителя|от жителя/.test(tiles.feather_crown ?? '')) fail(`the crown of feathers in the shop: ${JSON.stringify(tiles.feather_crown)}, expected "від жителя"`);
         await tap('#shopItems [data-id=feather_crown]'); await calm();
         if (await visible('#shopBuy')) fail('a gift of a trade has a "buy" button');

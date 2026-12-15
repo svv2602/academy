@@ -54,7 +54,7 @@
    closer to its edges and the buttons 48 px - the installed game on the S22 is 832×384, and the card of 844×390 had 3 px
    to spare there (it scrolled in 832×384, 2026-12-05). */
 @media (max-height: 480px) and (orientation: landscape) {
-  .bd-skills { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 16px; } .bd-skill { min-height: 66px; gap: 1px; } .bd-skill .ic.ex { font-size: 22px; } .bd-skill { font-size: 14px; }
+  .bd-skills { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 16px; } .bd-skill { min-height: 66px; gap: 1px; padding-top: 14px; } .bd-pay { top: -8px; right: -5px; font-size: 14px; padding: 0 4px 0 7px; } .bd-pay .ico { width: 16px; height: 16px; } .bd-skill .ic.ex { font-size: 22px; } .bd-skill { font-size: 14px; }
   .bd-card { padding: 6px 12px 10px; border-width: 12px; }
 }
 /* The days in a row: in the title's line, at its right, left of the cross. */
@@ -70,6 +70,7 @@
   #board { place-items: center; padding-top: 8px; }
   .bd-card { width: min(92vw, 1100px); max-height: calc(100vh - 40px); padding: 18px 26px 24px; }
   .bd-card h2 { font-size: 36px; } .bd-days { font-size: 22px; }
-  .bd-skills { gap: 18px; } .bd-skill { min-height: 140px; font-size: 22px; } .bd-skill .ic.ex { font-size: 46px; } .bd-skill .ic { font-size: 46px; }
+  /* nine skills: five and four, the last row in the middle (a grid left the ninth alone) */
+  .bd-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; } .bd-skills > .bd-skill { flex: 0 0 calc((100% - 4 * 18px) / 5); } .bd-skill { min-height: 140px; font-size: 22px; } .bd-skill .ic.ex { font-size: 46px; } .bd-skill .ic { font-size: 46px; }
   .bd-pay { font-size: 20px; } .bd-pay .ico { width: 24px; height: 24px; }
 }
