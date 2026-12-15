@@ -2890,7 +2890,7 @@ export async function playWorld(h, o = {}) {
       await g(() => window.__game.ach.hold());
       try {
         await g(() => { window.__game.mystery.day('2030-01-01'); window.__game.mystery.release(); });
-        if (!(await gameUntil(() => window.__game.mystery.today.length === 10, null, REACTS))) fail(`the mysterious stars: not ten of the day once the hold is let go (${places} places)`);
+        if (!(await gameUntil(() => window.__game.mystery.today.length === 5, null, REACTS))) fail(`the mysterious stars: not five of the day once the hold is let go (${places} places)`);
         if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 12))) fail(`the mysterious stars: the cat did not tell of the new stars of the day ${JSON.stringify(await g(() => ({ line: window.__game.line, speaking: window.__game.speaking, busy: window.__game.busy, later: window.__game.later, told: window.__game.save.worlds[window.__game.world]?.mystery, today: window.__game.mystery.today.length })))}`);
         const day1 = await g(() => window.__game.mystery.today.map((s) => ({ id: s.id, kind: s.kind, step: s.step, x: s.pos.x, z: s.pos.z })));
         const star = day1.find((s) => s.kind === 'blue') ?? day1[0];
@@ -2909,7 +2909,7 @@ export async function playWorld(h, o = {}) {
           if (day1.some((t) => Math.hypot(t.x - at[0], t.z - at[1]) <= showR)) fail(`the mysterious stars: she was moved from the place ${away.x.toFixed(1)}, ${away.z.toFixed(1)} to ${at.map((v) => v.toFixed(1))}, near a star`);
           if (await g(() => window.__game.mystery.drawn)) fail(`the mysterious stars: drawn at ${at.map((v) => v.toFixed(1))}, farther than ${showR} m from every one`);
           far = `at the place ${at.map((v) => v.toFixed(1)).join(', ')} none drawn (showR ${showR})`;
-          if ((await g(() => window.__game.mystery.unsolved().length)) !== 10) fail('the mysterious stars: not drawn, they left the compass');
+          if ((await g(() => window.__game.mystery.unsolved().length)) !== 5) fail('the mysterious stars: not drawn, they left the compass');
         }
         const stars0 = await g(() => window.__game.save.stars);
         const openAt = async () => {
@@ -2924,21 +2924,21 @@ export async function playWorld(h, o = {}) {
         await tapOn('#taskClose').catch((e) => fail(`the mysterious stars: the close button cannot be pressed: ${why(e)}`));
         if (!(await gameUntil(() => !window.__game.busy, null, REACTS * 2))) fail('the mysterious stars: the closed task did not give the controls back');
         const kept = await g(([w, id]) => ({ stars: window.__game.save.stars, solved: window.__game.save.worlds[w].mystery?.solved ?? [], open: window.__game.mystery.unsolved().length, still: !window.__game.mystery.today.find((s) => s.id === id).solved }), [worldId, star.id]);
-        if (kept.stars !== stars0 || kept.solved.length || kept.open !== 10 || !kept.still) fail(`the mysterious stars: closed, the star did not stay as it was: ${JSON.stringify(kept)}`);
+        if (kept.stars !== stars0 || kept.solved.length || kept.open !== 5 || !kept.still) fail(`the mysterious stars: closed, the star did not stay as it was: ${JSON.stringify(kept)}`);
         await openAt();
         await g(() => window.__game.cheat());
         if (!(await gameUntil(([w, id]) => (window.__game.save.worlds[w].mystery?.solved ?? []).includes(id) && !window.__game.busy, [worldId, star.id], REACTS * 4))) fail('the mysterious stars: the solved star is not kept in the save');
         const got = await g(() => window.__game.save.stars);
-        if (got !== stars0 + 3) fail(`the mysterious stars: a solved star gave ${got - stars0} stars, not 3`);
+        { const pay = { green: 10, blue: 15, red: 25 }[star.kind]; if (got !== stars0 + pay) fail(`the mysterious stars: a solved ${star.kind} star gave ${got - stars0} stars, not ${pay}`); }
         if (!(await g(([w, id]) => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.[w]?.mystery?.solved?.includes(id), [worldId, star.id]))) fail('the mysterious stars: the solved star is not stored');
-        if ((await g(() => window.__game.mystery.unsolved().length)) !== 9) fail('the mysterious stars: the solved star is still among the unsolved ones (the compass)');
+        if ((await g(() => window.__game.mystery.unsolved().length)) !== 4) fail('the mysterious stars: the solved star is still among the unsolved ones (the compass)');
         await g(() => window.__game.mystery.day('2030-01-02'));
-        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.day === '2030-01-02' && window.__game.mystery.unsolved().length === 10, worldId, REACTS))) fail('the mysterious stars: the next day did not bring its stars');
+        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.day === '2030-01-02' && window.__game.mystery.unsolved().length === 5, worldId, REACTS))) fail('the mysterious stars: the next day did not bring its stars');
         const day2 = await g(() => window.__game.mystery.today.map((s) => `${s.pos.x},${s.pos.z}`));
         const same = day2.filter((p) => day1.some((s) => `${s.x},${s.z}` === p)).length;
-        if (same === 10) fail('the mysterious stars: the next day they stand at the same places');
+        if (same === 5) fail('the mysterious stars: the next day they stand at the same places');
         if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 2))) fail('the mysterious stars: the cat did not tell of the stars of the next day');
-        console.log(`mystery: ${places} places, 10 stars of the day, the ${star.kind} one opened "${type}"; ${far}; closed - it stayed; solved - +3 stars, stored under worlds.${worldId}; the next day ${10 - same} of 10 places new`);
+        console.log(`mystery: ${places} places, 5 stars of the day, the ${star.kind} one opened "${type}"; ${far}; closed - it stayed; solved - the stars of its colour, stored under worlds.${worldId}; the next day ${5 - same} of 5 places new`);
       } finally {
         await g(() => { window.__game.mystery.hold(); window.__game.mystery.day(null); }).catch(() => {});
         if (!ach) await g(() => window.__game.ach.release()).catch(() => {});
