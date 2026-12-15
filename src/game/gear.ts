@@ -120,7 +120,7 @@ export interface GearPart { readonly object: THREE.Object3D; readonly bone: THRE
   readonly onCoat?: { at: THREE.Vector3; back: THREE.Vector3 } }
 
 /** How an item on her head sits on a hairdo: lifted by `dy` (m of her model space) and grown by `s` about its base. */
-export interface HairFit { dy: number; s: number }
+export interface HairFit { dy: number; s: number; /** A ring is grown sideways and front to back by its own: the hair is oval. */ sx?: number; sz?: number }
 /** Her own hair's part (tools/hero/parts.py): the items are fitted on it (FIT_ITEM). */
 export const OWN_HAIR_PART = 1;
 /** The hair parts: her own and the hairdos. */
@@ -157,10 +157,93 @@ function itemPoints(object: THREE.Object3D): number[] {
   return out;
 }
 
+/** The lowest RING_SHARE of an item's points by height: its band. */
+function bandOf(item: ArrayLike<number>): number[] {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 1; i < item.length; i += 3) { lo = Math.min(lo, item[i]); hi = Math.max(hi, item[i]); }
+  const out: number[] = [];
+  for (let i = 0; i < item.length; i += 3) if (item[i + 1] <= lo + (hi - lo) * RING_SHARE) out.push(item[i], item[i + 1], item[i + 2]);
+  return out;
+}
+
+/** The cell of the hair's height map under a band, m; and the least and most a band is lifted or sunk by a hairdo, m. */
+const CELL = 0.02, BAND_DY = { min: -0.03, max: 0.08 }, BAND_RAISE = 0.018, WREATH_RAISE = 0.03;
+/**
+ * The fit of an open thing's band (crown, tiara, wreath) to each hair part: by the height of the hair under the band itself
+ * (the highest hair of a cell of CELL m and the cells next to it), not by the hair's reach at the band's height - a bun or
+ * a ponytail standing up beside the band had thrown a crown over itself. How the band sits on her own hair is as it was
+ * fitted by eye (FIT_ITEM); on another it is lifted or sunk by the difference of the middle gap between the band and the
+ * hair under it, the points with no hair under them left out. The size is not changed.
+ */
+export function bandFits(pos: ArrayLike<number>, part: ArrayLike<number>, band: ArrayLike<number>, raise = BAND_RAISE): Map<number, HairFit> {
+  const key = (x: number, z: number) => `${Math.round(x / CELL)},${Math.round(z / CELL)}`;
+  const tops = new Map<number, Map<string, number>>();
+  for (let i = 0; i < part.length; i++) {
+    const p = Math.round(part[i]);
+    if (!isHairPart(p)) continue;
+    let m = tops.get(p);
+    if (!m) tops.set(p, (m = new Map()));
+    const k = key(pos[i * 3], pos[i * 3 + 2]), y = pos[i * 3 + 1];
+    if (y > (m.get(k) ?? -Infinity)) m.set(k, y);
+  }
+  const gap = (m: Map<string, number>) => {
+    const out: number[] = [];
+    for (let i = 0; i < band.length; i += 3) {
+      const cx = Math.round(band[i] / CELL), cz = Math.round(band[i + 2] / CELL);
+      let top = -Infinity;
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) top = Math.max(top, m.get(`${cx + dx},${cz + dz}`) ?? -Infinity);
+      if (top > -Infinity) out.push(band[i + 1] - top);
+    }
+    return out.sort((a, b) => a - b)[Math.floor(out.length * 0.75)] ?? 0;   // the best-seated quarter: a bun or a tail through the band must not decide
+  };
+  const own = tops.get(OWN_HAIR_PART), standard = own ? gap(own) : 0;
+  const out = new Map<number, HairFit>();
+  for (const [p, m] of tops) out.set(p, { dy: p === OWN_HAIR_PART ? 0 : Math.min(BAND_DY.max, Math.max(BAND_DY.min, standard - gap(m) + raise)), s: 1 });
+  return out;
+}
+
+/**
+ * A wreath is a ring round the head: after its seat (the lift of bandFits) it is grown or left as it is so that its radius is
+ * the hair's, at the height it stands on - the median over the turn of the farthest hair of each bin of a turn within WREATH_H
+ * of its height - and a little more (WREATH_OVER), no smaller than it was drawn and no more than WREATH_MAX times.
+ */
+const WREATH_H = 0.012, WREATH_OVER = 1.03, WREATH_MAX = 1.35;
+function wreathSize(pos: ArrayLike<number>, part: ArrayLike<number>, base: THREE.Vector3, band: ArrayLike<number>, seat: ReadonlyMap<number, HairFit>): Map<number, HairFit> {
+  let sy = 0;
+  const rs: number[] = [];
+  for (let i = 0; i < band.length; i += 3) { sy += band[i + 1]; rs.push(Math.hypot(band[i] - base.x, band[i + 2] - base.z)); }
+  const y = sy / (band.length / 3), ring = rs.sort((a, b) => a - b)[Math.floor(rs.length / 2)] || 1;
+  const out = new Map<number, HairFit>();
+  for (const [p, f] of seat) {
+    const at = y + f.dy, far = new Array<number>(TURN_BINS).fill(0);
+    for (let i = 0; i < part.length; i++) {
+      if (Math.round(part[i]) !== p || Math.abs(pos[i * 3 + 1] - at) > WREATH_H) continue;
+      const a = Math.floor(((Math.atan2(pos[i * 3 + 2] - base.z, pos[i * 3] - base.x) / (2 * Math.PI)) + 1) % 1 * TURN_BINS) % TURN_BINS;
+      far[a] = Math.max(far[a], Math.hypot(pos[i * 3] - base.x, pos[i * 3 + 2] - base.z));
+    }
+    // the reach to the sides (turns about 0 and a half turn: x) and to the front and back (a quarter and three quarters: z)
+    const med = (bins: number[]) => { const v = bins.map((k) => far[k]).filter((x) => x > 0).sort((a, b) => a - b); return v[Math.floor(v.length / 2)] ?? 0; };
+    const q = TURN_BINS / 4, around = (c: number) => [-1, 0, 1].map((d) => (c + d + TURN_BINS) % TURN_BINS);
+    const rx = Math.max(med([...around(0), ...around(2 * q)]), 0), rz = Math.max(med([...around(q), ...around(3 * q)]), 0);
+    const grow = (r: number) => (p === OWN_HAIR_PART || !r ? 1 : Math.min(WREATH_MAX, Math.max(1, (r * WREATH_OVER) / ring)));
+    out.set(p, { dy: f.dy, s: 1, sx: grow(rx), sz: grow(rz) });
+  }
+  return out;
+}
+
 /** The hair's reach for hairFits: bins of a turn about the item's middle by height, the farthest hair from it in each. */
 const TURN_BINS = 32, Y_BIN = 0.006;
 /** The least of an item on her head a hairdo leaves seen (its points outside the hair). */
 export const HAIR_SHOWN = 0.8;
+/**
+ * The open things on her head (crowns, tiaras, wreaths) sit by their band: the share of them seen on a hairdo is counted
+ * on the lowest RING_SHARE of their height, the band, not on the spikes, the feathers and the pearls above it (a bun or a
+ * ponytail stands up to those and had thrown the whole crown over itself - 2026-12-15, the fitting room's sheets).
+ */
+export const RING_THINGS: ReadonlyMap<string, 'band' | 'wreath'> = new Map([['crown', 'band'], ['feather_crown', 'band'], ['tiara', 'band'], ['shell_tiara', 'band'], ['wreath', 'wreath'], ['sugar_wreath', 'wreath']]);
+export const RING_SHARE = 0.35;
+/** The least of an open thing's band a hairdo leaves seen. */
+export const RING_SHOWN = 0.9;
 
 /**
  * The fit of an item standing on her head to each hair part (the customer 2026-12-14: «по головным уборам - дорабатываем»:
@@ -170,7 +253,12 @@ export const HAIR_SHOWN = 0.8;
  * item's middle at its turn and height. On her own hair it sits as fitted; on another it is lifted (dy) and grown about
  * its base (s) the least that shows as much of it as her own hair does, and `least` of it (HAIR_SHOWN, FIT_ITEM's `shown`) at least.
  */
-export function hairFits(pos: ArrayLike<number>, part: ArrayLike<number>, base: THREE.Vector3, item: ArrayLike<number>, least = HAIR_SHOWN): Map<number, HairFit> {
+export function hairFits(pos: ArrayLike<number>, part: ArrayLike<number>, base: THREE.Vector3, itemAll: ArrayLike<number>, least = HAIR_SHOWN, ring: 'band' | 'wreath' | false = false): Map<number, HairFit> {
+  if (ring) {
+    const band = bandOf(itemAll), seat = bandFits(pos, part, band, ring === 'wreath' ? WREATH_RAISE : BAND_RAISE);
+    return ring === 'wreath' ? wreathSize(pos, part, base, band, seat) : seat;
+  }
+  const item = itemAll;
   const bin = (x: number, z: number) => Math.floor(((Math.atan2(z - base.z, x - base.x) / (2 * Math.PI)) + 1) % 1 * TURN_BINS) % TURN_BINS;
   const y0 = base.y - 0.15;
   const reachOf = new Map<number, Map<number, number>>();
@@ -308,7 +396,7 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
         // the item where the idle carries it: its base moved with the head bone, upright
         const shift = base.clone().applyMatrix4(headTurn).sub(base);
         for (let k = 0; k < pts.length; k += 3) { pts[k] += shift.x; pts[k + 1] += shift.y; pts[k + 2] += shift.z; }
-        const by = hairFits(hairPos, hairPart, base.clone().add(shift), pts, FIT_ITEM[id]?.shown);
+        const ring = RING_THINGS.get(id) ?? false, by = hairFits(hairPos, hairPart, base.clone().add(shift), pts, FIT_ITEM[id]?.shown ?? (ring ? RING_SHOWN : undefined), ring);
         // the wizard hat's brim is wider than any hairdo and cuts the hair under it (HAT_CLIP): it sits as on her own
         // hair, not lifted over a hairdo it hides (the smaller closed hats stay lifted: lower, a fuller hairdo hid their sides)
         const own = by.get(OWN_HAIR_PART);
@@ -424,7 +512,7 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
       if (!on) continue;
       const f = on.by.get(h) ?? { dy: 0, s: 1 };
       on.node.position.set(0, f.dy, 0);
-      on.node.scale.setScalar(f.s);
+      on.node.scale.set(f.sx ?? f.s, f.s, f.sz ?? f.s);
     }
   };
   fitHair();
