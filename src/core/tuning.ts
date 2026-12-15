@@ -136,8 +136,8 @@ export const GUIDE = {
  */
 export const BOOST = { speed: 1.6, secPerStar: 4 } as const;
 
-/** The lanes of yellow stars (A5a, ../worlds/fairy/star-lanes.ts): s of game time after the last star taken a lane grows again; m between two stars of a lane. */
-export const LANE = { regrowS: 180, stepM: 4 } as const;
+/** The lanes of yellow stars (A5a, star-lanes.ts): s of game time after the last star taken a lane grows again; m between two stars of a lane. */
+export const LANE = { regrowS: 180, stepM: 4, maxStars: 6 } as const;
 
 export const OFFER_WINDOW_S = 180;
 

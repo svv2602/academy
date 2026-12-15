@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { LANE } from '../../core/tuning';
-import type { Game } from '../../game/context';
-import type { WorldScope } from '../../game/scope';
-import type { WorldState } from '../../core/save';
-import { laneHold } from '../../game/lane-hold';
+import { LANE } from '../core/tuning';
+import type { Game } from './context';
+import type { WorldScope } from './scope';
+import type { WorldState } from '../core/save';
+import { laneHold } from './lane-hold';
 
 /**
  * The lanes of yellow stars (A5a, the customer's word of 2026-12-15: «простые жёлтые просто собираются по одной без
@@ -11,19 +11,48 @@ import { laneHold } from '../../game/lane-hold';
  * that running them boosted pays for the boost nearly. A lane taken grows again LANE.regrowS s of game time after its last
  * star was taken. Drawn in one call, and only when she is near one.
  */
-export interface LaneDef { readonly id: string; readonly points: readonly (readonly [number, number])[] }
+export interface LaneDef {
+  readonly id: string;
+  readonly points: readonly (readonly [number, number])[];
+  /** Places the stars keep clear of (a find, a secret, a mysterious star, a place of a task): a star that would stand within `r` m of one is not laid. */
+  readonly skip?: readonly { x: number; z: number; r: number }[];
+}
 
-/** The five lanes of the fairy kingdom: the path to the unicorn, from him to the king of mushrooms, to the fox, to the queen, to the deer. */
-export const LANES: readonly LaneDef[] = [
-  { id: 'unicorn', points: [[0, 12], [1, 5], [3.5, -5], [4.5, -9]] },
-  { id: 'mushking', points: [[1, -14], [-8, -17], [-16, -20]] },
-  { id: 'fox', points: [[-3, 12], [-9, 11], [-12, 10.5]] },
-  { id: 'queen', points: [[-4, -27], [-6, -35], [-8, -42], [-8, -50]] },
-  { id: 'deer', points: [[9, -9], [16, -3], [23, 2], [27, 6]] },
-];
+/** m: the heroine's talk reaches this far: no star of a lane stands nearer to a resident's place than this. */
+export const TALK_CLEAR = 7;
+
+/**
+ * A lane along a path of the map (a line of points from one place to another): the path without its first `from` and its last
+ * `to` m (the places of the residents at its ends), the places of `skip` kept clear. Nothing of the line left - null.
+ */
+export function laneAlong(id: string, path: readonly { x: number; z: number }[], o: { from?: number; to?: number; max?: number; skip?: LaneDef['skip'] } = {}): LaneDef | null {
+  const from = o.from ?? TALK_CLEAR, to = o.to ?? TALK_CLEAR;
+  const pts = path.map((p) => [p.x, p.z] as [number, number]);
+  const cut = (line: [number, number][], d: number): [number, number][] => {
+    let rest = d;
+    for (let i = 1; i < line.length; i++) {
+      const len = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+      if (rest < len) { const t = rest / len; return [[line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t], ...line.slice(i)]; }
+      rest -= len;
+    }
+    return [];
+  };
+  const head = cut(pts, from);
+  const tail = cut([...head].reverse(), to).reverse();
+  if (tail.length < 2) return null;
+  // no more than `max` stars (the pay of a lane is the world's: LANE.maxStars of every lane): the line is cut where the last one stands
+  const reach = ((o.max ?? LANE.maxStars) - 1) * LANE.stepM, out: [number, number][] = [tail[0]];
+  let run = 0;
+  for (let i = 1; i < tail.length; i++) {
+    const len = Math.hypot(tail[i][0] - tail[i - 1][0], tail[i][1] - tail[i - 1][1]);
+    if (run + len >= reach) { const t = (reach - run) / len; out.push([tail[i - 1][0] + (tail[i][0] - tail[i - 1][0]) * t, tail[i - 1][1] + (tail[i][1] - tail[i - 1][1]) * t]); break; }
+    out.push(tail[i]); run += len;
+  }
+  return { id, points: out, skip: o.skip };
+}
 
 /** The places of the stars of a lane: every `step` m along its line, from the first point. */
-export function laneSpots(points: LaneDef['points'], step: number = LANE.stepM): { x: number; z: number }[] {
+export function laneSpots(points: LaneDef['points'], step: number = LANE.stepM, skip: LaneDef['skip'] = []): { x: number; z: number }[] {
   const out: { x: number; z: number }[] = [];
   let carry = 0;
   for (let i = 0; i < points.length; i++) {
@@ -33,7 +62,7 @@ export function laneSpots(points: LaneDef['points'], step: number = LANE.stepM):
     for (; d <= len + 1e-9; d += step) out.push({ x: ax + ((bx - ax) * d) / len, z: az + ((bz - az) * d) / len });
     carry = len - (d - step);
   }
-  return out;
+  return skip.length ? out.filter((p) => !skip.some((k) => Math.hypot(p.x - k.x, p.z - k.z) < k.r)) : out;
 }
 
 /** What the save keeps: the game seconds she has played here, and for each lane when its last star was taken and which were. */
@@ -67,9 +96,9 @@ const TAKE_R = 1.3, SHOW_R = 40;
 /** m over the grass a star floats. */
 const FLOAT = 0.8;
 
-export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: WorldScope, lanes: readonly LaneDef[] = LANES): StarLanes {
+export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: WorldScope, lanes: readonly LaneDef[]): StarLanes {
   const state = lanesOf(g.ws as LaneWorld);
-  const all = lanes.flatMap((lane) => laneSpots(lane.points).map((p, i) => {
+  const all = lanes.flatMap((lane) => laneSpots(lane.points, LANE.stepM, lane.skip).map((p, i) => {
     const q = { x: p.x, z: p.z };
     g.ground.resolve(q, 0.6);
     return { lane: lane.id, i, pos: new THREE.Vector3(q.x, g.groundY(q.x, q.z) + FLOAT, q.z), taken: false };

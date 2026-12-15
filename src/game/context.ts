@@ -76,6 +76,8 @@ export interface Game extends GameWorld {
   readonly hero: Actor; readonly cat: Actor; readonly sparks: Sparks; readonly flies: Butterflies; readonly cam: Cam;
   /** The heroine's model with her items (the shared load): a world makes her gear and her wings of it. */
   readonly heroRig: HeroModel;
+  /** The star of the core (the mysterious stars and the lanes of yellow ones of every world draw it). */
+  readonly starGeo: THREE.BufferGeometry;
   /** The things of the cat and the fawn, hung hidden under their bones (src/game/petgear.ts); empty in a test without them. */
   readonly petGear: PetGearModels;
   /**
@@ -329,7 +331,7 @@ export function createGame(o: {
   let collect: CollectInWorld | null = null;
   const g: Game = {
     scene, camera: o.camera, renderer: o.renderer, save, touch: o.touch, debug: o.debug, speech,
-    hero, cat, sparks, flies, cam, heroRig: o.shared.heroRig, petGear: o.shared.petGear ?? {}, rng: o.rng,
+    hero, cat, sparks, flies, cam, heroRig: o.shared.heroRig, starGeo: o.shared.starGeo, petGear: o.shared.petGear ?? {}, rng: o.rng,
     get pets() { return pets!; },
     get mystery() { return mystery!; },
     get easel() { return easel!; },

@@ -36,6 +36,8 @@ import { createNutsSearch } from './tracks';
 import { flyoverOf, setTour, tour } from '../../game/flyover';
 import { createGear } from '../../game/gear';
 import type { WorldScope } from '../../game/scope';
+import { createStarLanes } from '../../game/star-lanes';
+import { LANES } from './lanes';
 import { PET_FLAG, loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
 import { playStory, setStories } from '../../game/story';
@@ -263,6 +265,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // Pip on his stone by the arch (Season 2, src/game/pip-world.ts): no resident, his model lazy; a tap on him is his
   // request, his commands given at EN_GIVEN (src/game/pip-request.ts)
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN);
+  const starLanes = createStarLanes(g, g.starGeo, scope, LANES);   // the yellow stars in lanes (A5a, ./lanes.ts)
   // its own voice (TECH-09): each character with its voice, the clips of voice/forest/ while the world is played
   setCast(voices);
   scope.own(() => setCast({ narrator: '', cast: {} }));
@@ -619,6 +622,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         pip.update(dt, time, canMove);
+        starLanes.update(dt, time, canMove);
         burrowUpdate(dt, time, canMove);
         notes.update(dt, time, canMove);
         const hp = hero.root.position;
