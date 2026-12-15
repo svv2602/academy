@@ -82,7 +82,7 @@ export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number,
   acorn_cap: { at: [0, -0.02, 0] }, mushroom_hat: { at: [0, -0.02, 0] },
   wreath: { size: 0.9 }, sugar_wreath: { size: 0.9 }, feather_crown: { size: 0.9, shown: 0.9 }, shell_tiara: { size: 0.9 }, tiara: { size: 0.9 },
   // the wings on her back, not a hand's breadth behind it (the fitting room 2026-12-15: seen from the side they did not touch it)
-  wings_leaf: { at: [0, 0, 0.04] }, wings_fin: { at: [0, 0, 0.04] }, wings_caramel: { at: [0, 0, 0.04] }, wings_cloud: { at: [0, 0, 0.04] },
+  wings_butterfly: { at: [0, 0, 0.05] }, wings_leaf: { at: [0, 0, 0.04] }, wings_fin: { at: [0, 0, 0.04] }, wings_caramel: { at: [0, 0, 0.04] }, wings_cloud: { at: [0, 0, 0.04] },
 };
 /**
  * The things on her head that stand on top of it - hats, crowns, wreaths: kept upright as her root stands, not leant
