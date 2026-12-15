@@ -28,10 +28,10 @@
 .house .roof, .house .floor { flex: none; }
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
   .t-stage .house { width: 200px; }
-  .house .roof { height: 30px; padding-bottom: 3px; font-size: 18px; }
+  .house .roof { height: 30px; padding-bottom: 2px; font-size: 23px; }
   .house .floor { border-width: 2px; border-top: none; padding: 0; }
   .house .floor:nth-child(2) { border-top: 2px solid #d9c4ee; }
-  .house .pane { height: 25px; font: 800 20px/25px var(--font); }
+  .house .pane { height: 25px; font: 800 23px/25px var(--font); }
 }
 .house .dots-up { flex: 0 0 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; padding: 3px 4px; box-sizing: border-box; }
 .house .dots-up .have { width: 14px; height: 14px; border-radius: 50%; background: #7a4fd0; }
