@@ -950,51 +950,6 @@ export async function playWorld(h, o = {}) {
    * walkthrough of a whole world plays its chains, the episodes come after them in a part of their own (the lead,
    * 2026-12-03: the Sweet Land with its sign came to its limit). Returns the episodes as the world declares them.
    */
-  /** An episode "play" (step 4e): opened by its button, each way put by real taps on its things, closed by ✕. */
-  const playEpisode = async (ep, where) => {
-    await stand(ep.meet);
-    // its button, with the cards of achievements that come meanwhile closed (a card up stands over the button)
-    if (!(await comesClosingCards(() => !document.querySelector('#btnAct').classList.contains('hidden') && document.querySelector('#fanfare').classList.contains('hidden'), null, 15, where))) {
-      fail(`${where}: no action button at ${JSON.stringify(ep.meet)}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
-    }
-    await act();
-    if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, REACTS))) fail(`${where}: the action button did not open it: ${JSON.stringify(await epState(ep.i))}`);
-    // the camera glides to the frame: the things are measured and tapped once it is there
-    await gameSeconds(2);
-    const onScreen = (i) => g((i) => {
-      const V = window.__game.THREE.Vector3, cam = window.__game.camera, right = new V(1, 0, 0).applyQuaternion(cam.quaternion);
-      const px = (p) => { const s = p.clone().project(cam); return new V((s.x * 0.5 + 0.5) * innerWidth, (-s.y * 0.5 + 0.5) * innerHeight, 0); };
-      return window.__game.episodes[i].packets().map((q) => { const p = new V(q.x, q.y, q.z), c = px(p); return { x: c.x, y: c.y, px: 2 * c.distanceTo(px(p.clone().addScaledVector(right, q.r))) }; });
-    }, i);
-    const sizes = await onScreen(ep.i);
-    if (sizes.some((q) => q.px < MIN_TAP_PX)) errors.push(`episodes: ${mode} ${worldId}: ${where}: things to tap ${sizes.map((q) => Math.round(q.px)).join(', ')} px across, at least ${MIN_TAP_PX}`);
-    await shot(`episode-${ep.id}-open`);
-    // a real tap on thing `k`, then the wait for it to land: on (or off) the pan and nothing on its way
-    const tapThing = async (k) => {
-      const q = (await onScreen(ep.i))[k], was = (await epState(ep.i)).on.includes(k);
-      if (touch) await page.touchscreen.tap(q.x, q.y); else await page.mouse.click(q.x, q.y);
-      if (!(await gameUntil(([i, k, was]) => { const s = window.__game.episodes[i].state(); return s.on.includes(k) !== was && !s.flying; }, [ep.i, k, was], REACTS))) {
-        fail(`${where}: a tap on thing ${k} did not ${was ? 'take it off' : 'put it on'}: ${JSON.stringify(await epState(ep.i))}`);
-      }
-    };
-    for (const [n, w] of ep.ways.entries()) {
-      for (const k of (await epState(ep.i)).on) if (!w.on.includes(k)) await tapThing(k);
-      for (const k of w.on) if (!(await epState(ep.i)).on.includes(k)) await tapThing(k);
-      if (!(await gameUntil(([i, v]) => { const s = window.__game.episodes[i].state(); return s.mark === v && Math.abs(s.angle) < 0.01; }, [ep.i, w.value], 10))) {
-        fail(`${where}: way ${n + 1} (${JSON.stringify(w.on)}) did not leave "${w.value}" with the beam level: ${JSON.stringify(await epState(ep.i))}`);
-      }
-      if (!(await gameUntil((k) => window.__game.line === k, ep.lines[n], 10))) fail(`${where}: "${ep.lines[n]}" was not said after way ${n + 1}`);
-      await gameUntil(() => !window.__game.speaking, null, 15);
-      await shot(`episode-${ep.id}-way${n + 1}`);
-    }
-    const last = ep.ways[ep.ways.length - 1].value;
-    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
-    if (marked?.v !== last) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "${last}" expected`);
-    // the close button of a task in the world (src/ui/ui.ts showClose)
-    await tapOn('#answersClose').catch((e) => fail(`${where}: its close button cannot be pressed: ${why(e)}`));
-    if (!(await gameUntil((i) => !window.__game.episodes[i].state().open && !window.__game.busy, ep.i, REACTS))) fail(`${where}: ✕ did not close it`);
-    console.log(`episode ${ep.id}: opened by the action button, ${ep.ways.map((w) => `"${w.value}"`).join(' and ')} put by taps (${sizes.map((q) => Math.round(q.px)).join(', ')} px), each level with its line, closed by ✕; the mark "${last}"`);
-  };
   /**
    * An episode "dance" (step 4e, Zheleyka's dance of PLAY-53): at `meet`, the camera turned to `look`, real taps on its
    * tiles in `order`; the bear walking after her hops onto each as it is tapped, then the whole dance once more by itself;
@@ -1920,10 +1875,6 @@ export async function playWorld(h, o = {}) {
     //       is, how tall at least on the screen, and the name its mesh begins with (nothing of the world before it),
     //     change? {x, z} - where the action button stands that opens the card again,
     //     remark? { line, at {x, z} } - after the reload its resident says `line` once as she comes to `at` }.
-    // An episode of the kind "play" (`kind: 'play'`, Tyanuchka's free scales of PLAY-47) has no card: `meet` is where its
-    //   action button opens it in the frame of a task in the world, `ways` [{ on, value }] - the things to put for each way
-    //   (indices) and the mark it leaves, `lines` - what is said after the first and the second way, `packets()` - where a
-    //   tap on each thing is measured from now ({x, y, z, r}), state() -> { open, mark, on, angle, flying }.
     // The pass, for each episode due after the chains: she stands at `meet`, the card comes, a real tap on the first
     // choice leaves the first value as the mark; from `view.from` the thing is on the screen at least `minPx` tall; at
     // `change` the action button opens the card again, the second choice leaves the second value; after the reload
@@ -1981,7 +1932,6 @@ export async function playWorld(h, o = {}) {
     for (const ep of episodes) {
       const where = `episode "${ep.id}"`;
       if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }
-      if (ep.kind === 'play') { await calmBefore(where); await playEpisode(ep, where); continue; }
       if (ep.kind === 'dance') { await calmBefore(where); await playDance(ep, where); continue; }
       if (ep.kind === 'seek') { await calmBefore(where); await seekEpisode(ep, where); continue; }
       if (ep.kind === 'show') { await calmBefore(where); await showEpisode(ep, where); continue; }
@@ -2040,12 +1990,12 @@ export async function playWorld(h, o = {}) {
     // ---- 6b. the episodes after the reload: what she picked still stands, and its resident remarks it once ----
     // played from "play" (the reload above stands on the start screen), then the page is loaded again onto the start
     // screen, where the steps after this one begin
-    const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
+    const remarks = episodes.filter((e) => e.due && e.remark), dances = episodes.filter((e) => e.due && e.kind === 'dance');
     const seeks = episodes.filter((e) => e.due && e.kind === 'seek');
     const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight'), posts = episodes.filter((e) => e.due && e.kind === 'postcard'), fences = episodes.filter((e) => e.due && e.kind === 'fence');
     const sproutsDue = episodes.filter((e) => e.due && e.kind === 'sprouts');
     const voyages = episodes.filter((e) => e.due && e.kind === 'voyage');
-    if (remarks.length || plays.length || dances.length || seeks.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || voyages.length || sproutsDue.length) {
+    if (remarks.length || dances.length || seeks.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || voyages.length || sproutsDue.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -2072,13 +2022,6 @@ export async function playWorld(h, o = {}) {
       if (n1 !== n0 + 1) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.remark.line}" started ${n1 - n0} times, once expected`);
       if ((await epState(ep.i)).remarkDue) errors.push(`episodes: ${mode} ${worldId}: ${where}: still to be remarked after the remark`);
       console.log(`episode ${ep.id} after the reload: "${want}" stands, "${ep.remark.line}" said once`);
-    }
-    for (const ep of plays) {
-      // what she left stands: the last way on the pan, the beam level
-      const want = ep.ways[ep.ways.length - 1].value;
-      if (!(await gameUntil(([i, v]) => { const s = window.__game.episodes[i].state(); return s.mark === v && Math.abs(s.angle) < 0.01 && s.on.length > 0; }, [ep.i, want], 5))) {
-        errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}, "${want}" level expected`);
-      } else console.log(`episode ${ep.id} after the reload: "${want}" stands level`);
     }
     for (const ep of seeks) {
       // the game she played is kept, the one who hid is home
@@ -2145,7 +2088,7 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}; "${ep.values[0]}" and the sail expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
-    if (remarks.length || plays.length || dances.length || seeks.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || sproutsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || dances.length || seeks.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || sproutsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 5c. the seasons of a world that says what to check of them (WORLD-31: `__game.seasonChecks`, by season, and

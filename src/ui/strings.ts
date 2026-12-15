@@ -369,7 +369,7 @@ const S = {
     // the second page of the shelf (PLAY-54, src/game/changes.ts): what she changed in the worlds - a caption a thing, chg_<key>_<value>
     chg_title: 'Що змінилось у світах', chg_count: 'Змін у світах: {n}', chg_none: 'Тут з\'явиться те, що ти змінила у світах.',
     chg_burrow_lit: 'Нора під деревом Мудрени світиться', chg_sign_star: 'Вивіска із зірочкою на будиночку Імбиря',
-    chg_sign_heart: 'Вивіска із сердечком на будиночку Імбиря', chg_scales: 'Терези Тягучки стоять рівно, як ти їх склала',
+    chg_sign_heart: 'Вивіска із сердечком на будиночку Імбиря',
     chg_letter_delivered: 'Листів Цвіріньки доставлено: {n}',
     chg_flowerbed: 'Клумба біля альтанки цвіте',
     chg_drawing_found: 'Рисунок фей: дерево з двома стовбурами, біля коріння два грибочки з одного боку',

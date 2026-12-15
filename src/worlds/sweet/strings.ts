@@ -128,7 +128,6 @@ const uk = {
   sweet_scales_hint_2: 'Порахуймо разом обидві шальки.',
   sweet_scales_hint_3: 'Ось що світиться. Спробуй!',
   tyanuchka_scales_finish: 'Рівно! Оце я розумію — точність!',
-  tyanuchka_scales_more: 'Рівно! А можна врівноважити ще інакше?',
   // the secrets and the pet (the cat), the ruby of the mill
   sweet_secret_box: 'Ого, під містком коробка цукерок! А в ній зірочки!',
   sweet_secret_cotton: 'Цукрова вата підкидає вгору! Що там, на даху?',
@@ -272,7 +271,6 @@ const spoken = {
   sweet_scales_hint_2: 'warm',
   sweet_scales_hint_3: 'warm',
   tyanuchka_scales_finish: 'joy',
-  tyanuchka_scales_more: 'joy',
   sweet_secret_box: 'joy',
   sweet_secret_cotton: 'joy',
   sweet_secret_lemonade: 'joy',

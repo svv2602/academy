@@ -286,7 +286,7 @@ export const EPISODES_PASS_MS = 15 * 60000;
  */
 export const EPISODES_PASSES = [
   { part: 'sweet-episodes', world: 'sweet', episodes: ['sign', 'hide'] },
-  { part: 'sweet-episodes', world: 'sweet', episodes: ['scales', 'dance'] },
+  { part: 'sweet-episodes', world: 'sweet', episodes: ['dance'] },
   // Pastila's figurine turned till its picture is whole (PLAY-62): a pass of its own - the two above are near 60 % each
   { part: 'sweet-episodes', world: 'sweet', episodes: ['figure', 'fence'] },
   // Pantsyr's voyage at the captain's porthole (2026-12-07): a pass of its own - its scene twice in the hold
@@ -324,7 +324,7 @@ export const EPISODES_SLOWEST_S = {
   // reload with its remarks 157 s in each pass, the sign 163 s and the hide-and-seek 61 s; the scales 31 s, the dance
   // 31 s and the dance at the Tree some 150 s) - above 265 s and 250 s times 1.65 (437 s, 413 s); seen on a slow runner in
   // the probe 47389019735 (2026-12-04, turns 1 and 3, each step 1.5 times as long as on turn 2): 462 s and 418 s
-  'sweet:sign,hide': 462, 'sweet:scales,dance': 430,
+  'sweet:sign,hide': 462, 'sweet:dance': 430,   // the dance alone since 2026-12-15 (the free scales went out): the limit of the pair kept, not measured again
   // Pastila's figurine (PLAY-62): 314 s, 237 s and 233 s in the probe 47395216859 (3 of 3 green, 2026-12-04); before it 252 s
   // on a slow runner in the probe 47389019735, stopped at its check after the reload
   // with Imbir's fence (2026-12-07) estimated before its first run on a runner: its scene twice, some 50 s of game time

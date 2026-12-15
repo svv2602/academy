@@ -34,7 +34,6 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'fairy', key: 'crown', icon: '👑', caption: 'chg_crown_stump', art: 'book-chg-crown_stump', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'castle_door', icon: '🚪', caption: 'chg_castle_door_open', art: 'book-chg-castle_door_open', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', art: 'book-chg-sign_star', n: 0, got: false, day: null, fresh: false },
-      { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', art: 'book-chg-scales', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', art: 'book-chg-dance', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'hide', icon: '🙈', caption: 'chg_hide_played', art: 'book-chg-hide_played', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'fence', icon: '🍪', caption: 'chg_fence', art: 'book-chg-fence', n: 0, got: false, day: null, fresh: false },
@@ -55,15 +54,6 @@ describe('what changed in the worlds (PLAY-54)', () => {
       const tiles = changesOf(saveOf({ ...BED, sweet: world({ marks: { sign, swing: { v: 'up', day: TODAY } } }) }), TODAY, ORDER);
       expect(of('sweet', tiles).filter((c) => c.key === 'sign'), JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
     }
-  });
-
-  it('a row of any value: the scales as she balanced them last, whatever the way', () => {
-    for (const v of ['6:4+2', '6:3+3', '7:4+3']) {
-      const tile = changesOf(saveOf({ sweet: world({ marks: { scales: { v, day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales');
-      expect(tile, v).toMatchObject({ icon: '⚖️', caption: 'chg_scales', got: true, n: 1, fresh: true });
-    }
-    // a damaged one is still none
-    expect(changesOf(saveOf({ ...BED, sweet: world({ marks: { scales: { v: '', day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales')).toMatchObject({ got: false });
   });
 
   it('the flower bed at the gazebo: shown with 1 to 9 flowers, any other number is damaged', () => {
@@ -160,7 +150,6 @@ describe('the list of the things that changed', () => {
 
   it('finds the marks of the game: the sign, the scales and the hide-and-seek of the Sweet Land, the letters of the sky, the burrow of the forest among them', () => {
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/sign.ts', world: 'sweet', key: 'sign' });
-    expect(keys).toContainEqual({ path: '/src/worlds/sweet/scales-free.ts', world: 'sweet', key: 'scales' });
     expect(keys).toContainEqual({ path: '/src/worlds/sky/letter-rule.ts', world: 'sky', key: 'letter_' });
     expect(keys).toContainEqual({ path: '/src/worlds/forest/burrow.ts', world: 'forest', key: 'burrow' });
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/hide-play.ts', world: 'sweet', key: 'hide' });

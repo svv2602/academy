@@ -147,14 +147,12 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
     // and four of the secret places of 2026-11-27 (the cave, the room, the room's jar, Imbir's word);
     // the grey build's subtitles, rules and names stay unspoken
     // and Pastila's hint, ask and thanks of the cloud potion (part C2 of the cauldron, 2026-11-29)
-    // and the cat's three ways to Pip's gift (the golden star's adventure, step 3)
     // and Imbir's two words of his sign (PLAY-46: the question, the remark on a later visit)
-    // and Tyanuchka's «another way?» of his free scales (PLAY-47)
     // and Imbir's four words of hide-and-seek (PLAY-52: the question, the start, his answer to a sign, found)
     // and Pastila's two of her figurine (PLAY-62: turn it, the picture whole)
     // and the cat's two heard only here, moved out of the core's voice (2026-12-04): Pastila's potion and Pip's cake
     // less the 12 questions a story took the place of, with the 5 stories' asks (item 1 of 2026-12-11)
-    expect(Object.keys(strings.spoken)).toHaveLength(110);   // and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
+    expect(Object.keys(strings.spoken)).toHaveLength(106);   // and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
     const grey = ['subtitle', 'sweet_to_tree', 'sweet_part', 'sweet_count', 'sweet_house', 'sweet_millstone', 'sweet_house_way', 'sweet_scales_ask', 'sweet_scales_sign', 'sweet_world_title', 'sweet_artifact', 'sweet_part_card'];
     for (const k of Object.keys(uk).filter((k) => grey.includes(k) || k.startsWith('sweet_bridge_') && !/_hint_\d$/.test(k) || k.startsWith('sweet_name_') || k.startsWith('sweet_fullname_'))) {
       expect(Object.hasOwn(strings.spoken, k), k).toBe(false);

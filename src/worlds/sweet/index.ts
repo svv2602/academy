@@ -63,7 +63,6 @@ import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigCakes } from './en
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
 import { TRADES } from './trade';
-import { createFreeScales, freeScalesEpisode } from './scales-free';
 import { createSign, signEpisode } from './sign';
 import { createDance, danceEpisode } from './dance';
 import { createFigurePlay, figureEpisode } from './figure-play';
@@ -374,13 +373,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     cheer: () => { const a = npc('pastila').actor; if (a.has('Cheer') && a.has('Idle')) a.once('Cheer', 'Idle'); } }, scope);
   // Tyanuchka's scales with candies (WORLD-22): a task in the foreground at his scales on the market, recorded in
   // `compare` by the conversation as a panel task is
-  // once his chain is done the scales stay for a free game (PLAY-47, ./scales-free.ts); after his task played again they
-  // stand as she left them
-  const scales = createScales(g, player, scope, () => freeScales.rest());
+  const scales = createScales(g, player, scope);
   scope.own(() => scales.dispose());
-  const tyanuchka = FRIENDS.find((c) => c.id === 'tyanuchka')!;
-  const freeScales = createFreeScales({ g, ws, steps: tyanuchka.steps.length, player, scales }, scope);
-  freeScales.rest();
   // Kakao's shape bridge (WORLD-20): he asks, the heroine walks to the river by the bridge, the task opens on the bank;
   // its result is handed to the conversation, which records it in `classify` as a panel task; the river stays crossable
   // by the bridge all along (./bridge.ts)
@@ -545,7 +539,6 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         sign.spot,
         // «🔄 Поверни фігурку» before the square's middle: Pastila's talk wins where their reaches meet
         figurine.spot,
-        freeScales.spot,
         ...room.spots,
         ...secrets.spots,
         // Imbir's talk is off while he hides
@@ -636,7 +629,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c)
         winterCheck: { key: WINTER_KEY, resident: 'pastila', task: 'half', spots: [
           // the heaviest of the land in the plan of the seasons: the square with the fountain and the figurine in the frame

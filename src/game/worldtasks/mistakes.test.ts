@@ -10,7 +10,6 @@ import { WALK_MISTAKES } from './bridge';
 
 /** The kinds that ask for fewer than three, by their file: how many and why. */
 const FEWER: Readonly<Record<string, { n: number; why: string }>> = {
-  'src/worlds/sweet/scales-free.ts': { n: 0, why: 'the free scales of the Sweet Land have no right answer: no mistake can be made (PLAY-47)' },
 };
 
 /** Every `mistakes: <value>` of a show in the sources (src/game/worldtasks, src/worlds), by file, its value read. */

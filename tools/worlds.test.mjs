@@ -1260,7 +1260,7 @@ describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)
   it('a pass names the episodes it played: another set, or fewer, is a problem', () => {
     const ok = { world: 'sweet', only: 'episodes', online: true, episodes: [{ id: 'sign', due: true }, { id: 'hide', due: true }] };
     expect(episodesPassProblems(ok, 'sweet', ['sign', 'hide'])).toEqual([]);
-    expect(episodesPassProblems(ok, 'sweet', ['scales', 'dance'])).toEqual(['the pass played sign, hide, not scales, dance']);
+    expect(episodesPassProblems(ok, 'sweet', ['figure', 'dance'])).toEqual(['the pass played sign, hide, not figure, dance']);
   });
 });
 

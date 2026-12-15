@@ -50,8 +50,6 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'forest', key: 'burrow', looks: { lit: { icon: '🏮', caption: 'chg_burrow_lit' } }, flag: { name: 'potion_forest', v: 'lit' } },
   // Imbir's sign (PLAY-46)
   { world: 'sweet', key: 'sign', looks: { star: { icon: '⭐', caption: 'chg_sign_star' }, heart: { icon: '❤️', caption: 'chg_sign_heart' } } },
-  // Tyanuchka's free scales stand as she balanced them last (PLAY-47): its value is the way, «6:4+2»
-  { world: 'sweet', key: 'scales', looks: { '*': { icon: '⚖️', caption: 'chg_scales' } } },
   // the flower bed at the gazebo of the first world (PLAY-49, src/worlds/fairy/bed.ts): its value is the
   // number of its flowers, 1..9 (BED_MAX there); any other is damaged and not shown
   { world: 'fairy', key: 'flowerbed', looks: Object.fromEntries(Array.from({ length: 9 }, (_, k) => [String(k + 1), { icon: '🌸', caption: 'chg_flowerbed' }])) },

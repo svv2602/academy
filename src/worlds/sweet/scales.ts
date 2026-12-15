@@ -5,7 +5,7 @@ import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
 import type { TaskResult } from '../../game/taskviews/panel';
 import type { Npc, WorldTask } from '../../game/world';
-import { SETTLE, angleOf, generateScales, showScalesInWorld, type FreeSet, type ScalesSpec, type ScalesView } from '../../game/worldtasks/scales';
+import { SETTLE, angleOf, generateScales, showScalesInWorld, type ScalesSpec, type ScalesView } from '../../game/worldtasks/scales';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { tf, type SpokenKey } from '../../ui/strings';
 import { SCALES_AT } from './layout';
@@ -28,10 +28,6 @@ import { ownHint } from './lines';
  * (src/game/worldtasks/scales.ts `angleOf`): the right one balances it and stays; a wrong one tips it the way it is
  * wrong, then comes back to the row and the beam swings back. The right sign lets the beam go to the bigger side.
  * Solved, the candies and the weight stay on the balanced scales until the next time.
- *
- * Once his chain is done the same scales are a free game (PLAY-47, ./scales-free.ts): the day's bag on the left pan, its
- * packets - the same lollipop weights - in the row; each tap puts one on the right pan or takes it back (`loadFree`,
- * `move`), the beam always by the two sides.
  *
  * The grey build speaks no line of its own: the question is a subtitle of the world (`sweet_scales_ask`,
  * `sweet_scales_sign`) under a recorded line of the game (./strings.ts).
@@ -63,9 +59,6 @@ const FRAME_DEPTH = 2.6;    // m the frame takes in along the view (./core.ts ta
 const SIGN_LOOK_Y = 1.75;
 const SIGN_ROW = 1.6;
 const SIGN_CARD = 1.25;
-const BAG = 1.45;           // the free scales' bag: a candy this much bigger
-const ON_PAN = 0.75;        // a packet on the right pan of the free scales, smaller than in the row: four fit across it
-const PAN_GAP = 0.3;        // m between two packets on the pan
 
 /** A point of the scales: `u` to the child's right, `v` away from the child, `y` over the ground at the post. */
 function local(u: number, v: number, y: number, floor: number) {
@@ -111,14 +104,6 @@ export interface ScalesDrawing extends ScalesView {
   /** The task of `spec` is put on the scales (the things of an earlier one go). */
   /** A task on the scales; `pumpkins`: the fair's weights (WORLD-31 step 7) in place of the lollipops. */
   load(spec: ScalesSpec, pumpkins?: boolean): void;
-  /** The free scales (PLAY-47): the bag of `set` on the left pan, its packets in the row, those `on` on the right pan, the beam by them. */
-  loadFree(set: FreeSet, on: readonly number[], angle: number): void;
-  /** The free scales: packet `i` goes onto the right pan (`on`) or back to its place in the row, the beam to `angle`. */
-  move(i: number, on: boolean, angle: number): void;
-  /** The set on the free scales now, null - none (a task or nothing on them). */
-  readonly free: FreeSet | null;
-  /** The free scales: a packet is on its way between the row and the pan now. */
-  readonly flying: boolean;
   update(dt: number, time: number): void;
   dispose(): void;
 }
@@ -187,9 +172,6 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
   let lying: THREE.Vector3[] = [], dotSprites: THREE.Sprite[] = [];
   let itemDisposables: { dispose(): void }[] = [];
   let put: number | null = null, glowing: number | null = null, rest = 0, time = 0;
-  /** The free scales: their set, the packets on the right pan, and the ones on their way (from where, since when). */
-  let free: FreeSet | null = null, freeOn: boolean[] = [];
-  const flights = new Map<number, { from: THREE.Vector3; scale: number; t0: number; angle?: number }>();
   /** A choice on its way: to the place and staying (`stay`), or to it, sitting a while, and back. */
   let moving: { i: number; t0: number; stay: boolean; angle: number } | null = null;
   const iown = <T extends { dispose(): void }>(x: T) => { itemDisposables.push(x); return x; };
@@ -204,7 +186,6 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
     for (const d of itemDisposables) d.dispose();
     itemDisposables = [];
     candies = []; choices = []; slot = null; ring = null; lying = []; dotSprites = []; put = null; glowing = null; moving = null;
-    free = null; freeOn = []; flights.clear();
   };
   /** Where a choice goes: on the right pan (a weight), into the frame between the pans (a sign). */
   const placeOf = () => (spec?.body.mode === 'sign' ? local(0, POST_BACK - 0.12, PIVOT_Y - 0.5, floor) : panAt(1).setY(panAt(1).y + LIFT));
@@ -318,41 +299,9 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
     place();
   }
 
-  /** The free scales: the bag on the left pan and the packets, a lollipop weight each, in the row. */
-  function loadFree(set: FreeSet, on: readonly number[], angle: number) {
-    load({ type: 'scales', level: 1, prompt: 't_missing', hint: null as never, body: { mode: 'weight', left: [set.bag], right: [], choices: [...set.packets], answer: -1 } });
-    spec = null;
-    for (const c of candies) c.scale.setScalar(BAG);
-    for (const s of dotSprites) s.visible = false;
-    if (ring) { items.remove(ring); ring = null; }
-    free = set; freeOn = set.packets.map((_, i) => on.includes(i));
-    rest = target = angle;
-    place();
-  }
-  /** Where packet `i` of the free scales stands on the right pan: the ones on it side by side, in the order of the row. */
-  const onPanAt = (i: number) => {
-    const ks = freeOn.flatMap((o, k) => (o ? [k] : [])), k = ks.indexOf(i), p = panAt(1);
-    return p.addScaledVector(across, (k - (ks.length - 1) / 2) * PAN_GAP).setY(p.y + LIFT * ON_PAN);
-  };
-  /** Every packet of the free scales where it is now: in the row, on the pan, or on its way between them (an arc). */
-  function placeFree() {
-    choices.forEach((g, i) => {
-      const to = freeOn[i] ? onPanAt(i) : lying[i], f = flights.get(i), size = freeOn[i] ? ON_PAN : 1;
-      if (!f) { g.position.copy(to); g.scale.setScalar(size); return; }
-      if (f.t0 < 0) f.t0 = time;
-      const k = Math.min(1, (time - f.t0) / FLY_S), e = k * k * (3 - 2 * k);
-      g.position.lerpVectors(f.from, to, e);
-      g.position.y += Math.sin(e * Math.PI) * 0.45;
-      g.scale.setScalar(THREE.MathUtils.lerp(f.scale, size, e));
-      // the beam swings once the packet has landed on the pan, or has left it
-      if (k >= 1) { flights.delete(i); if (f.angle !== undefined) target = f.angle; }
-    });
-  }
-
   /** Every thing of the task where it is now: the candies on their pans, the choices lying, put or on their way. */
   function place() {
     for (const c of candies) c.position.copy(candyAt(c.userData.side, c.userData.k, c.userData.of));
-    if (free) { placeFree(); return; }
     if (ring) { const p = panAt(1); ring.position.copy(p).setY(p.y + 0.045); ring.visible = put === null && !(moving && moving.i >= 0); }
     choices.forEach((g, i) => {
       const lie = lying[i];
@@ -391,8 +340,7 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
     get extent() { return { side: HALF_BEAM + PAN_R + 0.15, depth: FRAME_DEPTH }; },
     choice: (i) => {
       const g = choices[i];
-      // as it stands now: a packet of the free scales on the pan is smaller than in the row
-      const k = g && free ? g.scale.x : (g?.userData.size as number | undefined) ?? 1, top = g ? (free ? 0.6 * k : g.userData.top as number) : 0;
+      const k = (g?.userData.size as number | undefined) ?? 1, top = g ? g.userData.top as number : 0;
       return { pos: g ? g.position.clone().setY(g.position.y + top) : new THREE.Vector3(), r: TAP_R * k };
     },
     put: (i, a) => { moving = { i, t0: -1, stay: true, angle: a }; put = i; },
@@ -407,19 +355,6 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
       glowing = null;
     },
     load,
-    loadFree,
-    move(i, on, a) {
-      const g = choices[i];
-      if (!free || !g || freeOn[i] === on) return;
-      // a packet taken off lightens the pan as it is lifted; one put weighs it once it lands
-      flights.set(i, { from: g.position.clone(), scale: g.scale.x, t0: -1, angle: on ? a : undefined });
-      if (!on) target = a;
-      freeOn[i] = on;
-      // the others on the pan make room (or close up), as the one comes or goes
-      for (const [k, o] of freeOn.entries()) if (o && k !== i && !flights.has(k)) flights.set(k, { from: choices[k].position.clone(), scale: choices[k].scale.x, t0: -1 });
-    },
-    get free() { return free; },
-    get flying() { return flights.size > 0; },
     update(dt, t) {
       time = t;
       if (moving) {
@@ -459,10 +394,9 @@ export interface ScalesStep extends WorldTask {
 
 /**
  * The step of Tyanuchka's chain: a task in the foreground (`run`) on every level of "Comparing" - the conversation
- * records it in `compare` as a panel task (src/game/dialogue.ts). `player`: the shared player of tasks in the world;
- * `after`: called once a task on the scales has ended, either way (the free scales stand again as she left them).
+ * records it in `compare` as a panel task (src/game/dialogue.ts). `player`: the shared player of tasks in the world.
  */
-export function createScales(g: Game, player: WorldTaskPlayer, scope: WorldScope, after: () => void = () => {}): ScalesStep {
+export function createScales(g: Game, player: WorldTaskPlayer, scope: WorldScope): ScalesStep {
   const drawing = drawScales(g.scene, g.groundY);
   // the post is solid: she walks round the scales, not through them
   g.ground.block(SCALES_AT.x + FX * POST_BACK, SCALES_AT.z + FZ * POST_BACK, 0.45);
@@ -480,7 +414,7 @@ export function createScales(g: Game, player: WorldTaskPlayer, scope: WorldScope
         spec = { ...shared, prompt: 'tyanuchka_fair_ask' as SpokenKey, hint: ownHint(shared.hint, ['sweet_scales_hint_1', 'sweet_scales_hint_2', 'sweet_scales_hint_3']) };
         drawing.load(spec, true);
         const show = showScalesInWorld(spec, drawing, g.hooksFor(n.def.emoji), { reach: g.touch ? 70 : 46, scope });
-        return player.play(show).finally(() => { spec = null; after(); });
+        return player.play(show).finally(() => { spec = null; });
       },
     },
     run(n, level) {
@@ -501,7 +435,7 @@ export function createScales(g: Game, player: WorldTaskPlayer, scope: WorldScope
       return player.play(show).then(async (res) => {
         if (res.solved) await g.speech.line('tyanuchka_scales_finish', 'task', 0, n.def.emoji);
         return res;
-      }).finally(() => { spec = null; after(); });
+      }).finally(() => { spec = null; });
     },
     update: (dt, time) => drawing.update(dt, time),
     dispose: () => drawing.dispose(),
