@@ -193,7 +193,7 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
     unsolved: () => unsolvedPos,
     update: (time, canMove) => {
       if (gone) return;
-      if (hidden()) { if (shown.length) { shown = []; spots.length = 0; refreshUnsolved(); if (mesh) mesh.count = 0; } return; }
+      if (hidden()) { if (shown.length) { shown = []; spots.length = 0; refreshUnsolved(); if (mesh) mesh.count = 0; dropLabels(); } return; }      // the numbers go with the stars: five sprites left in the scene made a world built again differ from the first time
       const d = day();
       // a new day, the lever, or the golden stars come or gone (Pip met; the parent turned English on or off)
       if (d !== shownDay || mysteryHold.all !== shownAll || englishStars(g.save) !== shownEnglish || (!shown.length && def)) place(d);
