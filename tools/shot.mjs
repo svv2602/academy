@@ -8091,8 +8091,8 @@ async (ids) => {
           const hw = lines.indexOf('board_homework'), streak = lines.indexOf('board_streak');
           if (hw < 0 || streak < hw) fail(`the cat's words of the session: ${lines.join(', ')} (board_homework, then board_streak expected)`);
           await g(() => __game.hub.board().open());
-          const ticked = await g(() => ({ done: __game.hub.board().card.done, tick: document.querySelector('#board .bd-skill.bd-advice .bd-cat')?.textContent ?? null }));
-          if (!ticked.done || ticked.tick !== '✅') fail(`the card opened again after the homework: ${JSON.stringify(ticked)} (the tick on addition expected)`);
+          const ticked = await g(() => ({ done: __game.hub.board().card.done, tick: document.querySelector('#board .bd-skill.bd-advice .bd-cat')?.dataset.done ?? null }));
+          if (!ticked.done || ticked.tick !== '1') fail(`the card opened again after the homework: ${JSON.stringify(ticked)} (the tick on addition expected)`);
           await tapOn('#boardClose').catch((e) => fail(`the cross of the card after the homework: ${why(e)}`));
           await until(() => document.getElementById('board').classList.contains('hidden') && !__game.speaking, null, 'the card after the homework did not close');
           const after = await g((k) => ({ got: __game.save.stash?.[k] ?? 0, drawn: __game.save.train?.drawn, picture: __game.hub.board().picture, dots: document.getElementById('boardDots') !== null }), take);
@@ -8242,7 +8242,7 @@ async (ids) => {
         await shopKind('head'); await calm();
         const wornHead = await g(() => __game.save.gear.head);   // what she wears: put back, the block leave checks it after a reload
         const tiles = await g(() => Object.fromEntries(['acorn_cap', 'feather_crown'].map((id) => [id, document.querySelector(`#shopItems [data-id=${id}]`)?.textContent ?? null])));
-        if (tiles.acorn_cap === null || /жителя/.test(tiles.acorn_cap)) fail(`the acorn cap in the shop: ${JSON.stringify(tiles.acorn_cap)}, expected hers`);
+        if (tiles.acorn_cap === null || /подарунок/.test(tiles.acorn_cap)) fail(`the acorn cap in the shop: ${JSON.stringify(tiles.acorn_cap)}, expected hers`);
         if (!/від жителя|от жителя/.test(tiles.feather_crown ?? '')) fail(`the crown of feathers in the shop: ${JSON.stringify(tiles.feather_crown)}, expected "від жителя"`);
         await tap('#shopItems [data-id=feather_crown]'); await calm();
         if (await visible('#shopBuy')) fail('a gift of a trade has a "buy" button');

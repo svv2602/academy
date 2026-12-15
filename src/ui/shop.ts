@@ -72,6 +72,8 @@ const WEAR_ICON: Record<string, string> = { shoes: '👟', bow: '🎀', boots: '
 const WHITE = '#ffffff';
 /** The price of a tile. */
 const priceCap = (price: number) => `${price} ${iconHtml('star')}`;
+/** A gift's caption: the small drawn gift and a word, on one line. */
+const giftCap = (word: string) => `<span class="gc">${iconHtml('gift')}${word}</span>`;
 /** The camera distance while the screen is open: the heroine is seen close up beside the card. */
 const CLOSEUP = 3.2;
 
@@ -229,7 +231,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     for (const id of shown) {
       const st = wearState(save, id)!;
       const closed = st.kind === 'reward' && st.reward === 'world' ? WORLD_DRESS_WORDS[dressWorld(id) ?? ''] : undefined;
-      const cap = closed ? t(closed[0]) : st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? t('shop_trade') : '';
+      const cap = closed ? giftCap(t(closed[0])) : st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? giftCap(t('shop_trade')) : '';
       const sel = wearPeek ? wearPeek === id : wearTry ? wearTry === id : id === now;
       const b = button('tile' + (sel ? ' sel' : '') + (closed ? ' shut' : ''), `<span class="wear">${herWearPicture(id)}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => {
         wearPeek = null;
@@ -384,7 +386,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     const shownPet = petTrial[pet] ?? petWorn(save, pet);
     for (const id of [null, ...PET_ITEMS.filter((x) => x.pet === pet).map((x) => x.id)]) {
       const st = id === null ? null : petItemState(save, id)!;
-      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price) : t('shop_trade');
+      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price) : giftCap(t('shop_trade'));
       const cls = 'tile' + ((peek === null ? shownPet === id : peek === id) ? ' sel' : '');
       const b = button(cls, `<span class="ic">${signHtml(`item-${id ?? 'none'}`, ICON[id ?? 'none'] ?? '❔')}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapPet(pet, id); render(); });
       b.dataset.id = id ?? 'none';
@@ -518,7 +520,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     row.className = 'tiles';
     for (const id of [null, ...CATALOG.filter((i) => i.slot === slot).map((i) => i.id)]) {
       const st = id === null ? null : itemState(save, id)!;
-      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? (st.reward === 'trade' ? t('shop_trade') : iconHtml('gift')) : t('shop_achieve');
+      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? (st.reward === 'trade' ? giftCap(t('shop_trade')) : iconHtml('gift')) : t('shop_achieve');
       const cls = 'tile' + (shown(slot) === id && peek === null ? ' sel' : '') + (st?.kind === 'silhouette' ? ' sil' : '') + (peek !== null && peek === id ? ' sel' : '');
       const b = button(cls, `<span class="ic">${signHtml(`item-${id ?? 'none'}`, ICON[id ?? 'none'] ?? '❔')}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapThing(slot, id); cheer(); render(); });
       b.dataset.id = id ?? 'none';

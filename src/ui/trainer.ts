@@ -13,7 +13,7 @@ import type { CollectKind } from '../game/collections';
 import { trainDays, trainPays, trainSkills } from '../game/trainer';
 import { BOARD_GIVES, offerKinds } from '../game/board-finds';
 import { findIcon } from './finds';
-import { icon } from './icons';
+import { icon, iconHtml, signHtml } from './icons';
 import { scrollCue } from './scroll-cue';
 import { t, tf, type Key } from './strings';
 import './window.css';
@@ -104,7 +104,7 @@ export function openBoard(h: BoardHooks): void {
     const ex = SKILL_EXAMPLE[k];
     b.append(make('span', ex ? 'ic ex' : 'ic', ex ?? SKILL_ICON[k] ?? '⭐'), make('span', 'nm', t(('sk_' + k) as Key)));
     // the cat's advice of the day (src/game/homework.ts): a badge on the corner of its button - the cat, a tick once done
-    if (k === h.advice) { b.classList.add('bd-advice'); const m = make('span', 'bd-cat', h.done ? '✅' : '🐱'); m.dataset.done = h.done ? '1' : ''; b.appendChild(m); }
+    if (k === h.advice) { b.classList.add('bd-advice'); const m = make('span', 'bd-cat'); m.innerHTML = h.done ? iconHtml('check') : signHtml('tab-cat', '🐱'); m.dataset.done = h.done ? '1' : ''; b.appendChild(m); }
     const pay = h.pay?.(k);
     if (pay) { const p = make('span', 'bd-pay', `${pay}`); p.append(icon('star')); p.dataset.pay = String(pay); b.appendChild(p); }
     b.addEventListener('click', () => { shut(); h.pick(k, offer); });

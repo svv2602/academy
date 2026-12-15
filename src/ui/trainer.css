@@ -26,7 +26,8 @@
   border: 2px solid #d9b36c; font: 900 16px/1.3 var(--font); pointer-events: none; }
 .bd-pay .ico { width: 19px; height: 19px; }
 .bd-advice .bd-pay { background: #ffe38a; }
-.bd-cat { position: absolute; left: -14px; top: -18px; font-size: 34px; line-height: 1; pointer-events: none; }
+.bd-cat { position: absolute; left: -22px; top: -26px; width: 44px; height: 44px; pointer-events: none; }
+.bd-cat .ico { width: 44px; height: 44px; }
 @media (orientation: portrait) { .bd-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* What a session may earn (LEARN-32): one line under the title, the finds as pictures with "+2". */
 .bd-earn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 0 8px;
@@ -53,7 +54,7 @@
    closer to its edges and the buttons 48 px - the installed game on the S22 is 832×384, and the card of 844×390 had 3 px
    to spare there (it scrolled in 832×384, 2026-12-05). */
 @media (max-height: 480px) and (orientation: landscape) {
-  .bd-skills { gap: 10px; } .bd-skill { min-height: 66px; gap: 1px; } .bd-skill .ic.ex { font-size: 26px; } .bd-skill { font-size: 15px; }
+  .bd-skills { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 16px; } .bd-skill { min-height: 66px; gap: 1px; } .bd-skill .ic.ex { font-size: 22px; } .bd-skill { font-size: 14px; }
   .bd-card { padding: 6px 12px 10px; border-width: 12px; }
 }
 /* The days in a row: in the title's line, at its right, left of the cross. */
@@ -61,3 +62,14 @@
 @media (max-height: 480px) { .bd-topics { top: 12px; font-size: 18px; } }
 
 @media (orientation: portrait) { .bd-topics { position: static; justify-content: flex-start; margin: 0 0 4px; } .bd-skills { padding-top: 10px; } }
+
+/* the phone held flat: the board higher, as the mock-up has it - the nine skills in sight without scrolling */
+@media (max-height: 480px) and (orientation: landscape) { #board { padding-top: 14px; place-items: center; } .bd-card { max-height: calc(100vh - 30px); } }
+/* a computer: the board in the middle, larger */
+@media (min-height: 700px) and (min-width: 1000px) {
+  #board { place-items: center; padding-top: 8px; }
+  .bd-card { width: min(92vw, 1100px); max-height: calc(100vh - 40px); padding: 18px 26px 24px; }
+  .bd-card h2 { font-size: 36px; } .bd-days { font-size: 22px; }
+  .bd-skills { gap: 18px; } .bd-skill { min-height: 140px; font-size: 22px; } .bd-skill .ic.ex { font-size: 46px; } .bd-skill .ic { font-size: 46px; }
+  .bd-pay { font-size: 20px; } .bd-pay .ico { width: 24px; height: 24px; }
+}
