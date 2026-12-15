@@ -2182,7 +2182,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
         npcs: __game.npcs.map((n) => n.def.id), names: ['search', 'bf', 'worldSort', 'shopSign'].filter((k) => k in __game),
         // The description of the world played (ARCH-16): its items as "<kind> <id>", null for a world that hands in none.
         described: Array.isArray(__game.items) ? __game.items.map((i) => `${i.kind} ${i.id}`) : __game.items === null ? null : 'no window.__game.items',
-        scene: __game.scene.children.length, onHero: __game.hero.root.children.length, flies: __game.flies.flies.length,
+        scene: __game.scene.children.length, sceneKinds: __game.scene.children.reduce((m, o) => { const k = `${o.type}:${o.name || o.geometry?.type || ''}`; m[k] = (m[k] ?? 0) + 1; return m; }, {}), onHero: __game.hero.root.children.length, flies: __game.flies.flies.length,
         held: { geometries: __game.renderer.info.memory.geometries, textures: __game.renderer.info.memory.textures },
         suns: __game.scene.children.filter((o) => o.isDirectionalLight).length,
         // The sun as the quality tier sets it up: it casts shadows exactly when the tier has them, on a map of the tier's size.
@@ -2504,7 +2504,11 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       // R81: the list of the probe world's clips is taken back with the world - its line has no clip here again.
       if (back.ownClip !== null) fail(`${name}: back in the first world the line "${HI}" of the probe world still has the clip "${back.ownClip}": the list of the world left was not taken back`);
       for (const k of ['npcs', 'names', 'described', 'scene', 'onHero', 'flies', 'suns', 'sun', 'music', 'crystals', 'foxClip', 'ownClip', 'sharedClip', 'hud']) {
-        if (!same(back[k], home[k])) fail(`${name}: the first world entered again differs from the first time in "${k}": ${JSON.stringify(home[k])} then, ${JSON.stringify(back[k])} now`);
+        if (!same(back[k], home[k])) {
+          // for the scene, which objects: the kinds whose number is not the same
+          const kinds = k === 'scene' ? ` (${[...new Set([...Object.keys(home.sceneKinds ?? {}), ...Object.keys(back.sceneKinds ?? {})])].filter((x) => (home.sceneKinds?.[x] ?? 0) !== (back.sceneKinds?.[x] ?? 0)).map((x) => `${x}: ${home.sceneKinds?.[x] ?? 0} -> ${back.sceneKinds?.[x] ?? 0}`).join('; ')})` : '';
+          fail(`${name}: the first world entered again differs from the first time in "${k}": ${JSON.stringify(home[k])} then, ${JSON.stringify(back[k])} now${kinds}`);
+        }
       }
       // Entered again, the first world may not hold more than it did (TECH-15 allows 10 % over five rounds; this is one).
       for (const k of ['geometries', 'textures']) {
