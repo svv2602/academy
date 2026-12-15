@@ -25,7 +25,7 @@ import { hintOf } from '../taskviews/flow';
 import type { TaskResult } from '../taskviews/panel';
 import { taskCore, type TaskCore } from '../worldtasks/core';
 import { el, hideAnswers, showClose } from '../../ui/ui';
-import { centres, drift, freshDrift, run, toArena, toWorld, type Course, type Spot } from './course';
+import { centres, drift, hop, freshDrift, run, toArena, toWorld, type Course, type Spot } from './course';
 import { slipOf, targetNumbers } from './numbers';
 
 /** One target of the row, as the world draws it. */
@@ -52,7 +52,9 @@ export interface MotionView {
   /** Draws target `i` of three with its number; the engine adds it to the scene. */
   target(i: number, n: number): Target;
   /** Her body for a frame: `moving`, `springing` back, standing at the `waiting` line of a drift. */
-  pose(g: Game, o: { moving: boolean; springing: boolean; waiting: boolean }): void;
+  pose(g: Game, o: { moving: boolean; springing: boolean; waiting: boolean; hopping?: boolean }): void;
+  /** A hop's landing: the height of target `i` where she lands (the top of its stump), `heightAt` giving the edge's. */
+  landY?(i: number): number;
   /** The first show, and the hint repeated after she has stood still a while (both may do nothing). */
   intro?(ctx: MotionCtx): void;
   hint?(ctx: MotionCtx): void;
@@ -114,10 +116,14 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     const ctx: MotionCtx = { g, scope, course: c, pos: () => pos, closed: () => closed, at };
 
     // ---- the frame: fixed, all three targets and the whole way to them in the view
+    // a hop (or the way back from a wrong target): her height goes from `y0` to `y1` over the arc, with the rise on top of it
+    let arc: { y0: number; y1: number; u: number } | null = null, lastWrong = -1;
     const placeHero = (p: Spot) => {
       const w = toWorld(c, p), r = g.hero.root;
       const gy = g.groundY(w.x, w.z);
-      r.position.set(w.x, view.heightAt ? view.heightAt(w.x, w.z, gy) : gy, w.z);
+      let y = view.heightAt ? view.heightAt(w.x, w.z, gy) : gy;
+      if (arc && c.hop) y = arc.y0 + (arc.y1 - arc.y0) * arc.u + 4 * c.hop.h * arc.u * (1 - arc.u);
+      r.position.set(w.x, y, w.z);
     };
     const cam = view.camera, look = toWorld(c, cam.look), catW = toWorld(c, cam.cat);
     pos = { a: c.startA ?? 0, d: c.startD }; placeHero(pos); g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
@@ -176,9 +182,9 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
 
     const wrongTarget = (i: number) => {
       if (tried[i]) return;
-      tried[i] = true; targets[i].wrong();
+      tried[i] = true; targets[i].wrong(); lastWrong = i;
       spring = 0; from = { ...pos };
-      flow.at = -1; flow.held = 0; flow.chosen = -1;
+      flow.at = -1; flow.held = 0; flow.chosen = -1; flow.hopT = 0;
       void core.mistake();
     };
 
@@ -192,8 +198,9 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
         spring += dt;
         const u = Math.min(1, spring / c.springS), e = 1 - (1 - u) * (1 - u);
         pos = { a: from.a, d: from.d + (c.springTo - from.d) * e };
-        if (u >= 1) spring = -1;
-        view.pose(g, { moving: false, springing: true, waiting: false });
+        if (c.hop) { const w = toWorld(c, pos); arc = { y0: view.landY?.(lastWrong) ?? 0, y1: g.groundY(w.x, w.z), u: e }; }
+        if (u >= 1) { spring = -1; arc = null; }
+        view.pose(g, { moving: false, springing: true, waiting: false, hopping: !!c.hop });
       } else {
         const v = velocity();
         let s: { to: Spot; through: number };
@@ -203,13 +210,21 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
           moving = !waiting;
           standStill = Math.abs(v.a) > 0.4 ? 0 : standStill + dt;
           g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
+        } else if (c.way === 'hop') {
+          s = hop(c, pos, Math.max(-1, Math.min(1, v.a / c.speed)), dt, flow, tried);
+          const hopping = flow.chosen >= 0;
+          waiting = !hopping; moving = !hopping && Math.abs(v.a) > 0.4;
+          standStill = Math.abs(v.a) > 0.4 || hopping ? 0 : standStill + dt;
+          g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
+          if (hopping) arc = { y0: arc?.y0 ?? g.hero.root.position.y, y1: view.landY?.(flow.chosen) ?? g.hero.root.position.y, u: Math.min(1, flow.hopT / (c.hop?.s ?? 0.7)) };
+          else arc = null;
         } else {
           moving = Math.hypot(v.a, v.d) > 0.4;
           s = run(c, pos, v, dt);
           if (moving) { g.hero.heading = Math.atan2(v.a, v.d) + c.yaw; g.hero.root.rotation.y = g.hero.heading; standStill = 0; } else standStill += dt;
         }
         pos = s.to;
-        view.pose(g, { moving, springing: false, waiting });
+        view.pose(g, { moving, springing: false, waiting, hopping: flow.chosen >= 0 && c.way === 'hop' });
         if (s.through >= 0) {
           if (s.through === right) solved(); else wrongTarget(s.through);
         }

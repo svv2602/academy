@@ -38,7 +38,7 @@ describe('the places of the mysterious stars of the forest', () => {
   it('are enough and apart, and the forest names them with its showR', () => {
     expect(mysteryProblems({ spots: MYSTERY_SPOTS })).toEqual([]);
     expect(MYSTERY_SPOTS).toHaveLength(24);
-    expect(FOREST.mystery).toEqual({ spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R });
+    expect(FOREST.mystery).toEqual({ spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R, play: expect.any(Function) });   // `play`: the stream's hop (./hop.ts)
   });
 
   it('stand where she walks: in the forest, off the paths and the stream, out of the maze, the zones, the secrets', () => {

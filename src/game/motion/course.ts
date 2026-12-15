@@ -1,12 +1,12 @@
 /**
  * The course of a game of motion (src/game/motion/): a row of three targets on a stretch of level ground or water, the way
  * she moves along it and the judging of her step. A world gives the place (`Course`) and the way (`run`: she runs herself;
- * `drift`: the flow carries her on and she steers across); the engine (./play.ts) and the view (the world's) do the rest.
+ * `drift`: the flow carries her on and she steers across; `hop`: she goes along the near edge and hops to the target she stays at); the engine (./play.ts) and the view (the world's) do the rest.
  * Pure: no Three.js, no page, no world's or resident's name (shared-code.test.ts).
  *
  * The axes: `a` across (to the right of the way), `d` along it. At `yaw` 0 the way runs along +z and `a` along +x.
  */
-export type Way = 'run' | 'drift';
+export type Way = 'run' | 'drift' | 'hop';
 
 export interface Course {
   /** The world point of the arena's origin, and the yaw of its way (0: along +z). */
@@ -22,6 +22,8 @@ export interface Course {
   hold: number; springTo: number; springS: number;
   /** A drift: m/s the flow carries her along, m before the row where it stops and waits for her choice, s she must stay in one opening to choose it. */
   flow?: number; waitD?: number; dwellS?: number;
+  /** A hop: s a hop lasts and m it rises (the edge is `rowD - waitD` along the way, the targets at `rowD`). */
+  hop?: { s: number; h: number };
 }
 
 /** A place in the arena. */
@@ -66,8 +68,8 @@ export function run(c: Course, p: Spot, v: { a: number; d: number }, dt: number)
 }
 
 /** The state of a drift between steps: the target she has stayed in, for how long, and the one she is carried through. */
-export interface Drift { at: number; held: number; chosen: number }
-export const freshDrift = (): Drift => ({ at: -1, held: 0, chosen: -1 });
+export interface Drift { at: number; held: number; chosen: number; hopT: number; fromA: number }
+export const freshDrift = (): Drift => ({ at: -1, held: 0, chosen: -1, hopT: 0, fromA: 0 });
 
 /**
  * One step of a drift: the flow carries her along; `steer` (-1..1) moves her across. Before the row (`waitD`) the flow stops
@@ -97,4 +99,23 @@ export function drift(c: Course, p: Spot, steer: number, dt: number, st: Drift, 
     if (at >= 0 && st.held >= dwell) st.chosen = at;
   }
   return { to: { a, d }, through: -1 };
+}
+
+/**
+ * One step of a hop: she goes along the edge (`steer` -1..1, the sides kept) and stays over the opening of a target for
+ * `dwellS` to choose it; then she hops there over `hop.s` seconds, `st.hopT` counting. A target tried is no choice. `through`
+ * is the target she has landed on (the hop over), else -1. Along the way she stands at the edge (`rowD - waitD`).
+ */
+export function hop(c: Course, p: Spot, steer: number, dt: number, st: Drift, blocked: readonly boolean[] = []): { to: Spot; through: number } {
+  const edge = c.rowD - (c.waitD ?? 2.4), dwell = c.dwellS ?? 0.6, len = c.hop?.s ?? 0.7;
+  if (st.chosen >= 0) {
+    st.hopT += dt;
+    const u = Math.min(1, st.hopT / len), mid = centres(c)[st.chosen];
+    return { to: { a: st.fromA + (mid - st.fromA) * u, d: edge + (c.rowD - edge) * u }, through: u >= 1 ? st.chosen : -1 };
+  }
+  const a = Math.max(-c.boundA, Math.min(c.boundA, p.a + steer * c.speed * dt));
+  const at0 = targetOf(c, a), at = at0 >= 0 && blocked[at0] ? -1 : at0;
+  if (at >= 0 && at === st.at) st.held += dt; else { st.at = at; st.held = 0; }
+  if (at >= 0 && st.held >= dwell) { st.chosen = at; st.hopT = 0; st.fromA = a; }
+  return { to: { a, d: edge }, through: -1 };
 }

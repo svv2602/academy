@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centres, drift, freshDrift, run, targetOf, toArena, toWorld, type Course } from './course';
+import { centres, drift, freshDrift, hop, run, targetOf, toArena, toWorld, type Course } from './course';
 
 const base: Course = { x: 10, z: -4, yaw: 0, way: 'drift', rowD: 12, gap: 3.4, open: 2.4, startD: 0, boundA: 6, backD: -1, fwdD: 14, speed: 3, hold: 0.3, springTo: 7, springS: 0.6, flow: 2.4, waitD: 2.4, dwellS: 0.8 };
 
@@ -46,3 +46,43 @@ describe('the course of a game of motion', () => {
   });
 });
 const gapOf = () => (centres(base)[1] + centres(base)[2]) / 2;
+
+describe('a hop', () => {
+  const h: Course = { x: 0, z: 0, yaw: 0, way: 'hop', rowD: 5, gap: 3, open: 2, startD: 2.4, boundA: 5, backD: -1, fwdD: 6, speed: 3, hold: 0, springTo: 2.4, springS: 0.6, waitD: 2.6, dwellS: 0.5, hop: { s: 0.7, h: 0.9 } };
+  const run = (steps: number, steer: number, st = freshDrift(), p = { a: 0, d: h.startD }, blocked: boolean[] = []) => {
+    let q = p, through = -1;
+    for (let i = 0; i < steps && through < 0; i++) { const r = hop(h, q, steer, 0.05, st, blocked); q = r.to; through = r.through; }
+    return { q, through, st };
+  };
+
+  it('stays on the edge while she goes along it, and the sides are kept', () => {
+    const r = run(100, 1, freshDrift(), { a: 0, d: 2.4 });
+    expect(r.q.d).toBeCloseTo(2.4);
+    expect(r.q.a).toBeCloseTo(h.boundA);
+  });
+
+  it('hops to the target she has stayed over for the dwell, and lands on it', () => {
+    // over the middle one from the start: 0.5 s to choose, 0.7 s in the air
+    const r = run(60, 0);
+    expect(r.through).toBe(1);
+    expect(r.q).toEqual({ a: 0, d: 5 });
+  });
+
+  it('rises along the way from the edge to the row, across to the target\'s middle', () => {
+    const st = freshDrift();
+    const left = run(14, 0, st, { a: -2.9, d: 2.4 }).q;     // the left one (-3) is chosen after 0.5 s; a step or two into the hop
+    expect(st.chosen).toBe(0);
+    expect(left.d).toBeGreaterThan(2.4);
+    expect(left.d).toBeLessThan(5);
+  });
+
+  it('does not choose a target that was tried', () => {
+    const r = run(60, 0, freshDrift(), { a: 0, d: 2.4 }, [false, true, false]);
+    expect(r.through).toBe(-1);
+    expect(r.st.chosen).toBe(-1);
+  });
+
+  it('chooses nothing between two targets', () => {
+    expect(run(60, 0, freshDrift(), { a: 1.5, d: 2.4 }).st.chosen).toBe(-1);
+  });
+});
