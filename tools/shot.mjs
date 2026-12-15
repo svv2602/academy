@@ -1816,7 +1816,7 @@ try {
         if (!s0.on) fail('a new save: no tour after "play"');
         if (!s0.busy) fail('the heroine is free to walk during the tour');
         if (s0.jump) fail('the jump button shows during the tour');
-        if (s0.line !== 'tour') fail(`the cat says "${s0.line}", not its line of the tour`);
+        if (s0.line) fail(`the cat says "${s0.line}" over the tour that follows the world's first scene: it flies in silence (src/game/start.ts, the first minutes)`);
         if (!s0.toured) fail('the world is not marked as toured when its tour starts');
         // the tour itself moves the camera: it leaves the first point by more than 2 m (waited for by the frames of the
         // game, not the clock: a player that holds the camera still never gets there)
