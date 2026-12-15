@@ -259,7 +259,10 @@ try {
     await page.evaluate(() => __game.story.skip());
     await gameFor(() => !__game.story.active, null, 10).catch(() => fail('build A: the introduction of a new save did not end on its skip'));
   }
-  await page.waitForFunction(() => !document.querySelector('#bubble').classList.contains('hidden'), null, { timeout: T(30000) }); /* clock: page-load */
+  // the first bubble, or the tour of the world that flies over it first: waited for in the game's own time (on the slow runner,
+  // 1-2 frames a second, 30 s of the clock were not always enough: the task 152925957538 of 2026-12-15 timed out here)
+  await gameFor(() => !document.querySelector('#bubble').classList.contains('hidden') || !!__game.flyoverPlayer?.active, null, 40)
+    .catch(() => fail('build A: neither the first bubble nor the tour of the world came after "Play"'));
   // A new save flies over the world first (WORLD-11): a tap skips the tour - its end is waited for by the tour's own
   // state, not by the clock (on the slow CI runner the tour lasts minutes of the clock).
   if (await page.evaluate(() => !!__game.flyoverPlayer?.active)) {
