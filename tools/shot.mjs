@@ -2054,6 +2054,38 @@ try {
         console.log(`a tap to walk on the joystick side: she walked ${r.moved.toFixed(1)} m, the joystick ring never showed`);
       }
 
+      // ---- the lead of the first minutes (2026-12-15): two rules ?debug turns off, switched on here by their levers. A stand-still
+      // of twenty s on a calm screen: the cat's word of the goal and the sparkles (src/game/idle-lead.ts); the third achievement
+      // of a game comes with no card, kept and new to the book (src/game/achievements.ts `achScenes`) ----
+      if (has('lead')) {
+        const fail = (what) => { throw new Error(`the lead of the first minutes: ${what}`); };
+        await gameFor(() => !__game.busy, null, 30).catch(() => {});
+        await g(() => { __game.idle.on(); __game.guide.choice('world'); });
+        // the goal must exist for the nudge (the sparkles' own): the world's scene waits at the Crystal for a new player
+        const goal = await g(() => __game.guide.goal());
+        if (goal) {
+          const asked = await gameUntil(() => __game.guide.state.asked, null, 30);
+          await g(() => __game.idle.off());
+          if (!asked) fail('twenty seconds of standing still brought no word and no sparkles');
+          console.log('the lead: a stand-still of twenty s brings the cat\'s word of the goal and the sparkles');
+        } else { await g(() => __game.idle.off()); console.log('the lead: no goal in this state, the stand-still nudge is not played'); }
+        const was = await g(() => ({ ach: { ...__game.save.achievements }, shown: [...(__game.save.achShown ?? [])], seen: __game.save.bookSeen ?? null }));
+        const after = await g(async () => {
+          const s = __game.save;
+          __game.ach.limit(true);
+          s.achShown = ['first_task', 'try_again'];
+          for (const id of ['first_task', 'try_again', 'fifty_tasks']) s.achievements[id] ??= 1;
+          await __game.ach.stop('book');
+          const out = { scene: __game.ach.scene, shown: [...s.achShown], got: 'fifty_tasks' in s.achievements, fanfare: !document.querySelector('#fanfare')?.classList.contains('hidden') };
+          __game.ach.limit(false);
+          return out;
+        });
+        await g((w) => { const s = __game.save; s.achievements = w.ach; s.achShown = w.shown; if (w.seen === null) delete s.bookSeen; else s.bookSeen = w.seen; }, was);
+        if (after.scene || after.fanfare) fail(`the third achievement got a card: ${JSON.stringify(after)}`);
+        if (!after.shown.includes('fifty_tasks') || !after.got) fail(`the silent achievement was not kept: ${JSON.stringify(after)}`);
+        console.log('the lead: the third achievement comes with no card, kept in the save and marked shown');
+      }
+
       // ---- the cut-scenes (WORLD-13): the whole introduction once more (the debug command, nothing recorded): every frame
       // is shown, the offline walkthrough too, each by a tap ----
       if (has('story') && !groupSave) {

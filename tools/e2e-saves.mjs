@@ -24,6 +24,7 @@ export const BLOCKS = [
   'hidden-page',    // a hidden page pauses the introduction (TECH-05)
   'intro',          // the introduction heard to its end, the picture of the spawn
   'cat',            // a tap on the cat repeats the line (VOICE-08)
+  'lead',           // the first minutes' lead: the nudge after a stand-still and the silent third achievement (2026-12-15)
   'bed',            // the unicorn's butterflies counted flew to the gazebo and opened the flower bed, its mark stored (PLAY-49)
   'bed-kept',       // a flower bed of an earlier visit stands open at once (PLAY-49)
   'stones',         // the three singing stones of the glade behind the waterfall: a note each by the action button, the song of all three, the mark stored at once (PLAY-62)
@@ -253,7 +254,7 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
 export const GROUPS = {
   // a new player, no friend: the published game without ?debug, the introduction of the cut-scenes, the tour of the
   // world, a hidden page, the introduction, the cat
-  world1: { save: null, friends: [], blocks: ['tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat'], ach: [] },
+  world1: { save: null, friends: [], blocks: ['tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'lead'], ach: [] },
   // friend 1 from the start of the world played (2026-12-14: world1 came to 1356-1385 s of its 1800 on the slow desktop
   // runner, 75-77 % - the unicorn's chain 606-608 s and the bed 94-97 s of them): the flower bed its butterflies open, the
   // first task's praise before the first shard
