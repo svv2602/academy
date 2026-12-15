@@ -103,7 +103,7 @@ export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: World
         s.pos.y = g.groundY(s.pos.x, s.pos.z) + FLOAT + 0.08 * Math.sin(time * 2 + k);
         mesh.setMatrixAt(k, m4.compose(s.pos, q.setFromAxisAngle(up, time * 1.8 + k), one));
       });
-      mesh.visible = near;
+      mesh.visible = near && !g.busy;      // a talk or a task is on: the stars of the lanes do not float over its place
       mesh.instanceMatrix.needsUpdate = true;
     },
   };
