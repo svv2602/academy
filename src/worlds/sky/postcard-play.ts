@@ -148,7 +148,7 @@ export function createPostcardPlay(host: PostcardHost, scope: WorldScope) {
   // the bag on her side: a child of her root, so it goes as she does
   const bagMat = propMaterial(0, { roughness: 0.85, flatShading: true });
   const bag = new THREE.Mesh(bagGeometry(postcardOf(marks) ? CORNER[postcardOf(marks)!] : null), bagMat);
-  bag.name = 'chirika-bag'; bag.position.set(0.17, 0.32, 0.02); bag.rotation.y = Math.PI / 2;
+  bag.name = 'chirika-bag'; bag.position.set(-0.12, 0.3, 0.0); bag.rotation.y = Math.PI / 2;
   npc.actor.root.add(bag);
   // the envelope with its signs and her map: in the scene only
   const sheet = (w: number, h: number, cv: HTMLCanvasElement, name: string) => {
