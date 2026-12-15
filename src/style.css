@@ -914,7 +914,7 @@ body.building #giftCaption { display: none !important; }
 #book .place .gems i.on { filter: none; opacity: 1; }
 #book .place .gems .ico { display: block; width: 18px; height: 18px; }
 #book .place.found.gold, #book .place.gold { box-shadow: 0 0 0 3px #f2b705, 0 4px 0 #e0a800; }
-@media (min-height: 600px) and (min-width: 900px) { #book .shelf { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; height: min(66vh, 480px); } #book .book-card.win { width: min(66vw, 820px); } #book .place .wn { font-size: 18px; } #book .place .gems i, #book .place .gems .ico { width: 22px; height: 22px; line-height: 22px; font-size: 18px; } }
+@media (min-height: 600px) and (min-width: 900px) { #book .shelf { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; height: min(55vh, 440px); } #book .book-card.win { width: min(66vw, 820px); } #book .place .wn { font-size: 18px; } #book .place .gems i, #book .place .gems .ico { width: 22px; height: 22px; line-height: 22px; font-size: 18px; } }
 @media (max-aspect-ratio: 5/4) { #book .shelf { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; height: 290px; } #book .place .wn { font-size: 16px; } #book .place .gems i, #book .place .gems .ico { width: 20px; height: 20px; line-height: 20px; } }
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) { #book .place .wn { font-size: 14px; letter-spacing: -.2px; } #book .place .gems { gap: 2px; } #book .place .gems i, #book .place .gems .ico { width: 14px; height: 14px; line-height: 14px; font-size: 12px; } }
 #book .place.sel { outline: 3px solid #a56bff; outline-offset: 1px; }
