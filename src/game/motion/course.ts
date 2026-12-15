@@ -48,6 +48,15 @@ export function targetOf(c: Course, a: number): number {
   return -1;
 }
 
+/** s: the longest step the movement of a game takes; a frame of a slow phone (1.5-8 s) is cut into steps of this size (`subSteps`). */
+export const MAX_STEP = 0.1;
+/** A frame of `dt` s as the steps the movement takes: equal, none longer than `max`; a frame that is long never jumps over a target or a dwell. */
+export function subSteps(dt: number, max = MAX_STEP): number[] {
+  if (!(dt > 0)) return [];
+  const n = Math.max(1, Math.ceil(dt / max - 1e-9));
+  return Array.from({ length: n }, () => dt / n);
+}
+
 /**
  * One step of her run: from `p` by `v` (m/s, in arena axes) for `dt`: kept in the bounds, and held off the row of targets
  * except in an opening. `through` - the target she has run into this step (its opening, past the row), else -1.

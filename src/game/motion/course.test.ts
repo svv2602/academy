@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centres, drift, freshDrift, hop, run, targetOf, toArena, toWorld, type Course } from './course';
+import { MAX_STEP, centres, drift, freshDrift, hop, run, subSteps, targetOf, toArena, toWorld, type Course } from './course';
 
 const base: Course = { x: 10, z: -4, yaw: 0, way: 'drift', rowD: 12, gap: 3.4, open: 2.4, startD: 0, boundA: 6, backD: -1, fwdD: 14, speed: 3, hold: 0.3, springTo: 7, springS: 0.6, flow: 2.4, waitD: 2.4, dwellS: 0.8 };
 
@@ -84,5 +84,53 @@ describe('a hop', () => {
 
   it('chooses nothing between two targets', () => {
     expect(run(60, 0, freshDrift(), { a: 1.5, d: 2.4 }).st.chosen).toBe(-1);
+  });
+});
+
+describe('a frame of a slow phone (1.5 to 8 s) cut into steps', () => {
+  const hopC: Course = { ...base, way: 'hop', rowD: 5, gap: 3, open: 2, startD: 2.4, boundA: 5, backD: -1, fwdD: 6, speed: 3, hold: 0, springTo: 2.4, waitD: 2.6, dwellS: 0.5, hop: { s: 0.7 } } as Course;
+  const runC: Course = { ...base, way: 'run', rowD: 7, gap: 3.6, open: 2.4, startD: 1.4, boundA: 6.2, backD: -1.5, fwdD: 9, speed: 5.4, hold: 0.3, springTo: 3.8 };
+
+  it('every step is at most MAX_STEP and they add up to the frame', () => {
+    for (const dt of [0.016, 0.1, 0.5, 1.5, 3, 8]) {
+      const s = subSteps(dt);
+      expect(Math.max(...s)).toBeLessThanOrEqual(MAX_STEP + 1e-9);
+      expect(s.reduce((x, y) => x + y, 0)).toBeCloseTo(dt, 9);
+    }
+    expect(subSteps(0)).toEqual([]);
+  });
+
+  /** The frames of `dt` s; the same game in 0.05 s frames is the reference. */
+  const frames = (dt: number, n: number) => Array.from({ length: n }, () => dt);
+
+  it('run: held forward on the lane of a gate she goes through that gate, at any frame, and never through a post', () => {
+    for (const dt of [0.05, 1.5, 3, 8]) {
+      for (const k of [0, 1, 2]) {
+        let p = { a: centres(runC)[k], d: runC.startD }, through = -1;
+        for (const f of frames(dt, 200)) for (const h of subSteps(f)) { if (through >= 0) break; const r = run(runC, p, { a: 0, d: runC.speed }, h); p = r.to; through = r.through; }
+        expect(through, `dt ${dt} gate ${k}`).toBe(k);
+      }
+      let p = { a: (centres(runC)[0] + centres(runC)[1]) / 2, d: runC.startD }, through = -1;      // the post between two gates
+      for (const f of frames(dt, 200)) for (const h of subSteps(f)) { const r = run(runC, p, { a: 0, d: runC.speed }, h); p = r.to; if (r.through >= 0) through = r.through; }
+      expect(through, `dt ${dt} post`).toBe(-1);
+      expect(p.d).toBeLessThanOrEqual(runC.rowD - runC.hold + 1e-9);
+    }
+  });
+
+  it('drift: steering to a target and staying chooses it at any frame, carried through it', () => {
+    for (const dt of [0.05, 1.5, 3, 8]) {
+      let p = { a: 0, d: base.startD }, through = -1; const st = freshDrift();
+      const goal = centres(base)[2];
+      for (const f of frames(dt, Math.ceil(40 / dt))) for (const h of subSteps(f)) { if (through >= 0) break; const steer = Math.abs(p.a - goal) < 0.05 ? 0 : Math.sign(goal - p.a); const r = drift(base, p, steer, h, st); p = r.to; through = r.through; }
+      expect(through, `dt ${dt}`).toBe(2);
+    }
+  });
+
+  it('hop: staying over a target chooses it and lands on it at any frame', () => {
+    for (const dt of [0.05, 1.5, 3, 8]) {
+      let p = { a: 0, d: hopC.startD }, through = -1; const st = freshDrift();
+      for (const f of frames(dt, Math.ceil(12 / dt))) for (const h of subSteps(f)) { if (through >= 0) break; const r = hop(hopC, p, 0, h, st); p = r.to; through = r.through; }
+      expect(through, `dt ${dt}`).toBe(1);
+    }
   });
 });

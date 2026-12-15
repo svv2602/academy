@@ -25,7 +25,7 @@ import { hintOf } from '../taskviews/flow';
 import type { TaskResult } from '../taskviews/panel';
 import { taskCore, type TaskCore } from '../worldtasks/core';
 import { el, hideAnswers, showClose } from '../../ui/ui';
-import { centres, drift, holdsHeroAfterEnd, hop, freshDrift, run, toArena, toWorld, type Course, type Spot } from './course';
+import { centres, drift, holdsHeroAfterEnd, hop, freshDrift, run, subSteps, toArena, toWorld, type Course, type Spot } from './course';
 import { slipOf, targetNumbers } from './numbers';
 
 /** One target of the row, as the world draws it. */
@@ -193,7 +193,9 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       void core.mistake();
     };
 
-    function step(dt: number) {
+    /** A frame, in steps no longer than MAX_STEP: on a slow phone (1.5-8 s a frame) she neither flies past a target nor misses a dwell. */
+    function step(dt: number) { for (const h of subSteps(dt)) { if (closed) return; stepOnce(h); } }
+    function stepOnce(dt: number) {
       if (closed) return;
       t += dt;
       targets.forEach((tg, i) => tg.animate(t, dt, lit, i === right));
