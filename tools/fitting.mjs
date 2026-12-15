@@ -5,13 +5,14 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { chromePath, GL_ARGS } from './chrome.mjs';
+import { FIT_LIMITS, measureHeadFit } from './fitting-measure.mjs';
 const [URL_, OUT, only] = process.argv.slice(2);
 if (!URL_ || !OUT) { console.error('usage: node tools/fitting.mjs <url> <out dir> [only]'); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
 const stop = () => {};
 const b = await chromium.launch({ executablePath: chromePath(), args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 const page = await (await b.newContext({ viewport: { width: 800, height: 800 }, deviceScaleFactor: 1 })).newPage();
-page.on('console', (m) => { if (/BANDFIT/.test(m.text())) console.log(m.text()); });
+page.on('console', (m) => { if (/BANDFIT|OVAL|SHIFT/.test(m.text())) console.log(m.text()); });
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 await page.goto(`${URL_.replace(/\/$/, '')}/?debug&q=2`);
 await page.waitForSelector('#play', { state: 'visible', timeout: 120000 });
@@ -76,6 +77,18 @@ jobs.arms = [c('jacket',{season:['jacket']}), c('jacket Walk',{season:['jacket']
 const fs = [[0,.3,'feet'],[q,.25,'feet'],[2*q,.15,'feet'],[4*q,.2,'feet']];
 const f = (name, wear) => ({ name, wear: { pose: 'Idle', ...wear }, views: fs });
 jobs.shoes = [[f('shoes',{})],[f('bow',{shoes:'bow'})],[f('boots',{shoes:'boots'})],[f('winged',{shoes:'winged'})],[f('wellies',{season:['wellies']})],[f('season boots',{season:['boots']})]];
+// `measure`: the numbers of every thing on the head with every hairdo (gap to the hair, the share seen) against FIT_LIMITS
+if (!only || /measure/.test(only)) {
+  let bad = 0;
+  for (const it of HEAD.filter((x) => !['earrings_star', 'wizard_hat', 'wizard_cap', 'acorn_cap', 'mushroom_hat', 'fairy_flower_clip', 'key_clip'].includes(x))) for (const h of HAIR) {
+    await page.evaluate((w) => dress(w), { head: it, hair: h });
+    const m = await page.evaluate(measureHeadFit, it);
+    const ok = !m.error && m.gap <= FIT_LIMITS.gap && m.shown >= FIT_LIMITS.shown && m.lean <= FIT_LIMITS.side;
+    if (!ok) bad++;
+    console.log(`${ok ? 'ok ' : 'BAD'} ${it.padEnd(14)} ${h.padEnd(18)} ${m.error ?? `gap ${(m.gap * 100).toFixed(1)} cm, shown ${(m.shown * 100).toFixed(0)} %, lean ${(m.lean * 100).toFixed(1)} cm (L ${(m.sides.left * 100).toFixed(1)} R ${(m.sides.right * 100).toFixed(1)} F ${(m.sides.front * 100).toFixed(1)} B ${(m.sides.back * 100).toFixed(1)})`}`);
+  }
+  console.log(bad ? `fitting: ${bad} things do not sit` : 'fitting: all sit');
+}
 for (const [name, rows] of Object.entries(jobs)) {
   if (only && !new RegExp(only).test(name)) continue;
   const url = await page.evaluate((r) => sheet(r, 250), rows);

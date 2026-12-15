@@ -152,7 +152,7 @@ export function clipFits(hair: ArrayLike<number>, part: ArrayLike<number>, head:
 }
 
 /** How an item on her head sits on a hairdo: lifted by `dy` (m of her model space) and grown by `s` about its base. */
-export interface HairFit { dy: number; s: number; /** A clip stands out of the hair by this much more (dx, dz: its bone's own axes). */ dx?: number; dz?: number; /** A ring is grown sideways and front to back by its own: the hair is oval. */ sx?: number; sz?: number }
+export interface HairFit { dy: number; s: number; /** A ring is tilted by these (rad, about x and z) to lie as the hair does. */ rx?: number; rz?: number; /** A clip stands out of the hair by this much more (dx, dz: its bone's own axes). */ dx?: number; dz?: number; /** A ring is grown sideways and front to back by its own: the hair is oval. */ sx?: number; sz?: number }
 /** Her own hair's part (tools/hero/parts.py): the items are fitted on it (FIT_ITEM). */
 export const OWN_HAIR_PART = 1;
 /** The hair parts: her own and the hairdos. */
@@ -200,6 +200,9 @@ function bandOf(item: ArrayLike<number>): number[] {
 
 /** The cell of the hair's height map under a band, m; and the least and most a band is lifted or sunk by a hairdo, m. */
 const CELL = 0.02, BAND_DY = { min: -0.03, max: 0.08 }, BAND_RAISE = 0.018, WREATH_RAISE = 0.03;
+/** The most a ring is tilted to the hair, rad. */
+const TILT_MAX = 0.14;
+
 /**
  * The fit of an open thing's band (crown, tiara, wreath) to each hair part: by the height of the hair under the band itself
  * (the highest hair of a cell of CELL m and the cells next to it), not by the hair's reach at the band's height - a bun or
@@ -231,6 +234,44 @@ export function bandFits(pos: ArrayLike<number>, part: ArrayLike<number>, band: 
   const own = tops.get(OWN_HAIR_PART), standard = own ? gap(own) : 0;
   const out = new Map<number, HairFit>();
   for (const [p, m] of tops) out.set(p, { dy: p === OWN_HAIR_PART ? 0 : Math.min(BAND_DY.max, Math.max(BAND_DY.min, standard - gap(m) + raise)), s: 1 });
+  // the ring lying as the hair does: the slope of its gap to the hair front to back and side to side (a least-squares plane,
+  // the points far off it dropped once: a bun or a tail through the band), the difference to her own hair as the tilt
+  let cx = 0, cz = 0;
+  const n = band.length / 3;
+  for (let i = 0; i < band.length; i += 3) { cx += band[i]; cz += band[i + 2]; }
+  cx /= n; cz /= n;
+  const slope = (m: Map<string, number>): { x: number; z: number } => {
+    let pts: number[][] = [];
+    for (let i = 0; i < band.length; i += 3) {
+      const kx = Math.round(band[i] / CELL), kz = Math.round(band[i + 2] / CELL);
+      let top = -Infinity;
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) top = Math.max(top, m.get(`${kx + dx},${kz + dz}`) ?? -Infinity);
+      if (top > -Infinity) pts.push([band[i] - cx, band[i + 2] - cz, band[i + 1] - top]);
+    }
+    let fit = { x: 0, z: 0, c: 0 };
+    for (let pass = 0; pass < 2 && pts.length > 6; pass++) {
+      // normal equations of g = c + a x + b z
+      let sx = 0, sz = 0, sg = 0, sxx = 0, szz = 0, sxz = 0, sxg = 0, szg = 0;
+      for (const [x, z, g] of pts) { sx += x; sz += z; sg += g; sxx += x * x; szz += z * z; sxz += x * z; sxg += x * g; szg += z * g; }
+      const N = pts.length, A = [[N, sx, sz], [sx, sxx, sxz], [sz, sxz, szz]], B = [sg, sxg, szg];
+      const det = (M: number[][]) => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+      const D = det(A);
+      if (Math.abs(D) < 1e-12) break;
+      const col = (k: number) => det(A.map((r, i) => r.map((v, j) => (j === k ? B[i] : v))));
+      fit = { c: col(0) / D, x: col(1) / D, z: col(2) / D };
+      if (pass === 0) {
+        const res = pts.map(([x, z, g]) => Math.abs(g - fit.c - fit.x * x - fit.z * z)), med = [...res].sort((a, b) => a - b)[Math.floor(res.length / 2)];
+        pts = pts.filter((_, i) => res[i] <= Math.max(med * 2, 0.005));
+      }
+    }
+    return { x: fit.x, z: fit.z };
+  };
+  const sl = new Map([...tops].map(([p, m]) => [p, slope(m)]));
+  const home = sl.get(OWN_HAIR_PART);
+  if (home) for (const [p, f] of out) {
+    const q = sl.get(p)!;
+    if (p !== OWN_HAIR_PART) out.set(p, { ...f, rx: Math.max(-TILT_MAX, Math.min(TILT_MAX, Math.atan(home.z - q.z))), rz: Math.max(-TILT_MAX, Math.min(TILT_MAX, Math.atan(q.x - home.x))) });
+  }
   return out;
 }
 
@@ -258,7 +299,7 @@ function wreathSize(pos: ArrayLike<number>, part: ArrayLike<number>, base: THREE
     const q = TURN_BINS / 4, around = (c: number) => [-1, 0, 1].map((d) => (c + d + TURN_BINS) % TURN_BINS);
     const rx = Math.max(med([...around(0), ...around(2 * q)]), 0), rz = Math.max(med([...around(q), ...around(3 * q)]), 0);
     const grow = (r: number) => (p === OWN_HAIR_PART || !r ? 1 : Math.min(WREATH_MAX, Math.max(1, (r * WREATH_OVER) / ring)));
-    out.set(p, { dy: f.dy, s: 1, sx: grow(rx), sz: grow(rz) });
+    out.set(p, { ...f, sx: grow(rx), sz: grow(rz) });
   }
   return out;
 }
@@ -560,6 +601,7 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
       if (!on) continue;
       const f = on.by.get(h) ?? { dy: 0, s: 1 };
       on.node.position.set(f.dx ?? 0, f.dy, f.dz ?? 0);
+      on.node.rotation.set(f.rx ?? 0, 0, f.rz ?? 0);
       on.node.scale.set(f.sx ?? f.s, f.s, f.sz ?? f.s);
     }
   };
