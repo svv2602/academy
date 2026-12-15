@@ -76,7 +76,7 @@ import { buildGround, colliders, ground, inTreeRoom } from './terrain';
 import { ROCK_WALL } from './hiding';
 import { OWLET_HEAP } from './owlet-hide';
 import { createOwletPlay, owletEpisode } from './owlet-play';
-import { createForkWonder } from './fork';
+import { createRootPrints } from './root-prints';
 import { createSprouts, sproutsEpisode } from './sprouts-play';
 import { FOREST_FIGURES, FOREST_MODELS } from '../residents';
 import { perform } from '../../game/hero-acts';
@@ -364,8 +364,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   heap.visible = !heapGone;
   // hide-and-seek with the owlet, its pet now, in the grove (PLAY-60, ./owlet-play.ts): the heap stands again for a game
   const owletPlay = createOwletPlay({ g, ws, heap, chainDone: () => (ws.quests.mudrena ?? 0) >= FRIENDS.find((f) => f.id === 'mudrena')!.steps.length }, scope);
-  // the fork of the way from the maze to the grove, its tracks and the forest's wonder; the squirrel's prints between the roots (./fork.ts)
-  const fork = createForkWonder(g, scope, { mudrenaDone: () => (ws.quests.mudrena ?? 0) >= FRIENDS.find((f) => f.id === 'mudrena')!.steps.length, shustrikDone: () => (ws.quests.shustrik ?? 0) >= FRIENDS.find((f) => f.id === 'shustrik')!.steps.length });
+  // the squirrel's prints between the roots (./root-prints.ts)
+  const rootPrints = createRootPrints(g, scope, { shustrikDone: () => (ws.quests.shustrik ?? 0) >= FRIENDS.find((f) => f.id === 'shustrik')!.steps.length });
   // Shustrik's accidental forest (./sprouts-play.ts): after his chain; his words of a meeting again tell of it
   const sprouts = createSprouts({ g, ws, shustrik: npcs.find((n) => n.def.id === 'shustrik')!, kolyuchka: npcs.find((n) => n.def.id === 'kolyuchka')!,
     chainDone: () => (ws.quests.shustrik ?? 0) >= FRIENDS.find((f) => f.id === 'shustrik')!.steps.length,
@@ -637,7 +637,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         }
         owletPlay.update(dt, time, canMove);
         heap.visible = !heapGone || owletPlay.on();
-        fork.update(dt, time, canMove);
+        rootPrints.update();
         sprouts.update(dt, time);
         fireflies.update(time, g.camera.position);
         // what lives of no task keeps off the place of a task open in the world (tools/world-pass.mjs insideProblems)
@@ -683,8 +683,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
-      // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60); fork: the fork's wonder (./fork.ts)
-      more: { episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, fork: fork.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60)
+      more: { episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, rootPrints: rootPrints.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // the winter's step of the pass (tools/world-pass.mjs 5c): Shustrik's request in two talks - the nuts by the prints
