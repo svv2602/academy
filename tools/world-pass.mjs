@@ -465,11 +465,13 @@ export function voiceProblems(voice, mayDrop = MAY_DROP) {
   const by = (list, i) => (voice.laterBy?.[list]?.[i] ? ` (by the end of ${voice.laterBy[list][i]})` : '');
   // a word asked again at every frame she stays near its subject (regrow_hi, src/game/collect-items.ts): waiting out its life is no
   // loss, the next asking says it - the piece collect plays that it is said
-  const again = new Set(['regrow_hi']);
+  const again = ASKED_AGAIN;
   const unsaid = [...(voice.later?.expired ?? []).map((id, i) => [id, i]).filter(([id]) => !again.has(id)).map(([id, i]) => `${id} waited too long${by('expired', i)}`), ...(voice.later?.crowded ?? []).map((id, i) => `${id} was crowded out${by('crowded', i)}`)];
   if (unsaid.length) out.push(`words of events never said: ${unsaid.join('; ')}`);
   return out;
 }
+/** The words asked again at every frame she stays near their subject: waiting out their life is no loss (the walkthrough of the whole session reads the same list). */
+export const ASKED_AGAIN = new Set(['regrow_hi']);
 /** What the queue of the words of events did, as one line of the pass (`later` of window.__game; the measure of its numbers). */
 /**
  * Which item each lost word was lost by the end of: `seen` - { expired: [names], crowded: [names] } so far, `later` -
