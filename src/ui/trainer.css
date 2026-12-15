@@ -54,7 +54,8 @@
    closer to its edges and the buttons 48 px - the installed game on the S22 is 832×384, and the card of 844×390 had 3 px
    to spare there (it scrolled in 832×384, 2026-12-05). */
 @media (max-height: 480px) and (orientation: landscape) {
-  .bd-skills { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 16px; } .bd-skill { min-height: 66px; gap: 1px; padding-top: 14px; } .bd-pay { top: -8px; right: -5px; font-size: 14px; padding: 0 4px 0 7px; } .bd-pay .ico { width: 16px; height: 16px; } .bd-skill .ic.ex { font-size: 22px; } .bd-skill { font-size: 14px; }
+  .bd-skills { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding-top: 16px; } .bd-skill { min-height: 66px; gap: 1px; padding-top: 14px; } .bd-cat { left: -12px; top: -14px; width: 36px; height: 36px; } .bd-cat .ico { width: 36px; height: 36px; }
+  .bd-pay { top: -8px; right: -5px; font-size: 14px; padding: 0 4px 0 7px; } .bd-pay .ico { width: 16px; height: 16px; } .bd-skill .ic.ex { font-size: 22px; } .bd-skill { font-size: 14px; }
   .bd-card { padding: 6px 12px 10px; border-width: 12px; }
 }
 /* The days in a row: in the title's line, at its right, left of the cross. */
