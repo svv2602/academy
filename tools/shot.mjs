@@ -9454,8 +9454,9 @@ async (ids) => {
             if (await g(() => __game.save.english !== false)) fail('the button did not switch English off');
             await page.click('#pSubjBack'); await calm();
             await page.click('#parentsClose'); await calm();
-            await page.waitForFunction((n) => (window.__starts.pip_cat_en_off ?? 0) === n + 1, n0, { timeout: T(30000) }) /* clock: audio */
-              .catch(async () => fail(`the cat's word was not said after the section closed: ${JSON.stringify(await g(() => ({ waiting: __game.waiting, later: __game.later, told: __game.save.pip.told })))}`));
+            // by the game's clock: the word stands behind the line that sounds (a slow runner draws few frames of the 30 s of the wall clock)
+            if (!(await gameUntil((n) => (window.__starts.pip_cat_en_off ?? 0) === n + 1, n0, 30)))
+              fail(`the cat's word was not said after the section closed: ${JSON.stringify(await g(() => ({ waiting: __game.waiting, later: __game.later, told: __game.save.pip.told })))}`);
             if (!(await g(() => (__game.save.pip.told ?? []).includes('pip_cat_en_off')))) fail('said, but not written as said (save.pip.told)');
             await page.waitForFunction(() => !window.__game.speaking, null, { timeout: T(20000) }); /* clock: audio */
             console.log('Pip flying off: English switched off with Pip about, the section closed - the cat\'s word said once, written as told');
