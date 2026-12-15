@@ -47,6 +47,6 @@ export const BOOST_TOLD_AT = 10;
 export function tellBoost(g: { save: Save; speech: { later: (key: never, hold?: number, o?: { life?: number; offer?: 'word' | 'world'; then?: (said: boolean) => void }) => void }; persist: () => void }, canMove: boolean): void {
   const s = g.save;
   // told once a game, kept with the other words said once (save.pip.told); written as said only when it really starts
-  if (!canMove || s.pip.told?.includes('cat_boost') || s.stars < BOOST_TOLD_AT) return;
-  g.speech.later('cat_boost' as never, 3000, { life: 30, offer: 'word', then: (said) => { if (said && tellOnce(s, 'cat_boost')) g.persist(); } });
+  if (!canMove || !s || s.pip?.told?.includes('cat_boost') || s.stars < BOOST_TOLD_AT) return;
+  g.speech.later('cat_boost' as never, 3000, { life: 30, offer: 'word', then: (said) => { if (said && s.pip && tellOnce(s, 'cat_boost')) g.persist(); } });
 }
