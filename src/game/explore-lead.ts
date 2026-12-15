@@ -5,7 +5,7 @@ import { knownWorlds } from './artifacts';
 import { STAR_STEPS, exploreOf, fullyExplored, gatesArch, halfExplored, mysteryTotalOf, type Explored } from './explore';
 import { setKindsOf } from './collections';
 import { twoGoals, type Goal, type GoalPlaces } from './explore-goals';
-import { setExploreRow } from '../ui/explore';
+import { exploreRowShows, setExploreRow } from '../ui/explore';
 import { actionShown, actionsNow, cardsBusy, chooseGoal, goalKey, goalNow, withdrawGoal } from '../ui/explore-choice';
 import { cardsHeld } from '../ui/choice-card';
 import { calmScreen } from './say-later';
@@ -78,7 +78,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     const w = meta();
     now = w ? exploreOf(g.save, w) : null; of = g.worldId;
     // the row under the counters: the half marked while it wakes an arch (not with the free pass)
-    setExploreRow(now, !!w && gatesArch(w) && g.save.freeArches !== true);
+    setExploreRow(exploreRowShows(now, g.ws.final === true) ? now : null, !!w && gatesArch(w) && g.save.freeArches !== true);   // hidden until the first point is got
   };
   // the arch after this world dozes on its points: the final played, the free pass off, an arch after it
   const dozing = () => {

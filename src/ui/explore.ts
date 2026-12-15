@@ -36,3 +36,10 @@ export function setExploreRow(e: Explored | null, mark: boolean): void {
   row.dataset.got = e ? String(e.got) : '';
   row.dataset.of = e ? String(e.of) : '';
 }
+
+/**
+ * Whether the row of the points shows (the lead of the first minutes, 2026-12-15): not before the first point is got - twelve
+ * empty dots explain nothing to a child who has not found anything. A world already played (its final) or with a point got
+ * shows it at once: a game played before sees the row as it always did.
+ */
+export const exploreRowShows = (e: Explored | null, final: boolean): boolean => !!e && e.of > 0 && (e.got > 0 || final);
