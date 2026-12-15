@@ -17,6 +17,8 @@ import { loadOwnPets } from '../../game/pets';
 import { buildWicket } from '../../game/meadow/wicket';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
+import { createStarLanes } from '../../game/star-lanes';
+import { LANES } from './lanes';
 import { playStory, setStories } from '../../game/story';
 import { playScene } from '../../game/stage';
 import { travel } from '../../game/travel';
@@ -231,6 +233,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   // its own voice (TECH-09): each resident with its voice (./voices.ts), the clips of voice/reserve/ (./clips.json) while
   // the world is played; the next world starts with the narrator's only
   setCast(voices);
+  const starLanes = createStarLanes(g, g.starGeo, scope, LANES);   // the yellow stars in lanes (A5a, ./lanes.ts)
   scope.own(() => setCast({ narrator: '', cast: {} }));
   scope.own(worldClips('reserve', CLIPS));
   const scenery = buildScenery(scene, L.flora, ground.block);
@@ -395,6 +398,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
       tap: (screenDist) => player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        starLanes.update(dt, time, canMove);
         weigh.update(dt, time);
         rink.update(dt, time, canMove);
         trail.update(dt, time, canMove);
