@@ -130,7 +130,7 @@ export function wearSavedPets(save: Save, wearPet: ShopHooks['wearPet']): void {
 
 /** Sets up the screen once, before the first frame; returns its opener (the same as openShop). */
 export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: boolean) => void {
-  const root = $('shop'), tabs = $('shopTabs'), kinds = $('shopKinds'), title = $('shopTitle'), starsBox = $('shopStars'), items = $('shopItems'), act = $('shopAct'), sayBox = $('shopSay'), sayText = $('shopSayText');
+  const root = $('shop'), tabs = $('shopTabs'), kinds = $('shopKinds'), colours = $('shopColours'), title = $('shopTitle'), starsBox = $('shopStars'), items = $('shopItems'), act = $('shopAct'), sayBox = $('shopSay'), sayText = $('shopSayText');
   let tab: Tab = 'dress';
   /** The kind she had open in each bookmark. */
   let lastKind: Record<string, Tab> = {};
@@ -446,7 +446,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     items.style.maxHeight = `${pad + rows * rowH - 8}px`;
   }
   function draw() {
-    tabs.innerHTML = ''; kinds.innerHTML = '';
+    tabs.innerHTML = ''; kinds.innerHTML = ''; colours.innerHTML = '';
     const shownKind = (id: Tab) => !(closet && !CLOSET_TABS.includes(id)) && !(isWearer(id) && !petOpen(save, id));   // the wardrobe at home: its kinds only; a pet's once it is found
     const goTo = (id: Tab) => {
       const was = tab;
@@ -479,6 +479,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       }
     }
     kinds.classList.toggle('hidden', ks.length < 2);
+    title.classList.toggle('hidden', ks.length > 3);   // five kinds and a title do not fit a line: the kind lit says it
     title.textContent = t(`shop_k_${tab}` as Key);
     starsBox.textContent = String(save.stars);
     items.innerHTML = '';
@@ -496,7 +497,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
         const own = button(now === null ? 'sel own' : 'own', '↻', () => { if (setWearColor(save, slot, null)) { hooks.applyLook(); hooks.persist(); } cheer(); render(); });
         own.dataset.color = 'own';
         row.appendChild(own);
-        items.appendChild(row);
+        colours.appendChild(row);
       }
       const now = outfitOf(save);
       if (key === 'dress') renderHerWear(DRESSES, now.cut); else renderHerWear(HAIRDOS, now.hairdo);
@@ -508,7 +509,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       // the pairs she has (src/game/wardrobe.ts), then their colour: any of the dress's; white is the white they were made in
       const now = outfitOf(save);
       renderWardrobe(SHOES, now.shoes);
-      items.appendChild(swatches(DRESS, now.shoeColor ?? WHITE, (c) => { setShoeColor(save, c === WHITE ? null : c); hooks.applyLook(); hooks.persist(); }));
+      colours.appendChild(swatches(DRESS, now.shoeColor ?? WHITE, (c) => { setShoeColor(save, c === WHITE ? null : c); hooks.applyLook(); hooks.persist(); }));
       renderAct(null);
       return;
     }
@@ -524,7 +525,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       row.appendChild(b);
     }
     items.appendChild(row);
-    if (slot === 'wings') items.appendChild(swatches(WING_COLORS, save.wingColor, (c) => { save.wingColor = c; gear.tint(c); hooks.persist(); }));
+    if (slot === 'wings') colours.appendChild(swatches(WING_COLORS, save.wingColor, (c) => { save.wingColor = c; gear.tint(c); hooks.persist(); }));
     renderAct(slot);
   }
 
@@ -533,11 +534,11 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     trial = {}; petTrial = {}; peek = null; potion = null; wearTry = null; wearPeek = null; seasonTry = null; tab = 'dress'; lastKind = {}; drawn = null; closet = atHome;
     // what her progress earned comes into the wardrobe (src/game/wardrobe.ts, step 1в): its tiles show it now
     if (grantEarned(save).length) hooks.persist();
-    $('shopDone').textContent = t('shop_done');
     sayBox.classList.add('quiet');
     render();
     root.classList.remove('hidden');
     coverBubble('shop', true);   // the cat speaks in the window's own line (#shopSay): the bubble would lie under the card
+    fitRows();
     hooks.pause(true); hooks.closeup(CLOSEUP);
     // she turns to the one dressing her while the shop is open, and nods at each choice (src/game/hero-acts.ts, 2026-12-08)
     faceCamera(true);
@@ -560,7 +561,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     coverBubble('shop', false);
     release();
   };
-  $('shopDone').addEventListener('click', close);
   $('shopX').addEventListener('click', close);
 
   closeupHook = hooks.closeup;

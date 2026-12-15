@@ -548,7 +548,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .shop-items .swatches { flex-wrap: wrap; justify-content: center; }
 .swatches button.own { background: #f6eefc; color: #8a6bb0; font-size: 24px; font-weight: 800; line-height: 1; }   /* «↻» - the new heroine's wear in its own colour */
 .shop-act { min-height: 52px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; color: #8a6bb0; font-size: 18px; }
-.shop-act .big, #shopDone { margin-top: 0; }
+.shop-act .big { margin-top: 0; }
 #shopBuy.short { background: #efe4fb; color: #8a6bb0; box-shadow: 0 5px 0 #dccbf0; }
 /* The finds' tab (PLAY-40): how many more may be bought today, beside the button. */
 .shop-act { gap: 12px; flex-wrap: wrap; }
@@ -565,7 +565,7 @@ button.it { min-width: 44px; min-height: 44px; }
    inside the scrolling box; the margin takes that room back at the sides, and only half of it above and below - no more
    than the card's gap of a low screen, so a tile scrolled up never shows over the tabs. The class
    `scroll-area` tells the layout check of tools/shot.mjs that a tile out of sight in it is scrolled away, not cut off. */
-#shopTabs, #shopAct, #shopDone { flex-shrink: 0; }
+#shopTabs, #shopAct { flex-shrink: 0; }
 #shopItems { flex: 0 1 auto; min-height: 0; max-width: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   touch-action: pan-y; padding: 8px 10px; margin: -4px -10px; scrollbar-width: thin; }
 /* The tiles and their line in the middle of what the tabs and «Готово» leave, «Готово» at the bottom and at least 10 px

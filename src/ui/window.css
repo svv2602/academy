@@ -19,10 +19,11 @@
 .win-head h2 { margin: 0; font-size: 23px; font-weight: 900; color: #7a3fc0; }
 .win-pill { display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 2px solid #ecd6a4; border-radius: 99px; padding: 2px 12px 2px 6px; font-size: 18px; font-weight: 900; }
 .win-pill .ico { width: 24px; height: 24px; }
-.win-kinds { display: flex; gap: 6px; justify-content: center; flex-shrink: 0; }
+.win-kinds { display: flex; gap: 4px; justify-content: center; flex: 1 1 auto; min-width: 0; }
+.win-head h2.hidden { display: none; }
 .win-kinds.hidden { display: none; }
-.win-kinds button { width: 52px; height: 44px; border-radius: 14px; background: #f3ecfa; box-shadow: none; display: grid; place-items: center; font-size: 24px; line-height: 1; padding: 0; }
-.win-kinds button .ico { width: 32px; height: 32px; }
+.win-kinds button { width: 46px; height: 44px; border-radius: 14px; background: #f3ecfa; box-shadow: none; display: grid; place-items: center; font-size: 24px; line-height: 1; padding: 0; }
+.win-kinds button .ico { width: 30px; height: 30px; }
 .win-kinds button.sel { background: #fffaf0; box-shadow: 0 0 0 3px #a56bff; }
 @media (max-aspect-ratio: 5/4) {
   .win-tabs { position: static; flex-direction: row; justify-content: center; z-index: auto; }
@@ -46,4 +47,24 @@
 #shop .shop-items .tile.sil { width: 96px; }
 #shop .shop-items .tiles { gap: 8px; }
 #shop .shop-items { scroll-snap-type: y proximity; }
-#shop .shop-items .tile, #shop .shop-items .swatches { scroll-snap-align: start; }
+#shop .shop-items .tile { scroll-snap-align: start; }
+/* the colours: one row under the tiles, outside what scrolls */
+#shop .shop-colours { display: flex; justify-content: center; flex-shrink: 0; }
+#shop .shop-foot { padding-top: 4px; }
+#shop .shop-act { min-height: 0; }
+#shop .shop-colours:empty { display: none; }
+#shop .shop-colours .swatches { display: flex; flex-wrap: nowrap; gap: 8px; justify-content: center; }
+#shop .shop-colours .swatches button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 5px rgba(90,50,120,.35); font-size: 22px; padding: 0; }
+#shop .shop-colours .swatches button.sel { border-color: #a56bff; box-shadow: 0 2px 5px rgba(90,50,120,.35), 0 0 0 2px #e3d1ff; }
+#shop .shop-colours .swatches button.own { background: #f6eefc; }
+/* the cat's line stands clear of the bookmarks */
+#shopSay { width: min(calc(50vw - 100px), 380px); }
+@media (max-aspect-ratio: 5/4) { #shopSay { width: auto; } }
+/* a low window (the tab of a phone, 757x298): five bookmarks of 48 px in a column of 298 */
+@media (max-height: 340px) and (min-aspect-ratio: 5/4) {
+  .win-tabs { top: 8px; gap: 4px; }
+  .win-tabs button { height: 48px; width: 52px; }
+  .win-tabs button.sel { width: 58px; }
+  .win-tabs button .ico { width: 34px; height: 34px; }
+  .win-tabs button.sel .ico { width: 38px; height: 38px; }
+}

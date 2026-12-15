@@ -5195,10 +5195,10 @@ async (ids) => {
             await tab('shoes');
             const pairs = await g(() => [...document.querySelectorAll('#shopItems [data-wear]')].map((b) => b.dataset.wear));
             if (pairs.join() !== 'shoes,bow,boots,winged') fail(`the shoes' pairs: ${pairs.join(', ')}`);
-            await tap('#shopItems .swatches [data-color="#ff5a5f"]'); await calm();
+            await tap('#shop .swatches [data-color="#ff5a5f"]'); await calm();
             if ((await g(() => __game.wardrobe.state().shoeColor)) !== '#ff5a5f' || (await stored()).wardrobe?.shoeColor !== '#ff5a5f') fail('a tap on red did not colour the shoes and store it');
             await shot('shop-wardrobe-shoes');
-            await tap('#shopItems .swatches [data-color="#ffffff"]'); await calm();
+            await tap('#shop .swatches [data-color="#ffffff"]'); await calm();
             if ((await g(() => __game.wardrobe.state().shoeColor)) !== null) fail('white did not give the shoes back their own white');
           } finally {
             await g((w) => __game.wardrobe.restore(w), keptWear);
@@ -5251,15 +5251,15 @@ async (ids) => {
             // the colours (src/game/hero-tint.ts): a colour of the palette re-paints the dress she wears, stored at once;
             // «↻» gives it back its own; the hair the same
             const map = () => g(() => { const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true).material.map; return { canvas: !!m.isCanvasTexture, w: m.image.width }; });
-            await tap('#shopItems .swatches [data-color="#ff7eb6"]'); await calm();
+            await tap('#shop .swatches [data-color="#ff7eb6"]'); await calm();
             if ((await stored()).wardrobe?.cutColor !== '#ff7eb6' || !(await map()).canvas) fail(`pink did not re-paint her dress and store it: ${JSON.stringify(await map())}`);
             await shot('shop-her-tint-dress');
-            await tap('#shopItems .swatches [data-color=own]'); await calm();
+            await tap('#shop .swatches [data-color=own]'); await calm();
             if ((await stored()).wardrobe?.cutColor !== undefined) fail('«↻» did not give her dress back its own colour');
             // a hairdo bought: tried on with "buy", the price taken, worn and stored
             await tab('hair');
             await tap('#shopItems [data-her-wear=hair-braids]'); await calm();
-            if (await g(() => !!document.querySelector('#shopItems .swatches'))) fail('the colours of the hair are shown while the braids are tried on');
+            if (await g(() => !!document.querySelector('#shop .swatches'))) fail('the colours of the hair are shown while the braids are tried on');
             if ((await stored()).wardrobe?.hairdo) fail('trying the braids on reached the save');
             if (!(await visible('#shopBuy'))) fail('no "buy" for the braids tried on');
             await g((it) => { window.__stars.buy = it; }, { id: 'hair-braids', price, wear: true });
@@ -5268,10 +5268,10 @@ async (ids) => {
             const after = await g(() => ({ stars: __game.save.stars, hairdo: __game.wardrobe.state().hairdo }));
             if (after.stars !== before - price || after.hairdo !== 'hair-braids' || (await stored()).wardrobe?.hairdo !== 'hair-braids') fail(`"buy" of the braids: ${after.stars} stars left (${before - price} expected), she wears ${after.hairdo}`);
             await shot('shop-her-bought');
-            await tap('#shopItems .swatches [data-color="#f5d16b"]'); await calm();
+            await tap('#shop .swatches [data-color="#f5d16b"]'); await calm();
             if ((await stored()).wardrobe?.hairColor !== '#f5d16b') fail('the golden hair was not stored');
             await shot('shop-her-tint-hair');
-            await tap('#shopItems .swatches [data-color=own]'); await calm();
+            await tap('#shop .swatches [data-color=own]'); await calm();
             if ((await stored()).wardrobe?.hairColor !== undefined) fail('«↻» did not give the hair back its own colour');
             await tap('#shopItems [data-her-wear=hair-own]'); await calm();
             // ---- her season wear (src/ui/shop.ts renderSeason): the tab shows the 8 things with their pictures; in a winter
@@ -5313,7 +5313,7 @@ async (ids) => {
             // a hairdo not hers (the braids are bought above, a tap would wear them): tried on, the shop closed - her own
             // dress and hair again (the body, her hair, her dress: hero.ts partsOf)
             await tap('#shopItems [data-her-wear=hair-curls]'); await calm();
-            await tap('#shopDone'); await calm();
+            await tap('#shopX'); await calm();
             if ((await drawn()) !== '0,1,2') fail(`closed without buying, the curls tried on stay: ${await drawn()}`);
             await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
           } finally {
@@ -5331,7 +5331,7 @@ async (ids) => {
         if (s1.worn.head !== tryId) fail(`a tap on ${tryId} did not put it on (she wears ${s1.worn.head})`);
         if (s1.gear.head !== start.gear.head || (await stored()).gear?.head !== start.gear.head) fail(`trying ${tryId} on reached the save`);
         await shot('shop-try');
-        await tap('#shopDone'); await calm();
+        await tap('#shopX'); await calm();
         if (await visible('#shop')) fail('"done" does not close it');
         s1 = await state();
         if (s1.worn.head !== start.gear.head) fail(`closed without buying, she still wears ${s1.worn.head} (the save holds ${start.gear.head})`);
@@ -5391,13 +5391,13 @@ async (ids) => {
         // 4. free: another hair colour, another colour of the wings, then no wings - each stored at once
         await tab('hair');
         // (her colours re-paint her hairdo: wardrobe.hairColor, put back as it was)
-        const hair = await g(() => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== 'own' && c !== __game.save.wardrobe?.hairColor));
-        await tap(`#shopItems .swatches button[data-color="${hair}"]`); await calm();
+        const hair = await g(() => [...document.querySelectorAll('#shop .swatches button')].map((b) => b.dataset.color).find((c) => c !== 'own' && c !== __game.save.wardrobe?.hairColor));
+        await tap(`#shop .swatches button[data-color="${hair}"]`); await calm();
         if ((await stored()).wardrobe?.hairColor !== hair) fail(`her hair ${hair} was not stored at once`);
-        await tap('#shopItems .swatches [data-color=own]'); await calm();
+        await tap('#shop .swatches [data-color=own]'); await calm();
         await tab('wings');
-        const wingColor = await g(() => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== __game.save.wingColor));
-        await tap(`#shopItems .swatches button[data-color="${wingColor}"]`); await calm();
+        const wingColor = await g(() => [...document.querySelectorAll('#shop .swatches button')].map((b) => b.dataset.color).find((c) => c !== __game.save.wingColor));
+        await tap(`#shop .swatches button[data-color="${wingColor}"]`); await calm();
         {
           const w = await g(() => ({ tint: __game.gear.color, petal: __game.hero.root.children.find((o) => o.isMesh && o.material.transparent)?.material.color.getHexString(__game.THREE.SRGBColorSpace) }));
           if (w.tint !== wingColor || `#${w.petal}` !== wingColor) fail(`the wings ${wingColor}: the gear has ${w.tint}, the petals #${w.petal}`);
@@ -5434,7 +5434,7 @@ async (ids) => {
           if ((await g(() => __game.gear.get('head'))) !== grid.head) fail(`at 740x360 the tile of ${grid.head} did not put it back on`);
           await page.setViewportSize(size); await calm();
         }
-        await tap('#shopDone'); await calm();
+        await tap('#shopX'); await calm();
         const s5 = await state();
         if (s5.worn.wand !== 'wand_star' || s5.worn.wings !== null || s5.worn.trail !== start.gear.trail || s5.worn.head !== head) fail(`after "done" she wears wand ${s5.worn.wand}, wings ${s5.worn.wings}, trail ${s5.worn.trail}, head ${s5.worn.head}`);
         shopped = { wand: 'wand_star', head, wings: null, hair, wingColor };
@@ -5463,7 +5463,7 @@ async (ids) => {
           if (after.stars !== before.stars - price || after.supplies[id] !== (before.supplies[id] ?? 0) + 1) fail(`buying ${id}: ${before.stars} -> ${after.stars} stars, the stock ${after.supplies[id]}`);
           await gameFor(() => !window.__stars.buy, null, 10).catch(() => fail(`the watch of the stars did not see the purchase of ${id}`));
         }
-        await tap('#shopDone'); await calm();
+        await tap('#shopX'); await calm();
         if (await g(() => !!document.querySelector('#supplies [data-id=owl], #supplies [data-id=abacus]'))) fail('a helper of a task is in the row of the potions');
         await g(() => { window.__helped = null; void __game.task('count', 2).then((r) => { window.__helped = r; }); });
         await page.locator('#taskOwl').waitFor({ timeout: 20000 }).catch(() => fail('no owl on the panel of a task'));
@@ -8154,7 +8154,7 @@ async (ids) => {
         // tried on and not bought: the collar
         await tap('#shopItems [data-id=cat_collar]'); await calm();
         if ((await worn()).cat !== 'cat_collar') fail('the collar tried on is not on the cat');
-        await tap('#shopDone'); await calm();
+        await tap('#shopX'); await calm();
         const off = await worn(), stored = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').petGear ?? null);
         if (off.cat !== 'cat_hat') fail(`after the shop closed the cat wears ${off.cat}, expected the bought hat (the collar tried on comes off)`);
         if (stored?.cat !== 'cat_hat') fail(`the stored petGear: ${JSON.stringify(stored)}`);
@@ -8165,7 +8165,7 @@ async (ids) => {
         const both = await worn();
         if (both.fawn !== 'fawn_wreath' || both.fawnBone !== 'Head') fail(`the fawn wears ${JSON.stringify(both)}, expected fawn_wreath under the bone Head`);
         await shot('pet-gear-fawn');
-        await tap('#shopDone'); await calm();
+        await tap('#shopX'); await calm();
         petShopped = { cat: 'cat_hat', fawn: 'fawn_wreath' };
         console.log(`pet gear: ${fawnFound ? 'the fawn found before: its tab there' : 'no fawn tab before the fawn'}; the golden bell an ordinary tile at 30; the cat's hat tried on under its bone, bought for 25, the collar tried on came off; the fawn found - its tab, the wreath bought for 15 under its bone; stored`);
       }
@@ -8251,7 +8251,7 @@ async (ids) => {
         await shot('trade-shop');
         await tap(`#shopItems [data-id=${wornHead ?? 'none'}]`); await calm();
         if ((await g(() => __game.save.gear.head)) !== wornHead) fail(`the hat she wore (${wornHead}) did not come back on`);
-        await tap('#shopDone'); await calm();
+        await tap('#shopX'); await calm();
         await g(() => { __game.trade.day(null); __game.trade.hold(); });
         console.log(`trade: on ${day} the fox took 3 of 9 acorns for its cap (6 left), once a day; "not now" spent nothing and kept the ask; with no finds «Обміняти» off; "goodbye" did nothing; the cap hers in the shop, the crown of feathers "від жителя" with no "buy"${hub ? '' : '; no far ask with the hub closed'}`);
       }
@@ -8280,7 +8280,7 @@ async (ids) => {
         await gameFor(() => { const e = document.querySelector('#shop'); return !!e && !e.classList.contains('hidden'); }, null, 10)
           .catch(() => fail('the action button beside the signboard does not open the shop'));
         if (await visible('#book')) fail('the action button opened the book over the shop');
-        await tapOn('#shopDone').catch((e) => fail(`"done" cannot be pressed: ${why(e)}`)); await calm();
+        await tapOn('#shopX').catch((e) => fail(`"done" cannot be pressed: ${why(e)}`)); await calm();
         if (await visible('#shop')) fail('"done" does not close the shop opened from the signboard');
         if (!(await walks())) fail('the heroine does not walk after the shop of the signboard');
         console.log(`shop sign: "${label}" beside the signboard at ${at.x}, ${at.z} opened the shop, "done" closed it`);
@@ -10215,9 +10215,9 @@ async (ids) => {
         await until(() => !document.querySelector('#shop').classList.contains('hidden'), null, 'the fitting room did not open');
         await shopKind('hair');
         // (the colour re-paints her hairdo - wardrobe.hairColor - and the look's own colour of the hair stays)
-        const hair = await g((h) => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== h && c !== 'own'), witch.hair);
+        const hair = await g((h) => [...document.querySelectorAll('#shop .swatches button')].map((b) => b.dataset.color).find((c) => c !== h && c !== 'own'), witch.hair);
         if (!hair) fail('the fitting room shows no other hair colour');
-        await tap(`#shopItems .swatches button[data-color="${hair}"]`);
+        await tap(`#shop .swatches button[data-color="${hair}"]`);
         await until((h) => __game.save.wardrobe?.hairColor === h, hair, `a tap on the hair ${hair} did not re-paint hers`);
         {
           const a = await look(), wrong = [];
@@ -10230,7 +10230,7 @@ async (ids) => {
           if (wrong.length) fail(`after the look of the witch the hair was changed in the fitting room: ${wrong.join('; ')}`);
         }
         await shot('look-witch-hair');
-        await tap('#shopDone');
+        await tap('#shopX');
         console.log(`looks: ${ids.join(', ')} put on from the start screen and stored, the trail and ${before.owned.length} purchases kept; then the hair ${hair} alone in the fitting room`);
         });
         // back to the start screen for the blocks after this one
@@ -10686,11 +10686,11 @@ async (ids) => {
               await framesDrawn(3);
               const tabs = await g(() => [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab));
               if (JSON.stringify(tabs) !== '["dress","shoes","hair"]') fail(`the wardrobe at home shows other tabs: ${JSON.stringify(tabs)}`);
-              const shown = await g(() => ({ tiles: [...document.querySelectorAll('#shopItems [data-her-wear]')].map((b) => b.dataset.herWear), colours: !!document.querySelector('#shopItems .swatches') }));
+              const shown = await g(() => ({ tiles: [...document.querySelectorAll('#shopItems [data-her-wear]')].map((b) => b.dataset.herWear), colours: !!document.querySelector('#shop .swatches') }));
               if (dresses.length ? shown.tiles.slice().sort().join() !== ['cut-own', ...dresses].sort().join() : shown.tiles.length || !shown.colours)
                 fail(`the wardrobe at home with the dresses ${JSON.stringify(dresses)}: ${JSON.stringify(shown)}`);
               await shot('glade-closet');
-              await tapOn('#shopDone').catch((e) => fail(`the wardrobe's ✓ cannot be pressed: ${why(e)}`)); await calm();
+              await tapOn('#shopX').catch((e) => fail(`the wardrobe's ✓ cannot be pressed: ${why(e)}`)); await calm();
               if (!(await gameUntil(() => __game.save.worlds.glade.flags?.said_glade_closet_hello === true, null, 30))) fail('the cat did not say the word of the wardrobe the first time at it');
             }
             await g(() => { delete __game.save.wardrobe; __game.persist?.(); });   // the blocks after start without it

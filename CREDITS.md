@@ -334,6 +334,7 @@ One) and `back.webp`, `check.webp`, `forward.webp`, `heart.webp`, `hint.webp`, `
 Seedream 5.5) — the menus' drawn signs (the pages of a fairy-tale book) — generated with these models through the Magnific
 service on 2026-12-10/11 (paid Plus subscription), cut from their background by the same service, dedicated to the public domain
 under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-11 («да, рисуем, страницы сказочной книги»).
+`src/ui/signs/shop-season.webp` (2026-12-15) is the picture of the season scarf of the section above (`public/models/hero-season/icons/season-scarf.webp`, Tripo v3.1 through Magnific, CC0) cut to 96x96 as the other signs.
 Made into webp of 96 px by trimming, squaring and `sharp` (at most 4 KB each).
 
 `src/ui/frames/vine.webp` — the frame of the menus' large cards (the shop, the book; a vine with pink and lilac flowers and
