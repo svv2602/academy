@@ -1,0 +1,100 @@
+/**
+ * The course of a game of motion (src/game/motion/): a row of three targets on a stretch of level ground or water, the way
+ * she moves along it and the judging of her step. A world gives the place (`Course`) and the way (`run`: she runs herself;
+ * `drift`: the flow carries her on and she steers across); the engine (./play.ts) and the view (the world's) do the rest.
+ * Pure: no Three.js, no page, no world's or resident's name (shared-code.test.ts).
+ *
+ * The axes: `a` across (to the right of the way), `d` along it. At `yaw` 0 the way runs along +z and `a` along +x.
+ */
+export type Way = 'run' | 'drift';
+
+export interface Course {
+  /** The world point of the arena's origin, and the yaw of its way (0: along +z). */
+  x: number; z: number; yaw: number;
+  way: Way;
+  /** m from her start to the row of targets; between the centres of two targets; the opening of a target (between its posts). */
+  rowD: number; gap: number; open: number;
+  /** m her start is behind the origin line; the bounds: across (± from the middle), back and forward. */
+  startD: number; boundA: number; backD: number; fwdD: number;
+  /** m/s she moves at: her run, or her steering across for a drift. */
+  speed: number;
+  /** m the row holds her off before the posts, how far a wrong target takes her back, s that lasts. */
+  hold: number; springTo: number; springS: number;
+  /** A drift: m/s the flow carries her along, m before the row where it stops and waits for her choice, s she must stay in one opening to choose it. */
+  flow?: number; waitD?: number; dwellS?: number;
+}
+
+/** A place in the arena. */
+export interface Spot { a: number; d: number }
+
+/** Where the three targets stand across the row: -gap, 0, gap. */
+export const centres = (c: Course): number[] => [-c.gap, 0, c.gap];
+
+export function toWorld(c: Course, s: Spot): { x: number; z: number } {
+  const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw);
+  return { x: c.x + s.a * cy + s.d * sy, z: c.z - s.a * sy + s.d * cy };
+}
+export function toArena(c: Course, x: number, z: number): Spot {
+  const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), dx = x - c.x, dz = z - c.z;
+  return { a: dx * cy - dz * sy, d: dx * sy + dz * cy };
+}
+
+/** The target whose opening holds `a` (inside its posts with the posts' width kept clear), -1 - none. */
+export function targetOf(c: Course, a: number): number {
+  const m = centres(c);
+  for (let i = 0; i < m.length; i++) if (Math.abs(a - m[i]) < c.open / 2 - 0.15) return i;
+  return -1;
+}
+
+/**
+ * One step of her run: from `p` by `v` (m/s, in arena axes) for `dt`: kept in the bounds, and held off the row of targets
+ * except in an opening. `through` - the target she has run into this step (its opening, past the row), else -1.
+ */
+export function run(c: Course, p: Spot, v: { a: number; d: number }, dt: number): { to: Spot; through: number } {
+  const a = Math.max(-c.boundA, Math.min(c.boundA, p.a + v.a * dt));
+  let d = Math.max(c.backD, Math.min(c.fwdD, p.d + v.d * dt));
+  let through = -1;
+  if (d > c.rowD - c.hold) {
+    const g = targetOf(c, a);
+    if (g < 0) {
+      // the posts and the wall between the targets: along the row she slides, she does not go through
+      d = Math.min(d, c.rowD - c.hold);
+      if (p.d > c.rowD - c.hold) d = p.d;     // already past it (the spring has her back, a target she may stand in)
+    } else if (d >= c.rowD) through = g;
+  }
+  return { to: { a, d }, through };
+}
+
+/** The state of a drift between steps: the target she has stayed in, for how long, and the one she is carried through. */
+export interface Drift { at: number; held: number; chosen: number }
+export const freshDrift = (): Drift => ({ at: -1, held: 0, chosen: -1 });
+
+/**
+ * One step of a drift: the flow carries her along; `steer` (-1..1) moves her across. Before the row (`waitD`) the flow stops
+ * and waits: staying in the opening of one target for `dwellS` is the choice, and then the flow carries her through it. The
+ * sides and the back are kept; nothing happens to her for missing: she steers on. `through` as for `run`.
+ */
+export function drift(c: Course, p: Spot, steer: number, dt: number, st: Drift): { to: Spot; through: number } {
+  const flow = c.flow ?? 2.4, waitD = c.waitD ?? 2.4, dwell = c.dwellS ?? 0.8;
+  let a = p.a, d = p.d;
+  if (st.chosen >= 0) {
+    // carried through the chosen target: along the way, drawn to its middle
+    const mid = centres(c)[st.chosen];
+    a += Math.max(-1, Math.min(1, (mid - a) * 3)) * c.speed * dt;
+    d += flow * 1.6 * dt;
+    return { to: { a, d }, through: d >= c.rowD ? st.chosen : -1 };
+  }
+  a = Math.max(-c.boundA, Math.min(c.boundA, a + steer * c.speed * dt));
+  const stop = c.rowD - waitD;
+  if (d < stop) {
+    // the flow slows as the row comes near: the last metres are easy
+    const k = Math.max(0.25, Math.min(1, (stop - d) / 2));
+    d = Math.min(stop, d + flow * k * dt);
+  } else {
+    d = stop;
+    const at = targetOf(c, a);
+    if (at >= 0 && at === st.at) st.held += dt; else { st.at = at; st.held = 0; }
+    if (at >= 0 && st.held >= dwell) st.chosen = at;
+  }
+  return { to: { a, d }, through: -1 };
+}
