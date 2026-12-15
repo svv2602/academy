@@ -207,10 +207,16 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
       });
       mesh.instanceMatrix.needsUpdate = true;
       const hp = g.hero.root.position;
+      // one number at a time - the nearest star's: every sprite is a draw call, and the worlds' budgets have none to spare
+      let nearest = -1, best = LABEL_R;
+      shown.forEach((s, i) => {
+        const d = Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z);
+        if (drawn && !s.solved && labels[i] && d < best) { best = d; nearest = i; }
+      });
       shown.forEach((s, i) => {
         const l = labels[i];
         if (!l) return;
-        l.visible = drawn && !s.solved && Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z) < LABEL_R;
+        l.visible = i === nearest;
         if (l.visible) l.position.set(s.pos.x, s.pos.y + 0.95, s.pos.z);
       });
       // the line of the day: once a day per world, the first time she is free to move while some star waits - and the
