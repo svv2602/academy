@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
 import { TRAIN_PAID, TRAIN_TASKS, runTraining, trainDays, trainPays, trainReward, trainSkills, trainType, type TrainHost } from './trainer';
-import { BOARD_GIVES, PICTURE_DUST, STROKES } from './board-finds';
+import { BOARD_GIVES, STROKES } from './board-finds';
 import type { CollectKind } from './collections';
 import type { TaskResult } from './taskviews/panel';
 import type { TaskType } from './tasks/types';
@@ -213,7 +213,6 @@ describe('what a paid session pays besides its star (LEARN-32)', () => {
     h.save.train = { days: 0, last: '', paid: 0, drawn: STROKES - 1 };
     await runTraining(h.g, 'add', { drawn: (w) => { drawn.push(w); } });
     expect(drawn).toEqual([true]);
-    expect(h.save.stash?.stardust).toBe(PICTURE_DUST);
     expect(h.save.train?.drawn).toBe(STROKES);
   });
 

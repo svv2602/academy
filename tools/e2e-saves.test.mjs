@@ -79,7 +79,7 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(keys(stored.vol)).toEqual(keys(defaultSave().vol));
       expect(keys(stored.fixed)).toEqual(keys(defaultSave().fixed));
       expect(keys(stored.gear)).toEqual(keys(defaultSave().gear));
-      // the first world; pip2, pip-board and grown the hub too (the fireflies' recipe asks its star dust: shown with the hub open; the cauldron is there);
+      // the first world; pip2, pip-board and grown the hub too (the cauldron is there);
       // pip-board the forest, been in (a place she stood: no first entry, no first hint) and today with the cat's word of
       // its finds grown again said, as the block pip leaves it
       // glade also has the reserve's state: the babies saved (`withReserve`), and the glade's flags of their pieces' cards seen

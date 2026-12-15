@@ -7634,7 +7634,7 @@ async (ids) => {
             if (!(await gameUntil(() => __game.potions.place('forest').wished && !__game.speaking, null, 20))) fail(`the cat wondered, the place is not wished: ${JSON.stringify(await place())}`);
             told.push('from the ring the eyes look out, the cat wonders at them, the place wished');
             // 2. the hub: the cauldron calls to the fireflies first; its card opens with them chosen; brewed by touches
-            await g(() => { const s = __game.save; s.stash = { ...(s.stash ?? {}), berry: 2, butterfly: 1, stardust: 1, acorn: 2, feather: 1 }; __game.persist?.(); });
+            await g(() => { const s = __game.save; s.stash = { ...(s.stash ?? {}), cone: 3, butterfly: 1 }; __game.persist?.(); });
             await enter('hub');
             await gameSeconds(1);
             const pot = await g(() => __game.hub.cauldron());
@@ -7649,7 +7649,7 @@ async (ids) => {
             if (chosen?.id !== 'firefly' || !chosen.wish) fail(`the card opened with ${JSON.stringify(chosen)} chosen, not the fireflies breathing`);
             await calm();
             await shot('burrow-cauldron');
-            for (const k of ['berry', 'berry', 'butterfly', 'stardust']) await tapOn(`#cauldron .cd-stash [data-kind=${k}]`).catch((e) => fail(`the find ${k} cannot be put in: ${why(e)}`));
+            for (const k of ['cone', 'cone', 'cone', 'butterfly']) await tapOn(`#cauldron .cd-stash [data-kind=${k}]`).catch((e) => fail(`the find ${k} cannot be put in: ${why(e)}`));
             // one brew puts as many in her stock as its recipe brews (a world's potion two, src/game/recipes.ts makesOf)
             const brews = await g(() => __game.collect.recipes().find((r) => r.id === 'firefly')?.brews ?? 0);
             if (brews < 1) fail(`no recipe of the fireflies among those she sees: ${JSON.stringify(await g(() => __game.collect.recipes()))}`);

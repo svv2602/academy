@@ -1944,7 +1944,7 @@ async function hubScenarios({ url, shots, fail: report }) {
       // lists the skills the parents' section shows and what a session may earn (LEARN-32: three finds); addition
       // picked - four tasks on the panel under the dots ●●○○, each recorded in the skill, one star at the end, the card
       // of the finds (one taken: two of it in the stash), a stroke of the chalk picture; the tenth stroke - the picture
-      // whole, two star dust; a run of two days shows on the card
+      // whole; a run of two days shows on the card
       {
         const b = await p.g(() => __game.hub.board());
         await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [b.x, b.z]);
@@ -1988,14 +1988,13 @@ async function hubScenarios({ url, shots, fail: report }) {
         if (after.took !== take || (after.stash[take] ?? 0) !== (before.stash[take] ?? 0) + 2) fail(`keepsakes: the find taken on the board (${take}): ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}`);
         if (after.train?.drawn !== 1 || after.picture.picture !== 'cat' || after.picture.strokes !== 1) fail(`keepsakes: the board's first stroke ${JSON.stringify(after)}`);
         await p.shot('hub-board-stroke.png');
-        // the tenth stroke: the picture whole, two star dust
+        // the tenth stroke: the picture whole
         await p.g(() => { __game.save.train.drawn = 9; });
-        const dust = await p.g(() => __game.save.stash?.stardust ?? 0);
         await p.g(() => __game.hub.board().open());
         await p.page.locator('#board .bd-skill').first().waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the board did not open again'));
         const whole = await session(take, 'the tenth stroke');
         const k2 = whole.after.took;
-        if (!k2 || (whole.after.stash[k2] ?? 0) !== (whole.before.stash[k2] ?? 0) + 2 || whole.after.train?.drawn !== 10 || whole.after.picture.strokes !== 10 || (whole.after.stash.stardust ?? 0) !== dust + 2) fail(`keepsakes: the board's picture whole ${JSON.stringify(whole.after)}`);
+        if (!k2 || (whole.after.stash[k2] ?? 0) !== (whole.before.stash[k2] ?? 0) + 2 || whole.after.train?.drawn !== 10 || whole.after.picture.strokes !== 10) fail(`keepsakes: the board's picture whole ${JSON.stringify(whole.after)}`);
         await p.shot('hub-board-whole.png');
         // two days in a row: yesterday's run goes on, the card says so
         await p.g(() => { const t = __game.save.train; t.days = 2; __game.hub.board().open(); });

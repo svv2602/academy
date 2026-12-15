@@ -1,8 +1,7 @@
 /**
  * The residents' asks of a potion (part C2 of the cauldron, ./potion-ask.ts): off while the worlds' potions wait for
  * their places; a hint while the potion's world is not open (a promise), the cat's reminder once it opens, the ask,
- * the potion given from the stock - and a point of the resident's world, of the whole only (./explore.ts). The first
- * star dust named once in the whole game (./stardust.ts).
+ * the potion given from the stock - and a point of the resident's world, of the whole only (./explore.ts).
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
@@ -10,7 +9,6 @@ import { WORLD_POTIONS } from './cauldron';
 import { POTION_ASKS, askBy, askOf, askStage, canGive, givePotion, markHint, promises, remindNow } from './potion-ask';
 import { WORLD_OF_POTION } from './shop';
 import { exploreOf, halfExplored } from './explore';
-import { giveStardust } from './stardust';
 import type { ArtifactWorld } from './artifacts';
 import { strings as forestStrings } from '../worlds/forest/strings';
 import { strings as seaStrings } from '../worlds/sea/strings';
@@ -102,15 +100,5 @@ describe('the point of the ask (the explorer\'s key)', () => {
     s.supplies = { bubbles: 1 };
     givePotion(s, s.worlds.forest, askBy('mudrena')!);
     expect(exploreOf(s, w).ask).toEqual({ got: 1, of: 1 });
-  });
-});
-
-describe('the first star dust (./stardust.ts)', () => {
-  it('named once in the whole game: the world it was found in keeps the mark', () => {
-    const s = open('fairy', 'hub', 'forest');
-    expect(giveStardust(s, s.worlds.fairy)).toBe(true);
-    expect(giveStardust(s, s.worlds.fairy)).toBe(false);
-    expect(giveStardust(s, s.worlds.forest)).toBe(false);   // another world: still not the first
-    expect(s.stash).toEqual({ stardust: 3 });
   });
 });

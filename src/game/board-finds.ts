@@ -6,11 +6,11 @@
  * those a recipe she sees still lacks, the recipe of a potion she wants first (PLAY-48, ./potion-wish.ts), then the
  * recipe nearest to done, then the kinds of the open worlds she has
  * fewest of (`leastInStash`, src/game/stash.ts); never a special find (PLAY-41); a paid session played to its end lets her take one of them,
- * BOARD_GIVES of it into the stash (`giveFind`). The rare finds (the hub's star dust and gold feather), the garden's
+ * BOARD_GIVES of it into the stash (`giveFind`). The rare finds (the hub's gold feather), the garden's
  * fruits and the pieces of pictures are never offered.
  *
  * The picture: each paid session played to its end draws one stroke (`drawStroke`, `save.train.drawn`, an optional
- * field, no new version); STROKES strokes make a picture whole, which pays PICTURE_DUST star dust. A whole picture
+ * field, no new version); STROKES strokes make a picture whole, A whole picture
  * stays on the slate until the next session starts the next one of PICTURES (after the last, the first again).
  *
  * Nothing of it depends on mistakes; a session closed half way pays nothing and draws nothing (LEARN-14).
@@ -28,8 +28,6 @@ export const BOARD_OFFER = 3;
 export const BOARD_GIVES = 2;
 /** Strokes in one picture. */
 export const STROKES = 10;
-/** The star dust a whole picture pays. */
-export const PICTURE_DUST = 2;
 /** The pictures of the slate, in turn. */
 export const PICTURES = ['cat', 'tree', 'cauldron', 'rainbow'] as const;
 export type Picture = (typeof PICTURES)[number];
@@ -75,11 +73,10 @@ export function pictureOf(s: Pick<Save, 'train'>): { picture: Picture; strokes: 
   return { picture: PICTURES[Math.floor((d - 1) / STROKES) % PICTURES.length], strokes: ((d - 1) % STROKES) + 1 };
 }
 
-/** One stroke more (a paid session played to its end); `whole` - it was the last of its picture: the star dust paid. */
-export function drawStroke(s: Pick<Save, 'train' | 'stash'>): { whole: boolean } {
+/** One stroke more (a paid session played to its end); `whole` - it was the last of its picture. */
+export function drawStroke(s: Pick<Save, 'train'>): { whole: boolean } {
   const t = (s.train ??= { days: 0, last: '', paid: 0 });
   t.drawn = drawnOf(s) + 1;
   const whole = t.drawn % STROKES === 0;
-  if (whole) addToStash(s, 'stardust', PICTURE_DUST);
   return { whole };
 }

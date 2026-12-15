@@ -40,7 +40,7 @@ export type CollectHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'ground
 /** px: how near on the screen a touch has to land to touch a find. */
 const TAP_PX = 70;
 /** The size of the finds over their shapes below: on the grass of the valley, from the camera's 6 m, they must be seen. */
-const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4, 
+const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4, 
   // the special finds (PLAY-41): the find of the day on a special day, a little bigger than the finds it stands among
   clover: 3.2, fernflower: 3.2, pearl: 3.4, goldcandy: 3.2, kite: 3.0,
   pebble: 2.8, eggshell: 2.8, amber: 3.2 };
@@ -156,8 +156,6 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
   }
   bunch.push(paint(new THREE.CylinderGeometry(0.0025, 0.0025, 0.24, 3).translate(0, -0.22, 0), '#ffffff'));
   const balloon = mergeGeometries(bunch)!;
-  // star dust lies nowhere (COLLECT_KINDS.stardust); its shape only for the record of every kind: a little twinkle
-  const stardust = paint(new THREE.OctahedronGeometry(0.1, 0), COLLECT_KINDS.stardust.color);
   // the garden's fruits lie nowhere either (src/game/garden.ts): a round fruit of each colour, for the record
   const fruit = (k: CollectKind) => paint(new THREE.IcosahedronGeometry(0.09, 0), COLLECT_KINDS[k].color);
   // the special finds (PLAY-41, the customer's word of 2026-12-01), each its world's find of the day on a special day:
@@ -237,7 +235,7 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
     pebble, eggshell, amber,
     clover: cloverGeo, fernflower, pearl, goldcandy, kite,
     fairyflower: fruit('fairyflower'), wildberry: fruit('wildberry'), seaberry: fruit('seaberry'), sugarflower: fruit('sugarflower'), cloudpeach: fruit('cloudpeach'),
-    shell, stardust, coral, lollipop, marmalade, cloudlet, balloon,
+    shell, coral, lollipop, marmalade, cloudlet, balloon,
     mushroom: mergeGeometries([stem, cap])!, acorn: mergeGeometries([acorn, cup, stalk])!, feather, treefeather, butterfly,
     piece: mergeGeometries([tile, knob, knob2])!, cone, berry: mergeGeometries([...berries, ...leaves])!,
   };

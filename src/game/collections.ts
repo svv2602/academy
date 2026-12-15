@@ -51,12 +51,6 @@ export const COLLECT_KINDS = {
    * (`gold`: drawn gilded wherever its picture is shown, src/ui/finds.ts) - a child knows it for a feather */
   treefeather: { icon: '🪶', color: '#ffa31a', world: 'hub', gold: true, tier: 'rare' },
   /**
-   * star dust (the cauldron made more seen, the customer's word of 2026-11-28): one into the stash for each mysterious
-   * star solved (src/game/mystery-stars.ts), of the hub (`world: 'hub'`: every recipe asking it is seen from the first
-   * world on); it lies nowhere - no world lays it out, so it makes no set and is never the find of a day
-   */
-  stardust: { icon: '✨', color: '#ffe066', world: 'hub', tier: 'special' },
-  /**
    * the fruits of the garden by the Tree (part C3 of the cauldron, src/game/garden.ts): a bed a world by the roots, its
    * fruit of that world (open with it). They lie nowhere either - grown, not found (`grown`): no set, never the find of a day
    */

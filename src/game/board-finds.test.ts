@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { BOARD_GIVES, BOARD_OFFER, PICTURES, PICTURE_DUST, STROKES, drawStroke, giveFind, offerKinds, pictureOf } from './board-finds';
+import { BOARD_GIVES, BOARD_OFFER, PICTURES, STROKES, drawStroke, giveFind, offerKinds, pictureOf } from './board-finds';
 import { COLLECT_KINDS, type CollectKind } from './collections';
 
 /** A save with the worlds `open` (each its part) and the stash `stash`. */
@@ -33,7 +33,6 @@ describe('the finds the board offers', () => {
       expect(d.world, k).toBe('fairy');
       expect(d.grown, k).not.toBe(true);
     }
-    expect(offered.has('stardust')).toBe(false);
     expect(offered.has('treefeather')).toBe(false);
   });
 
@@ -57,14 +56,12 @@ describe('the finds the board offers', () => {
 });
 
 describe('the chalk pictures', () => {
-  it('a stroke a session; the last of a picture pays the star dust, the whole picture stays until the next stroke', () => {
-    const s: Pick<Save, 'train' | 'stash'> = {};
+  it('a stroke a session; the whole picture stays until the next stroke', () => {
+    const s: Pick<Save, 'train'> = {};
     expect(pictureOf(s)).toEqual({ picture: PICTURES[0], strokes: 0 });
     for (let i = 1; i < STROKES; i++) expect(drawStroke(s).whole).toBe(false);
     expect(pictureOf(s)).toEqual({ picture: PICTURES[0], strokes: STROKES - 1 });
-    expect(s.stash?.stardust).toBeUndefined();
     expect(drawStroke(s).whole).toBe(true);
-    expect(s.stash?.stardust).toBe(PICTURE_DUST);
     expect(pictureOf(s)).toEqual({ picture: PICTURES[0], strokes: STROKES });
     drawStroke(s);
     expect(pictureOf(s)).toEqual({ picture: PICTURES[1], strokes: 1 });

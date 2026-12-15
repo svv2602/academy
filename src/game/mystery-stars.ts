@@ -5,7 +5,6 @@ import { typeOf } from './tasks';
 import { SKILL, answerOf } from './taskviews/panel';
 import { mixWide } from './wide';
 import { countMystery } from './explore';
-import { giveStardust } from './stardust';
 import { tellOnce } from './pip-told';
 import type { Game } from './context';
 import type { Spot } from './player';
@@ -70,16 +69,14 @@ function starMaterial() {
  */
 /**
  * A star solved: counted once per star and day (a solved star opened again the same day adds nothing) - the world's
- * count, the star dust, and a golden one towards the winged shoes (./wardrobe.ts countGold, step 1в). True - the first
- * star dust of the game (its word is said).
+ * count, and a golden one towards the winged shoes (./wardrobe.ts countGold, step 1в). False - it was solved already.
  */
 export function markSolved(save: Save, ws: WorldState, state: MysteryState, star: Pick<MysteryStar, 'id' | 'kind'>): boolean {
   if (state.solved.includes(star.id)) return false;
   countMystery(ws);
-  const dust = giveStardust(save, ws);
   state.solved.push(star.id);
   if (star.kind === 'gold') { countGold(save); grantEarned(save); }
-  return dust;
+  return true;
 }
 
 export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, stage: () => Stage, now: () => number = Date.now,
@@ -153,13 +150,12 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
         recordTask(g.save, skill, res.wrong, res.helped === true, answerOf(res));   // with the hint or a helper: no level up
         const state = mysteryOf(g.ws, shownDay);
         // counted once per star and day: a solved star opened again the same day (the flowers moved when English goes off) adds nothing
-        const dust = markSolved(g.save, g.ws, state, s);
+        markSolved(g.save, g.ws, state, s);
         s.solved = true;
         refreshUnsolved();
         g.sparks.burst(g.above(s.pos, 0), MYSTERY_COLOR[s.kind], 36, 4);
         g.addStars(3, g.above(g.hero.root.position, 1.4));     // MYSTERY_REWARD, a literal as src/game/no-penalties.test.ts reads it
         await g.speech.line('mystery_won', 'story');
-        if (dust) await g.speech.line('stardust_first', 'story');      // the first star dust of the game (./stardust.ts)
         await g.praise();
       });
     } finally { opening = false; }

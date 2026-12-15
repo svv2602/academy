@@ -1484,11 +1484,6 @@
   "tp": -1.75,
   "sha256": "94048c79536f8041ca7b1e69c61a1e09529511136559ac8dec9921b844aff763"
  },
- "public/voice/stardust_first.mp3": {
-  "lufs": -18.0,
-  "tp": -4.45,
-  "sha256": "27e59a3b86abe8c82250281532c33072fde3e83f089062879aac9f78d1f0b8f1"
- },
  "public/voice/story_crystal_1.mp3": {
   "lufs": -18.03,
   "tp": -2.27,

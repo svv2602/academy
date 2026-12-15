@@ -30,7 +30,7 @@ describe('the tiers of the kinds', () => {
     const of = (t: string) => KINDS.filter((k) => tierOf(k) === t && k !== 'piece' && !('grown' in COLLECT_KINDS[k])).sort();
     expect(of('common')).toEqual(['acorn', 'butterfly', 'cloudlet', 'cone', 'lollipop', 'pebble', 'shell']);
     expect(of('rare')).toEqual(['balloon', 'berry', 'coral', 'eggshell', 'feather', 'marmalade', 'mushroom', 'treefeather']);
-    expect(of('special')).toEqual(['amber', 'clover', 'fernflower', 'goldcandy', 'kite', 'pearl', 'stardust']);
+    expect(of('special')).toEqual(['amber', 'clover', 'fernflower', 'goldcandy', 'kite', 'pearl']);
     // the garden's fruits are common (never sold); the pieces have no tier and count as common
     for (const k of KINDS) if ('grown' in COLLECT_KINDS[k]) expect(tierOf(k), k).toBe('common');
   });
@@ -47,7 +47,6 @@ describe('the tiers of the kinds', () => {
       expect(KINDS.filter((k) => isSpecial(k) && COLLECT_KINDS[k].world === def.id)).toEqual([special]);
     }
     expect(specialOf('hub')).toBeUndefined();
-    expect(isSpecial('stardust')).toBe(false);             // special by its tier, but no world's find of the day
   });
 
   it('a special find laid out is a problem of the world', () => {
