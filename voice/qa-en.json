@@ -80,8 +80,8 @@
   "model": "gemini-2.5-flash-preview-tts"
  },
  "pip_star": {
-  "text": "A golden star! It's for you!",
-  "heard": "A golden star! It's for you.",
+  "text": "My star! It's for you!",
+  "heard": "My star, it's for you!",
   "score": 1.0,
   "style": "en",
   "voice": "Zephyr",

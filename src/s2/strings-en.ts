@@ -137,7 +137,7 @@ export const EN_LINES = [
   { id: 'pip_mum', text: "I can see my house! My mum and dad live there.", uk: "Я бачу свій дім! Там живуть мої мама й тато.", voice: 'Zephyr', world: 'forest' },
   { id: 'pip_more', text: "More pieces are in other lands.", uk: "Інші шматочки — в інших краях.", voice: 'Zephyr', world: 'fairy' },
   { id: 'pip_wait', text: "Let's fly there later!", uk: "Полетімо туди пізніше!", voice: 'Zephyr', world: 'hub' },
-  { id: 'pip_star', text: "A golden star! It's for you!", uk: "Золота зірка! Вона для тебе!", voice: 'Zephyr', world: 'fairy' },
+  { id: 'pip_star', text: "My star! It's for you!", uk: "Моя зірка! Вона для тебе!", voice: 'Zephyr', world: 'fairy' },
   { id: 'en_go_flower', text: "Find a red flower!", uk: "Знайди червону квітку!", voice: 'Zephyr', world: 'fairy' },
   { id: 'en_go_house', text: "Go to the little house!", uk: "Іди до маленького будиночка!", voice: 'Zephyr', world: 'fairy' },
   { id: 'en_go_mushroom', text: "Find a big mushroom!", uk: "Знайди великий гриб!", voice: 'Zephyr', world: 'forest' },

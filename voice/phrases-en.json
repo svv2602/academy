@@ -114,7 +114,7 @@
  "pip_mum": ["I can see my house! My mum and dad live there.", "en", "Zephyr", "forest"],
  "pip_more": ["More pieces are in other lands.", "en", "Zephyr", "fairy"],
  "pip_wait": ["Let's fly there later!", "en", "Zephyr", "hub"],
- "pip_star": ["A golden star! It's for you!", "en", "Zephyr", "fairy"],
+ "pip_star": ["My star! It's for you!", "en", "Zephyr", "fairy"],
  "en_go_flower": ["Find a red flower!", "en", "Zephyr", "fairy"],
  "en_go_house": ["Go to the little house!", "en", "Zephyr", "fairy"],
  "en_go_mushroom": ["Find a big mushroom!", "en", "Zephyr", "forest"],
