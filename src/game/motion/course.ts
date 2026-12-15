@@ -119,3 +119,12 @@ export function hop(c: Course, p: Spot, steer: number, dt: number, st: Drift, bl
   if (at >= 0 && st.held >= dwell) { st.chosen = at; st.hopT = 0; st.fromA = a; }
   return { to: { a, d: edge }, through: -1 };
 }
+
+/**
+ * After the answer the frame goes on until the game is taken away: she is held where the course puts her when a hop is in the air
+ * or when the view has a floor of its own (floorAt: a cloud, not the ground). Without this she dropped to the world's ground level
+ * (the sea of cloud, 22 m down in the sky) and the winning frame showed no one.
+ */
+export function holdsHeroAfterEnd(view: { floorAt?: unknown }, inArc: boolean): boolean {
+  return inArc || view.floorAt !== undefined;
+}

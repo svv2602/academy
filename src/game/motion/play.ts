@@ -25,7 +25,7 @@ import { hintOf } from '../taskviews/flow';
 import type { TaskResult } from '../taskviews/panel';
 import { taskCore, type TaskCore } from '../worldtasks/core';
 import { el, hideAnswers, showClose } from '../../ui/ui';
-import { centres, drift, hop, freshDrift, run, toArena, toWorld, type Course, type Spot } from './course';
+import { centres, drift, holdsHeroAfterEnd, hop, freshDrift, run, toArena, toWorld, type Course, type Spot } from './course';
 import { slipOf, targetNumbers } from './numbers';
 
 /** One target of the row, as the world draws it. */
@@ -196,7 +196,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       t += dt;
       targets.forEach((tg, i) => tg.animate(t, dt, lit, i === right));
       // the game is over (solved or closed): she stays where the last frame left her - on a stump over the water, not on the floor under it
-      if (!core.alive) { if (arc || view.floorAt) { placeHero(pos); if (c.way === 'hop') view.pose(g, { moving: false, springing: false, waiting: true, hopping: false }); } return; }
+      if (!core.alive) { if (holdsHeroAfterEnd(view, arc !== null)) { placeHero(pos); if (c.way === 'hop') view.pose(g, { moving: false, springing: false, waiting: true, hopping: false }); } return; }
       let waiting = false, moving = false;
       if (spring >= 0) {
         spring += dt;
