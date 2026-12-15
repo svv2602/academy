@@ -4,7 +4,7 @@
  * world is open. Its first seed comes from that world - the first trade or potion given to one of its residents, or,
  * in a world with no trades, its find of the day picked; after that the bed sows itself. Planted one day, a sprout the
  * next, ripe the day after: GARDEN_FRUITS fruits of its world, picked one by one into the stash (a find of that world:
- * the cauldron's, a pet's treat). Never wilts, nothing is lost on a day missed - the fruits wait. All picked, it sows
+ * a pet's treat, a resident's gift for a fruit; since 2026-12-15 the cauldron does not take it). Never wilts, nothing is lost on a day missed - the fruits wait. All picked, it sows
  * itself again that day. Simply plant, wait, pick: no task, no care.
  *
  * Stored: `save.garden[<world>] = { planted, picked }` - the day it was sown (YYYY-MM-DD), the fruits picked of this

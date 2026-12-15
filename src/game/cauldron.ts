@@ -50,35 +50,20 @@ const need = (b: Brew): Need => b.recipe.need as Need;
 export const stillToPut = (b: Brew, kind: CollectKind) => (b.recipe.need[kind] ?? 0) - (b.put[kind] ?? 0);
 /** Whether every find of the recipe is in. */
 export const brewReady = (b: Brew) => kindsOfRecipe(b.recipe).every((k) => stillToPut(b, k) <= 0);
-/** What may go into a recipe for its kind `k`, the closest first: the kind itself, then the fruit standing in for it. The one place that says what fills a kind. */
-export const sourcesFor = (r: Recipe, k: CollectKind): CollectKind[] => [k, ...(r.alt?.[k] ? [r.alt[k]!] : [])];
-/** The kind of the recipe a find of `kind` goes for (its first kind it is a source of); null - not asked. */
-export const forKind = (r: Recipe, kind: CollectKind): CollectKind | null => kindsOfRecipe(r).find((k) => sourcesFor(r, k).includes(kind)) ?? null;
-/** How many of the recipe's kind `k` the stash can give: of its sources. */
-export const haveFor = (s: Pick<Save, 'stash'>, r: Recipe, k: CollectKind) => sourcesFor(r, k).reduce((a, x) => a + inStash(s, x), 0);
-/**
- * Whether the stash holds the recipe whole: each kind filled from its sources, the closest first, a find of the stash
- * counted for one kind only (a source shared by several kinds is not counted twice).
- */
-export function canBrew(s: Pick<Save, 'stash'>, r: Recipe): boolean {
-  const used: Record<string, number> = {};
-  return kindsOfRecipe(r).every((k) => {
-    let want = r.need[k] ?? 0;
-    for (const x of sourcesFor(r, k)) {
-      const take = Math.min(want, inStash(s, x) - (used[x] ?? 0));
-      if (take > 0) { used[x] = (used[x] ?? 0) + take; want -= take; }
-    }
-    return want <= 0;
-  });
-}
+/** The kind of the recipe a find of `kind` goes for; null - not asked. */
+export const forKind = (r: Recipe, kind: CollectKind): CollectKind | null => ((r.need[kind] ?? 0) > 0 ? kind : null);
+/** How many of the recipe's kind `k` the stash can give. */
+export const haveFor = (s: Pick<Save, 'stash'>, _r: Recipe, k: CollectKind) => inStash(s, k);
+/** Whether the stash holds the recipe whole. */
+export const canBrew = (s: Pick<Save, 'stash'>, r: Recipe): boolean => kindsOfRecipe(r).every((k) => inStash(s, k) >= (r.need[k] ?? 0));
 
 /**
- * One find of `kind` put in: 'put' - in; 'refused' - the recipe does not ask it nor a kind it stands in for (or no more
+ * One find of `kind` put in: 'put' - in; 'refused' - the recipe does not ask it (or no more
  * of it), or the stash has no more of it than is in already, or the stock of the potion is full; nothing is spent.
  */
 export function putIn(s: Pick<Save, 'stash' | 'supplies'>, b: Brew, kind: CollectKind): 'put' | 'refused' {
   const r = b.recipe, from = (b.from ?? b.put) as Record<string, number>, put = b.put as Record<string, number>;
-  const kinds = kindsOfRecipe(r).filter((k) => sourcesFor(r, k).includes(kind));
+  const kinds = kindsOfRecipe(r).filter((k) => k === kind);
   if (!kinds.length || inStash(s, kind) <= (from[kind] ?? 0) || !roomFor(s, r)) return 'refused';
   // the first of its kinds with room
   const k = kinds.find((x) => stillToPut(b, x) > 0);

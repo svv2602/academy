@@ -74,12 +74,12 @@ describe('where the sparkles lead for the wings', () => {
 });
 
 describe('the plain potions of the worlds brew two', () => {
-  it('each plain recipe of a world makes two, still a plain recipe (not on the strong page)', () => {
+  it('each recipe of a world makes two', () => {
     for (const p of WORLD_POTION_IDS) {
-      const r = RECIPES.find((x) => x.gives === p && !x.makes)!;
+      const r = RECIPES.find((x) => x.gives === p)!;
       expect(makesOf(r), p).toBe(2);
     }
-    expect(RECIPES.filter((r) => !r.makes && !(WORLD_POTION_IDS as readonly string[]).includes(r.gives)).every((r) => makesOf(r) === 1)).toBe(true);
+    expect(RECIPES.filter((r) => !(WORLD_POTION_IDS as readonly string[]).includes(r.gives)).every((r) => makesOf(r) === 1)).toBe(true);
   });
   it('a brew puts two in her stock; no room for two below STOCK_MAX - refused, nothing spent', () => {
     const s = forest({ cone: 3, butterfly: 1 });

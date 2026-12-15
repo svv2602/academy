@@ -103,8 +103,7 @@ export function openCauldron(h: CauldronHooks): void {
         const need = r.need[k] ?? 0, have = Math.min(need, haveFor(h.save, r, k));
         // the number is always how many the recipe asks; the dots: gold - put in the cauldron already, green - in the stash
         const n = make('span', 'need'), put = brew?.recipe === r ? (brew.put[k] ?? 0) : 0;
-        // a fruit of the garden that may stand in for it (src/game/garden.ts): «🦋/🌸1»
-        const label = make('span'); label.innerHTML = `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${need}`;
+        const label = make('span'); label.innerHTML = `${findIcon(k)}${need}`;
         n.append(label);
         const dots = make('span', 'dots');
         for (let i = 0; i < need; i++) dots.appendChild(make('i', i < put ? 'put' : i < have ? 'have' : ''));

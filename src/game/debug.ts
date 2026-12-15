@@ -498,9 +498,9 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get regrown() { return g.collect.regrown(); },
       /** The find of the day lying out now (src/game/daily-find.ts; a special find on its world's special day, PLAY-41), null - none. */
       get daily() { return g.collect.daily(); },
-      /** The recipes she sees now (src/game/cauldron.ts shownRecipes): id, `makes` - over 1 only for a strong recipe (PLAY-41),
-       * `brews` - how many potions one brew puts in her stock (a world's plain potion two, src/game/recipes.ts makesOf). */
-      recipes: () => shownRecipes(g.save).map((r) => ({ id: r.id, makes: r.makes ?? 1, brews: makesOf(r) })),
+      /** The recipes she sees now (src/game/cauldron.ts shownRecipes): id,
+       * `brews` - how many potions one brew puts in her stock (a world's potion two, src/game/recipes.ts makesOf). */
+      recipes: () => shownRecipes(g.save).map((r) => ({ id: r.id, brews: makesOf(r) })),
       /** The special days (PLAY-41): held under ?debug - no day is special - until `release()`; `hold()` again after. */
       special: {
         get held() { return specialHold.held; },

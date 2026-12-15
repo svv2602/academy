@@ -12,7 +12,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import { loadWorlds } from '../worlds';
 import { BOARD_OFFER, offerKinds } from './board-finds';
-import { canBrew, forKind, type Recipe } from './cauldron';
 import { createCollections, type CollectHost } from './collect-items';
 import { COLLECT_KINDS, collectProblems, gotFlag, isSpecial, setKindsOf, specialOf, tierOf, type CollectKind } from './collections';
 import { SPECIAL_EVERY, createDaily, dailyOf, dailyState, specialDay, specialHold } from './daily-find';
@@ -111,19 +110,6 @@ describe('the special finds: the find of the day on a special day', () => {
     const c = createCollections(g as unknown as CollectHost);
     expect(scene.children).toEqual([]);                    // a world without collections: no mesh at all, the specials none either
     c.dispose();
-  });
-});
-
-describe('what fills a kind of a recipe', () => {
-  it('one place says what fills a kind: a find counted for one kind only', () => {
-    // two kinds with the same stand-in: one fruit does not fill both
-    const r: Recipe = { id: 't', gives: 'firefly', need: { butterfly: 1, acorn: 1 }, alt: { butterfly: 'fairyflower', acorn: 'fairyflower' } };
-    const s = defaultSave();
-    addToStash(s, 'fairyflower', 1);
-    expect(canBrew(s, r)).toBe(false);
-    addToStash(s, 'fairyflower', 1);
-    expect(canBrew(s, r)).toBe(true);
-    expect(forKind(r, 'fairyflower')).toBe('butterfly');
   });
 });
 

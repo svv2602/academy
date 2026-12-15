@@ -188,7 +188,7 @@ export function bookThings(save: Save, world: WorldEntry | null = achGame?.world
   for (const r of shownRecipes(save)) if (wasBrewed(save, r)) out.push({ key: `rec:${r.id}`, tab: 'collect', page: 'recipes' });
   // the recipe of a potion she wants (src/game/potion-wish.ts): the book opens on it, once (src/ui/book-new.ts RANK)
   const want = wishedPotions(save) as readonly string[];
-  const wish = shownRecipes(save).find((r) => !r.makes && want.includes(r.gives));
+  const wish = shownRecipes(save).find((r) => want.includes(r.gives));
   if (wish) out.push({ key: `wish:${wish.id}`, tab: 'collect', page: 'recipes' });
   for (const w of save.words) out.push({ key: `word:${w}`, tab: 'words' });
   return out;
@@ -570,7 +570,7 @@ function renderRecipes(save: Save) {
     d.className = 'recipe' + (done ? ` got${lit(`rec:${r.id}`)}` : ' sil') + (r === wish ? ' wish' : '');
     d.dataset.recipe = r.id;
     d.title = t(`supn_${r.gives}` as Key);
-    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `<i>${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}</i>`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${makesOf(r) > 1 ? `<sup class="x3">×${makesOf(r)}</sup>` : ''}</span>`;
+    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `<i>${findIcon(k)}${r.need[k]}</i>`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${makesOf(r) > 1 ? `<sup class="x3">×${makesOf(r)}</sup>` : ''}</span>`;
     box.appendChild(d);
   }
   // the promises (src/game/potion-ask.ts): a resident hinted at a potion of a world not open yet - its picture over the

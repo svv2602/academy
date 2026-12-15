@@ -1,7 +1,7 @@
 /** The cauldron (./cauldron.ts, PLAY-26): recipes of open worlds only, nothing spent till the potion is done. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { RECIPES, WORLD_POTIONS, brewable, canBrew, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, wasBrewed, makesOf, type Recipe } from './cauldron';
+import { RECIPES, WORLD_POTIONS, brewable, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, wasBrewed, makesOf } from './cauldron';
 import { STOCK_MAX, SUPPLIES, SUPPLY_IDS, WORLD_OF_POTION, WORLD_POTION_IDS } from './shop';
 import { COLLECT_KINDS, tierOf, type CollectKind } from './collections';
 import { setLang, t, type Key } from '../ui/strings';
@@ -26,7 +26,6 @@ describe('which recipes she sees', () => {
       expect(before.reduce((a, [, n]) => a + (n ?? 0), 0), id).toBe(1);
       expect(Object.keys(r.need), id).toHaveLength(own.length + before.length);
       for (const k of Object.keys(r.need)) expect(tierOf(k as CollectKind), `${id} ${k}`).toBe('common');   // no star dust, nothing rare or special
-      expect(r.alt, id).toBeUndefined();
       expect(makesOf(r), id).toBe(2);                    // a brew makes two: one for the place or the resident, one for the wings
       expect(SUPPLIES.map((x) => x.id)).not.toContain(id);
     }
@@ -138,18 +137,5 @@ describe('the cauldron calls (brewable)', () => {
     expect(brewable(sea)?.id).toBe('firefly');
     sea.supplies = { firefly: STOCK_MAX };
     expect(brewable(sea)?.id).toBe('bubbles');
-  });
-});
-
-describe('the fruits of the garden as a stand-in (a recipe with `alt`; none of the four has one)', () => {
-  it('a fruit of a world stands in for that world\'s find; what is put in is what is spent', () => {
-    const r: Recipe = { id: 't', gives: 'firefly', need: { butterfly: 1, acorn: 1 }, alt: { butterfly: 'fairyflower' } };
-    const s = save(['fairy', 'forest']);
-    addToStash(s, 'butterfly'); addToStash(s, 'fairyflower'); addToStash(s, 'acorn');
-    expect(canBrew(s, r)).toBe(true);
-    const b = startBrew(r);
-    for (const k of ['butterfly', 'acorn'] as const) putIn(s, b, k);
-    expect(finishBrew(s, b)).toBe(true);
-    expect(s.stash).toEqual({ fairyflower: 1 });
   });
 });

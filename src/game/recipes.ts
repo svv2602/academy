@@ -9,15 +9,7 @@ import type { PotionId } from './shop';
 export interface Recipe {
   readonly id: string; readonly gives: PotionId; readonly need: Readonly<Partial<Record<CollectKind, number>>>;
   /**
-   * The fruits of the garden by the Tree that may stand in for a find of their world (src/game/garden.ts; the customer's
-   * word of 2026-11-28, README §6: the harvest is the cauldron's mixed recipes'): `{ butterfly: 'fairyflower' }` - a
-   * fairy flower counts as a butterfly. Only the mixed recipes, only for the find of another world than the potion's.
-   */
-  readonly alt?: Readonly<Partial<Record<CollectKind, CollectKind>>>;
-  /** How many potions it makes (a strong recipe, PLAY-41: 3); unset - one. Set only on a strong recipe: it is what makes one strong. */
-  readonly makes?: number;
-  /**
-   * How many potions a plain recipe makes, when more than one: the plain potions of the worlds make two (the lead's way to
+   * How many potions a recipe makes, when more than one: the plain potions of the worlds make two (the lead's way to
    * the wings, the customer's «ок, делаем» of 2026-12-14) - one for a place or a resident who asks it, one for the wings.
    */
   readonly brews?: number;
@@ -34,6 +26,6 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'cloud', gives: 'cloud', brews: 2, need: { cloudlet: 3, lollipop: 1 } },
 ];
 /** How many potions a recipe makes. */
-export const makesOf = (r: Recipe): number => r.makes ?? r.brews ?? 1;
+export const makesOf = (r: Recipe): number => r.brews ?? 1;
 /** The kinds a recipe asks, in its order. */
 export const kindsOfRecipe = (r: Recipe) => Object.keys(r.need) as CollectKind[];
