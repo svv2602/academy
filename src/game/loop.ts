@@ -17,6 +17,7 @@ import { createCompanion } from './companion';
 import { createWater } from './water';
 import type { Game } from './context';
 import { createGuide } from './guide';
+import { createIdleLead } from './idle-lead';
 import { createPlayer, spotOrder, type Spot } from './player';
 import { tickPlayTime } from './playtime';
 import { tickSession } from './session';
@@ -76,6 +77,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
   const { hero, cat, sparks } = g;
   // The beacon and the trail before the tap ring: the order they always joined the scene in.
   const guide = createGuide(g);
+  const idleLead = createIdleLead(g);
   const player = createPlayer(g);
   const daytimeWords = createDaytimeWords(g);
   const companion = createCompanion(g);
@@ -145,7 +147,9 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     exploreLeadOf(g)?.update(dt, canMove);   // the explorer's key: the cat's word of the points (src/game/explore-lead.ts)   // the potions: their time runs while she can walk (src/game/supplyfx.ts)
     // the lead to the easel after the world's first piece goes over the world's own goal for a while (src/game/easel.ts);
     // the world's own done, while the next arch dozes - to the nearest thing not found (src/game/explore-lead.ts)
-    guide.update(time, g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? exploreLeadOf(g)?.leading() ?? null : null);
+    const guideTo = g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? exploreLeadOf(g)?.leading() ?? null : null;
+    guide.update(time, guideTo);
+    idleLead(dt, canMove, guideTo);   // the word and the sparkles after a stand-still (./idle-lead.ts)
     player.fadeRing(dt);
 
     hero.update(dt); cat.update(dt);
