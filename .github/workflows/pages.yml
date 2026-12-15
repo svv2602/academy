@@ -159,7 +159,7 @@ jobs:
     name: walkthrough mobile, the whole session
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 135
+    timeout-minutes: 195
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -179,8 +179,8 @@ jobs:
         env:
           E2E_GL: swiftshader
           Q: '0'
-          # 7200 s (2026-12-05): the fastest of the last sessions x the slowest runner seen within 80 % (tools/ci-pieces.mjs SESSION_SECONDS).
-          E2E_RUN_TIMEOUT_MS: '7200000'
+          # 10800 s (2026-12-15): the 7200 s of 2026-12-05 were killed on a slow runner (frame median 1.4-1.6 s) at the block cpa, 7044 s in (tools/ci-pieces.mjs TRY_LIMITS).
+          E2E_RUN_TIMEOUT_MS: '10800000'
           E2E_WORLDS: '0'
         run: |
           set -o pipefail

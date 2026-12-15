@@ -462,10 +462,13 @@ export const TRY_ALL_MAX = 3;
  *   110 minutes; then (2026-12-05, the lead) by the rule of the parts of the probe world: the fastest of the last whole
  *   sessions (SESSION_SECONDS) times the slowest runner seen against a fast one (SESSION_SLOWEST) within WORLDS_SHARE of
  *   the limit, and the longest seen within it as well - 3067 s x 1.81 = 5551 s -> 7200 s, a job of 135 minutes (its
- *   setup, SESSION_SETUP_MIN, besides). The trial 47502697533 had taken 4717 s of 5400 (87 %).
+ *   setup, SESSION_SETUP_MIN, besides). The trial 47502697533 had taken 4717 s of 5400 (87 %);
+ *   then (2026-12-15, the lead) the session of Pages for 17a82d8e was killed by the 7200 s at the block cpa (7044 s in, no error)
+ *   on a slow runner whose frame median was 1.4-1.6 s - the same session had taken 69-100 min before, and a trial passed in
+ *   118 min the same day -> 10800 s, a job of 195 minutes (its setup besides).
  * tools/run-limit.mjs warns in the summary of every run whose walkthrough leaves less than 15 % of its limit.
  */
-export const TRY_LIMITS = { piece: { runMs: 1_800_000, minutes: 40 }, all: { runMs: 7_200_000, minutes: 135 } };
+export const TRY_LIMITS = { piece: { runMs: 1_800_000, minutes: 40 }, all: { runMs: 10_800_000, minutes: 195 } };
 /** Where the seconds of the whole sessions come from. */
 export const SESSION_MEASURED = '2026-12-05, the five last green whole sessions of the phone (pages.yml, nightly.yml, try/mobile/all): the line «walkthrough mobile: N s of …» of the job';
 /**
