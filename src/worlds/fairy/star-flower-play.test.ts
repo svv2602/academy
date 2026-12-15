@@ -6,7 +6,7 @@ import type { Game } from '../../game/context';
 import { FLIGHT_S, LAND_S, LIFT_S, MARK, PRICE, RING_AT, RING_OFF, STEER } from './star-flower';
 
 const hidden = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
-vi.mock('../../ui/ui', () => ({ el: { joy: hidden(), btnJump: hidden(), btnDown: hidden() }, setAct: () => {} }));
+vi.mock('../../ui/ui', () => ({ el: { joy: hidden(), btnJump: hidden(), btnDown: hidden() }, setAct: () => {}, showClose: () => {}, hideAnswers: () => {} }));
 vi.mock('../../core/audio', () => ({ sfx: () => {} }));
 const { createStarFlower } = await import('./star-flower-play');
 
