@@ -1,0 +1,264 @@
+/**
+ * The frame of a game of motion (src/game/motion/course.ts has the place and the judging): a green star of addition or
+ * take away, once a day in a world, is answered by moving - three targets stand in a row, a number on each, and the example
+ * stands over them the whole time (its words in a card, a speaker beside it says it again). Through the right target the
+ * star is solved; through a wrong one - it takes her softly back, the target goes dim and no longer holds her (the course
+ * of a mistake is the frame's: ../worldtasks/core.ts `taskCore`, the hint of the task, its last rung lights the right
+ * target). The cross takes the task back and nothing is taken or recorded; she is where she came from.
+ *
+ * She is held (`g.busy`) by the star's scene while the task goes on, so the game's own stick is dropped every frame: the
+ * game reads her fingers (a stick wherever she touches) and the keys (W A S D, the arrows) itself.
+ * The world gives the course, the targets and their look (`MotionView`); nothing of any world is named here.
+ */
+import * as THREE from 'three';
+import type { WorldState } from '../../core/save';
+import type { Game } from '../context';
+import type { MysteryStar } from '../mystery';
+import { markOf, setMark } from '../marks';
+import { dayKey } from '../playtime';
+import type { WorldScope } from '../scope';
+import { generate as genAdd, type AddSpec } from '../tasks/add';
+import { generate as genSub, type SubSpec } from '../tasks/sub';
+import { conditionText } from '../tasks/condition';
+import { typeOf } from '../tasks';
+import { hintOf } from '../taskviews/flow';
+import type { TaskResult } from '../taskviews/panel';
+import { taskCore, type TaskCore } from '../worldtasks/core';
+import { el, hideAnswers, showClose } from '../../ui/ui';
+import { centres, drift, freshDrift, run, toArena, toWorld, type Course, type Spot } from './course';
+import { slipOf, targetNumbers } from './numbers';
+
+/** One target of the row, as the world draws it. */
+export interface Target {
+  object: THREE.Object3D;
+  /** Every frame: `t` s since the game opened, `dt` the frame, `lit` - the hint lights the right one, `right` - this is the right one. */
+  animate(t: number, dt: number, lit: boolean, right: boolean): void;
+  /** A wrong one was tried: it goes dim, wobbles, no longer holds her. */
+  wrong(): void;
+  /** The right one was reached: it is gone (the view's effects come with `win`). */
+  win(): void;
+}
+
+/** What a world gives to the game: the course, how the targets look, the view, the first show. */
+export interface MotionView {
+  course: Course;
+  /** The mark of the world that says the game was played today (one star a day), and the name of the scene's root. */
+  mark: string;
+  name: string;
+  /** The view from behind (arena places): what the camera looks at, its height over it, yaw (world), pitch, distance, and where the cat sits. */
+  camera: { look: Spot; lookH: number; yaw: number; pitch: number; dist: number; cat: Spot };
+  /** Draws target `i` of three with its number; the engine adds it to the scene. */
+  target(i: number, n: number): Target;
+  /** Her body for a frame: `moving`, `springing` back, standing at the `waiting` line of a drift. */
+  pose(g: Game, o: { moving: boolean; springing: boolean; waiting: boolean }): void;
+  /** The first show, and the hint repeated after she has stood still a while (both may do nothing). */
+  intro?(ctx: MotionCtx): void;
+  hint?(ctx: MotionCtx): void;
+  /** The right one reached: sparks, light (`at`: the world point behind the row). */
+  win?(ctx: MotionCtx, i: number): void;
+  /** Hidden while the game runs, to spare the draw calls of the world (the sky has none to spare). */
+  hide?(): (() => void);
+}
+
+/** What the view may ask of the engine. */
+export interface MotionCtx { g: Game; scope: WorldScope; course: Course; pos(): Spot; closed(): boolean; at(s: Spot): THREE.Vector3 }
+
+export interface MotionHost { readonly g: Game; readonly ws: WorldState }
+
+export interface MotionState { phase: string; wrong: number; numbers: number[]; right: number; tried: boolean[]; at: Spot; lit: boolean; rung: number; keys: string[]; spring: number; chosen?: number; held?: number }
+
+const KEYS: Record<string, [number, number]> = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+const IDLE_S = 6;
+
+export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: MotionView) {
+  const c = view.course;
+  let live: null | { update(dt: number): void; state(): MotionState; solve(): void; wrong(): boolean; close(): void } = null;
+  const today = () => dayKey(new Date());
+
+  /** Whether this star is for the game: a green one of addition or take away, the first of the day in this world. */
+  const wanted = (star: Pick<MysteryStar, 'kind'> & { step: string }, level: number) =>
+    !live && star.kind === 'green' && markOf(ws, view.mark)?.day !== today() && ['add', 'sub'].includes(typeOf(star.step as never, level));
+
+  function play(star: Pick<MysteryStar, 'kind'> & { step: string }, level: number): Promise<TaskResult> | null {
+    if (!wanted(star, level)) return null;
+    const type = typeOf(star.step as never, level) as 'add' | 'sub';
+    const spec: AddSpec | SubSpec = type === 'add' ? genAdd(level, g.rng) : genSub(level, g.rng);
+    const a = type === 'add' ? (spec as AddSpec).body.a : (spec as SubSpec).body.total, b = type === 'add' ? (spec as AddSpec).body.b : (spec as SubSpec).body.gone;
+    const answer = spec.body.answer, numbers = targetNumbers(answer, slipOf(type, a, b), level, g.rng, spec.body.options);
+    return open(spec, numbers, answer);
+  }
+
+  const vec = new THREE.Vector3();
+  const at = (s: Spot): THREE.Vector3 => { const w = toWorld(c, s); return vec.clone().set(w.x, g.groundY(w.x, w.z), w.z); };
+
+  function open(spec: AddSpec | SubSpec, numbers: number[], answer: number): Promise<TaskResult> {
+    const hooks = g.hooksFor('🐱');
+    const right = numbers.indexOf(answer);
+    const origin = g.hero.root.position.clone(), originHeading = g.hero.heading;
+    const stops: (() => void)[] = [];
+    const root = new THREE.Group(); root.name = view.name;
+    const targets: Target[] = centres(c).map((_, i) => view.target(i, numbers[i]));
+    const tried = targets.map(() => false);
+    for (const t of targets) root.add(t.object);
+    g.scene.add(root);
+
+    let lit = false, t = 0, standStill = 0, spring = -1, from: Spot = { a: 0, d: 0 }, pos: Spot = { a: 0, d: c.startD }, hintAt = -1, closed = false;
+    let sr = 0, sf = 0, x0: number | null = null, y0 = 0;
+    const flow = freshDrift();
+    const keys = new Set<string>();
+    const core: TaskCore = taskCore(scope, hooks, hintOf(spec.hint, () => { lit = true; }, {}), (solved) => finish(solved));
+    const ctx: MotionCtx = { g, scope, course: c, pos: () => pos, closed: () => closed, at };
+
+    // ---- the frame: fixed, all three targets and the whole way to them in the view
+    const placeHero = (p: Spot) => {
+      const w = toWorld(c, p), r = g.hero.root;
+      r.position.set(w.x, g.groundY(w.x, w.z), w.z);
+    };
+    const cam = view.camera, look = toWorld(c, cam.look), catW = toWorld(c, cam.cat);
+    pos = { a: 0, d: c.startD }; placeHero(pos); g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
+    g.camTask = { target: new THREE.Vector3(look.x, g.groundY(look.x, look.z) + cam.lookH, look.z), yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, catAt: new THREE.Vector3(catW.x, g.groundY(catW.x, catW.z), catW.z) };
+
+    // ---- the example, over the targets the whole time, with a speaker that says it again
+    const card = document.createElement('div'); card.id = `${view.name}Card`;
+    card.style.cssText = 'position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:#fff8ec;border:3px solid #c99a5b;border-radius:18px;padding:4px 16px;font:800 32px/1.1 Nunito,system-ui,sans-serif;color:#4a2c12;pointer-events:auto;white-space:nowrap;';
+    const text = document.createElement('span'); text.textContent = conditionText(spec.prompt, spec.cond);
+    const say = document.createElement('button');
+    say.type = 'button'; say.textContent = '🔊'; say.setAttribute('aria-label', '🔊');
+    say.style.cssText = 'width:48px;height:48px;border-radius:50%;border:3px solid #c99a5b;background:#fff;font:26px/1 sans-serif;touch-action:manipulation;';
+    const speak = () => { void hooks.prompt(spec.prompt, spec.cond, true); };
+    say.onclick = speak;
+    card.append(text, say); document.body.append(card);
+    showClose(() => core.close());
+    const hide = [el.joy, el.btnJump, el.btnDown, el.hud], wasHidden = hide.map((n) => n.classList.contains('hidden'));
+    for (const n of hide) n.classList.add('hidden');
+    const unhide = view.hide?.();
+    speak();
+
+    // ---- her fingers and keys
+    const stick = (e: PointerEvent) => {
+      if (x0 === null) return;
+      sr = Math.max(-1, Math.min(1, (e.clientX - x0) / 55)); sf = Math.max(-1, Math.min(1, -(e.clientY - y0) / 55));
+    };
+    const onDown = (e: PointerEvent) => {
+      const tg = e.target as HTMLElement | null;
+      if (tg?.closest?.(`#${card.id}`) || tg?.closest?.('#answersClose')) return;
+      e.preventDefault(); e.stopPropagation(); x0 = e.clientX; y0 = e.clientY; sr = sf = 0;
+    };
+    const onUp = () => { x0 = null; sr = sf = 0; };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') { if (e.type === 'keydown') { e.preventDefault(); e.stopPropagation(); core.close(); } return; }
+      if (!KEYS[e.code]) return;
+      if (e.type === 'keydown') keys.add(e.code); else keys.delete(e.code);
+      e.preventDefault(); e.stopPropagation();
+    };
+    stops.push(
+      scope.on(window, 'pointerdown', onDown, { capture: true }), scope.on(window, 'pointermove', stick), scope.on(window, 'pointerup', onUp), scope.on(window, 'pointercancel', onUp),
+      scope.on(window, 'keydown', onKey, { capture: true }), scope.on(window, 'keyup', onKey, { capture: true }),
+    );
+
+    const fw = new THREE.Vector3(), rt = new THREE.Vector3(), sy = Math.sin(c.yaw), cy = Math.cos(c.yaw);
+    /** The stick in the arena: up on the screen is away from the camera, right is to her right; in m/s along `a` and `d`. */
+    const velocity = (): { a: number; d: number } => {
+      let x = sr, y = sf;
+      for (const k of keys) { x += KEYS[k][0]; y += KEYS[k][1]; }
+      const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+      g.camera.getWorldDirection(fw); fw.y = 0; fw.normalize(); rt.set(-fw.z, 0, fw.x);
+      const wx = (rt.x * x + fw.x * y) * c.speed, wz = (rt.z * x + fw.z * y) * c.speed;
+      return { a: wx * cy - wz * sy, d: wx * sy + wz * cy };
+    };
+
+    view.intro?.(ctx);
+
+    const wrongTarget = (i: number) => {
+      if (tried[i]) return;
+      tried[i] = true; targets[i].wrong();
+      spring = 0; from = { ...pos };
+      flow.at = -1; flow.held = 0; flow.chosen = -1;
+      void core.mistake();
+    };
+
+    function step(dt: number) {
+      if (closed) return;
+      t += dt;
+      targets.forEach((tg, i) => tg.animate(t, dt, lit, i === right));
+      if (!core.alive) return;
+      let waiting = false, moving = false;
+      if (spring >= 0) {
+        spring += dt;
+        const u = Math.min(1, spring / c.springS), e = 1 - (1 - u) * (1 - u);
+        pos = { a: from.a, d: from.d + (c.springTo - from.d) * e };
+        if (u >= 1) spring = -1;
+        view.pose(g, { moving: false, springing: true, waiting: false });
+      } else {
+        const v = velocity();
+        let s: { to: Spot; through: number };
+        if (c.way === 'drift') {
+          s = drift(c, pos, Math.max(-1, Math.min(1, v.a / c.speed)), dt, flow);
+          waiting = flow.chosen < 0 && s.to.d >= c.rowD - (c.waitD ?? 2.4) - 0.01;
+          moving = !waiting;
+          standStill = Math.abs(v.a) > 0.4 ? 0 : standStill + dt;
+          g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw;
+        } else {
+          moving = Math.hypot(v.a, v.d) > 0.4;
+          s = run(c, pos, v, dt);
+          if (moving) { g.hero.heading = Math.atan2(v.a, v.d) + c.yaw; g.hero.root.rotation.y = g.hero.heading; standStill = 0; } else standStill += dt;
+        }
+        pos = s.to;
+        view.pose(g, { moving, springing: false, waiting });
+        if (s.through >= 0) {
+          if (s.through === right) solved(); else wrongTarget(s.through);
+        }
+      }
+      placeHero(pos);
+      if (spring < 0 && standStill > IDLE_S && t - hintAt > IDLE_S) { hintAt = t; standStill = 0; view.hint?.(ctx); }
+    }
+
+    function solved() {
+      if (closed) return;
+      hooks.good();
+      view.win?.(ctx, right);
+      targets[right].win(); lit = true;
+      core.solve(800);
+    }
+
+    function finish(solvedNow: boolean) {
+      if (closed) return;
+      closed = true;
+      for (const s of stops) s();
+      card.remove(); hideAnswers();
+      hide.forEach((n, i) => n.classList.toggle('hidden', wasHidden[i]));
+      unhide?.();
+      g.scene.remove(root);
+      root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const mm = m.material as THREE.Material | THREE.Material[]; (Array.isArray(mm) ? mm : [mm]).forEach((x) => { (x as THREE.MeshStandardMaterial).map?.dispose(); x.dispose(); }); } });
+      // she goes back to where she came from, as the star's scene left her
+      g.hero.root.position.copy(origin); g.hero.heading = originHeading; g.hero.root.rotation.y = originHeading; g.camTask = null;
+      if (solvedNow) { setMark(ws, view.mark, today(), today()); g.persist(); }
+      live = null;
+    }
+
+    live = {
+      update: step,
+      state: () => ({ phase: core.phase, wrong: core.wrongs, numbers: [...numbers], right, tried: [...tried], at: { ...pos }, lit, rung: core.rung, keys: [...keys], spring, chosen: flow.chosen, held: flow.held }),
+      solve: () => solved(),
+      wrong: () => { const i = [0, 1, 2].find((k) => k !== right && !tried[k]); if (i === undefined) return false; wrongTarget(i); return true; },
+      close: () => core.close(),
+    };
+    scope.own(() => { if (!closed) { core.close(); finish(false); } });
+    return core.done;
+  }
+
+  return {
+    play,
+    update(dt: number) { live?.update(dt); },
+    get open() { return live !== null; },
+    /** The walkthrough's door (?debug). */
+    debug: {
+      state: () => live?.state() ?? null,
+      solve: () => { live?.solve(); return live !== null; },
+      wrong: () => live?.wrong() ?? false,
+      close: () => { live?.close(); return live !== null; },
+      at: (a: number, d: number) => toWorld(c, { a, d }),
+      here: () => { const p = g.hero.root.position; return toArena(c, p.x, p.z); },
+    },
+  };
+}
