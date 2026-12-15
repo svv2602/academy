@@ -653,6 +653,7 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .collect-body { display: flex; align-items: safe center; justify-content: center; gap: 10px; width: 100%; min-height: 0; }
 #book .collect-body > .crows, #book .collect-body > .recipes { flex: 0 1 auto; min-width: 0; }
 #book .shop-tabs.book-pages { flex-direction: column; flex-wrap: nowrap; flex: none; }
+#book .shop-tabs.book-pages button { flex: none; }   /* a short screen squeezed a column of three pages to 34 px */
 /* «Рецепти»: a recipe a tile - the finds it asks over the potion; brewed once in colour, not yet the potion a silhouette */
 /* up to ten tiles with the potions of the worlds (part C2): two rows of five on a phone held flat */
 #book .recipes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -926,7 +927,7 @@ body.building #giftCaption { display: none !important; }
 @media (max-height: 480px) {
   #book .win-tabs button { width: 48px; height: 44px; padding: 0 4px 0 0; font-size: 22px; } #book .win-tabs button .ico { width: 30px; height: 30px; }
   #book .win-tabs button.sel { width: 56px; } #book .win-tabs button.sel .ico { width: 34px; height: 34px; }
-  #book .win-tabs, #book .win-tabs.many { top: 46px; gap: 2px; }   /* under the counters of the screen, not over them */
+  #book .win-tabs, #book .win-tabs.many { top: 46px; gap: 4px; }   /* under the counters of the screen, not over them */
   #book .win-tabs.crowd { flex-wrap: wrap; max-height: 352px; align-content: flex-start; column-gap: 4px; width: 112px; left: -116px; }
   #book .win-tabs.crowd button.sel { margin-left: 0; }
   #book:has(.win-tabs.crowd) #bookSay { display: none; }   /* the cat's line gives the room to the two columns of bookmarks */

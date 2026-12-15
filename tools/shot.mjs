@@ -5120,7 +5120,7 @@ async (ids) => {
           // (the crystals under the world are the counter of the world: its residents with a finished chain, 2026-12-15)
           const book = await g(() => { const q = __game.save.worlds.fairy?.quests ?? {}, need = { unicorn: 2, fox: 2, mushking: 2, deer: 2, queen: 1 };
             return { gold: !!document.querySelector('#shelf .place[data-place="0"].gold'), on: document.querySelectorAll('#shelf .place[data-place="0"] .gems i.on').length, of: document.querySelectorAll('#shelf .place[data-place="0"] .gems i').length,
-              chains: Object.entries(need).filter(([id, n]) => (q[id] ?? 0) >= n).length }; });
+              chains: Object.entries(need).filter(([id, n]) => (q[id] ?? 0) >= n).length, q: JSON.stringify(q) }; });
           if (!book.gold || book.of !== 5 || book.on !== book.chains) fail(`the book's shelf ${JSON.stringify(book)}: the crystal's place in gold, its five crystals as many lit as chains finished`);
           await shot('doze-book');
           await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
@@ -8246,7 +8246,7 @@ async (ids) => {
         const wornHead = await g(() => __game.save.gear.head);   // what she wears: put back, the block leave checks it after a reload
         const tiles = await g(() => Object.fromEntries(['acorn_cap', 'feather_crown'].map((id) => [id, document.querySelector(`#shopItems [data-id=${id}]`)?.textContent ?? null])));
         if (tiles.acorn_cap === null || /подарунок/i.test(tiles.acorn_cap)) fail(`the acorn cap in the shop: ${JSON.stringify(tiles.acorn_cap)}, expected hers`);
-        if (!/від жителя|от жителя/.test(tiles.feather_crown ?? '')) fail(`the crown of feathers in the shop: ${JSON.stringify(tiles.feather_crown)}, expected "від жителя"`);
+        if (!/Подарунок/.test(tiles.feather_crown ?? '')) fail(`the crown of feathers in the shop: ${JSON.stringify(tiles.feather_crown)}, expected the gift's caption "Подарунок" (the shop's mock-up of 2026-12-15)`);
         await tap('#shopItems [data-id=feather_crown]'); await calm();
         if (await visible('#shopBuy')) fail('a gift of a trade has a "buy" button');
         await tap('#shopItems [data-id=acorn_cap]'); await calm();
