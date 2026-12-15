@@ -136,7 +136,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
 
     // ---- the example, over the targets the whole time, with a speaker that says it again
     const card = document.createElement('div'); card.id = `${view.name}Card`;
-    card.style.cssText = 'position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:#fff8ec;border:3px solid #c99a5b;border-radius:18px;padding:4px 16px;font-weight:800;font-size:32px;line-height:1.1;font-family:inherit;color:#4a2c12;pointer-events:auto;white-space:nowrap;';
+    card.style.cssText = 'position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:radial-gradient(circle at 50% 40%,#fffaf0,#f8ecd4);border:3px solid #d9b36c;border-radius:22px;padding:4px 16px;font-weight:800;font-size:32px;line-height:1.1;font-family:inherit;color:#4a2c12;pointer-events:auto;white-space:nowrap;';
     const text = document.createElement('span'); text.textContent = conditionText(spec.prompt, spec.cond);
     const say = document.createElement('button');
     say.type = 'button'; say.textContent = '🔊'; say.setAttribute('aria-label', '🔊');
