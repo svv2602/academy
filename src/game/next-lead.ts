@@ -22,3 +22,9 @@ export function heard(line: Promise<unknown> | null, ms: number = GO_NEXT_WAIT_M
   if (!line) return Promise.resolve();
   return new Promise((done) => { const id = setTimeout(done, ms); void line.then(() => { clearTimeout(id); done(); }, () => { clearTimeout(id); done(); }); });
 }
+
+/**
+ * Whether the cat says «а ще ось тобі знахідка» for a find a resident gave (the lead of the first minutes, 2026-12-15): once
+ * a day, and when the kind is new to her (none of it in the stash) - not after every game.
+ */
+export const tellFind = (toldDay: string | undefined, today: string, hadKind: boolean): boolean => toldDay !== today || !hadKind;

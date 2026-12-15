@@ -12,7 +12,7 @@ import { tf } from '../ui/strings';
 import type { Game } from './context';
 import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
 import { giftsOf } from './gift-card';
-import { bump, heard, nextFirst, type Streak } from './next-lead';
+import { bump, heard, nextFirst, tellFind, type Streak } from './next-lead';
 import { guideState } from './guide-rule';
 import { paySeasonGifts } from './gifts';
 import { dareLevel, mayDare } from './dare';
@@ -33,14 +33,14 @@ import type { CharacterDef, Npc, WorldLines, WorldTask } from './world';
 import { canTrade, todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade, openWingsAsk } from '../ui/trade';
-import { setMark } from './marks';
+import { markOf, setMark } from './marks';
 import { parting } from './parting';
 import { offerNow, takeWings, wingsGiven, wingsNow, type WingsOffer } from './world-wings';
 import { wishWings } from './potion-wish';
 import { stock } from './shop';
 import { sowFirst } from './garden';
 import { COLLECT_KINDS, setKindsOf, tierOf } from './collections';
-import { addToStash, leastInStash } from './stash';
+import { addToStash, inStash, leastInStash } from './stash';
 import { askBy, askStage, givePotion, markHint, type PotionAsk } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 import type { SeasonsKey } from '../seasons/strings-seasons';
@@ -189,12 +189,13 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     const rares = all.filter((k) => tierOf(k) === 'rare'), kinds = rare && rares.length ? rares : all;
     const [kind] = leastInStash(save, kinds);
     if (!kind) return false;
+    const had = inStash(save, kind) > 0;
     addToStash(save, kind);
     sfx('chime');
     sparks.burst(above(hero.root.position, 1.6), COLLECT_KINDS[kind].color, 30, 3);
     persist();
     if (rare && tierOf(kind) === 'rare') await line('npc_rare', 'story');   // a rare one is told every time (PLAY-41)
-    else if (!told) await line('npc_finds', 'story');
+    else if (!told && tellFind(markOf(ws, 'finds_told')?.v, dailyDay(), had)) { setMark(ws, 'finds_told', dailyDay(), dailyDay()); await line('npc_finds', 'story'); }   // once a day and for a new kind (./next-lead.ts)
     return true;
   }
 

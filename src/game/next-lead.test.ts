@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GO_NEXT_WAIT_MS, NEXT_AFTER, bump, heard, nextFirst, type Streak } from './next-lead';
+import { GO_NEXT_WAIT_MS, NEXT_AFTER, bump, heard, nextFirst, tellFind, type Streak } from './next-lead';
 
 describe('the way to the next friend', () => {
   it('«Далі» goes first only after two games in a row with the same resident and while a friend is left', () => {
@@ -31,5 +31,12 @@ describe('the way to the next friend', () => {
     expect(late).toBe(true);
     await expect(heard(null)).resolves.toBeUndefined();
     vi.useRealTimers();
+  });
+
+  it('the find is told once a day and for a kind she has none of', () => {
+    expect(tellFind(undefined, '2026-12-15', true)).toBe(true);        // the first of the day
+    expect(tellFind('2026-12-15', '2026-12-15', true)).toBe(false);    // again, the same day, a kind she has
+    expect(tellFind('2026-12-15', '2026-12-15', false)).toBe(true);    // a new kind
+    expect(tellFind('2026-12-14', '2026-12-15', true)).toBe(true);     // the next day
   });
 });
