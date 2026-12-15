@@ -577,7 +577,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   }
   return {
     frame, debug, book, lines: LINES, hud: () => `${shardCount(ws)}/${QUESTS.length}`, gear: characters.gear, items: () => items,
-    glimmer, cramped: () => secrets.inRoom(),
+    glimmer,
   };
 }
 

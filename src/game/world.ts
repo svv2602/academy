@@ -197,8 +197,6 @@ export interface BuiltWorld {
    * glows (the glow potion, src/game/supplyfx.ts). Asked twice a second while it acts: no new objects each time.
    */
   glimmer?(): readonly THREE.Vector3[];
-  /** She is in a cramped place (a room): a giant keeps her own size there (the funny potion). Absent - nowhere. */
-  cramped?(): boolean;
 }
 
 /** A place to appear at: `facing` is the heading (absent - the heading of every entry, facing -z). */

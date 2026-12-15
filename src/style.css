@@ -773,7 +773,6 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
   background: radial-gradient(circle at 50% 60%, var(--c) 0 55%, rgba(255,255,255,.92) 56%); box-shadow: 0 4px 0 rgba(120,80,160,.25); }
 #supplies .sup.on::before { content: ""; position: absolute; inset: -4px; border-radius: 50%;
   background: conic-gradient(#ffd84a calc(var(--left) * 360deg), rgba(255,255,255,.35) 0); z-index: -1; }
-#supplies .sup.dim { filter: grayscale(.8); opacity: .6; }
 #supplies .sup b { position: absolute; right: -4px; bottom: -4px; min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px;
   background: #fff; color: #7a4fb0; font-size: 13px; line-height: 20px; box-shadow: 0 2px 0 rgba(120,80,160,.25); }
 #supplies .sup:active { transform: translateY(3px); }
