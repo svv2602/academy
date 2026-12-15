@@ -212,11 +212,10 @@ const S = {
     p_code_unpack: 'Цей браузер не може прочитати стиснений код. Онови браузер або скопіюй код на старому пристрої в новішому браузері.', p_code_storage: 'Браузер не дав записати гру. Звільни місце й спробуй ще раз.',
     // --- the shop and the fitting room (PLAY-04, PLAY-05): a screen of the book
     shop: 'Лавка', shop_done: 'Готово', shop_buy: 'Купити за {n} ⭐', shop_short: 'ще {n} ⭐',
-    shop_find: 'Знайдеш, коли відновиш Кристал Світла', shop_niche: 'Лежить у ніші біля водоспаду фей', shop_fireflies: 'Подарунок світлячків біля дерева з рисунка', shop_achieve: 'за досягнення', shop_rare: 'рідкісна річ',
+    shop_find: 'Знайдеш, коли відновиш Кристал Світла', shop_niche: 'Лежить у ніші біля водоспаду фей', shop_fireflies: 'Подарунок світлячків біля дерева з рисунка', shop_achieve: 'за досягнення',
     shop_hi: 'Це чарівна лавка{, name}! Торкнись речі, і вона одразу на тобі.',
     shop_more: 'Ще трішки зірочок, і ця річ буде твоя!',
     shop_bought: 'Тепер це твоє назавжди!',
-    shop_deal: 'Сьогодні в лавці знижка! Подивись, що позначено стрічкою.',
     // --- the potions and the compass (src/game/supplies.ts): the cat when one is drunk; the names of the buttons (not spoken)
     sup_speed: 'Ух, які швидкі ніжки! Біжімо!', sup_jump: 'Тепер ти стрибаєш вище за грибочки!',
     sup_glow: 'Ти сяєш! Поглянь, що мерехтить поруч.', sup_tiny: 'Ой, яка ти крихітна!', sup_giant: 'Ого, яка ти велика!',
@@ -312,8 +311,6 @@ const S = {
     cauldron_three: 'Сильне зілля — аж три пляшечки одразу!', cauldron_dew: 'Краплинка роси замінить будь-яку знахідку, крім особливої!',
     board_dew: 'Три різні теми! Ось тобі краплинка роси з Дерева!',
     collect_clover: 'Конюшина-четвірка', collect_fernflower: 'Цвіт папороті', collect_pearl: 'Перлина', collect_goldcandy: 'Золота цукерка', collect_kite: 'Повітряний змій', collect_dew: 'Краплинка роси', collect_amber: 'Бурштин', collect_specials: 'Особливі знахідки',
-    shop_finds_hi: 'Тут можна купити знахідки, які ти вже колись знаходила!', shop_finds_limit: 'На сьогодні досить! Завтра будуть ще.',
-    shop_finds: 'Знахідки', shop_finds_left: 'сьогодні ще {n}',
     // --- the trades of the characters (PLAY-28, src/ui/trade.ts)
     trade_hi: 'Можна обміняти знахідки на подарунок!', trade_done: 'Обмін вдався! Подарунок твій.',
     trade_rare: 'Три звичайні знахідки — на одну рідкісну!',
@@ -519,7 +516,7 @@ const SPOKEN = {
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
   explore_where: 'warm', explore_closer: 'joy', goal_secret: 'warm', goal_piece: 'joy', goal_find: 'joy', goal_star: 'joy',
-  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_advice: 'warm', board_homework: 'joy', board_streak: 'joy', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', wings_where: 'warm', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', satchel_got: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
+  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_advice: 'warm', board_homework: 'joy', board_streak: 'joy', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', wings_where: 'warm', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', satchel_got: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',
   h1_count: 'warm', h1_ten: 'warm', h2_ten: 'warm', h1_add: 'warm', h1_add_cross: 'warm', h2_add_cross: 'warm', h1_sub: 'warm',
   h1_sub_cross: 'warm', h2_sub_cross: 'warm', h2_compare: 'warm', h1_compare_num: 'warm', h2_compare_num: 'warm', h1_signs: 'warm',
@@ -534,7 +531,7 @@ const SPOKEN = {
   task_go_1: 'warm', task_go_2: 'warm', task_go_3: 'warm',
   // LEARN-27: the hints of the tasks "in breadth"
   h1_sum3: 'warm', h1_chain: 'warm', h2_chain: 'warm', h1_exprs: 'warm', h2_exprs: 'warm', h1_gap: 'warm', h2_gap: 'warm',
-  shop_hi: 'warm', shop_more: 'warm', shop_bought: 'joy', shop_deal: 'joy',
+  shop_hi: 'warm', shop_more: 'warm', shop_bought: 'joy',
   sup_speed: 'joy', sup_jump: 'joy', sup_glow: 'joy', sup_tiny: 'joy', sup_giant: 'joy', sup_compass: 'warm', sup_all_found: 'warm',
   // recorded by the old game (voice/qa.json `from`): one word is allowed here, the clip exists
   praise_0: 'joy', praise_1: 'joy', praise_3: 'joy', praise_4: 'joy', praise_5: 'joy', praise_6: 'joy', praise_7: 'joy',

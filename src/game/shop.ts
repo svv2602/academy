@@ -12,11 +12,9 @@
  * skips a task.
  * The things of the pets (`PET_ITEMS`, decision of 2026-11-20): the cat's and the fawn's, bought by `buy` as well, kept
  * for ever in `save.owned`, worn by `equipPet` (`save.petGear`, one thing on each pet). The fawn's are sold only once
- * the fawn is found. A rare thing is sold only on the day it is the deal of the day, at the deal's price; on the other
- * days it is a silhouette.
+ * the fawn is found. (The deal of the day and the rare things sold only by it are gone, 2026-12-15: every thing has its price.)
  */
 import type { Gear, Save } from '../core/save';
-import { dealDay, dealState, discounted, ranked } from './deal';
 import { artifactBack } from './artifacts';
 import { foundPets } from './pets';
 import { giveWear, hasWear, isHerWear, isSeasonWear, isWorldDress, SEASON_PRICE, WEAR_PRICE, WEAR_TRADE } from './wardrobe';
@@ -136,20 +134,20 @@ export function stock(s: Save, id: SupplyId): number {
 export type PetWearer = 'cat' | 'fawn' | 'owlet' | 'bulchik';
 export const PET_WEARERS: readonly PetWearer[] = ['cat', 'fawn', 'owlet', 'bulchik'];
 /**
- * A thing of a pet: its pet, its price; `rare` - sold only on the day it is the deal of the day; `reward: 'trade'` - not
+ * A thing of a pet: its pet, its price; `reward: 'trade'` - not
  * sold, a character's gift for a trade (PLAY-28), no price.
  */
-export interface PetItem { id: string; pet: PetWearer; price?: number; rare?: true; reward?: 'trade' }
+export interface PetItem { id: string; pet: PetWearer; price?: number; reward?: 'trade' }
 /** The models are src/game/petgear.ts PET_GEAR (the same ids, petgear.test.ts checks it). */
 export const PET_ITEMS: readonly PetItem[] = [
   { id: 'cat_collar', pet: 'cat', price: 15 },
   { id: 'cat_bow', pet: 'cat', price: 15 },
   { id: 'cat_hat', pet: 'cat', price: 25 },
-  { id: 'cat_gold_bell', pet: 'cat', price: 30, rare: true },
+  { id: 'cat_gold_bell', pet: 'cat', price: 30 },
   { id: 'fawn_wreath', pet: 'fawn', price: 15 },
   { id: 'fawn_ribbon', pet: 'fawn', price: 15 },
   { id: 'fawn_bell', pet: 'fawn', price: 20 },
-  { id: 'fawn_star_crown', pet: 'fawn', price: 30, rare: true },
+  { id: 'fawn_star_crown', pet: 'fawn', price: 30 },
   { id: 'fawn_leaf_bow', pet: 'fawn', reward: 'trade' },
   { id: 'owlet_leaf_scarf', pet: 'owlet', reward: 'trade' },
   { id: 'owlet_berry_beret', pet: 'owlet', reward: 'trade' },
@@ -209,27 +207,9 @@ function forSale(s: Save, id: string): boolean {
   return isSupply(it) ? stock(s, it.id) < STOCK_MAX : !has(s, id);
 }
 
-/** Every id the shop sells, in the order of the catalog: the things to wear, the supplies, the things of the pets. */
-const SOLD: readonly string[] = [...CATALOG.filter((i) => i.price !== undefined).map((i) => i.id), ...SUPPLIES.map((x) => x.id), ...PET_ITEMS.filter((x) => x.price !== undefined).map((x) => x.id)];
-
-/** The deal of `day` (src/game/deal.ts): its thing and both prices; null - held, taken that day already, or nothing to sell. */
-export function dealOf(s: Save, day = dealDay()): { id: string; price: number; was: number } | null {
-  if (dealState.held || s.deal?.took === day) return null;
-  const id = ranked(day, SOLD).find((x) => forSale(s, x));
-  if (!id) return null;
-  const was = goods(id)!.price!;
-  return { id, price: discounted(was), was };
-}
-
-/**
- * What the thing costs now: the deal's price for the deal of the day, else its own (undefined: not sold - a rare thing
- * of a pet on any day it is not the deal).
- */
-export function priceOf(s: Save, id: string, day = dealDay()): number | undefined {
-  const deal = dealOf(s, day);
-  if (deal?.id === id) return deal.price;
-  const it = goods(id);
-  return it && isPetItem(it) && it.rare ? undefined : it?.price;
+/** What the thing costs: its own price (undefined: not sold). */
+export function priceOf(_s: Save, id: string): number | undefined {
+  return goods(id)?.price;
 }
 
 /** Whether a tap on "buy" would buy the thing: it is for sale, not hers yet, and she has the stars for its price now. */
@@ -246,13 +226,11 @@ export function canBuy(s: Save, id: string): boolean {
  */
 export function buy(s: Save, id: string): boolean {
   if (!canBuy(s, id)) return false;
-  const it = goods(id)!, day = dealDay(), deal = dealOf(s, day), price = priceOf(s, id, day)!;
+  const it = goods(id)!, price = priceOf(s, id)!;
   s.stars -= price;
   if (isSupply(it)) s.supplies = { ...s.supplies, [it.id]: stock(s, it.id) + 1 };
   else if (isHerWearGood(it)) giveWear(s, id);   // a dress or a hairdo of the new heroine: her wardrobe's
   else s.owned.push(id);   // a thing of the heroine or of a pet
-  // the deal of the day taken: no other deal today (src/game/deal.ts)
-  if (deal?.id === id) s.deal = { ...s.deal, took: day };
   return true;
 }
 
@@ -286,32 +264,30 @@ export function equipPet(s: Save, pet: PetWearer, id: string | null): boolean {
 }
 
 /**
- * How the screen shows a thing of a pet: `owned` (worn or not), `price` as a thing of the heroine (`was` on the deal of
- * the day), `rare` - a rare thing on a day it is not the deal: a silhouette "рідкісна річ".
+ * How the screen shows a thing of a pet: `owned` (worn or not), `price` as a thing of the heroine, `trade` - a gift.
  */
-export type PetItemState = { kind: 'owned'; worn: boolean } | { kind: 'price'; price: number; short: number; was?: number } | { kind: 'rare' } | { kind: 'trade' };
+export type PetItemState = { kind: 'owned'; worn: boolean } | { kind: 'price'; price: number; short: number } | { kind: 'trade' };
 
 export function petItemState(s: Save, id: string): PetItemState | undefined {
   const it = petItem(id);
   if (!it) return undefined;
   if (s.owned.includes(id)) return { kind: 'owned', worn: petWorn(s, it.pet) === id };
   if (it.reward === 'trade') return { kind: 'trade' };
-  const price = priceOf(s, id);
-  if (price === undefined) return { kind: 'rare' };
-  return { kind: 'price', price, short: Math.max(0, price - s.stars), ...(price < it.price! ? { was: it.price } : {}) };
+  const price = it.price!;
+  return { kind: 'price', price, short: Math.max(0, price - s.stars) };
 }
 
 /**
  * How the screen shows a thing:
  * - `owned`: hers (bought, opened or free), worn or not;
- * - `price`: for sale at `price` now (`was`: its own price, when it is the deal of the day); `short` is the stars she still
+ * - `price`: for sale at `price` now; `short` is the stars she still
  *   needs ("ещё N звёзд", no red, no error sound), 0 when she can buy it;
  * - `reward`: not sold and not opened yet, its reward is reachable now (the Crystal of Light, a trade): shown with what opens it;
  * - `silhouette`: not sold, its reward does not exist yet (the earrings until PLAY-08): a silhouette "за досягнення".
  */
 export type ItemState =
   | { kind: 'owned'; worn: boolean }
-  | { kind: 'price'; price: number; short: number; was?: number }
+  | { kind: 'price'; price: number; short: number }
   | { kind: 'reward'; reward: Reward }
   | { kind: 'silhouette'; reward: Reward };
 
@@ -332,8 +308,7 @@ export function itemState(s: Save, id: string): ItemState | undefined {
   if (!it) return undefined;
   if (has(s, id)) return { kind: 'owned', worn: s.gear[it.slot] === id };
   if (it.price !== undefined) {
-    const price = priceOf(s, id)!;
-    return { kind: 'price', price, short: Math.max(0, price - s.stars), ...(price < it.price ? { was: it.price } : {}) };
+    return { kind: 'price', price: it.price, short: Math.max(0, it.price - s.stars) };
   }
   const reward = it.reward!;
   return REACHABLE.includes(reward) ? { kind: 'reward', reward } : { kind: 'silhouette', reward };

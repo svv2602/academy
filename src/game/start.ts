@@ -4,7 +4,6 @@ import { applyControls } from '../core/tuning';
 import { clearSave } from '../core/save';
 import '../ui/session';   // PLAY-20: the cat's offer of a break joins the stop points (its card and the sleeping cat)
 import { initShop } from '../ui/shop';
-import type { FindWorlds } from './findshop';
 import { wearPetGear, type PetGearId } from './petgear';
 import { achState } from '../ui/achieve';
 import { el, initBook } from '../ui/ui';
@@ -103,7 +102,6 @@ export function initStartScreen(g: Game, o: {
   applyVolume(): void; applyPin(): void; applyLook(): void; lines: WorldLines; book: BookInfo; gear: Gear;
   launched: { world: string; refused: boolean; refuse(): void };
   /** The worlds as the registry knows them (src/worlds/index.ts WORLDS, handed in by main.ts): the shop's finds (PLAY-40). */
-  findWorlds?: FindWorlds;
   /** Brings the pack of the prologue (src/game/prologue.ts; src/main.ts): asked at "Play". */
   bringPrologue?: () => Promise<unknown>;
 }): void {
@@ -136,7 +134,6 @@ export function initStartScreen(g: Game, o: {
   onSatchelWear(() => wearSatchel(save, o.gear));
   const openShop = initShop(save, o.gear, {
     persist, refreshHud, applyLook: o.applyLook,
-    findWorlds: o.findWorlds,   // which finds she found once: the shop's tab of the finds (PLAY-40)
     // the things of the cat and the fawn (src/game/petgear.ts), hung under their bones
     wearPet: (pet, id) => wearPetGear(g.petGear, pet, id as PetGearId | null),
     // The cat's line of the game gives way to the shop's own (the card would cover its bubble).

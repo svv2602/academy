@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave } from '../core/save';
-import { buy, canBuy, dealOf, herWear, wearState } from './shop';
+import { buy, canBuy, herWear, wearState } from './shop';
 import { HAIRDOS, WEAR_PRICE, WEAR_TRADE, WORLD_DRESS, hasWear, outfitOf } from './wardrobe';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -33,10 +33,5 @@ describe('her dresses and hairdos in the shop (the lead 2026-12-11; the dresses 
       expect([wearState(s, id), canBuy(s, id), buy(s, id)], id).toEqual([{ kind: 'reward', reward: 'world' }, false, false]);
     }
     expect(s.stars).toBe(500);
-  });
-
-  it('none is ever the deal of the day', () => {
-    const s = defaultSave(); s.stars = 500;
-    for (let d = 1; d <= 60; d++) expect(dealOf(s, `2026-12-${String(d).padStart(2, '0')}`)?.id ?? '').not.toMatch(/^(cut|hair)-/);
   });
 });

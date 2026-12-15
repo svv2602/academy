@@ -43,7 +43,7 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
     const phone = phoneOpen ? await phoneOpen() : null;
     const ctx = phone ? phone.ctx : await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     const close = async () => { if (phone) told.push(`${name}: ${await phone.close()}`); else await ctx.close(); };
-    await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, JSON.stringify(seenPrologue(save)));
+    await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, JSON.stringify(seenPrologue(save)));
     if (refuse) await ctx.route((u) => refuse.test(u.pathname), (r) => r.abort());
     const page = await ctx.newPage();
     // on the phone the page's requests go through its service worker, which the gate keeps out of Playwright's sight

@@ -119,7 +119,7 @@ export async function hubWay(browser, url, shots, { slow = false, next = ['fores
   const problems = [], told = [];
   const open = async (name, save, { noForest = false } = {}) => {
     const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-    await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, JSON.stringify(seenPrologue(save)));
+    await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, JSON.stringify(seenPrologue(save)));
     // the forest's own files never reach the page: its download (the next world's, while the hub is played) fails
     if (noForest) await ctx.route((u) => /\/(models|voice|frames)\/forest\//.test(u.pathname), (r) => r.abort());
     const page = await ctx.newPage();

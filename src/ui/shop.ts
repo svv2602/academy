@@ -8,7 +8,7 @@
  * compass (src/game/supplies.ts): a tap on one picks it, its button buys one more for her stock (no trying on, no
  * "for ever" - the cat says nothing, a chime and the new count).
  * The tabs of the pets (decision of 2026-11-20): the cat's things, and the fawn's once it is found. A tap tries the thing
- * on the pet as on the heroine; a rare thing on a day it is not the deal of the day is a silhouette "рідкісна річ".
+ * on the pet as on the heroine.
  *
  * The rules are src/game/shop.ts: this screen spends stars only through `buy`, on the child's tap, and stores the save
  * at once after every choice (`persist`). What is tried on never reaches the save.
@@ -19,13 +19,7 @@ import type { Save } from '../core/save';
 import { GEAR, type Gear, type GearId } from '../game/gear';
 import { cheer, faceCamera } from '../game/hero-acts';
 import { LOOKS, applyLook as putOnLook, lookOf } from '../game/looks';
-import { CATALOG, PET_ITEMS, PET_WEARERS, STOCK_MAX, SUPPLIES, buy, canBuy, dealOf, equip, equipPet, has, item, itemState, petItem, petItemState, petOpen, petWorn, priceOf, stock, wearState, type PetWearer, type Slot, type SupplyId } from '../game/shop';
-import { dealDay } from '../game/deal';
-import { dailyDay } from '../game/daily-find';
-import { buyFind, findPrice, cannotBuyFind, findsForSale, leftToday, markFindsSaid, findsSaid, type FindWorlds } from '../game/findshop';
-import { inStash } from '../game/stash';
-import type { CollectKind } from '../game/collections';
-import { findIcon } from './finds';
+import { CATALOG, PET_ITEMS, PET_WEARERS, STOCK_MAX, SUPPLIES, buy, canBuy, equip, equipPet, has, itemState, petItemState, petOpen, petWorn, priceOf, stock, wearState, type PetWearer, type Slot, type SupplyId } from '../game/shop';
 import { renderFaceTab, type FaceDid } from './shop-face';
 import { iconHtml, setSignText, signHtml } from './icons';
 import { SUPPLY_LOOK } from './supplies';
@@ -39,7 +33,7 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 /** The free colours of the wings; the first is the one the petals always had (save.ts WING_COLOR). */
 export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0'];
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
-type Tab = 'dress' | 'shoes' | 'hair' | 'face' | 'season' | Slot | PetWearer | 'potions' | 'finds';
+type Tab = 'dress' | 'shoes' | 'hair' | 'face' | 'season' | Slot | PetWearer | 'potions';
 const TABS: readonly { id: Tab; icon: string }[] = [
   { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' },
   // the dressing table: make-up and perfumes (./shop-face.ts)
@@ -48,8 +42,6 @@ const TABS: readonly { id: Tab; icon: string }[] = [
   { id: 'season', icon: '🧣' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
   { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'potions', icon: '🧪' },
-  // the finds she found once (PLAY-40, src/game/findshop.ts): shown once she has found one
-  { id: 'finds', icon: '🧺' },
 ];
 /** The picture of each thing on its tile; `none` is the empty slot (no hat, no wand, no wings, no sparkles). */
 export const ICON: Record<string, string> = {
@@ -67,8 +59,8 @@ export const ICON: Record<string, string> = {
 const WEAR_ICON: Record<string, string> = { shoes: '👟', bow: '🎀', boots: '🥾', winged: '🪽' };
 /** The white of the palette: the shoes as they were made. */
 const WHITE = '#ffffff';
-/** The price of a tile: the deal of the day has its own price crossed out before the new one. */
-const priceCap = (price: number, was?: number) => (was ? `<s>${was}</s> ${price} ${iconHtml('star')}` : `${price} ${iconHtml('star')}`);
+/** The price of a tile. */
+const priceCap = (price: number) => `${price} ${iconHtml('star')}`;
 /** The camera distance while the screen is open: the heroine is seen close up beside the card. */
 const CLOSEUP = 3.2;
 
@@ -89,7 +81,6 @@ export interface ShopHooks {
   /** Shows a thing on a pet (null: none; src/game/petgear.ts wearPetGear). */
   wearPet?(pet: PetWearer, id: string | null): void;
   /** The worlds as the registry knows them (src/worlds/index.ts WORLDS): which finds she found once (PLAY-40). */
-  findWorlds?: FindWorlds;
 }
 
 /** The cat's words at her dressing table at home; a screen without them (the fitting room) is silent there. */
@@ -98,7 +89,7 @@ let opener: ((closet?: boolean, table?: TableLines) => void) | null = null;
 /**
  * Opens the shop screen: the button of the book calls it, and the signboard of the first world will. Does nothing
  * before the game has started its screens (initShop). `closet` - her wardrobe at home (step 1в of the wardrobe,
- * src/worlds/glade/closet.ts): the same screen with only the dress, the shoes and the hair (`CLOSET_TABS`), no deal and
+ * src/worlds/glade/closet.ts): the same screen with only the dress, the shoes and the hair (`CLOSET_TABS`), and
  * no word of the shop.
  */
 export function openShop(closet = false): void { opener?.(closet); }
@@ -160,9 +151,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
   let seasonShown: 'winter' | 'autumn' = 'winter';
   /** The potion picked on its tab: its button buys one. */
   let potion: SupplyId | null = null;
-  /** The find picked on its tab (PLAY-40): its button buys one. */
-  let find: CollectKind | null = null;
-  const forSale = () => findsForSale(save, hooks.findWorlds ?? []);
   /** What each pet tries on and is not bought (undefined: the save's own). */
   let petTrial: Partial<Record<PetWearer, string>> = {};
 
@@ -360,43 +348,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     act.appendChild(b);
   }
 
-  /**
-   * The tab of the finds (PLAY-40): a tile per kind she found once (its price, how many she has); the one picked has its
-   * "buy" button and how many more may be bought today. The cat tells of the tab once a day, and of the day's end.
-   */
-  function renderFinds() {
-    const day = dailyDay(), kinds = forSale();
-    const row = document.createElement('div');
-    row.className = 'tiles';
-    for (const k of kinds) {
-      const n = inStash(save, k);
-      const b = button('tile' + (find === k ? ' sel' : ''), `<span class="ic">${findIcon(k)}</span><span class="cap">${findPrice(k)} ${iconHtml('star')}${n > 0 ? ` · ${tf('shop_stock', { n })}` : ''}</span>`, () => { find = k; render(); });
-      b.dataset.id = k;
-      row.appendChild(b);
-    }
-    items.appendChild(row);
-    act.innerHTML = '';
-    const left = leftToday(save, day);
-    if (left <= 0) { act.textContent = t('shop_finds_limit'); return; }
-    if (!find) { act.textContent = tf('shop_finds_left', { n: left }); return; }
-    const kind = find, why = cannotBuyFind(save, kind, day);
-    if (why === 'full') { act.textContent = tf('shop_stock', { n: inStash(save, kind) }); return; }
-    const short = Math.max(0, findPrice(kind) - save.stars);
-    const b = button('big small' + (short > 0 ? ' short' : ''), '', () => {
-      if (!buyFind(save, hooks.findWorlds ?? [], kind, dailyDay())) speak(cannotBuyFind(save, kind, dailyDay()) === 'day' ? 'shop_finds_limit' : 'shop_more');
-      else {
-        hooks.persist(); hooks.refreshHud(); sfx('chime');
-        if (leftToday(save, dailyDay()) <= 0) speak('shop_finds_limit');
-      }
-      render();
-    });
-    b.id = 'shopBuy'; b.dataset.id = kind;
-    setSignText(b, short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: findPrice(kind) }));
-    const note = document.createElement('span');
-    note.className = 'finds-left'; note.textContent = tf('shop_finds_left', { n: left });
-    act.append(b, note);
-  }
-
   /** The tab of the potions: a tile per kind (its price, how many she has); the one picked has its "buy" button. */
   function renderPotions() {
     const row = document.createElement('div');
@@ -404,9 +355,9 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     for (const x of SUPPLIES) {
       const n = stock(save, x.id), price = priceOf(save, x.id)!;
       // the price under the picture, how many she has a counter on the corner (2026-12-08: «25 ⭐ · є 2» read as one thing)
-      const cap = priceCap(price, price < x.price ? x.price : undefined);
+      const cap = priceCap(price);
       const have = n > 0 ? `<span class="have" aria-label="${tf('shop_stock', { n })}">×${n}</span>` : '';
-      const b = button('tile' + (potion === x.id ? ' sel' : '') + (price < x.price ? ' deal' : ''), `<span class="ic">${SUPPLY_LOOK[x.id].icon}</span><span class="cap">${cap}</span>${have}`, () => { potion = x.id; render(); });
+      const b = button('tile' + (potion === x.id ? ' sel' : ''), `<span class="ic">${SUPPLY_LOOK[x.id].icon}</span><span class="cap">${cap}</span>${have}`, () => { potion = x.id; render(); });
       b.dataset.id = x.id; b.title = t(`supn_${x.id}` as Key); b.setAttribute('aria-label', t(`supn_${x.id}` as Key));
       b.style.setProperty('--c', SUPPLY_LOOK[x.id].color);
       row.appendChild(b);
@@ -434,16 +385,14 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     const shownPet = petTrial[pet] ?? petWorn(save, pet);
     for (const id of [null, ...PET_ITEMS.filter((x) => x.pet === pet).map((x) => x.id)]) {
       const st = id === null ? null : petItemState(save, id)!;
-      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price, st.was) : st.kind === 'trade' ? t('shop_trade') : t('shop_rare');
-      const cls = 'tile' + ((peek === null ? shownPet === id : peek === id) ? ' sel' : '') + (st?.kind === 'rare' ? ' sil' : '')
-        + (st?.kind === 'price' && st.was ? ' deal' : '');
+      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price) : t('shop_trade');
+      const cls = 'tile' + ((peek === null ? shownPet === id : peek === id) ? ' sel' : '');
       const b = button(cls, `<span class="ic">${signHtml(`item-${id ?? 'none'}`, ICON[id ?? 'none'] ?? '❔')}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapPet(pet, id); render(); });
       b.dataset.id = id ?? 'none';
       row.appendChild(b);
     }
     items.appendChild(row);
     act.innerHTML = '';
-    if (peek) { act.textContent = t('shop_rare'); return; }
     const id = petTrial[pet];
     const st = id ? petItemState(save, id) : undefined;
     if (st?.kind === 'trade') { act.textContent = t('shop_trade_get'); return; }
@@ -462,7 +411,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       return;
     }
     const st = petItemState(save, id)!;
-    if (st.kind === 'rare') { peek = id; return; }
     petTrial[pet] = id; hooks.wearPet?.(pet, id);
     if (st.kind === 'price' && st.short > 0) speak('shop_more');
   };
@@ -491,11 +439,10 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       if (closet && !CLOSET_TABS.includes(tb.id)) continue;            // the wardrobe at home: its tabs only
       if (table && tb.id !== 'face') continue;                          // the dressing table: its tab only
       if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
-      if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
       const b = button(tb.id === tab ? 'sel' : '', signHtml(`tab-${tb.id}`, tb.icon), () => {
         const was = tab;
-        tab = tb.id; peek = null; potion = null; find = null;
+        tab = tb.id; peek = null; potion = null;
         wearPeek = null;
         if (wearTry) { wearTry = null; showWear(); }
         // the season tab: the things of her place's season, or winter's; off it, her place's again
@@ -503,8 +450,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
         else if (was === 'season' && tab !== 'season') { seasonTry = null; void putSeason(); }
         hooks.face(tab === 'face');
         render();
-        // the finds' tab: the cat tells of it the first time a day (PLAY-40)
-        if (tab === 'finds' && !findsSaid(save, dailyDay())) { markFindsSaid(save, dailyDay()); hooks.persist(); speak('shop_finds_hi'); }
       });
       b.dataset.tab = tb.id;
       tabs.appendChild(b);
@@ -522,7 +467,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       return;
     }
     if (tab === 'potions') { renderPotions(); return; }
-    if (tab === 'finds') { renderFinds(); return; }
     if (tab === 'season') { renderSeason(); return; }
     if (isWearer(tab)) { renderPet(tab); return; }
     if (tab === 'dress' || tab === 'hair') {
@@ -557,9 +501,8 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     row.className = 'tiles';
     for (const id of [null, ...CATALOG.filter((i) => i.slot === slot).map((i) => i.id)]) {
       const st = id === null ? null : itemState(save, id)!;
-      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price, st.was) : st.kind === 'reward' ? (st.reward === 'trade' ? t('shop_trade') : iconHtml('gift')) : t('shop_achieve');
-      const cls = 'tile' + (shown(slot) === id && peek === null ? ' sel' : '') + (st?.kind === 'silhouette' ? ' sil' : '') + (peek !== null && peek === id ? ' sel' : '')
-        + (st?.kind === 'price' && st.was ? ' deal' : '');
+      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? (st.reward === 'trade' ? t('shop_trade') : iconHtml('gift')) : t('shop_achieve');
+      const cls = 'tile' + (shown(slot) === id && peek === null ? ' sel' : '') + (st?.kind === 'silhouette' ? ' sil' : '') + (peek !== null && peek === id ? ' sel' : '');
       const b = button(cls, `<span class="ic">${signHtml(`item-${id ?? 'none'}`, ICON[id ?? 'none'] ?? '❔')}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapThing(slot, id); cheer(); render(); });
       b.dataset.id = id ?? 'none';
       row.appendChild(b);
@@ -572,14 +515,9 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
   const open = (atHome = false, atTable?: TableLines) => {
     if (!root.classList.contains('hidden')) return;
     if (leaving !== undefined) release();
-    trial = {}; petTrial = {}; peek = null; potion = null; find = null; wearTry = null; wearPeek = null; seasonTry = null; tab = atTable ? 'face' : 'dress'; drawn = null; closet = atHome; table = atTable ?? null;
+    trial = {}; petTrial = {}; peek = null; potion = null; wearTry = null; wearPeek = null; seasonTry = null; tab = atTable ? 'face' : 'dress'; drawn = null; closet = atHome; table = atTable ?? null;
     // what her progress earned comes into the wardrobe (src/game/wardrobe.ts, step 1в): its tiles show it now
     if (grantEarned(save).length) hooks.persist();
-    // The deal of the day (src/game/deal.ts): the shop opens on its tab, and the cat tells of it once a day; not at home.
-    const deal = closet || table ? null : dealOf(save), day = dealDay();
-    if (deal) tab = item(deal.id)?.slot ?? petItem(deal.id)?.pet ?? 'potions';
-    const tell = deal !== null && save.deal?.said !== day;
-    if (tell) { save.deal = { ...save.deal, said: day }; hooks.persist(); }
     $('shopDone').textContent = t('shop_done');
     sayBox.classList.add('quiet');
     render();
@@ -588,7 +526,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     // she turns to the one dressing her while the shop is open, and nods at each choice (src/game/hero-acts.ts, 2026-12-08)
     faceCamera(true);
     hooks.face(tab === 'face');
-    if (!closet && !table) speak(tell ? 'shop_deal' : 'shop_hi');
+    if (!closet && !table) speak('shop_hi');
   };
   /** Lets her and the camera go after the screen: at once, unless a second of the make-up is still shown. */
   const release = () => {

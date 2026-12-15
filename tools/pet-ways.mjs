@@ -106,7 +106,7 @@ async function measure(world) {
   const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   await ctx.addInitScript((s) => {
     if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
-    for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
+    for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
   }, JSON.stringify(seenPrologue(save())));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`[${world}] page error: ${e.message}`));

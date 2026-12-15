@@ -1366,14 +1366,6 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "shop_deal": {
-  "text": "Сьогодні в лавці знижка! Подивись, що позначено стрічкою.",
-  "heard": "Сьогодні в лавці знижка. Подивись, що позначено стрічкою.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "go_tree": {
   "text": "Ходімо до Великого Дерева!",
   "heard": "Ходімо до великого дерева.",
@@ -4804,22 +4796,6 @@
   "heard": "А ще ось тобі знахідка!",
   "score": 1.0,
   "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "shop_finds_hi": {
-  "text": "Тут можна купити знахідки, які ти вже колись знаходила!",
-  "heard": "Тут можна купити знахідки, які ти вже колись знаходила.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "shop_finds_limit": {
-  "text": "На сьогодні досить! Завтра будуть ще.",
-  "heard": "На сьогодні досить. Завтра будуть ще.",
-  "score": 1.0,
-  "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },

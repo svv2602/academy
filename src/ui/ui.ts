@@ -11,7 +11,7 @@ import { fromCode, hasBefore, loadCode, restoreBefore, toCode, type Refusal } fr
 import { HINT, helpsOfWeek } from '../game/helpers';
 import type { PackState } from '../game/pack-load';
 import { dayKey, lastDays } from '../game/playtime';
-import { HELPER_IDS, dealOf } from '../game/shop';
+import { HELPER_IDS } from '../game/shop';
 import { breakMinutes } from '../game/session';
 import { stopPoint } from '../game/stops';
 import { setWearColor } from '../game/wardrobe';
@@ -289,7 +289,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   const renderBook = () => {
     $('colTitle').textContent = t('col_title'); $('bookClose').textContent = t('close'); $('btnParents').textContent = t('parents');
     // the deal of the day not taken yet: a mark on the button (src/game/deal.ts)
-    $('btnShop').innerHTML = `${iconHtml('shop')} ${t('shop')}${dealOf(save) ? ' <b class="dealmark">%</b>' : ''}`;
+    $('btnShop').innerHTML = `${iconHtml('shop')} ${t('shop')}`;
     $('shards').innerHTML = '';
     for (const p of book.parts()) {
       const d = document.createElement('div');

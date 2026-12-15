@@ -37,7 +37,7 @@ const browser = await chromium.launch({ executablePath: chromePath(), headless: 
  * the trades - each would come over the start. A new lever of the game is a new key here (tools/calls.test.mjs holds the
  * two lists the same: a card the measure does not hold stops it at the start, 2026-12-04).
  */
-export const START_HOLDS = ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold'];
+export const START_HOLDS = ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold'];
 const save = GROUPS.shop.save();
 save.worlds.fairy.final = false;
 // the new heroine's prologue seen (src/game/prologue.ts PROLOGUE_ID): it would play over the start

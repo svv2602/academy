@@ -8,9 +8,9 @@ const calls = readFileSync(new URL('./calls.mjs', import.meta.url), 'utf8');
 const debug = readFileSync(new URL('../src/game/debug.ts', import.meta.url), 'utf8');
 
 describe('tools/calls.mjs holds the start', () => {
-  it('holds every lever of the tab the game has (src/game/debug.ts *_HOLD): the gift, the deal, the break, the stars, the trades', () => {
+  it('holds every lever of the tab the game has (src/game/debug.ts *_HOLD): the gift, the break, the stars, the trades', () => {
     const levers = [...debug.matchAll(/export const \w+_HOLD = '(amw-[\w-]+)'/g)].map((m) => m[1]).sort();
-    expect(levers.length).toBeGreaterThanOrEqual(5);
+    expect(levers.length).toBeGreaterThanOrEqual(4);
     const list = /export const START_HOLDS = \[([^\]]*)\]/.exec(calls);
     expect(list, 'the list START_HOLDS of tools/calls.mjs').not.toBeNull();
     const held = [...list[1].matchAll(/'(amw-[\w-]+)'/g)].map((m) => m[1]).sort();

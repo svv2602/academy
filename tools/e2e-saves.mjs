@@ -58,7 +58,6 @@ export const BLOCKS = [
   'context-loss',   // the picture lost: the game stands and goes on when it is back; not back in 10 s - saved, then "reload"
   'shop',           // the shop and the fitting room (PLAY-04, PLAY-05)
   'potions',        // the potions and the compass: bought, drunk by one tap, the time stands with the game, the end
-  'finds-shop',     // the shop's finds (PLAY-40): the tab once a find is found, the cat's word once a day, 3 ⭐ each, 5 a day
   'helpers',        // the helpers of a task: the owl's first rung at once, the abacus's ten frames, spent and counted
   'diff',           // find the differences (LEARN-18): two pictures drawn, a miss counts nothing, every difference found by a real touch, no leak
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
@@ -84,7 +83,6 @@ export const BLOCKS = [
   'pip3',           // Pip in the worlds 3-5 (WORLD-27/28): his request of each world, its piece, his grandpa met in the sea's scene of the piece, beside him in all three, his question; the map whole (online only)
   'farewell',       // the end of Pip's story (PLAY-43/44): the farewell at the hub with the map whole - home, his places empty; a visit at the hub, both in the world of the day (online)
   'board',          // the magic board in the hub (LEARN-32): the card with the finds to earn, the dots over a task, the card of the finds - one taken by a real tap, a stroke drawn; the layout of each
-  'deal',           // the deal of the day: the mark, the cat, the ribbon, bought at its price once a day
   'pet-gear',       // the things of the cat and the fawn: the fawn's tab once found, the rare one a silhouette, tried on, bought, on the bone
   'trade',          // the trades of the characters (PLAY-28): the choice, a trade, "not now", too few finds, "goodbye", the gift in the shop
   'trade-rare',     // three common finds for a rare one (PLAY-41): the card with the rare find, the trade, no room for the rare one
@@ -314,7 +312,7 @@ export const GROUPS = {
   // of the piece (2026-12-05: 441 s of desktop-tall's 1441, 80 % of the limit): it is tasks2's now, from the same save.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['book', 'shop', 'potions', 'deal', 'pet-gear', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['book', 'shop', 'potions', 'pet-gear', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // The heroine in a piece of her own from the shop's save (2026-12-13): with the new heroine's season wear and medallion
   // her block took 882-1481 s of desktop shop's 1800 (killed at the limit on the slow runner; on dev with the old heroine
@@ -339,7 +337,7 @@ export const GROUPS = {
   // the explorer's key (PLAY-36, block "doze") alone, from tasks2's save: it sets up its own save and puts it back
   tasks2b: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['doze', 'finds-shop', 'shop-sign'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['doze', 'shop-sign'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the steps of the number tasks, the English tasks and the trades of the characters: the second half of tasks2, from
   // the same save (2026-12-05: tasks2 came to 1535 s of its 1800 on desktop, 85 %, and 1470 on desktop-tall - the English
@@ -463,7 +461,7 @@ export const GROUPS = {
 
 // Blocks moved between the pieces on 2026-12-13, by their seconds on the slow runner (the gates of that day): no piece is
 // to take more than 69 % of its 1800 s. world1 came to 1602 s (its two friends went apart, world1b, on 12-14) - no-debug went to day-problem (with juice,
-// tasks3's 1353 s; hidden-page stays: it needs a new player), stones and mystery to seasons (with early-bed, fairy-ep2's 1392 s); shop's finds-shop and shop-sign
+// tasks3's 1353 s; hidden-page stays: it needs a new player), stones and mystery to seasons (with early-bed, fairy-ep2's 1392 s); shop-sign
 // (1353 s) to tasks2b, finale's pet (1295 s) to heroine, pip2's scroll (1273 s) to pip-board. Each sets up what it needs.
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
 export const PIECES = ['world1', 'world1u', 'world1b', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];

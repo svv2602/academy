@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import type { SeasonThing } from './hero-season';
 import { RECIPES, WORLD_POTIONS, kindsOfRecipe, makesOf, shownRecipes } from './cauldron';
-import { COLLECT_KINDS, type CollectKind } from './collections';
-import { findPrice } from './findshop';
+import { COLLECT_KINDS } from './collections';
 import { parting } from './parting';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
@@ -41,12 +40,11 @@ import { cloudShadeState } from './cloud-shade';
 import { warm } from '../core/warm';
 import { RES_LOW, res } from '../core/quality';
 import { ALL_TALES } from '../s3/resident-tales';
-import { dealState } from './deal';
 import { artOf } from './taskviews/riddle';
 import { artNames, artState } from '../core/art';
 import { iconOf, signsPending, textOf } from '../ui/icons';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
-import { WORLD_OF_POTION, dealOf } from './shop';
+import { WORLD_OF_POTION } from './shop';
 import type { TaskType } from './tasks/types';
 import { worldTaskDoor, worldTaskOf } from './worldtasks/core';
 import { blockersOf, insideOf } from './worldtasks/blockers';
@@ -99,8 +97,6 @@ export const FAIL_TEXT = 'broken on purpose by __game.errors.fail()';
 export const GIFT_HOLD = 'amw-gift-hold';
 /** The walkthrough's moment of the gift of the day (ms), kept for the tab over reloads (src/ui/welcome.ts giftState.at). */
 export const GIFT_AT = 'amw-gift-at';
-/** The walkthrough's lever of the deal of the day (src/game/deal.ts), kept for the tab like the gift's. */
-export const DEAL_HOLD = 'amw-deal-hold';
 /** The same for the walkthrough's lever of the break (`__game.brk`). */
 export const BREAK_HOLD = 'amw-break-hold';
 /** The same for the walkthrough's lever of the mysterious stars (`__game.mystery`). */
@@ -152,7 +148,6 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { giftState.held = sessionStorage.getItem(GIFT_HOLD) === '1'; } catch { /* ignore */ }
   try { const at = Number(sessionStorage.getItem(GIFT_AT)); giftState.at = at > 0 ? at : null; } catch { /* ignore */ }
   try { breakHold.held = sessionStorage.getItem(BREAK_HOLD) === '1'; } catch { /* ignore */ }
-  try { dealState.held = sessionStorage.getItem(DEAL_HOLD) === '1'; } catch { /* ignore */ }
   try { mysteryHold.held = sessionStorage.getItem(MYSTERY_HOLD) === '1'; } catch { /* ignore */ }
   try { mysteryHold.all = sessionStorage.getItem(MYSTERY_ALL) === '1'; } catch { /* ignore */ }
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
@@ -270,10 +265,6 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * `release()` - the gift by the clock again, `held` - whether it is pulled; `pin(ms)` - the day of the gift read from
      * that moment, not the clock (null - the clock again). The walkthrough's own lever (R61: the saves
      * of its pieces do not depend on the real date), never the game's; it lasts for the tab (sessionStorage), reloads too.
-     */
-    /**
-     * The deal of the day (src/game/deal.ts): `hold()` - no deal, every price its own (all pieces, R61), `release()` -
-     * the deal again; `day(key)` - the day taken as today (null: the real one); `today` - the deal now, or null.
      */
     /**
      * The funny word problem of the day (PLAY-63, src/game/riddle-day.ts): held under ?debug until `release()`, or its card
@@ -422,13 +413,6 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       wait(s: number | null) { jobsState.wait = s; },
       state: () => jobsOf(g)?.state() ?? null,
     },
-    deal: {
-      get held() { return dealState.held; },
-      hold() { dealState.held = true; try { sessionStorage.setItem(DEAL_HOLD, '1'); } catch { /* ignore */ } },
-      release() { dealState.held = false; try { sessionStorage.removeItem(DEAL_HOLD); } catch { /* ignore */ } },
-      day(key: string | null) { dealState.day = key; },
-      get today() { return dealOf(save); },
-    },
     /** The break (PLAY-20, src/ui/session.ts): `hold()` - no card at the points, `release()` - the card when its minutes come. */
     brk: {
       get held() { return breakHold.held; },
@@ -527,8 +511,6 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get regrown() { return g.collect.regrown(); },
       /** The find of the day lying out now (src/game/daily-find.ts; a special find on its world's special day, PLAY-41), null - none. */
       get daily() { return g.collect.daily(); },
-      /** The shop's price of a kind of find by its tier (src/game/findshop.ts, PLAY-41): the walkthrough reads it here, not a number of its own. */
-      price: (kind: CollectKind) => findPrice(kind),
       /** The recipes she sees now (src/game/cauldron.ts shownRecipes): id, `makes` - over 1 only for a strong recipe (PLAY-41),
        * `brews` - how many potions one brew puts in her stock (a world's plain potion two, src/game/recipes.ts makesOf). */
       recipes: () => shownRecipes(g.save).map((r) => ({ id: r.id, makes: r.makes ?? 1, brews: makesOf(r) })),

@@ -425,7 +425,7 @@ try {
     sessionStorage.setItem('e2e-gift', '1');
     sessionStorage.setItem('amw-gift-hold', '1');
     // the deal of the day too (src/game/deal.ts): its price depends on the date; only the block "deal" lets it go
-    sessionStorage.setItem('amw-deal-hold', '1');
+    sessionStorage.setItem('1');
     // the break too (PLAY-20): its minutes are real time, a slow machine would meet the card in another block; only the
     // block "break" lets it go
     sessionStorage.setItem('amw-break-hold', '1');
@@ -5442,71 +5442,6 @@ async (ids) => {
         console.log(`potions: bought ${buys.length} for ${base.stars - bought.stars} stars, drunk four by one tap each (speed x1.5, jump x1.41, the halo, ${size === 0.5 ? 'tiny' : 'a giant'}), the time stood while the shop was open, stored, ended as before; the compass dimmed and kept`);
       }
 
-      // ---- the shop's finds (PLAY-40): the tab once she has found one, the cat's word once a day, the price of its tier
-      // (PLAY-41, read from the game: __game.collect.price), 5 a day ----
-      if (has('finds-shop')) {
-        const fail = (what) => { throw new Error(`finds-shop: ${what}`); };
-        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
-        const press1 = async (sel) => { if (!(await g((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, sel))) fail(`no ${sel} to press`); await framesDrawn(1); };
-        const st = () => g(() => ({ stars: __game.save.stars, stash: { ...(__game.save.stash ?? {}) }, buy: __game.save.findBuy ?? null, found: [...(__game.save.worlds.fairy?.found ?? [])],
-          tabs: [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab), say: document.querySelector('#shopSay')?.dataset.key ?? null,
-          act: __game.icons.text(document.querySelector('#shopAct')) }));
-        // a day of its own; one find of the fairies found (the first of their list) and the stars for five at its price
-        const day = '2031-03-03';
-        // in place, and taken back after: the scene of the world holds this very array (src/game/collect-items.ts), a new
-        // one would leave the sets of a later block unpaid (the full session's collect, 2026-12-01)
-        const added = await g((d) => {
-          __game.trade.day(d);
-          const ws = __game.save.worlds.fairy;
-          if (!Array.isArray(ws.found)) ws.found = [];
-          const add = !ws.found.length;
-          if (add) ws.found.push(0);
-          __game.save.stars += 5 * __game.collect.price(__game.collect.items.find((i) => i.id === ws.found[0]).kind);
-          localStorage.setItem('amw-save', JSON.stringify(__game.save));
-          return add;
-        }, day);
-        await calm();
-        const kind = await g(() => __game.collect.items.find((i) => i.id === __game.save.worlds.fairy.found[0])?.kind);
-        if (!kind) fail('no find of the fairies found to sell');
-        const price = await g((k) => __game.collect.price(k), kind);
-        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        if (!(await st()).tabs.includes('finds')) fail(`no tab of the finds with a find found: ${(await st()).tabs.join(', ')}`);
-        await tap('#shopTabs [data-tab=finds]'); await calm();
-        const opened = await st();
-        if (opened.say !== 'shop_finds_hi') fail(`the cat did not tell of the tab (it says ${opened.say})`);
-        const tiles = await g(() => [...document.querySelectorAll('#shopItems [data-id]')].map((b) => b.dataset.id));
-        if (!tiles.includes(kind) || tiles.includes('piece')) fail(`the tiles ${tiles.join(', ')}: expected ${kind}, never a piece`);
-        await tap(`#shopItems [data-id=${kind}]`); await calm();
-        for (let n = 0; n < 5; n++) {
-          const before = await st();
-          const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
-          if (!label.includes(`${price} ⭐`)) fail(`the button under ${kind} (${price} ⭐) with ${before.stars} stars: "${label}"`);
-          const have = before.stash[kind] ?? 0;
-          await g((it) => { window.__stars.buy = it; }, { id: kind, price, stash: have + 1 });
-          if (n === 0) { await tap('#shopBuy'); await calm(); } else await press1('#shopBuy');
-          const after = await st();
-          if (after.stars !== before.stars - price || (after.stash[kind] ?? 0) !== have + 1) fail(`buying ${kind}: ${before.stars} -> ${after.stars} stars, the stash ${have} -> ${after.stash[kind]}`);
-          if (after.buy?.day !== day || after.buy?.n !== n + 1) fail(`the day's count after ${n + 1}: ${JSON.stringify(after.buy)}`);
-          if (after.found.join() !== before.found.join()) fail('a find bought went into the book');
-          await gameFor(() => !window.__stars.buy, null, 10).catch(() => fail(`the watch of the stars did not see the purchase of ${kind}`));
-        }
-        const done = await st();
-        if (done.say !== 'shop_finds_limit') fail(`after the fifth the cat says ${done.say}`);
-        if (await g(() => !!document.querySelector('#shopBuy'))) fail('a sixth may be bought the same day');
-        await shot('shop-finds');
-        await tap('#shopDone'); await calm();
-        // the tab again the same day: the cat says nothing new of it
-        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
-        await tap('#shopTabs [data-tab=finds]'); await calm();
-        if ((await st()).say === 'shop_finds_hi') fail('the cat told of the tab twice a day');
-        await tap('#shopDone'); await calm();
-        await g((add) => {
-          __game.trade.day(null);
-          const f = __game.save.worlds.fairy.found;
-          if (add && f[0] === 0) { f.splice(0, 1); localStorage.setItem('amw-save', JSON.stringify(__game.save)); }
-        }, added);
-        await calm();
-      }
       // ---- the helpers of a task (decision of 2026-11-19, src/game/helpers.ts) ----
       // Bought on the tab of the potions; in a task of counting on level 2 (opened by __game.task) the owl says the
       // first rung at once - the way, no answer lit - and is spent once; the abacus lays the things out in ten frames;
@@ -7576,7 +7511,7 @@ async (ids) => {
             await ctx2.route((u) => /\/models\/pip\//.test(u.pathname), (route) => { refused.push(route.request().url()); return route.abort(); });
             await ctx2.addInitScript((save) => {
               if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', save);
-              for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
+              for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
             }, groupSave);
             const p2 = await ctx2.newPage();
             p2.on('console', (msg) => {
@@ -8348,48 +8283,9 @@ async (ids) => {
         await go(JSON.parse(kept).world);
         console.log(`board: ${told}`);
       }
-      // ---- the deal of the day (decision of 2026-11-20, src/game/deal.ts) ----
-      // The lever let go and a day set: the book's shop button has its mark, the shop opens on the deal's tab and the
-      // cat tells of it (once that day), the tile has the ribbon and the deal's price; bought at that price (the watch
-      // of the stars told of it) the deal is gone for the day and the mark too; another day has a deal again; a reload
-      // keeps the day's deal taken. Then the lever is pulled again for the blocks after.
-      if (has('deal')) {
-        const fail = (what) => { throw new Error(`deal: ${what}`); };
-        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
-        const SUPPLY = ['speed', 'jump', 'glow', 'funny', 'compass', 'owl', 'abacus'];
-        await g(() => { __game.deal.release(); __game.deal.day('2030-03-05'); __game.save.stars += 60; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
-        await calm();
-        const d = await g(() => __game.deal.today);
-        if (!d || !(d.price < d.was)) fail(`no deal on a day with the lever let go: ${JSON.stringify(d)}`);
-        await page.click('#btnBook'); await calm();
-        if (!(await g(() => !!document.querySelector('#btnShop .dealmark')))) fail('no mark of the deal on the shop button');
-        await tap('#btnShop'); await calm();
-        await gameFor(() => document.getElementById('shopSay')?.dataset.key === 'shop_deal', null, 10).catch(() => fail('the cat did not tell of the deal'));
-        const tile = await g((id) => { const e = document.querySelector(`#shopItems [data-id=${id}]`); return e && { deal: e.classList.contains('deal'), cap: __game.icons.text(e) }; }, d.id);
-        if (!tile?.deal || !tile.cap.includes(`${d.price} ⭐`) || !tile.cap.includes(String(d.was))) fail(`the tile of ${d.id} on the tab the shop opened on: ${JSON.stringify(tile)}, expected the ribbon, ${d.was} crossed out and ${d.price} ⭐`);
-        await tap(`#shopItems [data-id=${d.id}]`); await calm();
-        const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
-        if (!label.includes(`${d.price} ⭐`)) fail(`the button under the deal says "${label}", expected ${d.price} ⭐`);
-        const before = await g((id) => ({ stars: __game.save.stars, stock: __game.save.supplies?.[id] ?? 0 }), d.id);
-        const supply = SUPPLY.includes(d.id);
-        await g((it) => { window.__stars.buy = it; }, supply ? { id: d.id, price: d.price, stock: before.stock + 1 } : { id: d.id, price: d.price });
-        await tap('#shopBuy'); await calm();
-        await gameFor(() => !window.__stars.buy, null, 10).catch(() => fail(`the watch of the stars did not see the purchase of the deal ${d.id} at ${d.price}`));
-        const after = await g(() => ({ stars: __game.save.stars, deal: __game.save.deal, today: __game.deal.today }));
-        if (after.stars !== before.stars - d.price || after.deal?.took !== '2030-03-05' || after.today !== null) fail(`after buying the deal: ${before.stars} -> ${after.stars} stars, the save's deal ${JSON.stringify(after.deal)}, the deal now ${JSON.stringify(after.today)}`);
-        await shot('deal-bought');
-        await tap('#shopDone'); await calm();
-        await page.click('#btnBook'); await calm();
-        if (await g(() => !!document.querySelector('#btnShop .dealmark'))) fail('the mark of the deal is still on the shop button after it was taken');
-        await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
-        const next = await g(() => { __game.deal.day('2030-03-06'); return __game.deal.today; });
-        if (!next) fail('no deal on the next day');
-        await g(() => { __game.deal.day(null); __game.deal.hold(); });
-        console.log(`deal: on 2030-03-05 ${d.id} ${d.was} -> ${d.price} stars, the mark, the cat, the ribbon; bought at the deal's price, gone for the day with its mark; the next day ${next.id}`);
-      }
       // ---- the things of the pets (decision of 2026-11-20, src/game/petgear.ts) ----
-      // No fawn found yet: no fawn's tab. The cat's tab: the rare golden bell a silhouette "рідкісна річ" (the deal held,
-      // so it is not the deal), no "buy"; the hat tried on - on the cat's bone at once -, bought (the watch of the stars
+      // No fawn found yet: no fawn's tab. The cat's tab: the golden bell, once rare, with an ordinary price tile (30 ⭐, tried on
+      // and not bought); the hat tried on - on the cat's bone at once -, bought (the watch of the stars
       // told of it), worn and stored; the collar tried on and not bought comes off when the shop closes. The fawn found:
       // its tab, the wreath bought and worn. The block leave checks both after its reload.
       if (has('pet-gear')) {
@@ -8414,18 +8310,16 @@ async (ids) => {
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
         if (await g(() => !!document.querySelector('#shopTabs [data-tab=fawn]')) !== fawnFound) fail(fawnFound ? 'no fawn\'s tab with the fawn found' : 'the fawn\'s tab is there before the fawn is found');
         await tap('#shopTabs [data-tab=cat]'); await calm();
-        const rare = await g(() => { const e = document.querySelector('#shopItems [data-id=cat_gold_bell]'); return e && { sil: e.classList.contains('sil'), cap: e.textContent }; });
-        if (!rare?.sil || !/рідкісна|редкая/.test(rare.cap)) fail(`the golden bell on a day it is not the deal: ${JSON.stringify(rare)}, expected a silhouette "рідкісна річ"`);
-        const was = (await worn()).cat;   // the bow, when the block deal bought it
+        const bell = await g(() => { const e = document.querySelector('#shopItems [data-id=cat_gold_bell]'); return e && { sil: e.classList.contains('sil'), cap: __game.icons.text(e) }; });
+        if (!bell || bell.sil || !bell.cap.includes('30')) fail(`the golden bell, once rare: ${JSON.stringify(bell)}, expected an ordinary tile with its price 30`);
         await tap('#shopItems [data-id=cat_gold_bell]'); await calm();
-        if (await visible('#shopBuy')) fail('the rare golden bell has a "buy" button on a day it is not the deal');
-        if ((await worn()).cat !== was) fail(`the silhouette changed what the cat wears: ${was} -> ${JSON.stringify(await worn())}`);
+        if (!(await visible('#shopBuy'))) fail('the golden bell has no "buy" button');
         await tap('#shopItems [data-id=cat_hat]'); await calm();
         const tried = await worn();
         if (tried.cat !== 'cat_hat' || tried.catBone !== 'head') fail(`the hat tried on: the cat wears ${JSON.stringify(tried)}, expected cat_hat under the bone head`);
         await shot('pet-gear-cat');
         await buyIt('cat_hat', 25);
-        // tried on and not bought: the collar (the block deal bought the bow, the deal of its day)
+        // tried on and not bought: the collar
         await tap('#shopItems [data-id=cat_collar]'); await calm();
         if ((await worn()).cat !== 'cat_collar') fail('the collar tried on is not on the cat');
         await tap('#shopDone'); await calm();
@@ -8441,7 +8335,7 @@ async (ids) => {
         await shot('pet-gear-fawn');
         await tap('#shopDone'); await calm();
         petShopped = { cat: 'cat_hat', fawn: 'fawn_wreath' };
-        console.log(`pet gear: ${fawnFound ? 'the fawn found before: its tab there' : 'no fawn tab before the fawn'}; the golden bell a silhouette, no "buy"; the cat's hat tried on under its bone, bought for 25, the collar tried on came off; the fawn found - its tab, the wreath bought for 15 under its bone; stored`);
+        console.log(`pet gear: ${fawnFound ? 'the fawn found before: its tab there' : 'no fawn tab before the fawn'}; the golden bell an ordinary tile at 30; the cat's hat tried on under its bone, bought for 25, the collar tried on came off; the fawn found - its tab, the wreath bought for 15 under its bone; stored`);
       }
       // ---- the trades of the characters (PLAY-28, src/game/trade.ts): a character whose chain is finished asks for finds
       // of the stash once a day. A day is taken on which the fox asks acorns for its cap, so that the gift reaches the

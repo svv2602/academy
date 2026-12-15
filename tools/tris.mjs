@@ -31,7 +31,7 @@ try {
     const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, hasTouch: !desktop });
     await ctx.addInitScript((s) => {
       if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
-      try { for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); } catch { /* ignore */ }
+      try { for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); } catch { /* ignore */ }
     }, JSON.stringify(save));
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log('page error:', e.message));

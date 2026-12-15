@@ -256,7 +256,7 @@ async function blockedPack() {
     // comes between "Play" and the fox's game.
     await ctx.addInitScript((text) => {
       if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', text);
-      for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
+      for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
     }, JSON.stringify(save));
     const page = await ctx.newPage();
     const log = [];

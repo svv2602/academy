@@ -378,7 +378,7 @@ export interface Save {
    */
   skillDays?: Record<string, Record<string, SkillDay>>;
   /**
-   * The deal of the day (src/game/deal.ts): `took` - the day its thing was bought at the deal's price (no other deal that
+   * LEGACY, the deal of the day is gone (2026-12-15), read and written back as it was: `took` - the day its thing was bought at the deal's price (no other deal that
    * day), `said` - the day the cat told of it in the shop (once a day). Dates `YYYY-MM-DD`; absent until first written.
    */
   deal?: { took?: string; said?: string };

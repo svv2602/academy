@@ -16,7 +16,6 @@ import { RECIPES, brewReady, canBrew, finishBrew, forKind, makesOf, putIn, sourc
 import { createCollections, type CollectHost } from './collect-items';
 import { COLLECT_KINDS, collectProblems, gotFlag, isSpecial, isWild, setKindsOf, specialOf, tierOf, type CollectKind } from './collections';
 import { SPECIAL_EVERY, createDaily, dailyOf, dailyState, specialDay, specialHold } from './daily-find';
-import { FIND_PRICES, buyFind, findPrice, findsForSale, type FindWorlds } from './findshop';
 import { regrowOf } from './regrow';
 import { STOCK_MAX } from './shop';
 import { addToStash } from './stash';
@@ -113,38 +112,6 @@ describe('the special finds: the find of the day on a special day', () => {
     const c = createCollections(g as unknown as CollectHost);
     expect(scene.children).toEqual([]);                    // a world without collections: no mesh at all, the specials none either
     c.dispose();
-  });
-});
-
-describe('the shop\'s prices by tier', () => {
-  const WORLDS: FindWorlds = [{ id: 'fairy', collect: { items: [{ kind: 'acorn' }, { kind: 'mushroom' }] } }, { id: 'hub', collect: { items: [{ kind: 'treefeather' }] } }];
-  function shopper(stars = 100): Save {
-    const s = defaultSave();
-    s.stars = stars;
-    worldState(s, 'fairy').found = [0, 1];
-    worldState(s, 'hub').found = [0];
-    return s;
-  }
-
-  it('common 5, rare 10, special 20; the golden feather of the Tree is rare', () => {
-    expect(FIND_PRICES).toEqual({ common: 5, rare: 10, special: 20 });
-    expect([findPrice('acorn'), findPrice('mushroom'), findPrice('treefeather'), findPrice('clover')]).toEqual([5, 10, 10, 20]);
-    const s = shopper();
-    expect(buyFind(s, WORLDS, 'acorn', '2026-12-01')).toBe(true);
-    expect(buyFind(s, WORLDS, 'mushroom', '2026-12-01')).toBe(true);
-    expect(s.stars).toBe(100 - 5 - 10);
-  });
-
-  it('a special find for sale only once taken in its world; then at 20 stars', () => {
-    const s = shopper(25);
-    s.stash = { clover: 3 };                                // in the stash, but not taken as the find of the day: not for sale
-    expect(findsForSale(s, WORLDS)).toEqual(['acorn', 'mushroom', 'treefeather']);
-    expect(buyFind(s, WORLDS, 'clover', '2026-12-01')).toBe(false);
-    s.worlds.fairy.flags[gotFlag('clover')] = true;
-    expect(findsForSale(s, WORLDS)).toEqual(['acorn', 'mushroom', 'clover', 'treefeather']);
-    expect(buyFind(s, WORLDS, 'clover', '2026-12-01')).toBe(true);
-    expect(s.stars).toBe(5);
-    expect(buyFind(s, WORLDS, 'clover', '2026-12-01')).toBe(false);   // 5 stars: too few
   });
 });
 
@@ -262,8 +229,6 @@ describe('the dew drop of the Great Tree (the customer\'s word of 2026-12-01: «
     expect(topicsToday(s, day)).toBe(DEW_TOPICS);
     expect(topicsToday(s, '2026-12-03')).toBe(0);              // a new day starts anew
     expect(noteTopic({ ...s, train: { ...s.train!, topics: { day, skills: 'x' as never } } }, 'add', day)).toBe(false);   // a broken field: mended
-    expect(findPrice('dew')).toBe(FIND_PRICES.rare);
-    expect(findsForSale(s, [{ id: 'hub', collect: { items: [{ kind: 'treefeather' }] } }])).not.toContain('dew');
     const b = defaultSave();
     for (const w of [...VALLEY, 'hub']) worldState(b, w);
     for (let i = 0; i < 20; i++) { const o = offerKinds(b); expect(o).not.toContain('dew'); for (const k of o) addToStash(b, k, 9); }
