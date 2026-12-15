@@ -139,10 +139,12 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
   o.scope.own(release);
   /** A deed of the day not praised yet: supper is due. */
   const owed = () => (g.save.family && !g.save.family.praised ? praiseOf(deedsOf(g.save, today())) : null);
-  const boardWaits = () => !!trainSkills(g.save).length && !homeworkDone(g.save, today());
+  // the first day of the game: the board is not spoken of - she has not seen it yet (the audit of 2026-12-15)
+  const firstDay = () => !!g.save.home?.first && g.save.home.day === today();
+  const boardWaits = () => !firstDay() && !!trainSkills(g.save).length && !homeworkDone(g.save, today());
   const board = (): boolean => {
     const mark = g.save.family;
-    if (!mark || mark.board) return false;
+    if (!mark || mark.board || firstDay()) return false;
     const key = boardLine(!trainSkills(g.save).length ? 'none' : homeworkDone(g.save, today()) ? 'done' : 'waits', turn);
     if (!key || !tell(key)) return false;
     mark.board = true; g.persist();

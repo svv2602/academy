@@ -51,7 +51,7 @@ import type { BedState } from './plot-rules';
 import { setPlot } from '../../game/glade-plot';
 import { WORLD_SHAPES } from '../../game/build/pieces';
 import { DECOR_SHAPES, loadYard } from '../../game/build/yard';
-import { gladeWords } from './words';
+import { firstMorning, gladeWords } from './words';
 
 export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
 import { strings } from './strings';
@@ -296,7 +296,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
       tap: (screenDist) => family.tap(screenDist) || pets.tap(screenDist) || babies.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); family.update(dt); familyRoom.update(); words.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
-      goal: () => null,
+      // the first morning of the game: the road goes on to the Tree, so the sparks lead to the wicket (the audit of
+      // 2026-12-15); other days she plays at home, nothing leads her
+      goal: () => (firstMorning(g.save) && !inFamilyRoom(g.hero.root.position.x, g.hero.root.position.z) ? wicket : null),
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => {

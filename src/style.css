@@ -266,6 +266,11 @@ button.it { min-width: 44px; min-height: 44px; }
   background: rgba(40, 24, 64, .58); color: #fff; text-align: center; font-size: clamp(16px, min(2.6vw, 5.2vh), 24px); font-weight: 600; line-height: 1.25; }
 #storySkip { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 56px; height: 56px;
   border-radius: 50%; background: rgba(255, 255, 255, .85); color: #7a4fd0; font-size: 26px; box-shadow: 0 4px 0 rgba(0, 0, 0, .25); cursor: pointer; }
+/* a frame that has played its pass waits for a tap: a small hand says so (src/game/story.ts); it takes no touch itself */
+#storyTap { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); font-size: 40px; line-height: 1;
+  pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); animation: story-tap 1.1s ease-in-out infinite; }
+#storyTap.hidden { display: none; }
+@keyframes story-tap { 0%, 100% { transform: translateY(-50%) scale(1); } 50% { transform: translateY(-62%) scale(1.15); } }
 #storySub.top { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 @media (max-aspect-ratio: 1/1) { #storySub { max-width: calc(100vw - 32px); } #storySub.top { top: calc(max(12px, env(safe-area-inset-top)) + 68px); } }
 /* the row of the book's tabs; the scenes seen are a tab of their own («Кадри», src/ui/book.ts): a large button each, its

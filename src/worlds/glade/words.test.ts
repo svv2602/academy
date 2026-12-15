@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../../game/context';
-import { gladeWords } from './words';
+import { dayKey } from '../../game/playtime';
+import { firstMorning, gladeWords } from './words';
 
 /** The words over a queue of the game's speech that only records what was asked of it. */
-function setup() {
+function setup(save?: unknown) {
   const asked: { key: string; then: (said: boolean) => void; still?: unknown }[] = [];
   let inside = false;
   const g = {
-    ws: { flags: {} as Record<string, unknown> }, persist: () => {},
+    ws: { flags: {} as Record<string, unknown> }, persist: () => {}, save,
     speech: { later: (key: string, _hold: number, o: { then: (said: boolean) => void; still?: unknown }) => { asked.push({ key, then: o.then, still: o.still }); } },
   } as unknown as Game;
   return { words: gladeWords(g, () => inside), asked, flags: g.ws.flags, enter: () => { inside = true; }, leave: () => { inside = false; } };
@@ -38,5 +39,25 @@ describe('the words of the glade indoors', () => {
     expect(t.asked.map((a) => a.key)).toEqual(['glade_hello_1', 'glade_hello_1']);
     t.asked[1].then(true);
     expect(t.flags.said_glade_hello_1).toBe(true);
+  });
+});
+
+describe('the first morning of the game (the audit of 2026-12-15)', () => {
+  const day = dayKey(new Date());
+  it('says neither hello of the building: the road goes on to the Tree; another day asks again', () => {
+    const morning = setup({ home: { day, first: true } });
+    morning.words.say('glade_hello_1'); morning.words.say('glade_hello_2'); morning.words.say('glade_domino_intro');
+    expect(morning.asked.map((a) => a.key)).toEqual(['glade_domino_intro']);
+    expect(morning.flags.said_glade_hello_1).toBeUndefined();
+    const later = setup({ home: { day: '2000-01-01', first: true } });
+    later.words.say('glade_hello_1'); later.words.say('glade_hello_2');
+    expect(later.asked.map((a) => a.key)).toEqual(['glade_hello_1', 'glade_hello_2']);
+  });
+
+  it('is the first day of a new game only: its mark, and that day', () => {
+    expect(firstMorning({ home: { day, first: true } } as never)).toBe(true);
+    expect(firstMorning({ home: { day } } as never)).toBe(false);
+    expect(firstMorning({ home: { day: '2000-01-01', first: true } } as never)).toBe(false);
+    expect(firstMorning({} as never)).toBe(false);
   });
 });

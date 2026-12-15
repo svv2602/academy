@@ -23,13 +23,17 @@ export interface GladeWords {
   update(): void;
 }
 
+/** The first morning of the game: it begins at home, and the road from there goes on to the Tree (src/game/home-day.ts). */
+export const firstMorning = (save: Game['save']): boolean => !!save?.home?.first && save.home.day === dayKey(new Date());
+
 export function gladeWords(g: Game, indoors: () => boolean = () => false): GladeWords {
   const flags = g.ws.flags, waiting = new Set<string>(), held = new Map<GladeWord, number>();
   const said = (key: GladeWord) => !!flags[`said_${key}`] || waiting.has(key);
   function say(key: GladeWord, hold = 1500) {
     // the first morning of the game begins at home and goes on to the Tree (src/game/home-day.ts): the cat does not
     // tell of the building there; another day asks again
-    if (key === 'glade_hello_1' && g.save?.home?.first && g.save.home.day === dayKey(new Date())) return;
+    // (the second hello, «press Build», is about the same building: also not then - the road goes to the Tree)
+    if ((key === 'glade_hello_1' || key === 'glade_hello_2') && firstMorning(g.save)) return;
     if (said(key)) return;
     if (indoors()) { held.set(key, hold); return; }
     waiting.add(key);

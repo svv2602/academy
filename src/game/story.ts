@@ -331,6 +331,12 @@ export function fitOf(w: number, h: number, frame = 960 / 536): [number, number]
 /** The player of the world's scenes: the overlay, its own small renderer while a scene is on screen, the lines. */
 export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: WorldScope, hers: () => boolean = () => true): StoryPlayer {
   const root = document.getElementById('story')!, sub = document.getElementById('storySub')!, skipBtn = document.getElementById('storySkip')!;
+  // «tap to go on»: a small pointing hand, shown while a frame has played its pass and waits for the tap (the audit of
+  // 2026-12-15: a child did not see that a frame waits for a touch). Not a button: the whole overlay takes the tap.
+  const tapHint = document.createElement('span');
+  tapHint.id = 'storyTap'; tapHint.className = 'hidden'; tapHint.textContent = '👆'; tapHint.setAttribute('aria-hidden', 'true');
+  root.appendChild(tapHint);
+  scope.own(() => { tapHint.remove(); });
   const log: ShownFrame[] = [];
   let active: StoryDef | null = null, index = -1, elapsed = 0, pass = 0, fade = 1, held: number | null = null;
   let flat = false, token = 0, raf = 0, last = 0;
@@ -501,6 +507,7 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
       if (fade < 1) { fade = Math.min(1, fade + dt / FADE); if (fade >= 1) prev = null; }
       if (cur.shown.lineAt === null && cur.elapsed >= LINE_DELAY) startLine(cur);
     }
+    tapHint.classList.toggle('hidden', !(cur && fade >= 1 && cur.elapsed >= cur.shown.pass && !!active));
     render();
   }
 
@@ -534,7 +541,7 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
     cancelAnimationFrame(raf);
     stopVoice();
     active = null; index = -1; cur = null; prev = null; held = null;
-    root.classList.add('hidden'); sub.classList.add('hidden');
+    root.classList.add('hidden'); sub.classList.add('hidden'); tapHint.classList.add('hidden');
     close();
     const d = done; done = null; d?.(how);
   }
