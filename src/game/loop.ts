@@ -18,6 +18,7 @@ import { createWater } from './water';
 import type { Game } from './context';
 import { createGuide } from './guide';
 import { createIdleLead } from './idle-lead';
+import { createHandHint } from './hand-hint';
 import { createPlayer, spotOrder, type Spot } from './player';
 import { tickPlayTime } from './playtime';
 import { tickSession } from './session';
@@ -78,6 +79,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
   // The beacon and the trail before the tap ring: the order they always joined the scene in.
   const guide = createGuide(g);
   const idleLead = createIdleLead(g);
+  const handHint = createHandHint(g);
   const player = createPlayer(g);
   const daytimeWords = createDaytimeWords(g);
   const companion = createCompanion(g);
@@ -149,6 +151,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     // the world's own done, while the next arch dozes - to the nearest thing not found (src/game/explore-lead.ts)
     const guideTo = g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? exploreLeadOf(g)?.leading() ?? null : null;
     guide.update(time, guideTo);
+    handHint(dt, canMove);   // the hand that shows how to walk, first entry on a touch screen (./hand-hint.ts)
     idleLead(dt, canMove, guideTo);   // the word and the sparkles after a stand-still (./idle-lead.ts)
     player.fadeRing(dt);
 

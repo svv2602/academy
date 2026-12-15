@@ -1,0 +1,10 @@
+/* The hand that shows how to walk (src/ui/ghost-hand.ts): a pale finger that goes up and to the side where the stick would be. */
+#ghostHand { position: fixed; left: 18%; bottom: 20%; font-size: 52px; line-height: 1; opacity: 0; pointer-events: none; z-index: 5;
+  filter: drop-shadow(0 3px 4px rgba(60,30,110,.35)); }
+#ghostHand.on { animation: ghostHand 2.4s ease-in-out both; }
+@keyframes ghostHand {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  15% { opacity: .85; transform: translate(0, 0) scale(.9); }
+  75% { opacity: .85; transform: translate(34px, -52px) scale(.9); }
+  100% { opacity: 0; transform: translate(34px, -52px) scale(1); }
+}

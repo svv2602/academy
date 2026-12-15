@@ -1,6 +1,7 @@
 import { offers, type OfferKind } from './offers';
 import { laneHold } from './lane-hold';
 import { idleLead } from './idle-lead';
+import { handHint } from './hand-hint';
 import { achScenes } from './achievements';
 import * as THREE from 'three';
 import type { SeasonThing } from './hero-season';
@@ -157,6 +158,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { if (sessionStorage.getItem(MORE_LET) === '1') moreAuto.always = null; } catch { /* ignore */ }
   laneHold.held = true;   // the yellow stars in lanes are not taken on the walkthrough's way (`__game.lanes.release()`)
   achScenes.on = false;   // every achievement has its scene under ?debug (the walkthrough expects them); `__game.ach.limit(true)` turns the limit on
+  handHint.on = false;   // and the hand that shows how to walk (src/game/hand-hint.ts)
   idleLead.on = false;   // the nudge after a stand-still is off under ?debug too (src/game/idle-lead.ts)
   offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
   riddleDayState.held = true;
@@ -296,6 +298,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     /** The yellow stars in lanes (src/game/lane-hold.ts): held under ?debug. */
     lanes: { hold: () => { laneHold.held = true; }, release: () => { laneHold.held = false; } },
     idle: { on: () => { idleLead.on = true; }, off: () => { idleLead.on = false; } },
+    hand: { on: () => { handHint.on = true; }, off: () => { handHint.on = false; } },
     offers: {
       on: () => { offers.on = true; offers.reset(); },
       off: () => { offers.on = false; },

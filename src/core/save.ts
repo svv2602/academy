@@ -365,6 +365,8 @@ export interface Save {
    * takes in all she has quietly. An optional field, no new version; what is not text is dropped.
    */
   bookSeen?: string[];
+  /** The hand that shows how to walk has been shown, or a finger has touched the screen already (src/ui/ghost-hand.ts): never again. An optional field, no new version. */
+  tipHand?: true;
   /**
    * The stages of the kinds of the pack of the logic tasks (LEARN-33, src/game/skills.ts `stageOf`): per kind, the
    * steps she has climbed - two steps a stage. Kept by the kind, not by the skill: the sticks are given by two skills
@@ -990,6 +992,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
   if (s.shelfSeen !== undefined) out.shelfSeen = s.shelfSeen === true;
+  if (s.tipHand === true) out.tipHand = true;
   if (s.bookSeen !== undefined) out.bookSeen = Array.isArray(s.bookSeen) ? [...new Set((s.bookSeen as unknown[]).filter((k): k is string => typeof k === 'string'))] : [];
   if (s.achShown !== undefined) out.achShown = Array.isArray(s.achShown) ? (s.achShown as unknown[]).filter((id): id is string => typeof id === 'string') : [];
   // A damaged quality field must not switch the automatic lowering off (main.ts lowers only with pinTier null).
