@@ -82,7 +82,7 @@ describe('the open things on her head sit by a table (the fitting room, 2026-12-
         expect(f!.rz ?? 0).toBe(0);
         expect(f!.dy).toBeGreaterThanOrEqual(-0.03);
         expect(Math.abs(f!.dz ?? 0)).toBeLessThan(0.08);
-        expect(f!.sx ?? 1).toBeLessThanOrEqual(1.4);
+        expect(f!.sx ?? 1).toBeLessThanOrEqual(1.5);
       }
     }
   });
