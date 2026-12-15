@@ -1,6 +1,7 @@
 import { offers, type OfferKind } from './offers';
 import { laneHold } from './lane-hold';
 import { idleLead } from './idle-lead';
+import { achScenes } from './achievements';
 import * as THREE from 'three';
 import type { SeasonThing } from './hero-season';
 import { RECIPES, WORLD_POTIONS, kindsOfRecipe, makesOf, shownRecipes } from './cauldron';
@@ -155,6 +156,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   moreAuto.always = false;
   try { if (sessionStorage.getItem(MORE_LET) === '1') moreAuto.always = null; } catch { /* ignore */ }
   laneHold.held = true;   // the yellow stars in lanes are not taken on the walkthrough's way (`__game.lanes.release()`)
+  achScenes.on = false;   // every achievement has its scene under ?debug (the walkthrough expects them); `__game.ach.limit(true)` turns the limit on
   idleLead.on = false;   // the nudge after a stand-still is off under ?debug too (src/game/idle-lead.ts)
   offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
   riddleDayState.held = true;
@@ -254,6 +256,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get log() { return [...achState.log]; },
       get queue() { return queue(g); },
       get held() { return achState.held; },
+      /** The limit of the scenes (src/game/achievements.ts `achScenes`): off under ?debug; `limit(true)` for the pass that watches it. */
+      limit(on: boolean) { achScenes.on = on; },
       hold() { achState.held = true; },
       release() { achState.held = false; },
       stop(where: StopWhere) { return stopPoint(where, g); },

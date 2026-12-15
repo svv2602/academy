@@ -132,6 +132,16 @@ export function unshown(save: Save): AchievementId[] {
   return groups.sort((a, b) => Math.min(...a.map((x) => x.i)) - Math.min(...b.map((x) => x.i))).flat().map((x) => x.id);
 }
 
+/**
+ * The scenes of achievements (the lead of the first minutes, 2026-12-15): the first `max` get a card of their own; the later
+ * ones are received silently - marked shown, they wait in the book with its «new» mark. Off under ?debug (src/game/debug.ts:
+ * the walkthrough expects every scene); `__game.ach.limit(true)` turns it on.
+ */
+export const achScenes = { max: 2, on: true };
+
+/** Whether the scene of the next achievement is shown (a card) or it comes silently into the book. */
+export const hasScene = (save: Pick<Save, 'achShown'>): boolean => !achScenes.on || (save.achShown?.length ?? 0) < achScenes.max;
+
 /** Marks the scene of an achievement shown. */
 export function markShown(save: Save, id: AchievementId) {
   const shown = (save.achShown ??= []);

@@ -9,7 +9,7 @@
  * src/game/dialogue.ts), so that the unit test plays the points with stand-ins.
  */
 import type { Save } from '../core/save';
-import { check, markShown, noteDay, unshown, type AchContext, type AchievementId, type WorldFacts } from './achievements';
+import { check, hasScene, markShown, noteDay, unshown, type AchContext, type AchievementId, type WorldFacts } from './achievements';
 import type { WorldEntry } from './context';
 import { breakStop } from './session';
 import { markFamilyDay } from './family-day';
@@ -107,7 +107,9 @@ export const played = { n: 0 };
 export async function achievementStop(save: Save, ctx: AchContext, show: ((id: AchievementId) => Promise<void>) | null,
   persist: () => void, now = Date.now()): Promise<AchievementId | null> {
   const got = check(save, ctx, now);
-  const next = show ? unshown(save)[0] : undefined;
+  let next = show ? unshown(save)[0] : undefined;
+  // after the first scenes the later ones come silently: marked shown, they are in the book with its «new» mark
+  while (show && next && !hasScene(save)) { markShown(save, next); next = unshown(save)[0]; }
   if (got.length) persist();
   if (!next || !show) return null;
   await show(next);

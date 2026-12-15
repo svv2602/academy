@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { check, type AchContext, type AchievementId } from './achievements';
+import { achScenes, check, type AchContext, type AchievementId } from './achievements';
 import { achContext, achievementStop, atPlay, mayStop, onPoint, onStop, over, setScreen, stopPoint, worldFacts, type StopHost } from './stops';
 
 const CTX: AchContext = {
@@ -56,6 +56,22 @@ describe('stop points and the achievements\' scene (PLAY-08, R43)', () => {
     await achievementStop(s, CTX, async () => { during = [...(s.achShown ?? [])]; }, () => {}, 1);
     expect(during).toEqual([]);
     expect(s.achShown).toEqual(['first_task']);
+  });
+
+  it('only the first two scenes are shown; the later achievements come silently into the book', async () => {
+    const s = defaultSave();
+    s.achievements = { first_task: 1, try_again: 2, first_shard: 3, secret_chest: 4 };
+    const shown: string[] = [];
+    const at = () => achievementStop(s, CTX, async (id) => { shown.push(id); }, () => {}, 5);
+    expect(await at()).toBe('first_task');
+    expect(await at()).toBe('try_again');
+    expect(await at()).toBeNull();                     // the third: no card
+    expect(shown).toEqual(['first_task', 'try_again']);
+    expect(s.achShown).toEqual(['first_task', 'try_again', 'first_shard', 'secret_chest']);   // all marked, none lost
+    achScenes.on = false;                              // as under ?debug: every scene
+    s.achievements.fifty_tasks = 6;
+    expect(await at()).toBe('fifty_tasks');
+    achScenes.on = true;
   });
 
   it('held scenes: the achievements are granted and stored, the queue keeps every scene', async () => {
