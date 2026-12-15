@@ -111,6 +111,7 @@ import { SHELF_SILHOUETTES, SHELF_WITH_CHANGES, shelfRowOk, shelfRows } from './
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
 import { heroSeasonFolder } from './vite-worlds.mjs';
+import { greenSumDay } from './green-day.mjs';
 
 const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 // on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
@@ -3810,17 +3811,7 @@ async (ids) => {
           // the gate with the answer with the keys, the way a child does - the only place of the walkthrough where the game is played ----
           await holdAchDuring(async () => {
             await until(() => !__game.speaking, null, 'a line still sounds before the game of the star', 30);
-            // the stars of a day are set at the next frame, and none while the lever holds them: released, a frame or two per day
-            const day = await g(async () => {
-              __game.mystery.release();
-              const frames = (n) => new Promise((r) => { const f = (i) => (i ? requestAnimationFrame(() => f(i - 1)) : r()); f(n); });
-              for (let d = 1; d <= 28; d++) {
-                const k = `2029-11-${String(d).padStart(2, '0')}`; __game.mystery.day(k);
-                await frames(3);
-                if (__game.mystery.today.some((s) => s.kind === 'green' && ['add', 'sub'].includes(s.step) && !s.solved)) return k;
-              }
-              return null;
-            });
+            const day = await g(greenSumDay, '2029-11');
             if (!day) fail('no day of November 2029 has a green addition or subtraction star');
             await g(() => __game.mystery.release());
             await gameSeconds(0.5);

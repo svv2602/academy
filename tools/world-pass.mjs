@@ -64,6 +64,7 @@ import { writeFileSync } from 'node:fs';
 import { passPrologue } from './shot-prologue.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
 import { PAGE_CALL_MS, answers, machineNow } from './game-wait.mjs';
+import { greenSumDay } from './green-day.mjs';
 
 /** The kinds of the items of a description (src/game/world.ts `WorldItemKind`). */
 export const ITEM_KINDS = ['chain', 'secret', 'part', 'scene', 'flyover', 'pet', 'finale'];
@@ -2947,13 +2948,7 @@ export async function playWorld(h, o = {}) {
         const lever = await g(() => ['hop', 'rings', 'slide', 'ride', 'stork'].find((k) => typeof window.__game[k]?.state === 'function') ?? null);
         let played = 'no game of motion in the world';
         if (lever) {
-          const day = await g(() => {
-            for (let d = 3; d <= 28; d++) {
-              const k = `2030-02-${String(d).padStart(2, '0')}`; window.__game.mystery.day(k);
-              if (window.__game.mystery.today.some((s) => s.kind === 'green' && ['add', 'sub'].includes(s.step) && !s.solved)) return k;
-            }
-            return null;
-          });
+          const day = await g(greenSumDay, '2030-02');
           if (!day) fail('the game of motion: no day of February 2030 has a green addition or subtraction star');
           await gameSeconds(0.5);
           const gs = await g(() => { const s = window.__game.mystery.today.find((s) => s.kind === 'green' && ['add', 'sub'].includes(s.step) && !s.solved); return { id: s.id, x: s.pos.x, z: s.pos.z }; });
