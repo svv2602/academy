@@ -21,7 +21,6 @@ import * as THREE from 'three';
 import { CLOCK_REASONS } from './clock-waits.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { PART_MAGIC as GAME_PART_MAGIC } from '../src/game/magic.ts';
-import { WAIT_MAX_S } from '../src/worlds/sea/grotto-lead.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const one = (list) => { expect(list, list.join('; ')).toHaveLength(1); return list[0]; };
@@ -1269,21 +1268,6 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
 describe('tools/world-pass.mjs in the sources (R34, ARCH-16)', () => {
   const src = readFileSync(join(root, 'tools/world-pass.mjs'), 'utf8');
   const code = src.split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/**')).join('\n');
-
-  // 2026-12-06: she was home again ("waited") before the pass followed her - it spent up to 15 + 1 + 3 + 15 s of game time
-  // and a picture between her stop and the following, against her 20
-  it('a lead: from her stop to the following the pass spends less game time than she waits (WAIT_MAX_S), a picture besides', () => {
-    const lead = code.slice(code.indexOf('const leadEpisode'));
-    const span = lead.slice(lead.indexOf('const waited = await st()'), lead.indexOf("for (let n = 0; n < 60 && (await st()).phase !== 'inside'"));
-    expect(span.length).toBeGreaterThan(0);
-    const seconds = [...span.matchAll(/gameUntil\([^;]*?, (\d+(?:\.\d+)?)\);/g)].map((m) => Number(m[1]))
-      .concat([...span.matchAll(/gameSeconds\((\d+(?:\.\d+)?)\)/g)].map((m) => Number(m[1])))
-      .concat([...span.matchAll(/startedSince\(/g)].map(() => REACTS));
-    const spent = seconds.reduce((a, b) => a + b, 0);
-    expect(spent, `${seconds.join(' + ')} s of game time`).toBeLessThanOrEqual(WAIT_MAX_S / 2);
-    expect(span.match(/await shot\(/g), 'one picture, before the tap').toHaveLength(1);
-    expect(span.indexOf('await shot(')).toBeLessThan(span.indexOf('page.touchscreen.tap'));
-  });
 
   it('waits for states and for game time only: no pause by the clock', () => {
     expect(code).not.toMatch(/waitForTimeout/);

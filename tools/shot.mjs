@@ -214,7 +214,7 @@ const tag = only ? `${mode}-${only}` : mode;   // the start of the names of the 
 // E2E_WORLD: the progress of the first world the save starts with; the other world must leave it exactly as it is.
 // E2E_WORLD_ONLY=episodes: the save the page starts from is the world done (tools/e2e-saves.mjs WORLD_DONE), its first
 // world and its stars are the ones kept.
-const worldDone = worldOnly ? seenPrologue(WORLD_DONE[worldId]({ mute, whole: worldOnly === 'seasons' })) : null;
+const worldDone = worldOnly ? seenPrologue(WORLD_DONE[worldId]({ mute })) : null;
 const FAIRY_KEPT = worldDone ? worldDone.worlds.fairy : { quests: { unicorn: 3, fox: 1 }, final: false, starsTaken: [0, 2], flags: { chest: true, [PROLOGUE_ID]: true }, pos: [3.5, 9] };   // the prologue seen: a world's pass is no new game
 const STARS_KEPT = worldDone ? worldDone.stars : 7;
 // The question(s) of every task type: what the bubble shows while the task waits for its answer.

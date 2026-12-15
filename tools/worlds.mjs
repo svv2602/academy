@@ -289,8 +289,6 @@ export const EPISODES_PASSES = [
   { part: 'sweet-episodes', world: 'sweet', episodes: ['scales', 'dance'] },
   // Pastila's figurine turned till its picture is whole (PLAY-62): a pass of its own - the two above are near 60 % each
   { part: 'sweet-episodes', world: 'sweet', episodes: ['figure', 'fence'] },
-  // the sea: Iskorka's lead to the grotto (PLAY-58), a pass of its own
-  { part: 'episodes', world: 'sea', episodes: ['sea_grotto'] },
   // Pantsyr's voyage at the captain's porthole (2026-12-07): a pass of its own - its scene twice in the hold
   { part: 'episodes', world: 'sea', episodes: ['voyage'] },
   // Pantsyr's school of the measures (2026-12-11): a pass of its own - three lessons at the bell and the book's «Табель»
@@ -331,8 +329,6 @@ export const EPISODES_SLOWEST_S = {
   // on a slow runner in the probe 47389019735, stopped at its check after the reload
   // with Imbir's fence (2026-12-07) estimated before its first run on a runner: its scene twice, some 50 s of game time
   'sweet:figure,fence': 480,
-  // the sea's (PLAY-58): 224 s times 1.65 (215 s estimated before its first run)
-  'sea:sea_grotto': 370,
   // Pantsyr's voyage (2026-12-07): estimated before its first run on a runner - the start and the reload of a pass (some
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
   // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65

@@ -679,13 +679,10 @@ export const WORLD_DONE = {
     s.pets = [...new Set([...(s.pets ?? []), SKY_PET])];
     return s;
   },
-  // the sea done, its pet found, but its grotto behind the seaweed not found: Iskorka's lead to it (PLAY-58,
-  // src/worlds/sea/grotto-lead-play.ts) is due at once - the grotto is found in the part by the heroine. `whole`: the
-  // grotto found too - the part of the seasons, which plays no episode and asks every item done
-  sea: ({ mute = false, whole = false } = {}) => {
+  // the sea done, its pet found, every secret found (the grotto too)
+  sea: ({ mute = false } = {}) => {
     const s = SEA_SAVES.done();
     if (mute) s.vol.voice = 0;
-    if (!whole) delete s.worlds.sea.flags.sea_grotto;
     s.worlds.sea.flags.pet = true;
     s.pets = [...new Set([...(s.pets ?? []), SEA_PET])];
     return s;

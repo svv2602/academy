@@ -7,7 +7,7 @@ import { defaultWorld, loadSave } from '../src/core/save';
 import { PET_FLAG } from '../src/game/pets';
 import { FRIENDS as SEA_FRIENDS, ONCE as SEA_ONCE, PEARLS } from '../src/worlds/sea/index';
 import { seaMagicOf } from '../src/worlds/sea/magic';
-import { GROTTO_FLAG, SEA_SECRETS } from '../src/worlds/sea/secrets';
+import { SEA_SECRETS } from '../src/worlds/sea/secrets';
 import { SEA_STORIES } from '../src/worlds/sea/story';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,23 +48,12 @@ describe('tools/e2e-saves.mjs: the sea done (SEA_SAVES.done)', () => {
 });
 
 describe('tools/e2e-saves.mjs: the sea done for its episodes (WORLD_DONE.sea, the part "episodes" of tools/worlds.mjs)', () => {
-  it('is the sea done, its pet found, with its grotto not found: Iskorka\'s lead to it (PLAY-58) is due at once, nothing else changed', () => {
-    const sea = WORLD_DONE.sea().worlds.sea, done = SEA_SAVES.done().worlds.sea;
+  it('is the sea done, its pet found, its grotto found too: every mark of the sea done', () => {
+    const sea = WORLD_DONE.sea().worlds.sea;
     expect(sea.quests).toEqual(SEA_CHAINS);
     expect(sea.final).toBe(true);
-    expect(sea.flags[GROTTO_FLAG]).toBeUndefined();
-    expect(Object.keys(sea.flags).sort()).toEqual([...SEA_DONE_FLAGS.filter((f) => f !== GROTTO_FLAG), PET_FLAG].sort());
-    const { [PET_FLAG]: pet, ...rest } = sea.flags;
-    expect(pet).toBe(true);
-    expect({ ...sea, flags: { ...rest, [GROTTO_FLAG]: true } }).toEqual(done);
-  });
-
-  it('whole, for the part of the seasons: the grotto found too - every mark of the sea done, its pet found', () => {
-    const whole = WORLD_DONE.sea({ whole: true }).worlds.sea;
-    expect(Object.keys(whole.flags).sort()).toEqual([...SEA_DONE_FLAGS, PET_FLAG].sort());
-    // and the pass asks it for the seasons only: the episodes keep the grotto for Iskorka's lead
-    const shot = readFileSync('tools/shot.mjs', 'utf8');
-    expect(shot).toContain("WORLD_DONE[worldId]({ mute, whole: worldOnly === 'seasons' })");
+    expect(Object.keys(sea.flags).sort()).toEqual([...SEA_DONE_FLAGS, PET_FLAG].sort());
+    expect(sea.flags[PET_FLAG]).toBe(true);
   });
 
   it('has the sea\'s pet found (the item "pet" of its description is done)', () => {
