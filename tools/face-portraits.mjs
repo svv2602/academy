@@ -22,7 +22,7 @@ const port = Number(process.argv[2] ?? 4650);
 const worlds = (process.argv[3] ?? 'fairy,forest,sea,sweet,sky,reserve').split(',');
 const only = process.argv[4] ? process.argv[4].split(',') : null;
 /** How a resident is framed when the default (the upper part of the figure) is not right: `h` of the looked-at point's height (0 = base, 1 = top), `d` the distance in heights. */
-const FRAME = { unicorn: { h: 0.9, d: 1.55 }, deer: { h: 0.86, d: 0.9 }, chirika: { h: 0.62, d: 2.4 }, iskorka: { h: 0.5, d: 2.4 }, pantsyr: { h: 0.5, d: 3.6 }, borovik: { h: 0.74 }, shustrik: { h: 0.74, d: 1.2 }, fox: { h: 0.74, d: 1.9 }, pastila: { h: 0.8, d: 1.0 }, lazur: { h: 0.8, d: 1.0 }, veterok: { h: 0.8, d: 1.0 }, polosatik: { h: 0.8, d: 1.0 } };
+const FRAME = { unicorn: { h: 0.9, d: 1.35, turn: 0.2 }, deer: { h: 0.86, d: 0.9 }, chirika: { h: 0.62, d: 2.4 }, iskorka: { h: 0.5, d: 2.4 }, pantsyr: { h: 0.5, d: 3.6 }, borovik: { h: 0.74 }, shustrik: { h: 0.74, d: 1.2 }, fox: { h: 0.74, d: 1.9 }, pastila: { h: 0.8, d: 1.0 }, lazur: { h: 0.8, d: 1.0 }, veterok: { h: 0.8, d: 1.0 }, polosatik: { h: 0.8, d: 1.0 } };
 
 const browser = await chromium.launch({ executablePath: chromePath(), args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 mkdirSync(OUT, { recursive: true });

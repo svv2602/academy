@@ -30,6 +30,7 @@
   .win-tabs button { border-radius: 16px; border-right: 3px solid #d9b36c; padding: 0; }
   .win-tabs button.sel { width: 56px; margin-left: 0; }
   #book .win-tabs button, #book .win-tabs button.sel { width: 52px; height: 48px; padding: 0; margin: 0; }
+  #book .win-tabs button:not(:has(.ico)) { padding-top: 7px; font-size: 28px; }   /* a bookmark of a glyph (the scenes, the words) sits as the drawn ones: in the middle */
   #book .win-tabs button .ico { width: 34px; height: 34px; } #book .win-tabs button.sel .ico { width: 38px; height: 38px; }
   #shop .shop-colours { max-width: 100%; } #shop .shop-colours .swatches { flex-wrap: wrap; max-width: 100%; }   /* eight rounds of 44 px do not stand in one row of a phone upright */
   #book .win-tabs { flex-wrap: wrap; padding-right: 36px; box-sizing: border-box; }   /* seven bookmarks and the cross in one row do not fit a phone standing */
