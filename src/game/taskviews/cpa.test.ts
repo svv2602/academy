@@ -16,6 +16,7 @@ import { cpaFor, cpaHold, cpaOf, setCpaWorld, worldCpa } from '../tasks/cpa';
 import { runTask, type TaskHooks } from './panel';
 import { sub } from '../tasks/sub';
 import { gap } from '../tasks/gap';
+import { measure } from '../tasks/measure';
 import { TOP } from '../tasks/count';
 import { scatterAt } from './count';
 
@@ -121,6 +122,23 @@ describe('"sub" by the step', () => {
 // The class of the mistake (the customer, 2026-12-15: "было 5 жуков, 4 улетело... четыре серых жука и один яркий"): no
 // thing is marked as gone before the answer or the counting rung of a hint - every show of a take away, every step.
 describe('no take away shows its answer before the answer or a hint', () => {
+  it('"measure" in litres (a barrel, some poured out): nothing crossed, the pour told by the barrel, crossed by the answer', () => {
+    let tried = 0;
+    for (let seed = 1; seed <= 60 && tried < 6; seed++) {
+      document.body.innerHTML = MARKUP;
+      const spec = measure.generate(4, mulberry32(seed));
+      if (spec.body.mode !== 'vol' || spec.body.op !== 'sub') continue;
+      tried++;
+      void runTask('measure', 4, hooks, mulberry32(seed));
+      expect(all('.ms-out'), `seed ${seed}`).toHaveLength(0);
+      expect(stage().querySelector('.ms-pour')!.textContent).toMatch(new RegExp(`− ${spec.body.parts[1]}\\b`));
+      const right = [...opts().querySelectorAll<HTMLElement>('.opt')].find((b) => b.textContent === String(spec.body.answer))!;
+      down(right);
+      expect(all('.ms-out'), `seed ${seed}: after the answer`).toHaveLength(spec.body.parts[1]);
+    }
+    expect(tried).toBeGreaterThan(0);
+  });
+
   it('"gap" (the missing number of a take away): nothing greyed, the things go grey by the answer', async () => {
     for (const seed of [1, 2, 3, 4]) {
       document.body.innerHTML = MARKUP;

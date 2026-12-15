@@ -592,7 +592,10 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
       answer = ropes.length === 1 ? ropes[0] : ropes[0] - ropes[1];
     } else if (cls.includes('ms-vol')) {
       mode = 'litres';
-      answer = all(st, '.ms-l').filter((e) => !e.classList.contains('ms-out')).length + all(st, '.ms-jug').length;
+      // nothing is crossed before the answer: the pour is a number by the barrel ("− k л"), the answer what it leaves
+      must(all(st, '.ms-out').length === 0, 'a litre is crossed out before the answer');
+      const pour = st.querySelector('.ms-pour') ? Number(text(st.querySelector('.ms-pour')!).replace(/\D/g, '')) : 0;
+      answer = all(st, '.ms-l').length - pour + all(st, '.ms-jug').length;
     } else {
       must(cls.includes('ms-mass'), `no mode of the measure in "${cls}"`);
       mode = 'kilograms';

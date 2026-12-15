@@ -21,6 +21,7 @@
 .t-measure .ms-l { width: 44px; height: 44px; border-radius: 6px; background: #7fc8ff; }
 .t-measure .ms-l.ms-out { background: #f1e3c4; opacity: .55; }
 .t-measure .ms-l.ms-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 3px solid #e0568e; }
+.t-measure .ms-pour { font-size: 24px; font-weight: 800; color: #e0568e; }
 .t-measure .ms-l.hit { outline: 3px solid #a56bff; }
 .t-measure .ms-jugs { display: flex; flex-wrap: wrap; gap: 6px; max-width: 244px; justify-content: center; }
 .t-measure .ms-jug { width: 44px; height: 44px; border-radius: 10px; background: #fff; font-size: 28px; line-height: 44px; }

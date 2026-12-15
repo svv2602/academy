@@ -47,7 +47,8 @@ export function measureView(spec: MeasureSpec, c: PanelCtx) {
   const pic = el('div', 'ms-pic');
   c.stage.appendChild(pic);
   /** Every unit to count, in order; `left` - those of the answer of a difference (what is left over). */
-  const all: HTMLElement[] = [], left: HTMLElement[] = [];
+  const all: HTMLElement[] = [], left: HTMLElement[] = [], poured: HTMLElement[] = [];
+  const cross = () => poured.forEach((u) => u.classList.add('ms-out'));
   if (mode === 'len') {
     // a row per piece; laid end to end (together) the second piece goes on in the first one's row, in its own colour
     const row = () => { const r = el('div', 'ms-rope'); r.appendChild(el('span', 'ms-end', thing)); pic.appendChild(r); return r; };
@@ -61,11 +62,14 @@ export function measureView(spec: MeasureSpec, c: PanelCtx) {
     const before = op === 'one' ? 0 : parts[0];
     for (let i = 0; i < before; i++) {
       const u = unit('ms-l');
-      if (op === 'sub' && i >= before - parts[1]) u.classList.add('ms-out'); else if (op === 'sub') left.push(u);
+      // the litres poured out are crossed only after the answer or by the hint that counts what is left: crossed cells before
+      // it were the answer, the cells not crossed (the customer's word of 2026-12-15); the pour is told in a number by the barrel
+      if (op === 'sub' && i >= before - parts[1]) poured.push(u); else if (op === 'sub') left.push(u);
       barrel.appendChild(u); all.push(u);
     }
     // (one measure alone is the jugs: an empty barrel beside them was a box with nothing to count)
     if (before > 0) pic.appendChild(barrel);
+    if (op === 'sub') pic.appendChild(el('div', 'ms-pour', `− ${parts[1]} ${t('u_l')}`));
     if (op !== 'sub') {
       const jugs = el('div', 'ms-jugs');
       for (let i = 0; i < parts[op === 'one' ? 0 : 1]; i++) { const u = unit('ms-jug', thing); jugs.appendChild(u); all.push(u); }
@@ -91,8 +95,9 @@ export function measureView(spec: MeasureSpec, c: PanelCtx) {
   }));
   const st = measure.start(spec);
   const ok = options(c, choices as number[], (v) => measure.answer(spec, st, v) === 'right');
+  ok.addEventListener('pointerdown', cross);
   c.hint = hintOf(spec.hint, pulseOf(ok), {
-    countAloud: (step) => { if (step.do === 'countAloud') void countAloud(c, step.which === 'left' ? left : all.filter((u) => !u.classList.contains('ms-out'))); },
+    countAloud: (step) => { if (step.do === 'countAloud') { cross(); void countAloud(c, step.which === 'left' ? left : all.filter((u) => !u.classList.contains('ms-out'))); } },
     // the weights counted on by their kilograms: 5, 7, 8 - the running sum on each
     countOn: () => {
       void (async () => {
