@@ -97,7 +97,7 @@ body:not(.touch) #btnJump { display: none !important; }
 body:not(.touch) #btnDown { display: none !important; }
 /* the boost (A5a, src/game/boost.ts): on a phone right over the action button (left of it it met its wide label: the button grows */
 /* to the left; at the right edge it met the debug ⚙ and the button down); on a computer in the corner, with its key written on it */
-#btnBoost { right: max(120px, calc(env(safe-area-inset-right) + 100px)); bottom: max(182px, calc(env(safe-area-inset-bottom) + 156px)); width: 64px; height: 64px; font-size: 28px; color: #e0a92a; line-height: 1; }
+#btnBoost { right: max(160px, calc(env(safe-area-inset-right) + 140px)); bottom: max(182px, calc(env(safe-area-inset-bottom) + 156px)); width: 64px; height: 64px; font-size: 28px; color: #e0a92a; line-height: 1; }
 #btnBoost .key { display: none; }
 #btnBoost.dim { opacity: .55; }
 body:not(.touch) #btnBoost { right: 24px; bottom: 28px; width: 76px; height: 76px; }
