@@ -236,7 +236,7 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
     };
     for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.19, 0.23, ARCH_H, 10).translate(sx * ARCH_R, ARCH_H / 2, 0), paint.post);
     add(new THREE.TorusGeometry(ARCH_R, 0.2, 8, 24, Math.PI).translate(0, ARCH_H, 0), paint.arch);
-    for (let k = 1; k <= 5; k++) {      // the garland: small bright beads along the arch
+    for (const k of [1, 5]) {      // the garland: a bead low on each side of the arch (none under the number card)
       const an = (k / 6) * Math.PI;
       add(new THREE.SphereGeometry(0.16, 6, 5).translate(Math.cos(an) * ARCH_R, ARCH_H + Math.sin(an) * ARCH_R, -0.2), C.garland);
     }
