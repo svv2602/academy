@@ -3810,9 +3810,13 @@ async (ids) => {
           // the gate with the answer with the keys, the way a child does - the only place of the walkthrough where the game is played ----
           await holdAchDuring(async () => {
             await until(() => !__game.speaking, null, 'a line still sounds before the game of the star', 30);
-            const day = await g(() => {
+            // the stars of a day are set at the next frame, and none while the lever holds them: released, a frame or two per day
+            const day = await g(async () => {
+              __game.mystery.release();
+              const frames = (n) => new Promise((r) => { const f = (i) => (i ? requestAnimationFrame(() => f(i - 1)) : r()); f(n); });
               for (let d = 1; d <= 28; d++) {
                 const k = `2029-11-${String(d).padStart(2, '0')}`; __game.mystery.day(k);
+                await frames(3);
                 if (__game.mystery.today.some((s) => s.kind === 'green' && ['add', 'sub'].includes(s.step) && !s.solved)) return k;
               }
               return null;
