@@ -38,7 +38,7 @@ describe('the residents\' own stories (item 1 «житель — одна зад
       expect(Object.keys(t.range).sort(), t.id).toEqual([...slots].sort());
       // mertsal_own_1 and its second step (the customer's text of 2026-12-15) write a bare number before «вогників»: the stories whose numbers carry no word of NOUNS
       // ... and it holds because the number before «вогників» is never below 5 (the form of 5 and more): narrowed to 2-4 it would need a word
-      if (t.id === 'mertsal_own_1' || t.id === 'mertsal_own_2') expect(t.range.a[0], `${t.id}: a before «вогників»`).toBeGreaterThanOrEqual(5);
+      if (t.id === 'mertsal_own_1' || t.id === 'mertsal_own_2') expect(t.range.a?.[0] ?? 0, `${t.id}: a before «вогників»`).toBeGreaterThanOrEqual(5);
       for (const p of placesOf(t.uk)) if (t.id !== 'mertsal_own_1' && t.id !== 'mertsal_own_2') expect(p.word && NOUNS[p.word], `${t.id}: ${p.word}`).toBeTruthy();
       for (const s of slots) expect(t.emoji?.[s], `${t.id}: ${s}`).toBeTruthy();
       expect(t.uk.trim().endsWith('?'), t.id).toBe(true);
