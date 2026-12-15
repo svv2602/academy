@@ -682,6 +682,10 @@ export const RECORD = (id) => {
     state: window.__game.worldTask.state,
     held: JSON.stringify({ part: part(s.worlds[id]), stars: s.stars, skills: s.skills }),
     stored: JSON.stringify({ part: part(st.worlds?.[id]), stars: st.stars, skills: st.skills }),
+    // what the story that left a chain still pays through its first deed (src/game/own-tale.ts stepPays): id -> { deed, stars }
+    tale: Object.fromEntries((window.__game.npcs ?? []).filter((n) => n.def?.taleStars).map((n) => [n.def.id, {
+      deed: n.def.steps.findIndex((x) => x !== 'tale' && x !== 'part'), stars: n.def.taleStars, paid: s.worlds[id]?.flags?.[`tale_paid_${n.def.id}`] === true,
+    }])),
   };
 };
 
@@ -705,7 +709,9 @@ export function solveProblems(before, after, id, step, skilled = true) {
   for (const where of ['held', 'stored']) {
     const was = JSON.parse(before[where]), now = JSON.parse(after[where]), name = where === 'held' ? 'the game' : 'the stored save';
     if (now.part?.quests?.[id] !== step + 1) out.push(`${name} holds the chain "${id}" at ${JSON.stringify(now.part?.quests?.[id])}, not ${step + 1}`);
-    if (now.stars !== was.stars + STEP_STARS) out.push(`${name} holds ${now.stars} stars, ${was.stars} + ${STEP_STARS} expected`);
+    // the first deed of a chain whose story left pays the story's stars too, unless the save had paid them (stepPays)
+    const owed = before.tale?.[id], more = owed && owed.deed === step && !owed.paid ? owed.stars : 0;
+    if (now.stars !== was.stars + STEP_STARS + more) out.push(`${name} holds ${now.stars} stars, ${was.stars} + ${STEP_STARS + more} expected`);
     if (!skilled) {
       // a task written to no skill: not one number of any skill moves (its level is only read)
       const moved = [...new Set([...Object.keys(now.skills ?? {}), ...Object.keys(was.skills ?? {})])].filter((k) => JSON.stringify(now.skills?.[k]) !== JSON.stringify(was.skills?.[k]));

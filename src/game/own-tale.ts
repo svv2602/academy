@@ -48,11 +48,14 @@ const NOT_A_DEED = new Set<string>([TALE_STEP, 'part']);
 /** Whether the chain has a deed of its own in the world (a step that is not the story and not the part). */
 export const hasDeed = (c: Pick<CharacterDef, 'steps'>): boolean => c.steps.some((s) => !NOT_A_DEED.has(s));
 
+/** The world's flag of a save that had paid the story of the chain `id` before it left: its stars are not paid again by the first deed (`moveDropped`). */
+export const talePaidFlag = (id: string) => `tale_paid_${id}`;
+
 /** The index of the step that pays the stars of the story the chain no longer asks: the first deed (-1: none). */
 export const deedStep = (c: Pick<CharacterDef, 'steps'>): number => c.steps.findIndex((s) => !NOT_A_DEED.has(s));
 
-/** How many times three stars the step `k` of the chain pays: once, and the story's own where the story left (`taleStars` / 3: the calls of addStars keep their literal 3, src/game/no-penalties.test.ts). */
-export const stepPays = (c: Pick<CharacterDef, 'steps' | 'taleStars'>, k: number): number => 1 + (c.taleStars && k === deedStep(c) ? c.taleStars / 3 : 0);
+/** How many times three stars the step `k` of the chain pays (`talePaid`: the save had the story done and paid before, `talePaidFlag`): once, and the story's own where the story left (`taleStars` / 3: the calls of addStars keep their literal 3, src/game/no-penalties.test.ts). */
+export const stepPays = (c: Pick<CharacterDef, 'steps' | 'taleStars'>, k: number, talePaid = false): number => 1 + (c.taleStars && !talePaid && k === deedStep(c) ? c.taleStars / 3 : 0);
 
 /**
  * The chain without its story (A3c, the customer's word of 2026-12-15: «в мирах количество заданий уменьшить»): a resident

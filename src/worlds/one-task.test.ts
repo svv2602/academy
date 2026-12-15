@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isSkillStep } from '../game/tasks/index';
 import { SKILL } from '../game/taskviews/panel';
 import { CHAINS_FLAG, DROPPED_FLAG, moveAll, newChain, partOwed, stepsDone, type OldChain } from '../game/chains';
-import { TALE_STEP, hasDeed, stepPays, taleQuestions } from '../game/own-tale';
+import { TALE_STEP, hasDeed, stepPays, taleQuestions, talePaidFlag } from '../game/own-tale';
 import type { CharacterDef } from '../game/world';
 import { FRIENDS as FAIRY } from './fairy/characters';
 import { OLD_STEPS as FAIRY_OLD } from './fairy/quests';
@@ -96,6 +96,8 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
         if (done >= was.length) { expect(now).toBe(f.steps.length); expect(owed, `${f.id} ${done}`).toBe(false); }
         else if (now >= f.steps.length) expect(owed, `${f.id} ${done}`).toBe(true);
         else expect(owed, `${f.id} ${done}`).toBe(false);
+        // the story done and paid before it left: the first deed to come does not pay it again (stepPays, talePaidFlag)
+        expect(ws.flags[talePaidFlag(f.id)] === true, `${f.id} ${done}`).toBe(done > at && now < f.steps.length);
         // the move is once: a second entry changes nothing
         const copy = JSON.stringify(ws);
         expect(moveAll(ws, friends, old), `${f.id} ${done}`).toBe(false);

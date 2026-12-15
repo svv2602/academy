@@ -15,7 +15,7 @@ import { giftsOf } from './gift-card';
 import { paySeasonGifts } from './gifts';
 import { dareLevel, mayDare } from './dare';
 import { askHarder, askOneMore } from '../ui/dare';
-import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, stepPays, taleQuestions } from './own-tale';
+import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, stepPays, taleQuestions, talePaidFlag } from './own-tale';
 import { capsOf } from './tasks/number-cap';
 import { partOwed } from './chains';
 import { playScene, type Stage } from './stage';
@@ -354,7 +354,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         recordTask(save, skill, res.wrong, res.helped === true, { type: String(step), ...answerOf(res) });   // with a helper: no level up (src/game/helpers.ts)
         grantNow(g);                                // the task is earned before the chain: «first task» is its own moment, not the shard's
         ws.quests[q.id] = k + 1;
-        for (let i = 0; i < stepPays(q, k); i++) addStars(3, above(hero.root.position, 1.4));     // the same reward with or without mistakes: trying is what counts; the deed that stood after the story pays its stars too
+        for (let i = 0; i < stepPays(q, k, ws.flags[talePaidFlag(q.id)] === true); i++) addStars(3, above(hero.root.position, 1.4));     // the same reward with or without mistakes: trying is what counts; the deed that stood after the story pays its stars too
         if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
         await praise();
         // A harder example, if she wishes (LEARN-28): after a panel task that is not the last of the chain - its part
@@ -489,7 +489,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     // «first task» and «first shard» are two moments, the scene of the first before the card of the part
     grantNow(g);
     ws.quests[q.id] = k + 1;
-    for (let i = 0; i < stepPays(q, k); i++) addStars(3, above(hero.root.position, 1.2));
+    for (let i = 0; i < stepPays(q, k, ws.flags[talePaidFlag(q.id)] === true); i++) addStars(3, above(hero.root.position, 1.2));
     // the last step of the chain done in the background (a part hidden in the world, WORLD-08): its part now, in a
     // scene of its own, and the cat's "go on" after it - as at the end of a conversation
     if (finished(q)) {

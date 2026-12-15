@@ -13,7 +13,7 @@
  * Going back on `main` past this change spoils a chain begun (the old code reads «1 of 2» as «1 of 4»), not one
  * finished: as with the save v4, only a fix forward.
  */
-import { TALE_STEP } from './own-tale';
+import { TALE_STEP, talePaidFlag } from './own-tale';
 import type { Step } from './world';
 
 /** The world's flag of the move done. */
@@ -89,6 +89,8 @@ export function moveDropped(ws: { quests: Record<string, number>; flags: Record<
     const at = r.was.indexOf(TALE_STEP);
     const now = done >= r.was.length ? r.steps.length : Math.min(done > at ? done - 1 : done, r.steps.length);
     if (now >= r.steps.length && done < r.was.length) ws.flags[partOwed(r.id)] = true;
+    // the story done and paid before it left: the first deed that is still to come does not pay its stars again
+    if (done > at && now < r.steps.length) ws.flags[talePaidFlag(r.id)] = true;
     ws.quests[r.id] = now;
   }
   ws.flags[DROPPED_FLAG] = true;
