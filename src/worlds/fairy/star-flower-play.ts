@@ -16,6 +16,7 @@ import { angleDiff, damp } from '../../core/util';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
 import { dayKey } from '../../game/playtime';
+import { CAPS, DRAW_R, placed as mush } from './mushrooms';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { el, setAct } from '../../ui/ui';
@@ -25,6 +26,8 @@ import {
 
 const C = { stem: '#4f9b4a', leaf: '#62b85a', petal: '#ff8fc7', petal2: '#ffb7dd', heart: '#ffd24a', ring: '#ffd84a' };
 const PETALS = 10;
+/** m: the flower is drawn from this near. */
+const SEEN_R = 70;
 
 function paint(geo: THREE.BufferGeometry, colour: string): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(colour), n = g.getAttribute('position').count, a = new Float32Array(n * 3);
@@ -48,6 +51,7 @@ export function flowerGeometry(): THREE.BufferGeometry {
     heads.push(paint(new THREE.SphereGeometry(0.62, 7, 5).scale(0.62, 1.15, 0.3).translate(0, 1.15, 0).rotateZ(-a), i % 2 ? C.petal : C.petal2));
   }
   const h = mergeGeometries(heads, false)!;
+  h.scale(1.3, 1.3, 1.3);   // a big flower: the landmark of the meadow, its head in the frame from the first steps
   h.rotateX(Math.PI / 2 - 0.5);   // the face up and towards the spawn, not straight up
   h.rotateY(0.55);
   h.translate(0, HEAD_H + 0.25, 0);
@@ -212,7 +216,12 @@ export function createStarFlower({ g, ws }: StarFlowerHost, scope: WorldScope) {
   return {
     spots,
     update(dt: number) {
-      if (gone || phase === 'idle') return;
+      if (gone) return;
+      // far from them the flower and the mushrooms are not drawn (a call each): the flower is the landmark of the meadow, seen from afar
+      const p = g.hero.root.position;
+      flower.visible = Math.hypot(p.x - FLOWER.x, p.z - FLOWER.z) < SEEN_R;
+      if (mush.mesh) mush.mesh.visible = Math.hypot(p.x - CAPS[0].x, p.z - CAPS[0].z) < DRAW_R;
+      if (phase === 'idle') return;
       const hero = g.hero, cam = g.cam;
       t += dt;
       if (phase === 'lift') {

@@ -9,7 +9,7 @@ import type { WorldScope } from '../../game/scope';
 import { createWaterfall, type FallLook } from '../../game/waterfall';
 import { dressGlade, dressRoom, type GladeLook } from './secret-look';
 import { GLADE, HOUSE, ROOM } from './layout';
-import { BOULDERS, GLADE_FACE, GLADE_RING_R, gladeRocks } from './hiding';
+import { BOULDERS, GLADE_FACE, GLADE_RING_R, REACH_ROCK, gladeRocks } from './hiding';
 
 /**
  * The two secrets of the first world besides the chest (PLAY-10): optional, not needed by the story, each found once.
@@ -88,14 +88,15 @@ export function createSecrets(g: Game, scope: WorldScope): Secrets {
   const rocks = new THREE.InstancedMesh(rockGeo, mat.stone(), 40);
   let nRock = 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
-  const rock = (x: number, z: number, r: number, h: number, spin: number) => {
+  const rock = (x: number, z: number, r: number, h: number, spin: number, passable = false) => {
     q.setFromEuler(new THREE.Euler(0, spin, 0.2 * Math.sin(spin * 3)));
     m4.compose(pv.set(x, groundY(x, z) + h * 0.45, z), q, sv.set(r, h, r));
     rocks.setMatrixAt(nRock++, m4);
-    ground.block(x, z, r * 0.9);
+    if (!passable) ground.block(x, z, r * 0.9);
   };
   // the ring and the two pillars of the entrance (./hiding.ts): one mesh for the glade
-  for (const k of gladeRocks()) rock(k.x, k.z, k.r, k.h, k.spin);
+  // the rock the springy mushrooms lead to holds her off only below its top (./mushrooms.ts mushroomColliders)
+  gladeRocks().forEach((k, i) => rock(k.x, k.z, k.r, k.h, k.spin, i === REACH_ROCK));
   // the boulders the mysterious stars hide behind, across the valley: a mesh of their own (in the glade's they made it
   // span the valley, the glade's 40 rocks drawn from anywhere): ten boulders of 12 triangles drawn always, two calls with
   // the shadow - fewer than a mesh each, culled one by one

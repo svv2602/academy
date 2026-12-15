@@ -4,7 +4,7 @@ import { mulberry32 } from '../../core/util';
 import { GRAVITY, TUNING_DEFAULTS } from '../../core/tuning';
 import { PERCH_MIN } from '../../game/perch';
 import { COLLECT, OAKS, STEP_UP, SUPPORTS, support } from './collect';
-import { REACH_ROCK, SOFT_R, occluders, rockTops } from './hiding';
+import { REACH_ROCK, SOFT_R, gladeRocks, occluders, rockTops } from './hiding';
 import { GLADE, POND } from './layout';
 import { CAPS, LOW, OVER_CAP, UNDER_ROCK, capSupport, mushroomColliders, springAt } from './mushrooms';
 import { MYSTERY_SPOTS, WORLD_R } from './layout';
@@ -18,6 +18,8 @@ const { BOUNCE_FROM, jumpStep } = await import('../../game/player');
 const SPEED = TUNING_DEFAULTS.speed, JUMP = TUNING_DEFAULTS.jump, HAND = 0.4;
 const [STEP, LOWCAP] = CAPS;
 const rock = rockTops()[REACH_ROCK];
+// the glade's other rocks hold her off at their whole radius (./secrets.ts: block(x, z, r * 0.9))
+gladeRocks().forEach((k, i) => { if (i !== REACH_ROCK) colliders.push({ x: k.x, z: k.z, r: k.r * 0.9 }); });
 mushroomColliders();
 
 describe('the springy mushrooms to the rock of the glade', () => {
@@ -132,16 +134,19 @@ describe('the way up, played by the game\'s own rules', () => {
     const failed = grid.filter((_, i) => times[i] === null).map((o) => JSON.stringify(o));
     expect(failed.length).toBe(0);
   });
-  it('down is always possible: from the top she walks off to the ground in every direction, and off the tall cap too', () => {
-    for (const from of [{ x: rock.x, z: rock.z, y: rock.top }, { x: STEP.x, z: STEP.z, y: STEP.top }]) {
+  it('down is always possible: from the tall cap in every direction; from the rock\'s top by every way that is not into the ring\'s neighbours (they are walls up there too)', () => {
+    const outward = Math.atan2(rock.x - GLADE.x, rock.z - GLADE.z);
+    for (const from of [{ x: rock.x, z: rock.z, y: rock.top, rock: true }, { x: STEP.x, z: STEP.z, y: STEP.top, rock: false }]) {
+      let stuck = 0;
       for (let k = 0; k < 16; k++) {
-        const a = (k / 16) * Math.PI * 2, b: Body = { ...from, vy: 0, grounded: true };
+        const a = (k / 16) * Math.PI * 2, b: Body = { x: from.x, z: from.z, y: from.y, vy: 0, grounded: true };
         // she keeps walking the same way (not arriving at a point): off the edge, down, over the springy cap if it is there
         const tx = from.x + Math.sin(a) * 60, tz = from.z + Math.cos(a) * 60;
         let t = 0;
         for (; t < 30 * 60; t++) { step(b, tx, tz, false); if (b.grounded && Math.abs(b.y - height(b.x, b.z)) < 0.05) break; }
-        expect(t, `from ${from.y.toFixed(1)} in direction ${k}: stuck at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}, ${b.y.toFixed(2)}`).toBeLessThan(30 * 60);
+        if (t >= 30 * 60) { stuck++; if (!from.rock || Math.abs(Math.atan2(Math.sin(a - outward), Math.cos(a - outward))) < Math.PI / 2) expect.fail(`from ${from.y.toFixed(1)} in direction ${k}: stuck at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}, ${b.y.toFixed(2)}`); }
       }
+      expect(stuck, from.rock ? 'into the ring only' : 'none off the cap').toBeLessThanOrEqual(from.rock ? 8 : 0);
     }
   });
   it('the stems hold her off but let her over the low cap once she is up', () => {

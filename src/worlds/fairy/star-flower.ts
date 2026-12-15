@@ -13,7 +13,7 @@ import { height } from './terrain';
 
 /** Where the flower stands (its stem; the head is HEAD_H over it) and the radius of its stem (she is held off it). */
 export const FLOWER = { x: 6.5, z: 3.5, stem: 0.55 } as const;
-export const HEAD_H = 3.6;
+export const HEAD_H = 2.8;
 /** m: how near the flower the button shows. */
 export const BUTTON_R = 3.4;
 

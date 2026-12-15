@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GRAVITY } from '../../core/tuning';
-import { REACH_ROCK, rockTops } from './hiding';
+import { REACH_ROCK, gladeRocks, rockTops } from './hiding';
 import { GLADE } from './layout';
 import { STEP_UP } from './collect';
 import { colliders, height } from './terrain';
@@ -57,6 +57,10 @@ export function springAt(x: number, z: number): number | null {
 
 /** The stems hold her off (a cap's lets her over it once she is up there, as a stump's); the tall one's cap is above her head. */
 export function mushroomColliders(): void {
+  // the rock they lead to: its body holds her off like the other rocks' (./secrets.ts), but only below its top - from a cap
+  // she hops onto it, and a rock that blocked her at its whole radius would keep her off a top she cannot stand on from beside
+  const k = rock(), body = gladeRocks()[REACH_ROCK];
+  colliders.push({ x: k.x, z: k.z, r: body.r * 0.9, top: k.top - STEP_UP });
   for (const c of CAPS) colliders.push({ x: c.x, z: c.z, r: c.spring === null ? 0.4 : c.r, top: c.top - STEP_UP });
 }
 
@@ -88,10 +92,14 @@ export function mushroomGeometry(): THREE.BufferGeometry {
 }
 
 /** The mushrooms in the scene (one draw call) and their stems among the colliders. */
+export const placed: { mesh: THREE.Mesh | null } = { mesh: null };
+/** m: the mushrooms are drawn from this near (the star flower's frame turns them on and off, ./star-flower-play.ts). */
+export const DRAW_R = 55;
 export function buildMushrooms(scene: THREE.Scene): THREE.Mesh {
   mushroomColliders();
   const mesh = new THREE.Mesh(mushroomGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }));
   mesh.name = 'springy-mushrooms'; mesh.castShadow = false; mesh.receiveShadow = true;
   scene.add(mesh);
+  placed.mesh = mesh;
   return mesh;
 }
