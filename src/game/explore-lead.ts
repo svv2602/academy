@@ -9,7 +9,8 @@ import { setExploreRow } from '../ui/explore';
 import { actionShown, actionsNow, cardsBusy, chooseGoal, goalKey, goalNow, withdrawGoal } from '../ui/explore-choice';
 import { cardsHeld } from '../ui/choice-card';
 import { calmScreen } from './say-later';
-import { askOf, askStage, remindNow } from './potion-ask';
+import { offers } from './offers';
+import { askOf, askStage, remindDue, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 import { wingsNow } from './world-wings';
 import { wingsLead } from './wings-lead';
@@ -84,7 +85,8 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     const w = meta();
     return !!w && !!now && g.ws.final && g.save.freeArches !== true && gatesArch(w) && !halfExplored(now);
   };
-  const say = (key: (typeof EXPLORE_WORDS)[keyof typeof EXPLORE_WORDS]) => { g.ws.flags[key] = true; g.persist(); void g.speech.line(key, 'hint', 6000); };
+  // marked told only when it really starts: the guard (./offers.ts) may hold it, a line the planner turns away is asked again
+  const say = (key: (typeof EXPLORE_WORDS)[keyof typeof EXPLORE_WORDS]) => g.speech.later(key, 6000, { life: Infinity, offer: 'word', then: (said) => { if (said) { g.ws.flags[key] = true; g.persist(); } } });
   const near = new THREE.Vector3();
   // ---- the two goals (EXPLORE_GOALS) ----
   const goals: ExploreLead['goals'] = { open: false, goal: null, declined: false };
@@ -113,11 +115,11 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     }
     if (goals.open || (wait -= dt) > 0) return;
     // a calm moment, the place of the cards free (a trade or the dare is not covered)
-    if (!calm || cardsBusy() || cardsHeld() || actionShown()) return;
+    if (!calm || cardsBusy() || cardsHeld() || actionShown() || !offers.may('card')) return;
     if (goals.declined && now.got <= declinedAt) return;
     const two = twoGoals(g.hero.root.position, places());
     if (!two.length) return;
-    goals.open = true; goals.declined = false; actionsAt = actionsNow();
+    goals.open = true; goals.declined = false; actionsAt = actionsNow(); offers.took('card');
     void g.speech.line('explore_where', 'hint', 6000);
     void chooseGoal(two.map((x) => x.kind)).then((i) => {
       goals.open = false;
@@ -140,7 +142,11 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       const f = g.ws.flags;
       // a hint remembered: the potion its resident wanted can be brewed now
       const a = askOf(g.worldId);
-      if (a && remindNow(g.save, g.ws, a)) { g.persist(); void g.speech.line(`remember_${a.who}` as SpokenKey, 'hint', 6000); return; }
+      // the reminder is marked told only when it really starts (the guard may hold it: ./offers.ts)
+      if (a && remindDue(g.save, g.ws, a)) {
+        g.speech.later(`remember_${a.who}` as SpokenKey, 6000, { life: Infinity, offer: 'word', then: (said) => { if (said) { remindNow(g.save, g.ws, a); g.persist(); } } });
+        return;
+      }
       if (fullyExplored(now)) { if (f[EXPLORE_WORDS.full] !== true) say(EXPLORE_WORDS.full); return; }
       if (g.save.freeArches === true || !gatesArch(w) || !g.ws.final) return;
       if (!halfExplored(now)) {

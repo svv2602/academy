@@ -154,7 +154,7 @@ function host(save: Save = defaultSave()) {
     scene: new THREE.Scene(), save, ws, world: { id: 'fairy', mystery: { spots: SPOTS } },
     ground: { resolve: () => {} }, groundY: () => 0,
     hero: { root: new THREE.Object3D() }, cam: { focus: null }, sparks: { burst: vi.fn() },
-    speech: { line: async (k: string) => { lines.push(k); }, english: async (id: string) => { lines.push(`en ${id}`); } },
+    speech: { line: async (k: string) => { lines.push(k); }, later: (k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { lines.push(k); o?.then?.(true); }, english: async (id: string) => { lines.push(`en ${id}`); } },
     task: (open: () => Promise<TaskResult>) => open(), hooksFor: () => ({}),
     plan: { runTask: async (type: string, level: number) => { asked.push(type); levels.push(level); return answer; } }, rng: Math.random,
     addStars: vi.fn(), above: (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy), praise: async () => {}, persist: vi.fn(),

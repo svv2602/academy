@@ -450,7 +450,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     wordAsked = true;
     g.speech.later(word.line as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { wordAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
+      offer: 'world', then: (said) => { if (!said) { wordAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
     });
   };
   stepDone = dialogue.stepDone;

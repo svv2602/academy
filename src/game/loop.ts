@@ -21,6 +21,7 @@ import { createPlayer, spotOrder, type Spot } from './player';
 import { tickPlayTime } from './playtime';
 import { tickSession } from './session';
 import { calmScreen } from './say-later';
+import { offers } from './offers';
 import { storyOf } from './story';
 import { suppliesOf } from './supplyfx';
 import { exploreLeadOf } from './explore-lead';
@@ -95,6 +96,8 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
   };
   const waiting: (() => void)[] = [];
 
+  offers.read({ save: () => g.save, busy: () => g.busy });
+
   function frame() {
     requestAnimationFrame(frame);
     // The picture is lost (src/core/contextloss.ts): the frame is not played, as on a hidden page - the time of the
@@ -134,6 +137,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     suppliesOf(g)?.update(dt, time, canMove);
     // The words of events that wait for a quiet moment (VOICE-17, src/core/voice.ts): after everything that may have put
     // one in this frame; they start only on a screen that is the heroine's (./say-later.ts).
+    offers.tick(dt, g.started() && !g.paused && !document.hidden);   // the window between two offers of the game's own (./offers.ts)
     tickLater(dt, calmScreen(g, canMove));
     riddleDayOf(g)?.update(dt, canMove);     // the funny word problem of the day: the cat's card (src/game/riddle-day.ts)
     giftsOf(g)?.update(dt, canMove);         // a gift earned by a task: the card of three (src/game/gift-card.ts)

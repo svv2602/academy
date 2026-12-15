@@ -38,6 +38,9 @@ export function gladeWords(g: Game, indoors: () => boolean = () => false): Glade
     if (indoors()) { held.set(key, hold); return; }
     waiting.add(key);
     g.speech.later(key as SpokenKey, hold, {
+      // the hellos of the place are the cat's own call: they wait for the finale of the first world (./offers.ts); what answers
+      // something she did (a guest came, a gift) is no offer
+      offer: key === 'glade_hello_1' || key === 'glade_hello_2' ? 'world' : undefined,
       // no `still`: a word with it is not one of the few that may wait, and the cat would say every one in a row
       life: Infinity,
       then: (done) => {

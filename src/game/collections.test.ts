@@ -166,7 +166,7 @@ function host(def: CollectDef | undefined) {
   const g = {
     scene: new THREE.Scene(), save, ws, world: { id: 'fairy', collect: def }, ground: {}, groundY: () => 0,
     hero: { root: new THREE.Object3D() }, sparks: { burst: vi.fn() },
-    speech: { line: async (k: string) => { lines.push(k); }, later: (k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { lines.push(k); o?.then?.(true); } },
+    speech: { line: async (k: string) => { lines.push(k); }, later: (k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { if (!voiceFree.now) return; lines.push(k); o?.then?.(true); } },
     addStars: vi.fn(), above: (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy), persist: vi.fn(),
   };
   g.hero.root.position.set(100, 0, 100);          // away from every find

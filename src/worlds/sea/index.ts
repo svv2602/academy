@@ -635,7 +635,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     wordAsked = true;
     g.speech.later(word.line as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { wordAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
+      offer: 'world', then: (said) => { if (!said) { wordAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
     });
   };
   let swamFrom: THREE.Vector3 | null = null, swum = 0, quiet = 0;   // where she was a frame ago; m swum since the cat spoke of his bubble

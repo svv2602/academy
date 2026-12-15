@@ -434,7 +434,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     seasonSaid = true;
     g.speech.later(word.line as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { seasonSaid = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
+      offer: 'world', then: (said) => { if (!said) { seasonSaid = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
     });
   };
 

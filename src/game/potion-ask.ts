@@ -70,6 +70,10 @@ export function markHint(ws: Pick<WorldState, 'flags'>, a: PotionAsk): void { ws
  * As she comes into the resident's world (`ws` its part): the cat's reminder is due - the resident hinted, the potion
  * can be brewed now, not reminded yet. Marks it reminded: said once.
  */
+export function remindDue(s: Pick<Save, 'worlds'>, ws: Pick<WorldState, 'flags'>, a: PotionAsk): boolean {
+  return ws.flags[`potion_hint_${a.who}`] === true && ws.flags[`potion_told_${a.who}`] !== true && askStage(s, a) === 'ask';
+}
+
 export function remindNow(s: Pick<Save, 'worlds'>, ws: Pick<WorldState, 'flags'>, a: PotionAsk): boolean {
   if (ws.flags[`potion_hint_${a.who}`] !== true || ws.flags[`potion_told_${a.who}`] === true || askStage(s, a) !== 'ask') return false;
   ws.flags[`potion_told_${a.who}`] = true;

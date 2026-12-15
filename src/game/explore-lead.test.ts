@@ -26,7 +26,7 @@ function game(id: string, glimmer: THREE.Vector3[] = []) {
   const save = defaultSave(), ws = worldState(save, id), lines: string[] = [];
   const g = {
     worldId: id, save, ws, busy: false, started: () => true, persist: vi.fn(),
-    speech: { line: (k: string) => { lines.push(k); return Promise.resolve(); } },
+    speech: { line: (k: string) => { lines.push(k); return Promise.resolve(); }, later: (k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { lines.push(k); o?.then?.(true); } },
     hero: { root: new THREE.Object3D() }, collect: { unfound: () => [new THREE.Vector3(20, 0, 0)] }, mystery: { unsolved: () => [new THREE.Vector3(0, 0, 30)] },
   };
   const lead = installExploreLead(g as unknown as Game, { glimmer: () => glimmer });

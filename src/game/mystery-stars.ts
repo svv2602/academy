@@ -197,7 +197,7 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
       // is open, and a day marked as told then would never hear of its stars (seen in the whole session of the
       // walkthrough, 2026-12-02). So the day is told only when the line starts; until then it waits for a quiet moment.
       const state = mysteryOf(g.ws, shownDay);
-      if (canMove && !state.told && unsolvedPos.length && quiet()) { state.told = true; g.persist(); void g.speech.line('mystery_day', 'hint', 4000); }
+      if (canMove && !state.told && unsolvedPos.length && quiet()) g.speech.later('mystery_day', 4000, { life: 20, offer: 'word', then: (said) => { if (said) { state.told = true; g.persist(); } } });
     },
     dispose: () => {
       gone = true;

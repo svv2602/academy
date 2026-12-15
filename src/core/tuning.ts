@@ -137,6 +137,13 @@ export const GUIDE = {
 } as const;
 
 /**
+ * The window between two offers the game makes by itself (src/game/offers.ts; the customer's word of 2026-12-15: the
+ * first minutes lead the child to one thing, nothing interrupts the story): game seconds - not paused, not in a menu -
+ * that must pass after one before the next may come. One constant for every kind of offer.
+ */
+export const OFFER_WINDOW_S = 180;
+
+/**
  * The steps «things → picture → numbers» of the number tasks (src/game/tasks/cpa.ts, the customer's word of 2026-11-27:
  * «да, делаем всё»): the step of each world - 1 the things as they are, 2 a picture that does not give the answer
  * away, 3 the numbers - and the level of a skill at or under which the task comes a step lower (CPA_LOW). A world not

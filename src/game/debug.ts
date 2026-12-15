@@ -1,3 +1,4 @@
+import { offers, type OfferKind } from './offers';
 import * as THREE from 'three';
 import type { SeasonThing } from './hero-season';
 import { RECIPES, WORLD_POTIONS, kindsOfRecipe, makesOf, shownRecipes } from './cauldron';
@@ -151,6 +152,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
   moreAuto.always = false;
   try { if (sessionStorage.getItem(MORE_LET) === '1') moreAuto.always = null; } catch { /* ignore */ }
+  offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
   riddleDayState.held = true;
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
   giftsState.held = true;
@@ -281,6 +283,15 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       /** The height of the ground there, as the prints are laid on it (WorldGround.height). */
       height: (x: number, z: number) => g.ground.height(x, z),
       age: (s: number) => heroPrintsOf(g)?.age(s),
+    },
+    /** The guard of the offers the game makes by itself (src/game/offers.ts): off under ?debug until the walkthrough turns it on. */
+    offers: {
+      on: () => { offers.on = true; offers.reset(); },
+      off: () => { offers.on = false; },
+      /** An offer of `kind` taken at once, as a shown card would (the window closes). */
+      take: (kind: OfferKind) => offers.took(kind),
+      may: (kind: OfferKind) => offers.may(kind),
+      state: () => offers.state(),
     },
     riddleDay: {
       get held() { return riddleDayState.held; },

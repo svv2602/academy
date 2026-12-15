@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
 import { WORLD_POTIONS } from './cauldron';
-import { POTION_ASKS, askBy, askOf, askStage, canGive, givePotion, markHint, promises, remindNow } from './potion-ask';
+import { POTION_ASKS, askBy, askOf, askStage, canGive, givePotion, markHint, promises, remindDue, remindNow } from './potion-ask';
 import { WORLD_OF_POTION } from './shop';
 import { exploreOf, halfExplored } from './explore';
 import type { ArtifactWorld } from './artifacts';
@@ -63,6 +63,16 @@ describe('the hint, the promise, the reminder, the ask', () => {
     expect(promises(s)).toEqual([]);                     // brewable now: no longer a promise, a recipe
     expect(remindNow(s, ws, mudrena)).toBe(true);
     expect(remindNow(s, ws, mudrena)).toBe(false);       // once
+  });
+
+  it('the reminder is due without being marked: the guard may hold it, and it is marked told only by remindNow (when it starts)', () => {
+    const s = open('fairy', 'hub', 'forest', 'sea'), mudrena = askBy('mudrena')!, ws = s.worlds.forest;
+    markHint(ws, mudrena);
+    expect(remindDue(s, ws, mudrena)).toBe(true);
+    expect(remindDue(s, ws, mudrena)).toBe(true);       // asked twice, still due: nothing was marked
+    expect(ws.flags.potion_told_mudrena).toBeUndefined();
+    expect(remindNow(s, ws, mudrena)).toBe(true);
+    expect(remindDue(s, ws, mudrena)).toBe(false);
   });
 
   it('no hint, no reminder: the sea open before she met Mudrena - the ask straight away, nothing to remind of', () => {

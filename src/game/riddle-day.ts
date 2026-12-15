@@ -24,6 +24,7 @@ import { TALES, type Tale } from '../s3/riddle-tales';
 import type { Game } from './context';
 import { dayKey } from './playtime';
 import { calmScreen } from './say-later';
+import { offers } from './offers';
 import { levelFor, recordTask } from './skills';
 import { riddleExample, talesFor } from './tasks/riddle';
 import { capsOf } from './tasks/number-cap';
@@ -115,7 +116,7 @@ export function installRiddleDay(g: Game): RiddleDay {
   const offer = (day: string) => {
     const story = storyOfDay(g.save, day);
     mark(day, story.id);                // the story of the day from now on, whatever comes between
-    open = true; actionsAt = actionsNow();
+    open = true; actionsAt = actionsNow(); offers.took('card');
     void g.speech.line('riddle_offer', 'hint', 6000);
     void chooseOne(RIDDLE_DAY_CARD, [{ id: 'riddleDayYes', icon: '🧩', text: t('dare_yes') }]).then(async (i) => {
       open = false; calm = 0;
@@ -135,7 +136,7 @@ export function installRiddleDay(g: Game): RiddleDay {
         return;
       }
       const today = riddleDayToday();
-      const due = !playing && !riddleDayState.held && RIDDLE_DAY_PLACES.includes(g.worldId) && g.started() && riddleDayDue(g.save, today);
+      const due = !playing && !riddleDayState.held && offers.may('card') && RIDDLE_DAY_PLACES.includes(g.worldId) && g.started() && riddleDayDue(g.save, today);
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
       if ((calm += dt) >= (riddleDayState.wait ?? RIDDLE_DAY_WAIT_S)) offer(today);
     },

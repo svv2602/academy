@@ -389,7 +389,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     winterAsked = true;
     g.speech.later(`fairy_${wordSeason}` as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [wordKey]: true }; g.persist(); },
+      offer: 'world', then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [wordKey]: true }; g.persist(); },
     });
   };
   // ---------- the world's parts of the frame (src/game/loop.ts calls them in its order) ----------

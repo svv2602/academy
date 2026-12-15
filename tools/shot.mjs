@@ -7067,7 +7067,19 @@ async (ids) => {
           const read = await g(() => document.getElementById('riddleText').textContent);
           if (!/\d/.test(read) || read.length < 20) fail(`the story "${solvedId}" read again shows "${read}"`);
           await closeBook();
-          said = `riddle of the day: offered (riddle_offer), put off with ✕, the next day solved (+3 ⭐, «Задачі» +1, kept on the device), none again, none with the clock back; after a reload "${solvedId}" lies in the book and reads again`;
+          // ---- the guard of the offers the game makes by itself (src/game/offers.ts): off under ?debug, turned on here. One offer
+          // takes the window of OFFER_WINDOW_S of game time: a card due inside it is held, not lost; the window open, it comes ----
+          await g(() => { delete __game.save.riddleDay; __game.riddleDay.day('2026-12-20'); __game.riddleDay.wait(1); __game.riddleDay.release(); __game.offers.on(); __game.offers.take('card'); });
+          if (await gameUntil(cardUp, null, 6)) fail('the guard let a card in inside the window of an offer taken a moment ago');
+          const closed = await g(() => __game.offers.state());
+          if (!closed.on || closed.taken.join() !== 'card' || closed.since > 20) fail(`the guard inside its window: ${JSON.stringify(closed)}`);
+          await g(() => __game.offers.on());   // the window open again
+          if (!(await gameUntil(cardUp, null, 20))) fail(`the window open, the card held did not come in 20 s of game time: ${JSON.stringify([await st(), await g(() => __game.offers.state())])}`);
+          const opened = await g(() => __game.offers.state());
+          if (opened.taken.join() !== 'card') fail(`the card took the window once, not ${JSON.stringify(opened)}`);
+          await tapOn('#riddleDayNo').catch((e) => fail(`its ✕ cannot be pressed: ${why(e)}`));
+          await g(() => __game.offers.off());
+          said = `riddle of the day: offered (riddle_offer), put off with ✕, held by the guard inside the window of another offer and let in when it opened, the next day solved (+3 ⭐, «Задачі» +1, kept on the device), none again, none with the clock back; after a reload "${solvedId}" lies in the book and reads again`;
         } finally {
           await g((w) => { __game.riddleDay.hold(); __game.riddleDay.day(null); __game.riddleDay.wait(null); if (w.mark) __game.save.riddleDay = w.mark; else delete __game.save.riddleDay; }, was);
         }

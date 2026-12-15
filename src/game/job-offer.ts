@@ -26,6 +26,7 @@ import type { Game } from './context';
 import { giftsOf } from './gift-card';
 import { dayKey } from './playtime';
 import { calmScreen } from './say-later';
+import { offers } from './offers';
 import { levelFor, recordTask } from './skills';
 import { jobOf } from './tasks/jobs';
 import { capsOf } from './tasks/number-cap';
@@ -115,7 +116,7 @@ export function installJobs(g: Game): Jobs {
   };
 
   const offer = () => {
-    offered = true; open = true; actionsAt = actionsNow();
+    offered = true; open = true; actionsAt = actionsNow(); offers.took('card');
     draw();
     void g.speech.line(own ? 'glade_garden_offer' : 'glade_order_offer', 'hint', 6000);
     void chooseOne(JOB_CARD, [{ id: 'jobYes', icon: '🔨', text: t('dare_yes') }]).then(async (i) => {
@@ -136,7 +137,7 @@ export function installJobs(g: Game): Jobs {
         if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(JOB_CARD.id)) withdrawCard(JOB_CARD.id);
         return;
       }
-      const due = !playing && !offered && !jobsState.held && g.worldId === JOB_PLACE && g.started()
+      const due = !playing && !offered && !jobsState.held && offers.may('card') && g.worldId === JOB_PLACE && g.started()
         && jobsSolved(ws(), jobsToday()) < JOBS_A_DAY;
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
       if ((calm += dt) >= (jobsState.wait ?? JOB_WAIT_S)) offer();

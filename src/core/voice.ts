@@ -222,7 +222,7 @@ export const LATER_QUIET = 0.4;
  * through a task solved at the place, as long as she is there), and its owner asks for it again when it is true anew.
  * It is not one of the LATER_MAX: it neither crowds a word of a moment out nor gives its place to one.
  */
-export interface Later { id: string; start: () => void; life?: number; still?: () => boolean; then?: (said: boolean) => void }
+export interface Later { id: string; start: () => void; life?: number; still?: () => boolean; then?: (said: boolean) => void; may?: () => boolean }
 const laterQueue: (Later & { left: number })[] = [];
 /** s of game time the quiet has lasted (the heroine free, nothing sounding, a hint allowed), as of the last frame. */
 let quietFor = 0;
@@ -243,7 +243,7 @@ export const waitingLines = (): string[] => laterQueue.map((w) => w.id);
  * (`tickLater`). A line of the same id that waits already is not put in twice.
  */
 export function sayLater(l: Later): void {
-  if (!laterQueue.length && quietFor >= LATER_QUIET && sounding === null && willSay('hint')) { quietFor = 0; l.then?.(true); l.start(); return; }
+  if (!laterQueue.length && quietFor >= LATER_QUIET && sounding === null && willSay('hint') && (!l.may || l.may())) { quietFor = 0; l.then?.(true); l.start(); return; }
   if (laterQueue.some((w) => w.id === l.id)) return;
   // the room is for the words of moments: a word of something that lasts (`still`) waits beside them - it takes no
   // place of the three, crowds nobody out and is never crowded out (one a place at most: an id waits once)
@@ -268,7 +268,10 @@ export function tickLater(dt: number, free: boolean): void {
     laterQueue.splice(i, 1); (stale ? laterLog.stale : laterLog.expired).push(w.id); w.then?.(false);
   }
   if (quietFor < LATER_QUIET || !laterQueue.length) return;
-  const w = laterQueue.shift()!;
+  // a word that may not be said now (the offers' guard, src/game/offers.ts) waits in its place; the next one that may goes
+  const at = laterQueue.findIndex((x) => !x.may || x.may());
+  if (at < 0) return;
+  const [w] = laterQueue.splice(at, 1);
   quietFor = 0; laterLog.said.push(w.id); w.then?.(true); w.start();
 }
 

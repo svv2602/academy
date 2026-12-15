@@ -408,7 +408,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     winterAsked = true;
     g.speech.later('hub_winter' as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [HUB_WINTER_KEY]: true }; g.persist(); },
+      offer: 'world', then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [HUB_WINTER_KEY]: true }; g.persist(); },
     });
   };
   const customs = L.carolers ? createCustoms({ g, free: () => freeNow && !final?.on() && !gift?.on() && !amuletDue(save) }, L.carolers, scope) : null;

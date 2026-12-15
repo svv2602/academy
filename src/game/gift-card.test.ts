@@ -12,6 +12,7 @@ import { lang, setLang, t } from '../ui/strings';
 import { PLANTS } from './build/plants';
 import type { Game } from './context';
 import { DOMINO_MAX, DOMINO_START, GIFTS, KIT_KINDS, OFFER, kitOf, giftId, isSeed, type Gift } from './gifts';
+import { offers } from './offers';
 import { GIFT_CARD, GIFT_WAIT_S, SEASON_CARD, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
 
 const ALL: Gift[] = [...Object.values(GIFTS).flat().map((part) => ({ part })), ...PLANTS.map((seed) => ({ seed }))];
@@ -62,6 +63,18 @@ describe('the card (installGifts)', () => {
     const settle = () => new Promise<void>((r) => { setTimeout(r, 0); });
     return { g, save, gifts, tick, card, buttons, settle };
   }
+
+  it('an earned gift is no offer of the guard: inside the window it still comes - and takes the window', () => {
+    const h = game('forest');
+    offers.on = true; offers.reset(); offers.read({ save: () => h.save, busy: () => false });
+    offers.took('card');
+    expect(offers.may('card')).toBe(false);
+    expect(h.gifts.owe()).toBe(true);
+    h.tick(Math.ceil(GIFT_WAIT_S));
+    expect(h.buttons().length).toBe(OFFER);
+    expect(offers.state().taken).toEqual(['card', 'gift']);
+    offers.on = true; offers.reset();
+  });
 
   it('none owed - no card; owed - after a calm while the card of three gifts of the world she is in', () => {
     const h = game();

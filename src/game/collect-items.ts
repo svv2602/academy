@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfx } from '../core/audio';
-import { willSay } from '../core/voice';
 import type { Game } from './context';
 import { addToStash } from './stash';
 import { showPicture } from '../ui/picture';
@@ -423,7 +422,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
           // told only once the planner takes it: while another line sounds she is told when it is over, not never today;
           // and only once she can walk - under the start screen (the frame runs there too) nobody would hear it, and it
           // would count as told
-          if (canMove && !regrowTold(g.ws, grownDay) && willSay('hint')) { markRegrowTold(g.ws, grownDay); g.persist(); void g.speech.line('regrow_hi', 'hint', 4000); }
+          if (canMove && !regrowTold(g.ws, grownDay)) g.speech.later('regrow_hi', 4000, { life: 20, offer: 'word', then: (said) => { if (said) { markRegrowTold(g.ws, grownDay); g.persist(); } } });
         }
         if (canMove && reaches('run', r.pos, hp, scale, floor)) takeGrown(r);
       }

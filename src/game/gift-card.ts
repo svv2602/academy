@@ -29,6 +29,7 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard 
 import { isSharedKey, t, tf, type Key } from '../ui/strings';
 import type { Game } from './context';
 import { calmScreen } from './say-later';
+import { offers } from './offers';
 import { GIFTS, PLACE, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, partsOf, payDominoStart, payReserveGifts, paySeasonGifts, worldGiftDue, type Gift } from './gifts';
 import { SEASON_SHAPES } from './build/season-gifts';
 import { RESERVE_SHAPES } from './build/reserve-gifts';
@@ -103,7 +104,7 @@ export function installGifts(g: Game): Gifts {
     if (giftsState.pretend) drawn = { world, three: giftsState.pretend.map(giftOf) };
     else if (drawn?.world !== world) drawn = { world, three: offerOf(g.save, world, Math.random) };
     const three = drawn.three;
-    open = true; actionsAt = actionsNow();
+    open = true; actionsAt = actionsNow(); offers.took('gift');
     void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: giftText(x), data: { gift: giftId(x) } }))).then((i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; return; }          // taken away: the same three at the next calm moment
@@ -116,7 +117,7 @@ export function installGifts(g: Game): Gifts {
 
   const showSeason = () => {
     const kind = season[0];
-    open = true; actionsAt = actionsNow();
+    open = true; actionsAt = actionsNow(); offers.took('gift');
     const name = giftText({ part: kind });
     void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: `<img src="${iconOf(kind)}" alt="" draggable="false">`, text: `${t('season_gift')} ${name}`, data: { gift: kind } }]).then((i) => {
       open = false; calm = 0;

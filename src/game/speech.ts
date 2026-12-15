@@ -1,5 +1,6 @@
 import { say, sayLater, speaking, stopVoice, volume, willSay, type Priority, type Spoken } from '../core/audio';
 import { ownVoice } from '../core/voice';
+import { offers, type OfferKind } from './offers';
 import { lang, voiceText, type Key, type SpokenKey } from '../ui/strings';
 import { isQuestion } from './tasks/condition';
 import { bubble, bubbleEnglish } from '../ui/ui';
@@ -33,7 +34,7 @@ export interface Speech {
    * that lasts (a place she stands at) - it leaves the queue once this says no; `then(said)`: it started, or it was
    * dropped unsaid (waited too long, its subject ended, the world left) - a flag "told" belongs there.
    */
-  later(key: SpokenKey, hold?: number, o?: { life?: number; still?: () => boolean; then?: (said: boolean) => void }): void;
+  later(key: SpokenKey, hold?: number, o?: { life?: number; still?: () => boolean; then?: (said: boolean) => void; offer?: 'word' | 'world' }): void;
   /**
    * A task given (the customer's «делаем, старые удаляем» of 2026-12-11): its condition is read, not said - who gives it
    * says a general line (`TASK_GO`; the cat `CAT_GO`, a funny word problem's `t_riddle` when `riddle`). `cond`: the text
@@ -91,8 +92,16 @@ export function createSpeech(): Speech {
     const key: SpokenKey = ownVoice(speaker) ? TASK_GO[goTurn++ % TASK_GO.length] : riddle ? 't_riddle' : CAT_GO;
     return line(key, pri, 0, speaker, onPanel ? undefined : cond);
   };
-  const later = (key: SpokenKey, hold = 0, o: { life?: number; still?: () => boolean; then?: (said: boolean) => void } = {}) =>
-    sayLater({ id: key, life: o.life, still: o.still, then: o.then, start: () => { void line(key, 'hint', hold); } });
+  // `offer`: the word is something the game says by itself (src/game/offers.ts) - it waits while the guard says no, and takes
+  // the window only when it really starts
+  const later = (key: SpokenKey, hold = 0, o: { life?: number; still?: () => boolean; then?: (said: boolean) => void; offer?: Exclude<OfferKind, 'card' | 'gift'> } = {}) => {
+    const kind = o.offer;
+    sayLater({
+      id: key, life: o.life, still: o.still, may: kind ? () => offers.may(kind) : undefined,
+      then: kind ? (said) => { if (said) offers.took(kind); o.then?.(said); } : o.then,
+      start: () => { void line(key, 'hint', hold); },
+    });
+  };
   const muted = () => volume.voice === 0;
   const hintLine = (key: SpokenKey, text?: string) => (muted() ? say(key, voiceText(key), 'task') : line(key, 'task', 0, undefined, text));
   const screen = (ask: ScreenAsk, speaker = '📖') => {
