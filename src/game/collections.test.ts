@@ -39,6 +39,18 @@ describe('how high she reaches (PLAY-25, the physics of src/game/player.ts)', ()
     }
   });
 
+  it('the numbers of the finds left are the old ones (a save keeps its `found`): the drops that hung up high were the last of each list', () => {
+    // the lengths with the three rainbow drops taken off the end; the pieces of the picture (or the feathers) are the last
+    const kept: Record<string, [number, string]> = { fairy: [30, 'piece'], forest: [21, 'piece'], sea: [21, 'piece'], sweet: [21, 'piece'], sky: [18, 'piece'] };
+    for (const [id, [n, last]] of Object.entries(kept)) {
+      const items = WORLDS.find((w) => w.id === id)!.collect!.items;
+      expect(items.length, id).toBe(n);
+      expect(items[n - 1].kind, id).toBe(last);
+    }
+    expect(HUB_COLLECT.items.length).toBe(6);
+    expect(HUB_COLLECT.items.every((i) => i.kind === 'treefeather')).toBe(true);
+  });
+
   it('a jump rises 1.2 m, with the jumping potion twice that', () => {
     expect(jumpApex(NORMAL, GRAVITY)).toBeCloseTo(1.2, 1);
     expect(jumpApex(POTION, GRAVITY) / jumpApex(NORMAL, GRAVITY)).toBeCloseTo(2, 5);
