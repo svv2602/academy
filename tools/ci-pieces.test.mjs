@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, PASS_LONGEST_SECONDS, PASS_MEASURED, PASS_SECONDS, PASS_START_S, SESSION_MEASURED, SESSION_SECONDS, SESSION_SETUP_MIN, SESSION_SLOWEST, SLOWEST_RUNNER, WORLDS_SHARE, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
+import { allJobs, JOBS_PAGE, PAGE_TRIES, RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, PASS_LONGEST_SECONDS, PASS_MEASURED, PASS_SECONDS, PASS_START_S, SESSION_MEASURED, SESSION_SECONDS, SESSION_SETUP_MIN, SESSION_SLOWEST, SLOWEST_RUNNER, WORLDS_SHARE, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
 import { GROUPS, PIECES, piecesOf } from './e2e-saves.mjs';
 import { PACK_IDS } from './world-files.mjs';
 import { SIZES, WORLDS, worldFiles } from './world-pieces.mjs';
@@ -547,8 +547,9 @@ describe('tools/ci-pieces.mjs from the command line', () => {
   }, 60000);
 
   const answers = (o) => ({ FAKE_GH: JSON.stringify(o) });
-  const jobsAll = { jobs: [{ name: 'plan', conclusion: 'success' }, ...PLAYING_JOBS.map((name) => ({ name, conclusion: 'success' })), { name: 'check', conclusion: 'success' }] };
-  const jobsLess = { jobs: [{ name: 'plan', conclusion: 'success' }, { name: 'walk', conclusion: 'skipped' }, { name: 'check', conclusion: 'success' }] };
+  const withCount = (o) => ({ ...o, total_count: o.jobs.length });
+  const jobsAll = withCount({ jobs: [{ name: 'plan', conclusion: 'success' }, ...PLAYING_JOBS.map((name) => ({ name, conclusion: 'success' })), { name: 'check', conclusion: 'success' }] });
+  const jobsLess = withCount({ jobs: [{ name: 'plan', conclusion: 'success' }, { name: 'walk', conclusion: 'skipped' }, { name: 'check', conclusion: 'success' }] });
   const runOf = (id, sha, o = {}) => ({ id, event: 'push', status: 'completed', conclusion: 'success', head_branch: 'run/work', head_sha: sha, ...o });
 
   it('plan: a push to dev whose commit was played whole on its branch plays nothing again - basis (a), the run is named', () => {
@@ -1661,5 +1662,55 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
     expect(check).toContain('          pattern: parts-*\n          path: worlds-parts-all');
     expect(check).toContain('          PLAN_WORLDS: ${{ needs.plan.outputs.worlds }}\n        run: node tools/ci-pieces.mjs parts worlds-parts-all\n');
     expect(check).toContain('          PLAN_JOBS: ${{ needs.plan.outputs.jobs }}\n        run: node tools/ci-pieces.mjs results e2e-results-all e2e-results\n');
+  });
+});
+
+describe('allJobs: the jobs of a run by pages of 30 (a page of 100 times out on a run of many jobs)', () => {
+  const job = (i) => ({ name: `job-${i}`, conclusion: 'success' });
+  /** The answers of GitHub for a run of `n` jobs: page p holds the jobs from (p - 1) * 30 on; `fail` says which tries of which page throw. */
+  const github = (n, fail = {}) => {
+    const calls = [];
+    const ask = (page) => {
+      calls.push(page);
+      const tries = calls.filter((c) => c === page).length;
+      if (fail[page] >= tries) throw new Error('HTTP 502');
+      return { total_count: n, jobs: Array.from({ length: Math.max(0, Math.min(JOBS_PAGE, n - (page - 1) * JOBS_PAGE)) }, (_, i) => job((page - 1) * JOBS_PAGE + i)) };
+    };
+    return { ask, calls };
+  };
+
+  it('79 jobs come in three pages, all of them, once each', () => {
+    const { ask, calls } = github(79);
+    const jobs = allJobs(ask);
+    expect(jobs).toHaveLength(79);
+    expect(new Set(jobs.map((j) => j.name)).size).toBe(79);
+    expect(calls).toEqual([1, 2, 3]);
+  });
+  it('a run of one page is one question; a run of exactly 60 is two, not three', () => {
+    expect(github(12).calls).toEqual([]);
+    const one = github(12); expect(allJobs(one.ask)).toHaveLength(12); expect(one.calls).toEqual([1]);
+    const two = github(60); expect(allJobs(two.ask)).toHaveLength(60); expect(two.calls).toEqual([1, 2]);
+  });
+  it('an error on the first try of a page is tried again, and the list is whole', () => {
+    const { ask, calls } = github(79, { 2: 1 });
+    expect(allJobs(ask)).toHaveLength(79);
+    expect(calls).toEqual([1, 2, 2, 3]);
+    const twice = github(79, { 3: PAGE_TRIES - 1 });
+    expect(allJobs(twice.ask)).toHaveLength(79);
+  });
+  it('a page that fails every try makes the list not whole: it throws (everything is played)', () => {
+    const { ask, calls } = github(79, { 2: PAGE_TRIES });
+    expect(() => allJobs(ask)).toThrow(/page 2 of the jobs was not given in 3 tries \(HTTP 502\)/);
+    expect(calls.filter((c) => c === 2)).toHaveLength(PAGE_TRIES);
+  });
+  it('an incomplete page (the jobs end before the count) and an answer of another shape throw too', () => {
+    expect(() => allJobs((page) => ({ total_count: 79, jobs: page === 1 ? Array.from({ length: 30 }, (_, i) => job(i)) : [] }))).toThrow('the jobs ended at 30 of 79');
+    expect(() => allJobs(() => ({ jobs: [job(1)] }))).toThrow('an answer without jobs and total_count');
+    expect(() => allJobs(() => ({ message: 'Not Found' }))).toThrow('was not given');
+  });
+  it('the program asks by pages of 30 with the page number, never per_page=100', () => {
+    const src = readFileSync(script, 'utf8');
+    expect(src).toContain('per_page=${JOBS_PAGE}&page=${page}');
+    expect(src).not.toContain('jobs?filter=latest&per_page=100');
   });
 });

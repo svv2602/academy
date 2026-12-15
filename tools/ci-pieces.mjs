@@ -819,6 +819,32 @@ export function rested(plan, rest) {
 /** How long one question to GitHub may take, ms: a question that hangs is a "no", not a job "plan" that hangs with it. */
 export const GH_TIMEOUT_MS = 10000;
 
+/** Jobs per page of the list of a run, and tries per page: GitHub answers pages of 30 in 4-5 s but gives no page of 100 for a run of many jobs (502, ETIMEDOUT). */
+export const JOBS_PAGE = 30, PAGE_TRIES = 3;
+
+/**
+ * Every job of a run, read by pages of JOBS_PAGE up to `total_count`, each page tried up to PAGE_TRIES times. `ask(page)`
+ * returns the parsed answer of GitHub ({ total_count, jobs }) or throws. A list that is not whole - a page that stays
+ * unanswered, an empty page before the count is reached, fewer jobs than the count - throws: it means "play everything".
+ */
+export function allJobs(ask) {
+  const jobs = [];
+  let total = null;
+  for (let page = 1; total === null || jobs.length < total; page++) {
+    let got = null, last = null;
+    for (let t = 0; t < PAGE_TRIES && !got; t++) {
+      try { got = ask(page); } catch (e) { last = e; }
+      if (got && (!Array.isArray(got.jobs) || !Number.isInteger(got.total_count))) { last = new Error('an answer without jobs and total_count'); got = null; }
+    }
+    if (!got) throw new Error(`page ${page} of the jobs was not given in ${PAGE_TRIES} tries (${lastLine(last?.message ?? last)})`);
+    total = got.total_count;
+    if (!got.jobs.length && jobs.length < total) throw new Error(`the jobs ended at ${jobs.length} of ${total}`);
+    jobs.push(...got.jobs);
+    if (page > 50) throw new Error('more than 50 pages of jobs');
+  }
+  return jobs;
+}
+
 /**
  * `rests` asked of GitHub with the token of the job (`gh api`, the permission "actions: read"). A question that fails
  * in any way - no such program, a refusal, an answer that is not JSON, no answer within the limit - is a "no".
@@ -836,7 +862,7 @@ function restsOnGitHub(env) {
   if (!Array.isArray(runs)) return { ok: false, basis: null, run: null, why: `GitHub did not list the runs of this commit${failed ? ` (${failed})` : ''}: everything is played` };
   return rests({ sha: env.CI_SHA, runId: env.GITHUB_RUN_ID, before: env.CI_BEFORE }, {
     runs,
-    jobsOf: (id) => api(`repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=100`).jobs,
+    jobsOf: (id) => allJobs((page) => api(`repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=${JOBS_PAGE}&page=${page}`)),
     beforeRuns: () => runsOf(env.CI_BEFORE),
   });
 }
