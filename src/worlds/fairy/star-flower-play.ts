@@ -51,7 +51,7 @@ export function flowerGeometry(): THREE.BufferGeometry {
     heads.push(paint(new THREE.SphereGeometry(0.62, 7, 5).scale(0.62, 1.15, 0.3).translate(0, 1.15, 0).rotateZ(-a), i % 2 ? C.petal : C.petal2));
   }
   const h = mergeGeometries(heads, false)!;
-  h.scale(1.3, 1.3, 1.3);   // a big flower: the landmark of the meadow, its head in the frame from the first steps
+  h.scale(1.5, 1.5, 1.5);   // a big flower: the landmark of the meadow, its head in the frame from the first steps
   h.rotateX(Math.PI / 2 - 0.5);   // the face up and towards the spawn, not straight up
   h.rotateY(0.55);
   h.translate(0, HEAD_H + 0.25, 0);

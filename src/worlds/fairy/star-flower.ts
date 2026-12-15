@@ -12,8 +12,8 @@ import { height } from './terrain';
  */
 
 /** Where the flower stands (its stem; the head is HEAD_H over it) and the radius of its stem (she is held off it). */
-export const FLOWER = { x: 6.5, z: 3.5, stem: 0.55 } as const;
-export const HEAD_H = 2.8;
+export const FLOWER = { x: 7.8, z: 1.2, stem: 0.55 } as const;
+export const HEAD_H = 3.3;
 /** m: how near the flower the button shows. */
 export const BUTTON_R = 3.4;
 
@@ -31,7 +31,7 @@ export const PRICE = 5;
  * pond's side, round, and back to the flower; the ground is the terrain's (`height`), the clearance is kept over it.
  */
 export const ARC: readonly (readonly [number, number, number])[] = [
-  [FLOWER.x, FLOWER.z, HEAD_H], [6, -4, 5.5], [7, -10.5, 7], [13, -7, 7.5], [24, -8.5, 7.5], [32, -2, 7], [31, 8, 6.5], [24, 16, 5], [14, 15, 4.2], [6, 13.5, 4], [0.5, 9, 3.5], [1.2, 4, 1.8], [FLOWER.x - 1.9, FLOWER.z - 1.3, 0.4],
+  [FLOWER.x, FLOWER.z, HEAD_H], [7.8, -4.5, 5.5], [7, -10.5, 7], [13, -7, 7.5], [24, -8.5, 7.5], [32, -2, 7], [31, 8, 6.5], [24, 16, 5], [14, 15, 4.2], [6, 13.5, 4], [0.5, 9, 3.5], [1.2, 4, 1.8], [FLOWER.x - 1.9, FLOWER.z - 1.3, 0.4],
 ];
 /** The cross offsets of the rings (m, right of the heading positive), at the shares of the arc in RING_AT. */
 export const RING_OFF: readonly number[] = [0, -2, 2, 0.2, -2, 0, 2, -0.1, -2];
