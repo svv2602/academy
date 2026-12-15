@@ -1,9 +1,11 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { BANNER_FRAC, BANNER_GAP, labelTopFrac } from '../../game/motion/room';
 import { centres, toWorld } from '../../game/motion/course';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGE, CAKE, CAROUSEL, CAVE, EASEL, FOUNTAIN, GUM_MACHINE, HALF, HOUSE, LANDMARKS, MILL, MYSTERY_SPOTS, SCALES_AT, SHRINE, SPAWN, TREE_ARCH, ZONES } from './layout';
 import { groundFree, keepPlaces } from './life';
-import { SLIDE_COURSE, SLIDE_ROW, SLIDE_TOP, inSlide, slideHeight } from './slide';
+import { ARCH_TOP, SLIDE_COURSE, SLIDE_ROW, SLIDE_TOP, VIEW, inSlide, slideHeight } from './slide';
 import { placeSweets } from './scenery';
 import { height, pathDist, riverDist } from './terrain';
 
@@ -52,5 +54,15 @@ describe('the arena of the glaze slide', () => {
     expect(slideHeight(c.fwdD)).toBeCloseTo(0);
     expect(slideHeight(0)).toBeGreaterThan(slideHeight(SLIDE_ROW));
     expect(slideHeight(SLIDE_ROW)).toBeGreaterThan(0);
+  });
+});
+
+describe('the view of the glaze slide', () => {
+  it('keeps the numbers under the cat\'s two-line banner', () => {
+    const look = toWorld(c, VIEW.look), row = toWorld(c, { a: 0, d: SLIDE_ROW });
+    const eye = { target: new THREE.Vector3(look.x, VIEW.lookH, look.z), yaw: VIEW.yaw, pitch: VIEW.pitch, dist: VIEW.dist };
+    const top = new THREE.Vector3(row.x, slideHeight(SLIDE_ROW) + ARCH_TOP, row.z);
+    // the floor is taken as flat: the camera's target and the arch rise together with it
+    expect(labelTopFrac(eye, top)).toBeGreaterThanOrEqual(BANNER_FRAC + BANNER_GAP);
   });
 });

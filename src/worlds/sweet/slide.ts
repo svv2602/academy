@@ -32,3 +32,10 @@ export function inSlide(x: number, z: number, margin = 0): boolean {
   const c = SLIDE_COURSE, dx = x - c.x, dz = z - c.z;
   return Math.abs(dx) <= c.boundA + 1 + margin && dz >= c.backD - 1 - margin && dz <= c.fwdD + 2 + margin;
 }
+
+/** The arch and its number (./slide-play.ts draws them): m over the arch's foot to the top of the label. */
+export const ARCH_H = 2.75, LABEL_SIZE = 1.7;
+export const ARCH_TOP = ARCH_H + 0.45 + LABEL_SIZE;
+
+/** From behind and above the slope: she slides down it, the three arches across the middle, the number over each. */
+export const VIEW = { look: { a: 0, d: 5.0 }, lookH: slideHeight(5.0) + 2.2, yaw: Math.PI, pitch: 0.3, dist: 5.2, cat: { a: 3, d: -0.5 } } as const;

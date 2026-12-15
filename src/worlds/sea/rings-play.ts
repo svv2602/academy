@@ -15,14 +15,14 @@ import { centres, toWorld } from '../../game/motion/course';
 import { createHeroGlow, createStreaks } from '../../game/motion/extras';
 import { createMotion, type MotionView, type Target } from '../../game/motion/play';
 import type { WorldScope } from '../../game/scope';
-import { RINGS_COURSE, RINGS_HEIGHT, RINGS_ROW } from './rings';
+import { LABEL_SIZE, RING_R, RINGS_COURSE, RINGS_HEIGHT, RINGS_ROW, VIEW } from './rings';
 
 /** The mark of the world that says the rings were swum today (one star a day). */
 export const RINGS_DAY_KEY = 'rings';
-const R = RINGS_COURSE.open / 2 + 0.05, BEADS = 20, BEAD = 0.27;
+const R = RING_R, BEADS = 20, BEAD = 0.27;
 /** The glass of ./number-bubbles.ts, the number's tint kept under the bloom's threshold. */
 const GLASS = { color: '#ffffff', opacity: 0.9, lit: '#ffffff' };
-const LABEL = 2.0, LABEL_TINT = '#f4efe4';   // cream like the task's window, under the bloom's threshold
+const LABEL = LABEL_SIZE, LABEL_TINT = '#f4efe4';   // cream like the task's window, under the bloom's threshold
 /** The pearl pink and the turquoise of the arches of the gates (../fairy/gates-play.ts), beads of the ring in turn. */
 const BEAD_COLOURS = [new THREE.Color('#ffc4e2'), new THREE.Color('#8fe9dc')];
 const STREAKS = 70, STREAK_LEN = 1.8;
@@ -92,7 +92,7 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
   const view: MotionView = {
     course: c, mark: RINGS_DAY_KEY, name: 'rings', heightAt,
     // from behind and a little above the water she swims in: the three rings across the middle third, the number over each
-    camera: { look: { a: 0, d: 6.2 }, lookH: RINGS_HEIGHT + 1.1, yaw: Math.PI, pitch: 0.1, dist: 6, cat: { a: 3, d: -0.5 } },
+    camera: VIEW,
     target: (i, n) => buildRing(i, n),
     pose: (gg, o) => { if (o.springing || o.waiting || !o.moving) gg.hero.play('Idle', 0.25); else gg.hero.play('Run', 0.2); },
     // the first show: bubbles rise ahead of her; again after she has stood still a while

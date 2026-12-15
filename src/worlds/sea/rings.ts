@@ -26,3 +26,10 @@ export function inRings(x: number, z: number, margin = 0): boolean {
   const c = RINGS_COURSE, dx = x - c.x, dz = z - c.z;
   return Math.abs(dx) <= c.boundA + 1 + margin && dz >= c.backD - 1 - margin && dz <= c.fwdD + 2 + margin;
 }
+
+/** The ring and its number (./rings-play.ts draws them): m over the ring's middle to the top of the label. */
+export const RING_R = RINGS_COURSE.open / 2 + 0.05, LABEL_SIZE = 2.0;
+export const RING_TOP = RING_R + 0.2 + LABEL_SIZE;
+
+/** From behind the rings: the way ahead, the rings across it with a number over each. */
+export const VIEW = { look: { a: 0, d: 6.2 }, lookH: RINGS_HEIGHT + 2.3, yaw: Math.PI, pitch: 0.1, dist: 6, cat: { a: 3, d: -0.5 } } as const;

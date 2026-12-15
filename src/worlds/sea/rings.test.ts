@@ -1,8 +1,10 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { BANNER_FRAC, BANNER_GAP, labelTopFrac } from '../../game/motion/room';
 import { centres, targetOf, toWorld } from '../../game/motion/course';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { CASTLE, CORAL_NEST, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SHIP, SPAWN, SQUARE_ARCH, ZONES } from './layout';
-import { RINGS_COURSE, RINGS_ROW, inRings } from './rings';
+import { RINGS_COURSE, RINGS_HEIGHT, RINGS_ROW, RING_TOP, VIEW, inRings } from './rings';
 import { kelpGroves, placeLife } from './scenery';
 import { height } from './terrain';
 
@@ -48,5 +50,14 @@ describe('the arena of the bubble rings', () => {
     expect(RINGS_ROW - (c.waitD ?? 0) - c.startD).toBeGreaterThanOrEqual(5);   // a few metres of current before the row
     expect(targetOf(c, c.startA ?? 0)).toBe(-1);                              // she starts between two rings: doing nothing chooses none
     expect(c.boundA).toBeGreaterThan(r + c.open / 2 - 0.5);
+  });
+});
+
+describe('the view of the bubble rings', () => {
+  it('keeps the numbers under the cat\'s two-line banner', () => {
+    const look = toWorld(RINGS_COURSE, VIEW.look), row = toWorld(RINGS_COURSE, { a: 0, d: RINGS_ROW });
+    const eye = { target: new THREE.Vector3(look.x, VIEW.lookH, look.z), yaw: VIEW.yaw, pitch: VIEW.pitch, dist: VIEW.dist };
+    // the floor is taken as flat: the camera's target and the rings rise together with it
+    expect(labelTopFrac(eye, new THREE.Vector3(row.x, RINGS_HEIGHT + RING_TOP, row.z))).toBeGreaterThanOrEqual(BANNER_FRAC + BANNER_GAP);
   });
 });

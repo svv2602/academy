@@ -14,7 +14,7 @@ import { centres, toArena, toWorld } from '../../game/motion/course';
 import { createHeroGlow, createStreaks } from '../../game/motion/extras';
 import { createMotion, type MotionView, type Target } from '../../game/motion/play';
 import type { WorldScope } from '../../game/scope';
-import { SLIDE_COURSE, SLIDE_ROW, slideHeight } from './slide';
+import { ARCH_H, LABEL_SIZE, SLIDE_COURSE, SLIDE_ROW, VIEW, slideHeight } from './slide';
 
 /** The mark of the world that says the slide was run today (one star a day). */
 export const SLIDE_DAY_KEY = 'slide';
@@ -22,8 +22,8 @@ const c = SLIDE_COURSE;
 const HONEY = new THREE.Color('#e9a85a'), ICING = new THREE.Color('#fff6ea');
 const RIM = new THREE.Color('#fffaf0');
 const BAND = [new THREE.Color('#ff7fae'), new THREE.Color('#fff0f6')];
-const LABEL = 1.7, LABEL_TINT = '#f4efe4';
-const LEG = 0.24, ARCH_H = 2.75;
+const LABEL = LABEL_SIZE, LABEL_TINT = '#f4efe4';
+const LEG = 0.24;
 const SWELL_FROM = 0.5, SWELL_GAP = 0.45, SWELL_S = 0.5, POP_S = 0.35;
 const STREAKS = 70, STREAK_LEN = 1.8;
 
@@ -139,7 +139,7 @@ export function createSlide({ g, ws }: SlideHost, scope: WorldScope) {
   const view: MotionView = {
     course: c, mark: SLIDE_DAY_KEY, name: 'slide', heightAt,
     // from behind and above the slope: she slides down it, the three arches across the middle, the number over each
-    camera: { look: { a: 0, d: 5.0 }, lookH: slideHeight(5.0) + 1.5, yaw: Math.PI, pitch: 0.3, dist: 5.2, cat: { a: 3, d: -0.5 } },
+    camera: VIEW,
     target: (i, n) => buildArch(i, n),
     // she slides sitting: the sitting clip of the perches, the whole way down
     pose: (gg) => { gg.hero.play('Sit', 0.2); },
