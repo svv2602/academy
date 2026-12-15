@@ -14,3 +14,11 @@ describe('the queen\'s look', () => {
     expect(QUEEN_REGALIA).toMatchObject({ mantle: expect.any(String), crown: expect.any(Number) });
   });
 });
+
+describe('the queen\'s crown sits on her head, not over her face', () => {
+  it('is no wider than her head and stands above the brow', () => {
+    // the crown's band is 0.3 m across at size 1; a grown-up's head is about 0.2 m: at 0.8 the band is 0.24 m, its foot 0.17 m above the head bone
+    expect(0.3 * QUEEN_REGALIA.crown).toBeLessThanOrEqual(0.25);
+    expect(QUEEN_REGALIA.crownLift ?? 0).toBeGreaterThanOrEqual(0.15);
+  });
+});

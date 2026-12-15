@@ -65,7 +65,9 @@ export function mantleGeometry(color: string, hem: string, len = MANTLE_LEN): TH
  * relative to the head bone (y up, she faces +z).
  */
 export function looseHairGeometry(color: string): THREE.BufferGeometry {
-  return paint(new THREE.SphereGeometry(0.14, 12, 8, Math.PI, Math.PI, Math.PI * 0.1, Math.PI * 0.62).scale(1.18, 1.45, 1.0).translate(0, -0.02, -0.035), color);
+  // the model's own two buns stand either side of the crown: two caps in the same hair cover them
+  const cap = (x: number) => new THREE.SphereGeometry(0.065, 8, 6).translate(x, 0.15, -0.04);
+  return merge([paint(new THREE.SphereGeometry(0.14, 12, 8, Math.PI, Math.PI, Math.PI * 0.02, Math.PI * 0.7).scale(1.16, 1.5, 1.3).translate(0, 0.0, -0.035), color), paint(cap(0.1), color), paint(cap(-0.1), color)]);
 }
 
 export interface RegaliaRig { bones: Record<string, THREE.Object3D>; headBone: THREE.Object3D }

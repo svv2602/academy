@@ -9,6 +9,6 @@
 import type { Regalia } from '../../game/regalia';
 
 export const QUEEN_LOOK = { dress: '#b58cff', trim: '#e0b040', hair: '#f5d16b' } as const;
-export const QUEEN_REGALIA: Regalia = { mantle: '#6b46b8', hem: '#ffd24a', hair: '#f5d16b', crown: 1.2, gem: '#e0508a' };
+export const QUEEN_REGALIA: Regalia = { mantle: '#6b46b8', hem: '#ffd24a', hair: '#f5d16b', crown: 0.8, gem: '#e0508a', crownLift: 0.17 };
 /** Her wings: lilac, a little less see-through than the heroine's petals. */
 export const QUEEN_WINGS = { color: '#f1d6ff', opacity: 0.85 } as const;

@@ -108,7 +108,7 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
   place(false);
   const npc = (id: QuestDef['id']) => npcs.find((n) => n.def.id === id)!;
   // the queen's own look (./queen-look.ts): lilac wings behind her mantle, the mantle, her loose hair and her crown on her bones
-  const queenWings = addWings(queenRig.root, QUEEN_WINGS.color, 1.25, 1.0, QUEEN_WINGS.opacity, -0.24);
+  const queenWings = addWings(queenRig.root, QUEEN_WINGS.color, 1.25, 1.0, QUEEN_WINGS.opacity, -0.15);
   const regalia = wearRegalia(queenRig, npc('queen').actor.root, QUEEN_REGALIA);
   scope.own(() => regalia.dispose());
   const kingRegalia = wearRegalia({ bones: kingBones, headBone: kingBones.Head }, npc('mushking').actor.root, KING_REGALIA);
