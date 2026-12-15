@@ -81,6 +81,8 @@ export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number,
   crown: { at: [0, -0.02, -0.01], shown: 0.9 }, wizard_hat: { at: [0, -0.06, 0] }, wizard_cap: { at: [0, -0.05, 0] },
   acorn_cap: { at: [0, -0.02, 0] }, mushroom_hat: { at: [0, -0.02, 0] },
   wreath: { size: 0.9 }, sugar_wreath: { size: 0.9 }, feather_crown: { size: 0.9, shown: 0.9 }, shell_tiara: { size: 0.9 }, tiara: { size: 0.9 },
+  // the wings on her back, not a hand's breadth behind it (the fitting room 2026-12-15: seen from the side they did not touch it)
+  wings_leaf: { at: [0, 0, 0.04] }, wings_fin: { at: [0, 0, 0.04] }, wings_caramel: { at: [0, 0, 0.04] }, wings_cloud: { at: [0, 0, 0.04] },
 };
 /**
  * The things on her head that stand on top of it - hats, crowns, wreaths: kept upright as her root stands, not leant
@@ -96,6 +98,8 @@ export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number,
  */
 /** The petal wings' opacity over a coat, a share of their own (the customer 2026-12-14: «крылья прозрачнее над курткой»). */
 export const PETALS_OVER_COAT = 0.55;
+/** The share of a coat's thickness the wings are moved back by: its back is quilted, and measured at its thickest the wings stood off it (2026-12-15). */
+export const COAT_SHARE = 0.6;
 export const HAT_CLIP: ReadonlySet<ModelId> = new Set<ModelId>(['wizard_hat', 'wizard_cap', 'acorn_cap', 'mushroom_hat']);
 /** The low closed hats, their hair cut from LOW_CUT of their height up (the others from their rim, HAT_FLOOR). */
 export const LOW_HATS: ReadonlySet<ModelId> = new Set<ModelId>(['acorn_cap', 'mushroom_hat']);
@@ -571,7 +575,7 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
     petalMat.forEach((m, i) => { if (m) m.opacity = petalAlpha[i] * (d > 0 ? PETALS_OVER_COAT : 1); });
     for (const id of MODEL_IDS) {
       const on = parts[id].onCoat;
-      if (on) parts[id].object.position.copy(on.at).addScaledVector(on.back, d);
+      if (on) parts[id].object.position.copy(on.at).addScaledVector(on.back, d * COAT_SHARE);
     }
   };
   fitCoat();
