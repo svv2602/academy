@@ -4955,11 +4955,11 @@ async (ids) => {
           if (!(await gameUntil(() => !document.querySelector('#book').classList.contains('hidden'), null, 5))) fail('the book does not open again after the block');
         }
       }
-      // ---- the mysterious stars (src/game/mystery.ts): found, a mistake, closed - it stays; solved - three stars; a new day ----
+      // ---- the mysterious stars (src/game/mystery.ts): found, a mistake, closed - it stays; solved - the stars of its colour; a new day ----
       // The hold of the walkthrough (R61) is let go for the block, the day set by the lever: the places do not depend on
       // the real date. Then: the line of the day once; at a star the action button opens a task of its kind; a deliberate
       // mistake shows the first rung of the hint; the cross closes it - nothing given, the star stays; opened again and
-      // solved - three stars, kept in the save; the next day - other places, nothing solved. The hold is pulled again after.
+      // solved - the stars of its colour, kept in the save; the next day - other places, nothing solved. The hold is pulled again after.
       if (has('mystery')) {
         const fail = (what) => { throw new Error(`mystery: ${what}`); };
         const until = async (pred, arg, what, seconds = 10) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
@@ -5006,16 +5006,17 @@ async (ids) => {
           await tapOn('#taskClose').catch((e) => fail(`the close button cannot be pressed: ${why(e)}`));
           await gameFor(() => !__game.busy, null, 10).catch(() => fail('the closed task did not give the controls back'));
           const kept = await g((id) => ({ stars: __game.save.stars, solved: __game.save.worlds.fairy.mystery?.solved ?? [], open: __game.mystery.unsolved().length, still: !__game.mystery.today.find((s) => s.id === id).solved }), star.id);
-          if (kept.stars !== stars0 || kept.solved.length || kept.open !== 10 || !kept.still) fail(`closed, the star did not stay as it was: ${JSON.stringify(kept)}`);
+          if (kept.stars !== stars0 || kept.solved.length || kept.open !== 5 || !kept.still) fail(`closed, the star did not stay as it was: ${JSON.stringify(kept)}`);
           // opened again and solved
           await openAt();
           await g(() => __game.cheat());
           await until((id) => (__game.save.worlds.fairy.mystery?.solved ?? []).includes(id) && !__game.busy, star.id, 'the solved star is not kept in the save', 30);
           const got = await g(() => __game.save.stars);
-          if (got !== stars0 + 3) fail(`a solved star gave ${got - stars0} stars, not 3`);
+          const pay = { green: 10, blue: 15, red: 25 }[star.kind];   // src/game/mystery.ts MYSTERY_REWARDS: by the colour
+          if (got !== stars0 + pay) fail(`a solved ${star.kind} star gave ${got - stars0} stars, not ${pay}`);
           const stored = await g((id) => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.mystery?.solved?.includes(id), star.id);
           if (!stored) fail('the solved star is not stored');
-          if ((await g(() => __game.mystery.unsolved().length)) !== 9) fail('the solved star is still among the unsolved ones (the compass)');
+          if ((await g(() => __game.mystery.unsolved().length)) !== 4) fail('the solved star is still among the unsolved ones (the compass)');
           // the next day: other places, nothing solved, the line of the day again. Once the words of the solved star have
           // been said: the line of the day is a hint, and the planner turns away a hint that comes while another line
           // sounds (the whole session in the computer's size without network, 2026-12-02: "mystery_day" turned away)

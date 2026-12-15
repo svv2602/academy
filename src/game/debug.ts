@@ -1,4 +1,5 @@
 import { offers, type OfferKind } from './offers';
+import { laneHold } from './lane-hold';
 import * as THREE from 'three';
 import type { SeasonThing } from './hero-season';
 import { RECIPES, WORLD_POTIONS, kindsOfRecipe, makesOf, shownRecipes } from './cauldron';
@@ -152,6 +153,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
   moreAuto.always = false;
   try { if (sessionStorage.getItem(MORE_LET) === '1') moreAuto.always = null; } catch { /* ignore */ }
+  laneHold.held = true;   // the yellow stars in lanes are not taken on the walkthrough's way (`__game.lanes.release()`)
   offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
   riddleDayState.held = true;
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
@@ -285,6 +287,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       age: (s: number) => heroPrintsOf(g)?.age(s),
     },
     /** The guard of the offers the game makes by itself (src/game/offers.ts): off under ?debug until the walkthrough turns it on. */
+    /** The yellow stars in lanes (src/game/lane-hold.ts): held under ?debug. */
+    lanes: { hold: () => { laneHold.held = true; }, release: () => { laneHold.held = false; } },
     offers: {
       on: () => { offers.on = true; offers.reset(); },
       off: () => { offers.on = false; },

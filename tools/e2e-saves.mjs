@@ -175,6 +175,8 @@ function played({ done, stars, tasks, final = false }) {
   // now waits in the cat's queue from the first frames (its chain is done at once, A3c), so the word of a find by the
   // heroine's place waits behind it and the check of the queue counts it unsaid; the block "regrow" turns the day itself
   s.worlds.fairy.regrow = { day: todayKey(), taken: [], told: true };
+  // and the cat's word of the boost (A5a): once a game, at ten stars - the pieces that count the words of events do not wait for it
+  s.pip = { ...s.pip, told: [...(s.pip.told ?? []), 'cat_boost'] };
   // the unicorn's butterflies counted: the flower bed at the gazebo bloomed (PLAY-49, src/worlds/fairy/bed.ts), as it does in play
   if (done.includes('unicorn')) s.worlds.fairy.marks = { [BED_MARK]: { v: String(BED_KEPT), day: '2026-12-01' } };
   // a world done goes on by its artifact, as before the explorer's key (PLAY-36): the parents' free pass - the arches and

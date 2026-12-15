@@ -111,7 +111,9 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     expect(storage.getItem('amw-save-v4')).toBe(JSON.stringify(v4));
     // the stars, the skills, the worlds of version 4 as they were, and what version 5 adds as a new player has it - Pip
     // too: met (pip2) is a mark of Season 2, which a save of version 4 cannot hold
-    if (now.pip.met) { expect(s.pip.met).toBe(false); s.pip = now.pip; }
+    if (now.pip.met) expect(s.pip.met).toBe(false);
+    // and the words said once (the cat's word of the boost, A5a): a save of version 4 has none, the piece's save has it said
+    if (now.pip.met || now.pip.told) s.pip = now.pip;
     // the skills of Season 2 a save of version 4 cannot hold: as a new player has them (parents-code has them played)
     const fresh = defaultSave();
     for (const k of ['en_words', 'en_phrases', 'read']) { now.skills[k] = fresh.skills[k]; now.fixed[k] = fresh.fixed[k]; }

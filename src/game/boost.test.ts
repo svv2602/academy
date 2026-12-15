@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSave } from '../core/save';
 import { BOOST } from '../core/tuning';
-import { createBoost, takeBoost } from './boost';
+import { createBoost, takeBoost, tellBoost } from './boost';
 
 describe('the boost (A5a): a star each few seconds of running, nothing at nought', () => {
   it('takes one star, never below nought', () => {
@@ -32,5 +32,30 @@ describe('the boost (A5a): a star each few seconds of running, nothing at nought
     const b = createBoost(), paid = vi.fn();
     for (let i = 0; i < 50; i++) expect(b.step(0.1, true, s, paid)).toBe(false);
     expect(s.stars).toBe(0); expect(paid).not.toHaveBeenCalled();
+  });
+});
+
+describe('the cat\'s word of the boost: once a game, from ten stars, kept with the words said once', () => {
+  const host = (stars: number) => {
+    const save = defaultSave(); save.stars = stars;
+    const later = vi.fn(), persist = vi.fn();
+    return { g: { save, speech: { later }, persist }, later, persist, save };
+  };
+  it('not before ten stars, not while she cannot move', () => {
+    const a = host(9), b = host(10);
+    tellBoost(a.g, true); tellBoost(b.g, false);
+    expect(a.later).not.toHaveBeenCalled(); expect(b.later).not.toHaveBeenCalled();
+  });
+  it('asked at ten stars, written as told only when it really started; never again after', () => {
+    const h = host(10);
+    tellBoost(h.g, true);
+    expect(h.later).toHaveBeenCalledTimes(1);
+    const then = h.later.mock.calls[0][2].then as (said: boolean) => void;
+    then(false);
+    expect(h.save.pip.told ?? []).not.toContain('cat_boost');
+    then(true);
+    expect(h.save.pip.told).toContain('cat_boost'); expect(h.persist).toHaveBeenCalledTimes(1);
+    tellBoost(h.g, true);
+    expect(h.later).toHaveBeenCalledTimes(1);
   });
 });

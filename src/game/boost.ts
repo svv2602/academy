@@ -1,5 +1,6 @@
 import { BOOST } from '../core/tuning';
 import type { Save } from '../core/save';
+import { tellOnce } from './pip-told';
 
 /**
  * The boost's star (A5a): the one writer of the stars besides addStars, buy, buyFind and takeWings - it refuses first when
@@ -35,8 +36,6 @@ export function createBoost(): Boost {
   };
 }
 
-/** What the cat's word of the boost keeps in the save: told once a game. */
-export type BoostSave = Save & { boostTold?: boolean };
 /** Stars she has when the cat speaks of the boost (A5a: «після перших 10 зібраних зірок»). */
 export const BOOST_TOLD_AT = 10;
 
@@ -46,7 +45,8 @@ export const BOOST_TOLD_AT = 10;
  * and marked told only when it really starts.
  */
 export function tellBoost(g: { save: Save; speech: { later: (key: never, hold?: number, o?: { life?: number; offer?: 'word' | 'world'; then?: (said: boolean) => void }) => void }; persist: () => void }, canMove: boolean): void {
-  const s = g.save as BoostSave | undefined;
-  if (!canMove || !s || s.boostTold || s.stars < BOOST_TOLD_AT) return;
-  g.speech.later('cat_boost' as never, 3000, { life: 30, offer: 'word', then: (said) => { if (said) { s.boostTold = true; g.persist(); } } });
+  const s = g.save;
+  // told once a game, kept with the other words said once (save.pip.told); written as said only when it really starts
+  if (!canMove || s.pip.told?.includes('cat_boost') || s.stars < BOOST_TOLD_AT) return;
+  g.speech.later('cat_boost' as never, 3000, { life: 30, offer: 'word', then: (said) => { if (said && tellOnce(s, 'cat_boost')) g.persist(); } });
 }

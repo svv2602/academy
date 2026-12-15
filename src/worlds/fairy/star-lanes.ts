@@ -3,6 +3,7 @@ import { LANE } from '../../core/tuning';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
 import type { WorldState } from '../../core/save';
+import { laneHold } from '../../game/lane-hold';
 
 /**
  * The lanes of yellow stars (A5a, the customer's word of 2026-12-15: «простые жёлтые просто собираются по одной без
@@ -92,7 +93,7 @@ export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: World
         if (s.taken) { mesh.setMatrixAt(k, m4.compose(s.pos, q.identity(), none)); return; }
         const d = Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z);
         if (d < SHOW_R) near = true;
-        if (canMove && d < TAKE_R) {
+        if (canMove && !laneHold.held && d < TAKE_R) {
           const l = (state.lanes[s.lane] ??= { at: state.clock, taken: [] });
           l.taken.push(s.i); l.at = state.clock; s.taken = true;
           g.addStars(1, s.pos.clone());
