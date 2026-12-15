@@ -3,32 +3,40 @@
 /* The card stands low, under the cat's bubble, as the easel's does: the board's own words (board_hi) are said in it. */
 #board { position: fixed; inset: 0; z-index: 6; display: grid; place-items: end center; box-sizing: border-box; padding: 84px 8px 8px; background: #0003; }
 #board.hidden { display: none; }
-.bd-card { position: relative; width: min(96vw, 760px); max-height: calc(100vh - 92px); overflow: auto; box-sizing: border-box;
-  background: #fffdf8; border-radius: 26px; padding: 12px 14px 16px; box-shadow: 0 16px 50px #0004; border-top: 10px solid #2f4a3c; }
-.bd-card h2 { margin: 4px 56px 6px; text-align: center; font: 800 26px/1.15 var(--font); color: #2f4a3c; }
-.bd-days { margin-right: 10px; font: 700 17px/1.2 var(--font); color: #c07a12; }
-.bd-close { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; border-radius: 50%; font-size: 26px; background: #f3ecfa; }
-.bd-skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.bd-skill { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px; border-radius: 16px;
-  background: #eef5ef; font: 700 18px/1.15 var(--font); color: #2f4a3c; text-align: left; }
-.bd-skill .ic { font-size: 28px; flex: 0 0 auto; }
+.bd-card { position: relative; width: min(96vw, 760px); max-height: calc(100vh - 92px); overflow: auto; box-sizing: border-box; color: #f6fbf3;
+  background: radial-gradient(ellipse at 40% 30%, #3f7a5c, #2a5a43); border: 14px solid #a8703c; border-radius: 14px;
+  box-shadow: inset 0 0 0 3px #6f4520, inset 0 0 30px rgba(0,0,0,.35), 0 0 0 3px #7d5128, 0 10px 24px rgba(30,15,50,.45); padding: 10px 16px 14px; }
+/* chalk: the words and the cells of the board are white-green strokes, a little rough */
+.bd-card h2 { margin: 2px 56px 8px 4px; text-align: left; font: 900 25px/1.15 var(--font); color: #f6fbf3; text-shadow: 0 0 1px #fff8; }
+.bd-days { margin-right: 10px; font: 700 17px/1.2 var(--font); color: #f6fbf3; }
+.bd-close { position: absolute; top: 3px; right: 3px; width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 26px; background: #fffaf0;
+  border: 3px solid #d9b36c; box-shadow: 0 3px 8px rgba(0,0,0,.3); display: grid; place-items: center; color: #a56bff; }
+.bd-close .ico { width: 26px; height: 26px; }
+.bd-skills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 24px; }
+.bd-skill { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 100px; padding: 6px 6px;
+  border-radius: 16px; background: rgba(255,255,255,.05); border: 2.5px dashed rgba(246,251,243,.65); font: 800 17px/1.15 var(--font); color: #f6fbf3; text-align: center; }
+.bd-skill .ic { font-size: 28px; flex: 0 0 auto; line-height: 1.1; }
+.bd-skill .ic.ex { font: 900 31px/1.1 var(--font); white-space: nowrap; text-shadow: 0 0 1px #fff8; }
 .bd-skill .nm { min-width: 0; overflow-wrap: normal; }
 /* a word breaks only between words; a word too long for its button even at the least size may break (fitNames, trainer.ts) */
 .bd-skill .nm.squeezed { overflow-wrap: anywhere; }
 /* The cat's advice of the day (src/game/homework.ts): a ring of gold and a badge on the button's corner, room kept for it. */
-.bd-skill.bd-advice { position: relative; box-shadow: inset 0 0 0 3px #f2b632; padding-right: 22px; }
-.bd-pay { position: absolute; bottom: 1px; right: 4px; font-size: 11px; font-weight: 800; line-height: 1; color: #8a5a00; pointer-events: none; }
-.bd-cat { position: absolute; top: 2px; right: 3px; font-size: 16px; line-height: 1; pointer-events: none; }
+.bd-skill.bd-advice { border: 4px solid #ffd24a; background: rgba(255,210,74,.14); box-shadow: 0 0 18px rgba(255,210,74,.45); }
+.bd-pay { position: absolute; right: -7px; top: -10px; display: flex; align-items: center; gap: 2px; padding: 0 5px 0 9px; border-radius: 99px; background: #fffaf0; color: #5b3a78;
+  border: 2px solid #d9b36c; font: 900 16px/1.3 var(--font); pointer-events: none; }
+.bd-pay .ico { width: 19px; height: 19px; }
+.bd-advice .bd-pay { background: #ffe38a; }
+.bd-cat { position: absolute; left: -14px; top: -18px; font-size: 34px; line-height: 1; pointer-events: none; }
 @media (orientation: portrait) { .bd-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* What a session may earn (LEARN-32): one line under the title, the finds as pictures with "+2". */
 .bd-earn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 0 8px;
   font: 700 18px/1.2 var(--font); color: #2f4a3c; }
 .bd-find { display: inline-flex; align-items: center; gap: 2px; font-size: 28px; line-height: 1; }
-.bd-find b { font: 800 16px/1 var(--font); color: #c07a12; }
+.bd-find b { font: 800 16px/1 var(--font); color: #ffd24a; }
 /* The card of the finds: three big buttons in a row, every size. */
 .bd-choose h2 { margin: 4px 8px 10px; }
 .bd-finds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.bd-take { display: grid; place-items: center; min-height: 88px; border-radius: 20px; background: #eef5ef; }
+.bd-take { display: grid; place-items: center; min-height: 88px; border-radius: 20px; background: rgba(255,255,255,.05); border: 2.5px dashed rgba(246,251,243,.65); }
 .bd-take .bd-find { font-size: 44px; }
 .bd-take .bd-find b { font-size: 20px; }
 /* The dots of the session over the task card (●●○○): on its top edge, in the middle. */
@@ -45,9 +53,11 @@
    closer to its edges and the buttons 48 px - the installed game on the S22 is 832×384, and the card of 844×390 had 3 px
    to spare there (it scrolled in 832×384, 2026-12-05). */
 @media (max-height: 480px) and (orientation: landscape) {
-  .bd-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bd-skill { min-height: 48px; }
-  .bd-card { padding: 8px 12px 10px; }
+  .bd-skills { gap: 10px; } .bd-skill { min-height: 66px; gap: 1px; } .bd-skill .ic.ex { font-size: 26px; } .bd-skill { font-size: 15px; }
+  .bd-card { padding: 6px 12px 10px; border-width: 12px; }
 }
-/* The days in a row, a line over the skills. */
-.bd-topics { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: 22px; }
-@media (max-height: 480px) { .bd-topics { margin-bottom: 2px; font-size: 18px; } }
+/* The days in a row: in the title's line, at its right, left of the cross. */
+.bd-topics { position: absolute; top: 14px; right: 64px; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: 22px; }
+@media (max-height: 480px) { .bd-topics { top: 12px; font-size: 18px; } }
+
+@media (orientation: portrait) { .bd-topics { position: static; justify-content: flex-start; margin: 0 0 4px; } .bd-skills { padding-top: 10px; } }

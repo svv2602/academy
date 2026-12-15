@@ -14,13 +14,20 @@ import { trainDays, trainPays, trainSkills } from '../game/trainer';
 import { BOARD_GIVES, offerKinds } from '../game/board-finds';
 import { findIcon } from './finds';
 import { icon } from './icons';
+import { scrollCue } from './scroll-cue';
 import { t, tf, type Key } from './strings';
+import './window.css';
 import './trainer.css';
 
 /** The picture of each skill on its button. */
 export const SKILL_ICON: Partial<Record<SkillId, string>> = {
   count: '🍎', add: '➕', sub: '➖', compare: '⚖️', series: '🔢', pattern: '🔁', memory: '🧠', classify: '🧺',
   compose: '🏠', attention: '🔍', assemble: '🧩', problems: '📜',
+};
+
+/** The example drawn in chalk on a skill's cell (2026-12-15, the board as a school one): a skill with none keeps its picture. */
+export const SKILL_EXAMPLE: Partial<Record<SkillId, string>> = {
+  count: '1 2 3', add: '5 + 3', sub: '7 − 2', compare: '4 < 9', series: '2 4 6 ?', pattern: '▲●▲ ?', compose: '8 = 5 + ?', problems: '?!',
 };
 
 /**
@@ -94,16 +101,19 @@ export function openBoard(h: BoardHooks): void {
   for (const k of skills) {
     const b = make('button', 'bd-skill');
     b.dataset.skill = k;
-    b.append(make('span', 'ic', SKILL_ICON[k] ?? '⭐'), make('span', 'nm', t(('sk_' + k) as Key)));
+    const ex = SKILL_EXAMPLE[k];
+    b.append(make('span', ex ? 'ic ex' : 'ic', ex ?? SKILL_ICON[k] ?? '⭐'), make('span', 'nm', t(('sk_' + k) as Key)));
     // the cat's advice of the day (src/game/homework.ts): a badge on the corner of its button - the cat, a tick once done
     if (k === h.advice) { b.classList.add('bd-advice'); const m = make('span', 'bd-cat', h.done ? '✅' : '🐱'); m.dataset.done = h.done ? '1' : ''; b.appendChild(m); }
     const pay = h.pay?.(k);
-    if (pay) { const p = make('span', 'bd-pay', `${pay}⭐`); p.dataset.pay = String(pay); b.appendChild(p); }
+    if (pay) { const p = make('span', 'bd-pay', `${pay}`); p.append(icon('star')); p.dataset.pay = String(pay); b.appendChild(p); }
     b.addEventListener('click', () => { shut(); h.pick(k, offer); });
     list.appendChild(b);
   }
   card.append(list, close);
+  card.classList.add('scroll-area');   // a low window scrolls: the fade at its foot says it goes on
   root.appendChild(card);
+  scrollCue(card);
   fitNames(list);
   // the game's font may come after the card (a first start without it kept): measured again in it
   void document.fonts?.ready.then(() => { if (list.isConnected) fitNames(list); });
