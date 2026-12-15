@@ -421,7 +421,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .pupdv .pcfoot button, .perr .pcfoot button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; }
 @media (max-height: 480px) {
   .t-card { padding: 8px 12px 10px; border-radius: 22px; } .t-stage { min-height: 30vh; padding: 2px 4px 6px; }
-  .t-cond { font-size: 17px; line-height: 1.1; padding: 0 40px 0 56px; } .t-cond + .t-stage:not(.cpa-scatter) { padding-top: 0; }
+  .t-cond { font-size: 17px; line-height: 1.1; padding: 3px 40px 0 56px; } .t-cond + .t-stage:not(.cpa-scatter) { padding-top: 0; }
   /* the cards of «pairs» by the height too: the line of the condition takes its room (832x384: 3 rows, the close button) */
   #task .mcard { width: clamp(52px, min(11vw, 19vh), 96px); }
   #taskClose { bottom: calc(100% - 8px); }
@@ -799,7 +799,7 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 .t-helps { position: absolute; bottom: calc(100% - 14px); left: 70px; display: flex; gap: 8px; }
 .t-help { width: 48px; height: 48px; border-radius: 50%; background: #fff; font-size: 26px; line-height: 1; box-shadow: 0 4px 0 rgba(160,110,200,.25),
   0 0 0 3px #ffe9a6; animation: pop .3s; }
-@media (max-height: 480px) { .t-helps { bottom: calc(100% - 2px); } }
+@media (max-height: 480px) { .t-helps { bottom: calc(100% - 8px); } }
 
 /* The helpers of a task taken in the week (src/ui/ui.ts helpsLine): a line of the version's corner, a little darker. */
 #pHelps { color: #8a7aa0; margin-top: 2px; }

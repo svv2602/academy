@@ -7,7 +7,7 @@ import type { WorldInfo } from '../../game/world';
  */
 export const SKY_INFO: WorldInfo = {
   // each resident with the steps of his chain, for the book's crystals of the world (src/worlds/meta.test.ts holds it equal to the characters)
-  folk: { lazur: 2, gromykhalo: 1, mertsal: 3, veterok: 3, chirika: 1 },
+  folk: { lazur: 1, gromykhalo: 1, mertsal: 2, veterok: 2, chirika: 1 },
   id: 'sky', shelf: 4, secrets: ['sky_chest', 'rainbow_slide', 'cloud_shapes', 'dragon_nest'],   // ./secrets.ts SKY_SECRETS
   // ./collect.ts COLLECT: its kinds and how many (src/worlds/meta.test.ts holds them equal)
   collect: { items: [...Array(6).fill({ kind: 'cloudlet' }), ...Array(6).fill({ kind: 'balloon' }), ...Array(6).fill({ kind: 'piece' })] },

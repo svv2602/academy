@@ -54,7 +54,10 @@ const BUY = /export function buy\(s: Save, id: string\): boolean \{\n\s*if \(!ca
  * canTakeWings says yes (the potion and the stars are there), then takes the stars the resident asks.
  */
 const TAKE_WINGS = /export function takeWings\(s: Save, o: WingsOffer\): boolean \{\n\s*if \(!canTakeWings\(s, o\)\) return false;\n\s*s\.stars -= o\.price;\n/;
+/** The fourth (the potions of the old shop paid back, 2026-12-15): refundGonePotions in src/game/potion-refund.ts adds the worth of a stock - a sum of counts and prices, never negative - once. */
+const REFUND = /s\.stars \+= stars;/;
 const ALLOWED = [
+  { file: 'src/game/potion-refund.ts', text: 's.stars += stars' },
   { file: 'src/game/context.ts', text: 'save.stars += n' },
   { file: 'src/game/shop.ts', text: 's.stars -= price' },
   { file: 'src/game/world-wings.ts', text: 's.stars -= o.price' },
@@ -81,7 +84,9 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
     expect(BUY.test(shop), 'buy in src/game/shop.ts does not take the price canBuy checked right after it ("s.stars -= price", price = priceOf)').toBe(true);
     const wings = SOURCES.find((s) => s.path === 'src/game/world-wings.ts')?.text ?? '';
     expect(TAKE_WINGS.test(wings), 'takeWings in src/game/world-wings.ts does not refuse first (canTakeWings) and then take the stars asked').toBe(true);
-    expect(writes.length, `addStars, buy and takeWings must be the only writers of the stars, found: ${where(writes)}`).toBe(3);
+    const refund = SOURCES.find((x) => x.path === 'src/game/potion-refund.ts')?.text ?? '';
+    expect(REFUND.test(refund) && /if \(stars === 0\) return 0;/.test(refund), 'refundGonePotions in src/game/potion-refund.ts does not add only a worth of stock (stars === 0 returns first)').toBe(true);
+    expect(writes.length, `addStars, buy, takeWings and the refund must be the only writers of the stars, found: ${where(writes)}`).toBe(4);
   });
 
   it('a "stars" field is set in an object only by the fresh save', () => {
