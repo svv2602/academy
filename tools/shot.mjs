@@ -3767,7 +3767,7 @@ async (ids) => {
             const hp = __game.hero.root.position; __game.cam.yaw = Math.atan2(-(x - hp.x), -(z - hp.z));
             return !document.querySelector('#btnAct').classList.contains('hidden');
           }, [x, z], 8))) {
-            const st = await g(([x, z]) => ({ d: Math.hypot(__game.hero.root.position.x - x, __game.hero.root.position.z - z).toFixed(2), clip: __game.hero.playing, busy: __game.busy, ring: document.querySelector('#joy').classList.contains('on'), task: __game.inTask }), [x, z]);
+            const st = await g(([x, z]) => ({ d: Math.hypot(__game.hero.root.position.x - x, __game.hero.root.position.z - z).toFixed(2), clip: __game.hero.playing, busy: __game.busy, ring: document.querySelector('#joy').classList.contains('on'), task: __game.inTask, card: !!document.querySelector('#trade:not(.hidden) > *'), line: __game.line, speaking: __game.speaking, act: document.querySelector('#btnAct').className, mystery: __game.mystery.today.map((m) => `${m.kind}${m.solved ? '+' : ''}`).join(','), held: __game.mystery.held }), [x, z]);
             fail(`running up to ${what} brought no action button in 8 s of game time: ${JSON.stringify(st)}`);
           }
           const ran = await here();
