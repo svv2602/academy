@@ -110,7 +110,7 @@ export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: World
   mesh.castShadow = false;
   g.scene.add(mesh);
   scope.own(() => { g.scene.remove(mesh); mat.dispose(); mesh.dispose(); });
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(0.7, 0.7, 0.7);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), grow = new THREE.Vector3();
   return {
     open: () => all.filter((s) => !s.taken).map((s) => ({ x: s.pos.x, z: s.pos.z, lane: s.lane, i: s.i })),
     update: (dt, time, canMove) => {
@@ -131,7 +131,9 @@ export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: World
         }
         if (d >= showR) return;
         s.pos.y = g.groundY(s.pos.x, s.pos.z) + FLOAT + 0.08 * Math.sin(time * 2 + k);
-        mesh.setMatrixAt(n++, m4.compose(s.pos, q.setFromAxisAngle(up, time * 1.8 + k), one));
+        // a star grows in over the last metres of the showing reach: it does not pop out of the air in front of her when she runs
+        grow.setScalar(0.7 * Math.min(1, (showR - d) / Math.min(6, showR / 2)));
+        mesh.setMatrixAt(n++, m4.compose(s.pos, q.setFromAxisAngle(up, time * 1.8 + k), grow));
       });
       mesh.count = n;
       mesh.visible = n > 0 && !g.busy;      // a talk or a task is on: the stars of the lanes do not float over its place
