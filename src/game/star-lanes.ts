@@ -91,12 +91,12 @@ export interface StarLanes {
   open(): readonly { x: number; z: number; lane: string; i: number }[];
 }
 
-/** m: how near she takes a star; how near a lane must be for it to be drawn. */
+/** m: how near she takes a star; how near a lane must be for it to be drawn (a world with no call to spare draws it nearer: `showR`). */
 const TAKE_R = 1.3, SHOW_R = 40;
 /** m over the grass a star floats. */
 const FLOAT = 0.8;
 
-export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: WorldScope, lanes: readonly LaneDef[]): StarLanes {
+export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: WorldScope, lanes: readonly LaneDef[], showR: number = SHOW_R): StarLanes {
   const state = lanesOf(g.ws as LaneWorld);
   const all = lanes.flatMap((lane) => laneSpots(lane.points, LANE.stepM, lane.skip).map((p, i) => {
     const q = { x: p.x, z: p.z };
@@ -121,7 +121,7 @@ export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: World
         s.taken = takenOf(state, s.lane).includes(s.i);
         if (s.taken) { mesh.setMatrixAt(k, m4.compose(s.pos, q.identity(), none)); return; }
         const d = Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z);
-        if (d < SHOW_R) near = true;
+        if (d < showR) near = true;
         if (canMove && !laneHold.held && d < TAKE_R) {
           const l = (state.lanes[s.lane] ??= { at: state.clock, taken: [] });
           l.taken.push(s.i); l.at = state.clock; s.taken = true;

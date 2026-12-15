@@ -22,6 +22,8 @@ import { playStory, setStories } from '../../game/story';
 import { createGear } from '../../game/gear';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
+import { createStarLanes } from '../../game/star-lanes';
+import { LANES, SHOW_R as LANE_SHOW_R } from './lanes';
 import { loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
 import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
@@ -359,6 +361,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // the white clouds of his command hang by the bridges (./en-places.ts)
   // his grandpa beside him from the first piece of the worlds 3-5 (WORLD-28, src/game/grandpa-world.ts): met in the scene of that piece
   let grandpa: WorldGrandpa | null = null;
+  const starLanes = createStarLanes(g, g.starGeo, scope, LANES, LANE_SHOW_R);   // the yellow stars in lanes (A5a, ./lanes.ts)
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, SIGN_POST, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
   grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> }, AIRSHIP_MOORING);
   // Chirika's letter by a picture (PLAY-51, ./letter.ts): after her chain, a letter a day to an island by its picture; the
@@ -541,6 +544,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       tap: (screenDist) => winds.tap() || flight.tap(screenDist) || postcard.tap(screenDist) || player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        starLanes.update(dt, time, canMove);
         bridge.update(dt, time, canMove);
         clock.update(dt, time, canMove);
         winds.update(dt, time, canMove);
