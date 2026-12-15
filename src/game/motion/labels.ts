@@ -2,12 +2,12 @@
  * The numbers over the targets of a motion game in one draw call: one mesh of `n` quads that face the camera and share one
  * texture (src/core/canvas-text.ts `numbersTexture`), drawn once per game. A world with draw calls to spare uses a sprite for
  * each target; the sky, with none, this. `place(i, at)` puts quad `i` over a world point (call it every frame: the quad turns
- * to the camera), `hide(i)` takes it away.
+ * to the camera), `hide(i)` takes it away. With `depthTest` the quads stand in the scene (she may stand in front of one); by default they are drawn over everything.
  */
 import * as THREE from 'three';
 import { numbersTexture } from '../../core/canvas-text';
 
-export function createLabels(camera: THREE.Camera, numbers: readonly number[], size: number, tint: string) {
+export function createLabels(camera: THREE.Camera, numbers: readonly number[], size: number, tint: string, depthTest = false) {
   const n = numbers.length, tex = numbersTexture(numbers);
   const pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), index: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -16,7 +16,7 @@ export function createLabels(camera: THREE.Camera, numbers: readonly number[], s
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(index);
-  const mat = new THREE.MeshBasicMaterial({ map: tex ?? undefined, color: tint, transparent: true, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({ map: tex ?? undefined, color: tint, transparent: true, depthTest, toneMapped: false, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 2;
   const right = new THREE.Vector3(), up = new THREE.Vector3();

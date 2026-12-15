@@ -225,7 +225,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
         } else {
           moving = Math.hypot(v.a, v.d) > 0.4;
           s = run(c, pos, v, dt);
-          if (moving) { g.hero.heading = Math.atan2(v.a, v.d) + c.yaw; g.hero.root.rotation.y = g.hero.heading; standStill = 0; } else standStill += dt;
+          if (moving) { g.hero.heading = Math.atan2(v.a, v.d) + c.yaw; g.hero.root.rotation.y = g.hero.heading; standStill = 0; } else { standStill += dt; g.hero.heading = c.yaw; g.hero.root.rotation.y = c.yaw; }      // at rest she faces the way (the game's frame turns her to the camera by itself)
         }
         pos = s.to;
         view.pose(g, { moving, springing: false, waiting, hopping: flow.chosen >= 0 && c.way === 'hop' });

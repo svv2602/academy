@@ -14,14 +14,16 @@ import { centres, toWorld } from '../../game/motion/course';
 import { createLabels } from '../../game/motion/labels';
 import { createMotion, type MotionView, type Target } from '../../game/motion/play';
 import type { WorldScope } from '../../game/scope';
-import { LABEL_GAP, LABEL_SIZE, NEST_ROW, NEST_TOP, POLE_H, STORK_COURSE, STORK_FLY, VIEW, WHEEL_R } from './stork';
+import { BOB, CARD_Y, LABEL_SIZE, NEST_ROW, NEST_TOP, POLE_H, STORK_COURSE, STORK_FLY, VIEW, WHEEL_R } from './stork';
 
 /** The mark of the world that says the run was played today (one star a day). */
 export const STORK_DAY_KEY = 'stork';
 const c = STORK_COURSE;
 const LABEL_TINT = '#d6d0c0';
+/** m the card stands before its pole, toward her (the pole must not cut through it). */
+const CARD_OFF = 0.2;
 /** s the stork takes to come from her side to its circle; to settle in the nest; the head's shake. */
-const COME_S = 1.2, LAND_S = 0.8, SHAKE_S = 0.9;
+const COME_S = 1.2, LAND_S = 0.55, SHAKE_S = 0.9;
 const C = { pole: '#8a6a45', wheel: '#6b4a2e', straw: ['#d9b95a', '#c9a24a'], white: '#f6f3ee', black: '#2a2a30', red: '#e4572e', lit: '#ffe066' };
 
 export interface StorkHost { readonly g: Game; readonly ws: WorldState }
@@ -76,7 +78,7 @@ export function createStork({ g, ws }: StorkHost, scope: WorldScope) {
   function circle(t: number, out: THREE.Vector3): number {
     const phi = (t / STORK_FLY.lap) * Math.PI * 2, a = STORK_FLY.across * Math.cos(phi), d = NEST_ROW + STORK_FLY.along * Math.sin(phi);
     const w = toWorld(c, { a, d }), a2 = STORK_FLY.across * Math.cos(phi + 0.05), d2 = NEST_ROW + STORK_FLY.along * Math.sin(phi + 0.05), w2 = toWorld(c, { a: a2, d: d2 });
-    out.set(w.x, floorAt(w.x, w.z) + STORK_FLY.h + 0.25 * Math.sin(t * 2.4), w.z);
+    out.set(w.x, floorAt(w.x, w.z) + STORK_FLY.h + BOB * Math.sin(t * 2.4), w.z);
     return Math.atan2(w2.x - w.x, w2.z - w.z);
   }
 
@@ -86,7 +88,7 @@ export function createStork({ g, ws }: StorkHost, scope: WorldScope) {
     grp.add(new THREE.Mesh(bodyGeometry(), mat));
     const head = bird.head = new THREE.Mesh(headGeometry(), mat); head.position.set(0, 0.1, 0.4); grp.add(head);
     bird.wings = [-1, 1].map((sx) => { const w = new THREE.Mesh(wingGeometry(sx), mat); w.position.set(sx * 0.22, 0.12, 0.05); grp.add(w); return w; });
-    grp.scale.setScalar(1.9);
+    grp.scale.setScalar(1.1);
     bird.sat = -1; bird.landT = -1; bird.shake = 0; bird.t0 = -1; bird.shown = [true, true, true];
     return grp;
   }
@@ -94,7 +96,7 @@ export function createStork({ g, ws }: StorkHost, scope: WorldScope) {
   function buildNest(i: number, numbers: readonly number[]): Target {
     const holder = new THREE.Group();
     if (i === 0) {
-      labels = createLabels(g.camera, numbers, LABEL_SIZE, LABEL_TINT);
+      labels = createLabels(g.camera, numbers, LABEL_SIZE, LABEL_TINT, true);
       holder.add(labels.mesh, makeBird());
     }
     const at = nestAt(i);
@@ -105,7 +107,7 @@ export function createStork({ g, ws }: StorkHost, scope: WorldScope) {
       object: holder,
       animate: (t, dt, lit, isRight) => {
         if (isRight && lit) { const k = 0.5 + 0.5 * Math.sin(t * 6); mat.emissive.set(C.lit); mat.emissiveIntensity = 0.25 + 0.5 * k; }
-        if (bird.shown[i]) labels!.place(i, tmp.set(at.x, at.y + NEST_TOP + LABEL_GAP + LABEL_SIZE / 2, at.z)); else labels!.hide(i);
+        if (bird.shown[i]) labels!.place(i, tmp.set(at.x - Math.sin(c.yaw) * CARD_OFF, at.y + CARD_Y, at.z - Math.cos(c.yaw) * CARD_OFF)); else labels!.hide(i);
         if (i === 0) flyBird(t, dt);
       },
       // a wrong nest stays whole: its number goes out and the stork shakes its head
