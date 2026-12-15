@@ -3,7 +3,8 @@ import { setProgressHandler } from './core/assets';
 import { holdSound, setMusic, setVolumes, volume } from './core/audio';
 import { dropStaleDeletes, watchContext } from './core/contextloss';
 import { createRng } from './core/rng';
-import { loadSave, startNewEra, worldState } from './core/save';
+import { loadSave, startNewEra, storeSave, worldState } from './core/save';
+import { refundGonePotions } from './game/potion-refund';
 import { beginHomeDay, homeMorning } from './game/home-day';
 import { HOME_START } from './game/home-start';
 import { dayKey } from './game/playtime';
@@ -75,6 +76,8 @@ const rng = createRng(params.get('seed'));
 // Not under ?debug: the walkthroughs and the tools write saves of their own, and a pass is never the old game.
 if (!debug) startNewEra();
 const save = loadSave();
+// The potions of the old shop that the game no longer has are paid back in stars, once, without a word (src/game/potion-refund.ts).
+if (refundGonePotions(save) > 0) storeSave(save);
 // TECH-09: the cache of the next worlds and the gate every change of world asks (src/game/gate.ts): a world that
 // is not downloaded, without network, is refused and the cat says that the network is needed (its clip is in the core).
 // The gate is made before the world is chosen (the launch asks it too); what a refusal says is set once the game is.
