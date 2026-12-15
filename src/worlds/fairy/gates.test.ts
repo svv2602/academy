@@ -65,7 +65,7 @@ describe('the run through the gates', () => {
     expect(r + OPEN / 2).toBeLessThanOrEqual(BOUND_A);
   });
   it('she runs the straight way to the right-hand gate in about 1.5 s and through it; between the gates she is held off the row', () => {
-    let p = { a: START_D === 0 ? r : r, d: START_D }, t = 0, through = -1;
+    let p = { a: r, d: START_D }, t = 0, through = -1;
     for (; t < 3 && through < 0; t += 1 / 60) { const s = run(p, { a: 0, d: RUN }, 1 / 60); p = s.to; through = s.through; }
     expect(through).toBe(2);
     expect(t).toBeLessThan(1.6);

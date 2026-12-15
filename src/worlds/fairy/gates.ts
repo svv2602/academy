@@ -14,7 +14,7 @@ export const ARENA = { x: 20, z: 14 } as const;
 /** m from her start to the row of gates; between the centres of two gates; the opening of a gate (between its posts). */
 export const ROW_D = 7, GAP = 3.6, OPEN = 2.4;
 /** m her start is behind the arena's origin line, the bounds she may run in: across (± from the middle), back and forward. */
-export const START_D = 0, BOUND_A = 6.2, BOUND_BACK = -2, BOUND_FWD = ROW_D + 3;
+export const START_D = 1.4, BOUND_A = 6.2, BOUND_BACK = -1.5, BOUND_FWD = ROW_D + 2;
 /** m/s she runs at (the game's own run, ../../core/tuning). */
 export const RUN = 5.4;
 /** m the row holds her off before the posts, and how far a wrong gate springs her back. */

@@ -11,6 +11,7 @@
  * Our own figures, no shadow; the three gates are on the scene only while the task is open.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasFont, labelTexture } from '../../core/canvas-text';
 import { sfx } from '../../core/audio';
 import type { WorldState } from '../../core/save';
@@ -25,20 +26,22 @@ import { conditionText } from '../../game/tasks/condition';
 import { typeOf } from '../../game/tasks';
 import { hintOf } from '../../game/taskviews/flow';
 import type { TaskResult } from '../../game/taskviews/panel';
-import { taskCore, taskFrame, type TaskCore } from '../../game/worldtasks/core';
+import { taskCore, type TaskCore } from '../../game/worldtasks/core';
 import { el, hideAnswers, showClose } from '../../ui/ui';
 import { ARENA, GAP, OPEN, ROW_D, RUN, SPRING_S, SPRING_TO, START_D, gateCentres, gateNumbers, run, slipOf, toArena, toWorld } from './gates';
 
 /** The mark of the world that says the gates were run today (one star a day). */
 export const GATES_MARK = 'gates';
-const POST_H = 2.4, SIGN_Y = 3.4, SIGN = 2.1;
-const C = { post: '#d9a441', bar: '#f1c75b', board: '#fff3c9', tried: '#8b8794', lit: '#ffe066' };
+const ARCH_H = 1.5, ARCH_R = OPEN / 2 + 0.1, BADGE_R = 0.95;
+/** The two paints of the gates (pink and blue by turns), the garland, the flowers; the dim of a tried gate and the light of the right one. */
+const PAINT = [{ post: '#ff8fc7', arch: '#ffb7dd' }, { post: '#6fc3ff', arch: '#a8dcff' }];
+const C = { garland: '#fff3a8', stem: '#4f9b4a', flower: ['#ffd24a', '#ffffff', '#ff6fb1', '#b58cff'], tried: '#8b8794', lit: '#ffe066' };
 /** s the first show waits before the gates hop one by one, and the gap between hops; s of standing still before the trail of sparks repeats. */
 const HOP_FROM = 0.5, HOP_GAP = 0.45, HOP_S = 0.5, IDLE_S = 6;
 
 export interface GatesHost { readonly g: Game; readonly ws: WorldState }
 
-interface Gate { group: THREE.Group; mats: THREE.MeshStandardMaterial[]; sign: THREE.Mesh; n: number; tried: boolean; wobble: number; base: number }
+interface Gate { group: THREE.Group; mats: THREE.MeshStandardMaterial[]; badge: THREE.MeshBasicMaterial; sign: THREE.Mesh; n: number; tried: boolean; wobble: number; base: number }
 
 export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
   let live: null | { update(dt: number): void; state(): GatesState; solve(): void; wrong(): boolean; close(): void } = null;
@@ -63,7 +66,7 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
     const origin = g.hero.root.position.clone(), originHeading = g.hero.heading;
     const stops: (() => void)[] = [];
     const root = new THREE.Group(); root.name = 'gates';
-    const gates: Gate[] = gateCentres().map((c, i) => buildGate(c, numbers[i]));
+    const gates: Gate[] = gateCentres().map((c, i) => buildGate(c, numbers[i], i));
     for (const gt of gates) root.add(gt.group);
     g.scene.add(root);
 
@@ -73,18 +76,18 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
     const core: TaskCore = taskCore(scope, hooks, hintOf(spec.hint, () => { lit = true; }, {}), (solved) => finish(solved));
 
     // ---- the frame: fixed, all three gates and the whole way to them in the view
-    const mid = toWorld({ a: 0, d: ROW_D * 0.5 + 0.3 });
-    const frame = taskFrame({ center: new THREE.Vector3(mid.x, g.groundY(mid.x, mid.z), mid.z), facing: 0, extent: { side: GAP + OPEN / 2 + 1.0, depth: ROW_D * 0.5 + 2.9 }, lookUp: 2.1 }, g.camera);
     const placeHero = (p: { a: number; d: number }) => {
       const w = toWorld(p), r = g.hero.root;
       r.position.set(w.x, g.groundY(w.x, w.z), w.z);
     };
+    // the view from behind, nearly at her height: the gates are arches with the road in them, in the middle third of the screen
+    const look = toWorld({ a: 0, d: 4.4 }), catW = toWorld({ a: 2.2, d: 0.6 });
     pos = { a: 0, d: START_D }; placeHero(pos); g.hero.heading = 0; g.hero.root.rotation.y = 0;
-    g.camTask = { ...frame.cam, catAt: frame.cam.catAt };
+    g.camTask = { target: new THREE.Vector3(look.x, g.groundY(look.x, look.z) + 1.5, look.z), yaw: Math.PI, pitch: 0.2, dist: 8.2, catAt: new THREE.Vector3(catW.x, g.groundY(catW.x, catW.z), catW.z) };
 
     // ---- the example, over the gates the whole time, with a speaker that says it again
     const card = document.createElement('div'); card.id = 'gatesCard';
-    card.style.cssText = 'position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:#fff8ec;border:3px solid #c99a5b;border-radius:18px;padding:4px 16px;font:800 36px/1.1 Nunito,system-ui,sans-serif;color:#4a2c12;pointer-events:auto;white-space:nowrap;';
+    card.style.cssText = 'position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:#fff8ec;border:3px solid #c99a5b;border-radius:18px;padding:4px 16px;font:800 32px/1.1 Nunito,system-ui,sans-serif;color:#4a2c12;pointer-events:auto;white-space:nowrap;';
     const text = document.createElement('span'); text.textContent = conditionText(spec.prompt, spec.cond);
     const say = document.createElement('button');
     say.type = 'button'; say.textContent = '🔊'; say.setAttribute('aria-label', '🔊');
@@ -93,7 +96,7 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
     say.onclick = speak;
     card.append(text, say); document.body.append(card);
     showClose(() => core.close());
-    const hide = [el.joy, el.btnJump, el.btnDown], wasHidden = hide.map((n) => n.classList.contains('hidden'));
+    const hide = [el.joy, el.btnJump, el.btnDown, el.hud], wasHidden = hide.map((n) => n.classList.contains('hidden'));
     for (const n of hide) n.classList.add('hidden');
     speak();
 
@@ -144,7 +147,8 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
       const gt = gates[i];
       if (gt.tried) return;
       gt.tried = true; gt.wobble = 1;
-      for (const m of gt.mats) { m.color.set(C.tried); m.transparent = true; m.opacity = 0.45; }
+      for (const m of gt.mats) { m.color.set(C.tried); m.transparent = true; m.opacity = 0.4; }
+      gt.badge.opacity = 0.35;
       spring = 0; from = { ...pos };
       void core.mistake();
     };
@@ -184,6 +188,8 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
       const w = toWorld({ a: gateCentres()[right], d: ROW_D + 0.6 });
       g.sparks.burst(new THREE.Vector3(w.x, g.groundY(w.x, w.z) + 1.4, w.z), '#ffe066', 40, 4);
       gates[right].wobble = 0; lit = true;
+      for (let k = 0; k < 4; k++) { const q = toWorld({ a: gateCentres()[right] + (k - 1.5) * 0.7, d: ROW_D }); g.sparks.burst(new THREE.Vector3(q.x, g.groundY(q.x, q.z) + 0.8 + k * 0.7, q.z), k % 2 ? '#ff8fc7' : '#8fd0ff', 18, 3); }
+      gates[right].group.visible = false;
       core.solve(800);
     }
 
@@ -212,29 +218,47 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
     return core.done;
   }
 
-  /** The number of a gate, big and dark on the board (the board is the card): its digits fill the board. */
-  const numberLabel = (n: number) => labelTexture(256, 256, canvasFont(800, n >= 10 ? 150 : 200), String(n), (x) => {
-    x.fillStyle = '#3b2a6b'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(String(n), 128, 140, 236);
+  /** The number of a gate: a round light card with a big dark number, facing the camera (not slanted: a plane across the way). */
+  const numberLabel = (n: number) => labelTexture(256, 256, canvasFont(800, n >= 10 ? 130 : 170), String(n), (x) => {
+    x.fillStyle = '#ffe9b0'; x.beginPath(); x.arc(128, 128, 120, 0, Math.PI * 2); x.fill();
+    x.lineWidth = 10; x.strokeStyle = '#c99a5b'; x.stroke();
+    x.fillStyle = '#2a1a5e'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(String(n), 128, 138, 190);
   });
 
-  function buildGate(c: number, n: number): Gate {
+  /** A round arch on two posts, a garland on it and a few flowers at its sides: one mesh, the colours in the vertices. */
+  function archGeometry(paint: { post: string; arch: string }): THREE.BufferGeometry {
+    const parts: THREE.BufferGeometry[] = [];
+    const add = (geo: THREE.BufferGeometry, hex: string) => {
+      const g2 = geo.index ? geo.toNonIndexed() : geo, col = new THREE.Color(hex), n = g2.getAttribute('position').count, arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
+      g2.setAttribute('color', new THREE.BufferAttribute(arr, 3)); g2.deleteAttribute('uv'); parts.push(g2);
+    };
+    for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.19, 0.23, ARCH_H, 10).translate(sx * ARCH_R, ARCH_H / 2, 0), paint.post);
+    add(new THREE.TorusGeometry(ARCH_R, 0.2, 8, 24, Math.PI).translate(0, ARCH_H, 0), paint.arch);
+    for (let k = 1; k <= 5; k++) {      // the garland: small bright beads along the arch
+      const an = (k / 6) * Math.PI;
+      add(new THREE.SphereGeometry(0.16, 6, 5).translate(Math.cos(an) * ARCH_R, ARCH_H + Math.sin(an) * ARCH_R, -0.2), C.garland);
+    }
+    for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) {      // flowers on stems at the sides of the posts
+      const x = sx * (ARCH_R + 0.55 + k * 0.45), h = 0.45 + k * 0.2;
+      add(new THREE.CylinderGeometry(0.04, 0.05, h, 5).translate(x, h / 2, -0.1 - k * 0.2), C.stem);
+      add(new THREE.SphereGeometry(0.2, 7, 5).translate(x, h + 0.1, -0.1 - k * 0.2), C.flower[(k + (sx > 0 ? 1 : 0)) % 4]);
+    }
+    const merged = mergeGeometries(parts, false)!;
+    parts.forEach((x) => x.dispose());
+    return merged;
+  }
+
+  function buildGate(c: number, n: number, i: number): Gate {
     const w = toWorld({ a: c, d: ROW_D }), y = g.groundY(w.x, w.z);
     const group = new THREE.Group(); group.position.set(w.x, y, w.z);
-    const mats = [new THREE.MeshStandardMaterial({ color: C.post, roughness: 0.55, emissive: '#000000' }), new THREE.MeshStandardMaterial({ color: C.bar, roughness: 0.5, emissive: '#000000' })];
-    for (const s of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, POST_H, 10).translate(s * (OPEN / 2 + 0.05), POST_H / 2, 0), mats[0]);
-      group.add(post);
-    }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(OPEN + 0.6, 0.28, 0.3).translate(0, POST_H + 0.05, 0), mats[1]);
-    group.add(bar);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(SIGN + 0.5, SIGN + 0.1, 0.12).translate(0, SIGN_Y, 0), new THREE.MeshStandardMaterial({ color: C.board, roughness: 0.7, emissive: '#000000' }));
-    mats.push(board.material as THREE.MeshStandardMaterial);
-    group.add(board);
-    const label = new THREE.MeshBasicMaterial({ map: numberLabel(n), transparent: true });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(SIGN, SIGN).rotateY(Math.PI).translate(0, SIGN_Y, -0.07), label);
+    const main = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: '#000000' });
+    group.add(new THREE.Mesh(archGeometry(PAINT[i % 2]), main));
+    const badge = new THREE.MeshBasicMaterial({ map: numberLabel(n), transparent: true, depthWrite: false, color: '#b8b8b8' });   // dimmed: a full white blooms away its number
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(BADGE_R * 2, BADGE_R * 2).rotateY(Math.PI).translate(0, ARCH_H + ARCH_R + 0.15, -0.3), badge);
     group.add(sign);
-    return { group, mats, sign, n, tried: false, wobble: 0, base: y };
+    return { group, mats: [main], badge, sign, n, tried: false, wobble: 0, base: y };
   }
 
   // each frame of the world
