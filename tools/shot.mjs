@@ -3092,11 +3092,25 @@ async (ids) => {
               const t0 = Date.now(); /* clock: audio */
               while (await sounding()) { if (Date.now() - t0 > T(15000)) fail('the thanks did not end'); await wait(200); } /* clock: audio */
               const said = await g(() => window.__starts.go_next ?? 0);
+              // the world's last shard (the save of the piece leaves two friends, and A3c ended the deer's chain with its search): its
+              // word is «every shard is back» (all_shards, src/game/dialogue.ts givePart), never «go on» - the last part is not followed
+              const lastOne = await g(() => __game.npcs.every((n) => (__game.save.worlds[__game.travel?.world ?? 'fairy']?.quests?.[n.def.id] ?? 0) >= n.def.steps.length));
+              if (lastOne) {
+                const all = await g(() => window.__starts.all_shards ?? 0);
+                await holdAch();
+                await page.click('#fanfareOk');
+                await page.waitForFunction((n) => (window.__starts.all_shards ?? 0) > n, all, { timeout: T(15000) }) /* clock: audio */
+                  .catch(() => fail('the last shard: "all_shards" was not said'));
+                if ((await g(() => window.__starts.go_next ?? 0)) !== said) fail('the last shard is followed by "go_next"');
+                await releaseAch();
+                console.log('after the last shard: "all_shards" is said, no "go_next"');
+                onwardLate = true; await framesDrawn(1); continue;
+              }
               await holdAch();   // as above: no scene between the card and "go_next"
               await page.click('#fanfareOk');
               await page.waitForFunction((n) => !__game.busy && __game.line === 'go_next' && (window.__starts.go_next ?? 0) > n
                 && !document.querySelector('#bubble').classList.contains('hidden'), said, { timeout: T(15000) }) /* clock: audio */
-                .catch(() => fail('"go_next" was not said with its subtitle after the scene (the button was pressed after the thanks)'));
+                .catch(async () => fail(`"go_next" was not said with its subtitle after the scene (the button was pressed after the thanks): ${JSON.stringify(await g(() => ({ line: __game.line, busy: __game.busy, said: window.__starts.go_next ?? 0, dropped: __game.dropped.filter((k) => k === 'go_next').length, bubble: document.querySelector('#bubble').className, text: document.querySelector('#bubble').textContent, bg: !!__game.search?.active })))}`));
               await releaseAch();
               console.log('after the second shard: "go_next" is said with its subtitle (the button was pressed after the thanks)');
               onwardLate = true;
