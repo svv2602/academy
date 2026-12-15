@@ -17,7 +17,7 @@ import type * as THREE from 'three';
 import { uTier, uTime } from '../core/materials';
 import { HASH_GLSL } from '../core/shader-hash';
 import { uDusk, uNight } from './daytime';
-import { uSnow, uSnowFill } from './season';
+import { SNOW_FILL_GLSL, uSnow, uSnowFill } from './season';
 
 /** A world's patches: the share of the direct light a patch takes at its darkest, its size (m), the wind (m/s, x and z). */
 export interface CloudShadeLook { strength?: number; size?: number; wind?: readonly [number, number] }
@@ -69,7 +69,7 @@ export function cloudShade<M extends THREE.MeshStandardMaterial>(m: M, look: Clo
     Object.assign(sh.uniforms, { uSnowOn: uSnow, uSnowFill, uCloudTime: uTime, uCloudTier: uTier, uCloudDusk: uDusk, uCloudNight: uNight, uCloudOn, uCloudK: k, uCloudSize: { value: size }, uCloudWind: { value: [wind[0], wind[1]] } });
     sh.vertexShader = 'varying vec3 vCloudW;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n  vCloudW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform float uCloudTime, uCloudTier, uCloudDusk, uCloudNight, uCloudOn, uCloudK, uCloudSize, uSnowOn;\nuniform vec3 uSnowFill;\nuniform vec2 uCloudWind;\nvarying vec3 vCloudW;\n' + NOISE + '\n'
+    sh.fragmentShader = 'uniform float uCloudTime, uCloudTier, uCloudDusk, uCloudNight, uCloudOn, uCloudK, uCloudSize, uSnowOn;\n' + SNOW_FILL_GLSL + 'uniform vec2 uCloudWind;\nvarying vec3 vCloudW;\n' + NOISE + '\n'
       + sh.fragmentShader.replace(CLOUD_ANCHOR, `${CLOUD_ANCHOR}
   if (uCloudTier > 0.5 && uCloudOn > 0.5) {
     vec2 cp = (vCloudW.xz - uCloudWind * uCloudTime) / uCloudSize;

@@ -16,7 +16,7 @@
  * the creatures are never given it (`coverScene` passes skinned meshes, glows, water and what is marked `noSnow`).
  */
 import * as THREE from 'three';
-import { uSeason, uSnow, uSnowFill, uSnowTint } from './season';
+import { SNOW_FILL_GLSL, uSeason, uSnow, uSnowFill, uSnowTint } from './season';
 import { HASH_GLSL } from '../core/shader-hash';
 
 /**
@@ -146,7 +146,7 @@ export function snowCover<M extends THREE.MeshStandardMaterial>(m: M, k = 1, lea
     #endif
     vSnowW = (modelMatrix * sp).xyz;
   }`);
-    sh.fragmentShader = `uniform float uSnow;\nuniform float uSeason;\nuniform vec3 uSnowTint;\nuniform vec3 uSnowFill;\nvarying vec3 vSnowN;\nvarying vec3 vSnowW;\n${NOISE}\n` + sh.fragmentShader
+    sh.fragmentShader = `uniform float uSnow;\nuniform float uSeason;\nuniform vec3 uSnowTint;\n${SNOW_FILL_GLSL}varying vec3 vSnowN;\nvarying vec3 vSnowW;\n${NOISE}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
   float snowUp = 0.0;
   if (uSnow > 0.5) {

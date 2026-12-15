@@ -129,6 +129,8 @@ export const SNOW_FILL_DUSK: readonly [number, number, number] = [0.42, 0.42, 0.
 export const SNOW_FILL_DAWN: readonly [number, number, number] = [0.12, 0.11, 0.18];
 export const SNOW_FILL_NIGHT: readonly [number, number, number] = [0.05, 0.08, 0.15];
 export const uSnowFill = { value: [0, 0, 0] as number[] };
+/** The declaration of the fill uniform for a shader: the snow of the things (./snow.ts) and the ground's (./cloud-shade.ts) may both patch one material, so it is declared once. */
+export const SNOW_FILL_GLSL = '#ifndef SNOW_FILL_UNIFORM\n#define SNOW_FILL_UNIFORM\nuniform vec3 uSnowFill;\n#endif\n';
 /** The snow's colour of the place `place` at the evening `dusk`, the morning `dawn` and the night `night` (each 0..1), into `out`. */
 export function snowByHour(place: string, dusk: number, dawn: number, night: number, out: number[] = uSnowTint.value): number[] {
   const base = SNOW_TINT[place] ?? SNOW_WHITE;
