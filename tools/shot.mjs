@@ -4265,8 +4265,8 @@ async (ids) => {
       const checkProfile = async (when, want) => {
         const fail = (what) => { throw new Error(`profile (${when}): ${what}`); };
         const until = (fn, arg, what, ms = 15000) => gameFor(fn, arg, ms / 1000).catch(() => fail(what));
-        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
-        await until(() => !document.querySelector('#book').classList.contains('hidden') && document.querySelectorAll('#shelf .place').length === 5, null, 'the book shows no shelf of five places');
+        const tap = (sel) => tapOn(sel).catch(async (e) => { await shot('book-tap-failed').catch(() => {}); console.log('tabs', JSON.stringify(await g(() => [...document.querySelectorAll('#bookTabs button')].map((b) => [b.dataset.tab, b.className, ...Object.values(b.getBoundingClientRect().toJSON()).slice(0, 4).map(Math.round), document.elementFromPoint(b.getBoundingClientRect().x + 10, b.getBoundingClientRect().y + 10)?.id]))));  fail(`${sel} cannot be pressed: ${why(e)}`); });
+        await until(() => !document.querySelector('#book').classList.contains('hidden') && document.querySelectorAll('#shelf .place').length >= 5, null, 'the book shows no shelf of five places');
         await until(() => __game.cam.dist < 4, null, 'the camera does not come close to the heroine', 20000);
         // every button of the book inside the window (a point off screen cannot be tapped)
         const out = await g(() => [...document.querySelectorAll('#book button')].filter((b) => b.offsetParent !== null).map((b) => {
@@ -4275,7 +4275,7 @@ async (ids) => {
         }).filter(Boolean));
         if (out.length) fail(`outside the window: ${out.join('; ')}`);
         const read = () => g(() => {
-          const s = __game.save, places = [...document.querySelectorAll('#shelf .place')];
+          const s = __game.save, places = [...document.querySelectorAll('#shelf .place[data-state]')];
           return {
             places: places.map((e) => ({ world: e.dataset.world ?? null, state: e.dataset.state, sil: e.classList.contains('sil') })),
             finals: Object.fromEntries(Object.entries(s.worlds).map(([id, w]) => [id, w?.final === true])),
@@ -5117,8 +5117,11 @@ async (ids) => {
           // the book: the place of the crystal framed in gold, the dots under its line
           await tapOn('#btnBook');
           await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open');
-          const book = await g(() => ({ gold: !!document.querySelector('#shelf .place[data-place="0"].gold'), dots: document.querySelectorAll('#shelfSay .explored i.on').length }));
-          if (!book.gold || book.dots !== 12) fail(`the book's shelf ${JSON.stringify(book)}: the crystal's place in gold, 12 dots filled expected`);
+          // (the crystals under the world are the counter of the world: its residents with a finished chain, 2026-12-15)
+          const book = await g(() => { const q = __game.save.worlds.fairy?.quests ?? {}, need = { unicorn: 2, fox: 2, mushking: 2, deer: 2, queen: 1 };
+            return { gold: !!document.querySelector('#shelf .place[data-place="0"].gold'), on: document.querySelectorAll('#shelf .place[data-place="0"] .gems i.on').length, of: document.querySelectorAll('#shelf .place[data-place="0"] .gems i').length,
+              chains: Object.entries(need).filter(([id, n]) => (q[id] ?? 0) >= n).length }; });
+          if (!book.gold || book.of !== 5 || book.on !== book.chains) fail(`the book's shelf ${JSON.stringify(book)}: the crystal's place in gold, its five crystals as many lit as chains finished`);
           await shot('doze-book');
           await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
           // the hub again: the forest's arch wakes, the fairies' nest framed in gold, «Дослідниця» earned

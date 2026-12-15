@@ -53,13 +53,13 @@
 #shop .shop-foot { padding-top: 4px; }
 #shop .shop-act { min-height: 0; }
 #shop .shop-colours:empty { display: none; }
-#shop .shop-colours .swatches { display: flex; flex-wrap: nowrap; gap: 8px; justify-content: center; }
-#shop .shop-colours .swatches button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 5px rgba(90,50,120,.35); font-size: 22px; padding: 0; }
+#shop .shop-colours .swatches { display: flex; flex-wrap: nowrap; gap: 4px; justify-content: center; }
+#shop .shop-colours .swatches button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 5px rgba(90,50,120,.35); font-size: 22px; padding: 0; }
 #shop .shop-colours .swatches button.sel { border-color: #a56bff; box-shadow: 0 2px 5px rgba(90,50,120,.35), 0 0 0 2px #e3d1ff; }
 #shop .shop-colours .swatches button.own { background: #f6eefc; }
 /* the cat's line stands clear of the bookmarks */
-#shopSay { width: min(calc(50vw - 100px), 380px); }
-@media (max-aspect-ratio: 5/4) { #shopSay { width: auto; } }
+#shop #shopSay { width: min(calc(50vw - 110px), 380px); }
+@media (max-aspect-ratio: 5/4) { #shop #shopSay { width: auto; } }
 /* a low window (the tab of a phone, 757x298): five bookmarks of 48 px in a column of 298 */
 @media (max-height: 340px) and (min-aspect-ratio: 5/4) {
   .win-tabs { top: 8px; gap: 4px; }
@@ -72,6 +72,7 @@
 /* a gift of a world not hers yet: the thing itself, muted (the customer approved this look), a small gift and the world's name */
 #shop .shop-items .tile.shut .wear { filter: saturate(.8); opacity: .85; }
 #shop .shop-items .tile .cap { white-space: nowrap; }
+#shop .shop-items .tile.sil .cap { white-space: normal; text-align: center; justify-content: center; font-size: 13px; line-height: 1.1; }
 #shop .shop-items .tile .gc { display: inline-flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; padding: 0 6px; box-sizing: border-box; font-size: 13px; }
 #shop .shop-items .tile .gc .ico { width: 16px; height: 16px; }
 /* the tiles from the top of the window, not from its middle */

@@ -607,7 +607,7 @@ button.it { min-width: 44px; min-height: 44px; }
    What is not found yet is a silhouette. */
 #book { display: block; place-items: unset; background: linear-gradient(90deg, rgba(120,90,180,0) 35%, rgba(120,90,180,.28)); }
 /* The cat's line on the free side, never under the card. */
-#bookSay { width: min(calc(26vw - 30px), 300px); }
+#bookSay { width: min(calc(100vw - min(74vw, 640px) - 84px), 300px); }
 #book .book-card { position: absolute; top: max(8px, env(safe-area-inset-top)); bottom: max(8px, env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right));
   width: min(74vw, 640px); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 6px;
   padding: 10px 12px; border-radius: 28px; background: rgba(255,255,255,.96); overflow: hidden; animation: pop2 .35s; }
@@ -889,7 +889,7 @@ body.building #giftCaption { display: none !important; }
    2026-12-11 went with the last window that wore it. The tab picked: light paper in a lilac ring (`.shop-tabs` of a page). */
 #book .shop-tabs button.sel { background: #fffaf0; box-shadow: 0 0 0 3px #a56bff; }
 #book .book-card.win { border-radius: 22px; overflow: visible; background: radial-gradient(circle at 50% 40%, #fffaf0, #f8ecd4); }
-#book #bookClose { position: absolute; right: -12px; top: -12px; left: auto; }
+#book #bookClose { position: absolute; right: -8px; top: -6px; left: auto; }
 #book .win-tabs button.sel { box-shadow: none; }
 #book .win-tabs.many { gap: 4px; }
 #book .book-head { justify-content: flex-start; padding-right: 34px; }
@@ -924,9 +924,9 @@ body.building #giftCaption { display: none !important; }
 #shelfSay .pl-bar { display: block; height: 12px; border-radius: 99px; background: #e9dff3; overflow: hidden; } #shelfSay .pl-bar u { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #a56bff, #c79bff); }
 #book .win-tabs button { display: grid; place-items: center; }
 @media (max-height: 480px) {
-  #book .win-tabs button { width: 46px; height: 40px; padding: 0 4px 0 0; font-size: 22px; } #book .win-tabs button .ico { width: 30px; height: 30px; }
-  #book .win-tabs button.sel { width: 54px; } #book .win-tabs button.sel .ico { width: 34px; height: 34px; }
-  #book .win-tabs { top: 10px; gap: 4px; }
+  #book .win-tabs button { width: 48px; height: 44px; padding: 0 4px 0 0; font-size: 22px; } #book .win-tabs button .ico { width: 30px; height: 30px; }
+  #book .win-tabs button.sel { width: 56px; } #book .win-tabs button.sel .ico { width: 34px; height: 34px; }
+  #book .win-tabs, #book .win-tabs.many { top: 2px; gap: 4px; }
 }
 
 /* The small cards of a choice and a trade (#trade): the same paper in a thin frame - a golden line with sprigs at its
