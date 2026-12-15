@@ -15,6 +15,8 @@ import { flyoverOf, setTour, tour } from '../../game/flyover';
 import { createGear } from '../../game/gear';
 import { swimming } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
+import { createStarLanes } from '../../game/star-lanes';
+import { LANES } from './lanes';
 import { loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
 import { createSeaSchool, schoolEpisode } from './school-play';
@@ -387,6 +389,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // tap on him is his request, his commands given at EN_GIVEN; the big shells of his command (./en-places.ts)
   // his grandpa beside him from the first piece of the worlds 3-5 (WORLD-28, src/game/grandpa-world.ts): met in the scene of that piece
   let grandpa: WorldGrandpa | null = null;
+  const starLanes = createStarLanes(g, g.starGeo, scope, LANES);   // the yellow stars in lanes (A5a, ./lanes.ts)
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, undefined, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
   grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> });
   for (const shell of buildBigShells(g.groundY)) g.scene.add(shell);
@@ -665,6 +668,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist) || wayside.tap(screenDist) || nest.tap(screenDist) || bigOnes.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        starLanes.update(dt, time, canMove);
         const hp = hero.root.position;
         school.update();
         seasonWord();
