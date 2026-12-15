@@ -6665,7 +6665,8 @@ async (ids) => {
           };
           const had0 = await stars();
           const more = await meet('met again');
-          if (more.b.map((x) => x.id).join() !== 'more_yes,more_no') fail(`met again after its chain: the buttons of «А ще одну?» are ${JSON.stringify(more.b)}`);
+          // with a friend to go on to (src/ui/dare.ts askMore) the card has a third button before the two: «➡️» to the next friend
+          if (!['more_next,more_yes,more_no', 'more_yes,more_no'].includes(more.b.map((x) => x.id).join())) fail(`met again after its chain: the buttons of «А ще одну?» are ${JSON.stringify(more.b)}`);
           if (more.b.some((x) => x.h < 44 || x.w < 44 || !x.in)) fail(`a button of «А ще одну?» is smaller than 44 px or off the screen: ${JSON.stringify(more.b)}`);
           if (more.who !== '🦄' || more.task) fail(`«А ще одну?» is of "${more.who}"${more.task ? ', over an open task' : ''}`);
           await shot('more-card');
@@ -6674,7 +6675,7 @@ async (ids) => {
           if (await g(() => !document.querySelector('#task').classList.contains('hidden'))) fail('«Іншим разом» of «А ще одну?»: a task opened');
           if ((await stars()) !== had0) fail(`«Іншим разом» of «А ще одну?»: the stars ${had0} -> ${await stars()}`);
           const again = await meet('met again, «Так!»');
-          if (again.b.length !== 2) fail('met again a second time: no card «А ще одну?»');
+          if (!again.b.some((x) => x.id === 'more_yes') || !again.b.some((x) => x.id === 'more_no')) fail('met again a second time: no card «А ще одну?»');
           await press('more_yes');
           // its game on the panel, or in the world (the unicorn's "compare": the two glades)
           await gameFor(() => !!document.querySelector('#task:not(.hidden)') || !!__game.worldTask?.state, null, 30).catch(() => fail('«Так!» of «А ще одну?»: no task opened'));
