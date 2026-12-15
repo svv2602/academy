@@ -67,7 +67,7 @@ export function kelpGroves(): Grove[] {
     if (out.length && bd < GROVE_GAP) break;
     out.push(free.splice(best, 1)[0]);
   }
-  return out.filter((g) => !inRings(g.x, g.z, g.r));   // the arena of the bubble rings stays open water (./rings.ts)
+  return out.filter((g) => !inRings(g.x, g.z, g.r + 4));   // the arena of the bubble rings stays open water (./rings.ts)
 }
 
 /** A placed thing: where, how big, turned how. */
@@ -126,7 +126,7 @@ export function placeLife(seed = 11): { corals: Put[]; kelp: Put[]; rocks: Put[]
   // scattering, so that everything else stands where it stood before the grotto was made
   const out = (puts: Put[]) => puts.filter((t) => Math.hypot(GROTTO.x - t.x, GROTTO.z - t.z) > GROTTO.clear);
   // the arena of the bubble rings (./rings.ts) stays open water: what fell in it is left out after the placing, the rest stays where it was
-  const open = (list: Put[]) => list.filter((p) => !inRings(p.x, p.z, 1));
+  const open = (list: Put[]) => list.filter((p) => !inRings(p.x, p.z, 5));
   return { corals: open(out(corals)), kelp: open(out(kelp)), rocks: open(out(rocks)), rim, reef: open(out(reef)), anemones: open(out(anemones)), sprinkle: open(out(sprinkle)) };
 }
 

@@ -20,11 +20,14 @@ import { RINGS_COURSE, RINGS_HEIGHT, RINGS_ROW } from './rings';
 export const RINGS_DAY_KEY = 'rings';
 const R = RINGS_COURSE.open / 2 + 0.05, BEADS = 20, BEAD = 0.27;
 /** The glass of ./number-bubbles.ts, the number's tint kept under the bloom's threshold. */
-const GLASS = { color: '#cfeeff', opacity: 0.8, tried: '#8aa0b4', lit: '#ffffff' };
-const LABEL = 1.5, LABEL_TINT = '#d4d4d4';
+const GLASS = { color: '#ffffff', opacity: 0.9, lit: '#ffffff' };
+const LABEL = 2.0, LABEL_TINT = '#d4d4d4';
+/** The pearl pink and the turquoise of the arches of the gates (../fairy/gates-play.ts), beads of the ring in turn. */
+const BEAD_COLOURS = [new THREE.Color('#ffc4e2'), new THREE.Color('#8fe9dc')];
+const STREAKS = 70, STREAK_LEN = 1.8;
 /** s the first show waits before the rings swell one by one, and the gap between them. */
 const SWELL_FROM = 0.5, SWELL_GAP = 0.45, SWELL_S = 0.5;
-const POP_S = 0.3;
+const POP_S = 0.35;
 
 export interface RingsHost { readonly g: Game; readonly ws: WorldState }
 
@@ -32,7 +35,11 @@ function ringGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let k = 0; k < BEADS; k++) {
     const an = (k / BEADS) * Math.PI * 2;
-    parts.push(new THREE.SphereGeometry(BEAD * (k % 2 ? 1 : 1.25), 8, 6).translate(Math.cos(an) * R, Math.sin(an) * R, 0));
+    const bead = new THREE.SphereGeometry(BEAD * (k % 2 ? 1 : 1.25), 8, 6).translate(Math.cos(an) * R, Math.sin(an) * R, 0);
+    const col = BEAD_COLOURS[k % 2], n = bead.attributes.position.count, rgb = new Float32Array(n * 3);
+    for (let v = 0; v < n; v++) col.toArray(rgb, v * 3);
+    bead.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+    parts.push(bead);
   }
   const merged = mergeGeometries(parts, false)!;
   parts.forEach((x) => x.dispose());
@@ -46,13 +53,13 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
   function buildRing(i: number, n: number): Target {
     const w = toWorld(c, { a: centres(c)[i], d: RINGS_ROW }), y = heightAt(w.x, w.z, g.groundY(w.x, w.z));
     const group = new THREE.Group(); group.position.set(w.x, y, w.z);
-    const glass = new THREE.MeshStandardMaterial({ color: GLASS.color, transparent: true, opacity: GLASS.opacity, roughness: 0.2, depthWrite: false, emissive: '#7fc8f0', emissiveIntensity: 0.35 });
+    const glass = new THREE.MeshStandardMaterial({ color: GLASS.color, vertexColors: true, transparent: true, opacity: GLASS.opacity, roughness: 0.3, depthWrite: false, emissive: '#ffe6f2', emissiveIntensity: 0.45 });
     const beads = new THREE.Mesh(ringGeometry(), glass);
     group.add(beads);
     const tex = numberTexture(n);
     const mat = new THREE.SpriteMaterial({ map: tex ?? undefined, color: LABEL_TINT, depthTest: false, toneMapped: false, fog: false });
     const label = new THREE.Sprite(mat);
-    label.scale.setScalar(LABEL); label.position.set(0, R + 1.0, 0); label.renderOrder = 2;
+    label.scale.setScalar(LABEL); label.position.set(0, R + 0.2 + LABEL / 2, 0); label.renderOrder = 2;
     group.add(label);
     let pop = -1;
     return {
@@ -62,14 +69,20 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
         if (pop >= 0) {
           pop += dt;
           const u = Math.min(1, pop / POP_S);
-          group.scale.setScalar(1 + u * 0.5); glass.opacity = GLASS.opacity * 0.5 * (1 - u * 0.5);
+          group.scale.setScalar(1 + u * 0.7); glass.opacity = GLASS.opacity * (1 - u);
+          if (u >= 1) group.visible = false;
         } else group.scale.setScalar(swell);
         group.position.y = y + Math.sin(t * 1.6 + i) * 0.08;
         beads.rotation.z = t * 0.25 * (i % 2 ? 1 : -1);
         if (isRight && lit) { const k = 0.5 + 0.5 * Math.sin(t * 6); glass.emissive.set(GLASS.lit); glass.emissiveIntensity = 0.35 + 0.6 * k; }
       },
       // a wrong ring pops: it swells, goes thin and grey and no longer holds her
-      wrong: () => { pop = 0; glass.color.set(GLASS.tried); glass.emissiveIntensity = 0; label.material.opacity = 0.4; label.material.transparent = true; },
+      wrong: () => {
+        pop = 0; sfx('pop');
+        const at = group.position.clone(); at.y += 0.2;
+        g.sparks.burst(at, '#ffc4e2', 30, 3.2); g.sparks.burst(at, '#8fe9dc', 30, 3.2);
+        label.visible = false;
+      },
       win: () => { group.visible = false; },
       dispose: () => { mat.dispose(); tex?.dispose(); },
     };
@@ -78,7 +91,7 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
   const view: MotionView = {
     course: c, mark: RINGS_DAY_KEY, name: 'rings', heightAt,
     // from behind and a little above the water she swims in: the three rings across the middle third, the number over each
-    camera: { look: { a: 0, d: 5 }, lookH: RINGS_HEIGHT + 0.5, yaw: Math.PI, pitch: 0.2, dist: 8.2, cat: { a: 3, d: -0.5 } },
+    camera: { look: { a: 0, d: 6.2 }, lookH: RINGS_HEIGHT + 1.1, yaw: Math.PI, pitch: 0.1, dist: 6, cat: { a: 3, d: -0.5 } },
     target: (i, n) => buildRing(i, n),
     pose: (gg, o) => { if (o.springing || o.waiting || !o.moving) gg.hero.play('Idle', 0.25); else gg.hero.play('Run', 0.2); },
     // the first show: bubbles rise ahead of her; again after she has stood still a while
@@ -100,6 +113,43 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
     }, k * 110);
   }
 
+  // the current made seen: pale streaks of light run along the course the way the water carries her, one line mesh, only
+  // while the rings are played (its material is made then and let go at the end)
+  const span = c.fwdD - c.backD;
+  const seeds = Array.from({ length: STREAKS }, (_, k) => {
+    const r = (m: number) => { const x = Math.sin((k + 1) * m) * 43758.5453; return x - Math.floor(x); };
+    return { a: (r(12.9898) - 0.5) * 2 * (c.boundA + 1), d0: r(78.233) * span, h: 0.25 + r(39.346) * 1.9, v: 0.8 + r(11.135) * 0.5 };
+  });
+  let streaks: THREE.LineSegments | null = null, clock = 0;
+  const lay = () => {
+    const attr = streaks!.geometry.attributes.position as THREE.BufferAttribute;
+    seeds.forEach((sd, k) => {
+      const d = c.backD + ((sd.d0 + clock * (c.flow ?? 2) * sd.v) % span);
+      const p = toWorld(c, { a: sd.a, d }), q = toWorld(c, { a: sd.a, d: Math.min(c.fwdD, d + STREAK_LEN) }), y = g.groundY(p.x, p.z) + sd.h;
+      attr.setXYZ(k * 2, p.x, y, p.z); attr.setXYZ(k * 2 + 1, q.x, y, q.z);
+    });
+    attr.needsUpdate = true;
+  };
+  const dropStreaks = () => {
+    if (!streaks) return;
+    g.scene.remove(streaks); streaks.geometry.dispose(); (streaks.material as THREE.Material).dispose(); streaks = null;
+  };
+  scope.own(dropStreaks);
+
   const motion = createMotion({ g, ws }, scope, view);
-  return { play: motion.play, update: motion.update, get open() { return motion.open; }, debug: motion.debug };
+  return {
+    play: motion.play,
+    update: (dt: number) => {
+      motion.update(dt);
+      if (!motion.open) { dropStreaks(); clock = 0; return; }
+      if (!streaks) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STREAKS * 6), 3));
+        streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#e6fbff', transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
+        streaks.frustumCulled = false; g.scene.add(streaks);
+      }
+      clock += dt; lay();
+    },
+    get open() { return motion.open; }, debug: motion.debug,
+  };
 }
