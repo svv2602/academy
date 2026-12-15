@@ -14,6 +14,7 @@ import { SUPPLY_LOOK } from './supplies';
 import { stock, type WorldPotionId } from '../game/shop';
 import { POTION_ASK_STARS } from '../game/potion-ask';
 import type { WingsOffer } from '../game/world-wings';
+import { withdrawStanding } from './choice-card';
 import { ICON } from './shop';
 import { t, tf, type Key } from './strings';
 import './trade.css';
@@ -37,6 +38,7 @@ export const tradeState: { open: 'choice' | 'trade' | 'potion' | 'wings' | null;
 function card(): HTMLElement {
   let root = document.getElementById('trade');
   if (!root) { root = make('div'); root.id = 'trade'; document.body.appendChild(root); }
+  withdrawStanding();
   root.className = ''; root.innerHTML = '';
   return root;
 }

@@ -57,11 +57,19 @@ const withdraws = new Map<string, () => void>();
 /** Takes the card `id` away with nothing picked (the screen is no longer the heroine's): its promise resolves -2. */
 export function withdrawCard(id: string): void { withdraws.get(id)?.(); }
 
+/**
+ * Whoever opens the shared card place (#trade: a choice of a talk, a trade card, «А ще одну?», a card of the game's own) while a card
+ * of this file stands in it takes that card away first: its promise resolves -2 (taken away, it comes again at the next calm moment),
+ * not lost with its buttons wiped from under it. The walkthrough's #talk_bye was gone from a slow page this way.
+ */
+export function withdrawStanding(): void { for (const w of [...withdraws.values()]) w(); }
+
 /** Shows the card with its choices; resolves the index of the one picked, -1 on ✕, -2 if withdrawn. */
 export function chooseOne(card: Card, choices: readonly Choice[]): Promise<number> {
   let root = document.getElementById('trade');
   if (!root) { root = make('div'); root.id = 'trade'; document.body.appendChild(root); }
   const place = root;
+  withdrawStanding();
   place.className = ''; place.innerHTML = '';
   const box = make('div', `tr-card tr-choice tr-has-x ${card.cls}`), row = make('div', 'tr-row');
   box.id = card.id;
@@ -75,7 +83,8 @@ export function chooseOne(card: Card, choices: readonly Choice[]): Promise<numbe
     const end = (i: number) => {
       withdraws.delete(card.id);
       if (cardState.open === card.id) cardState.open = null;
-      place.className = 'hidden'; place.innerHTML = '';
+      // the place is cleared only while this card is still in it: another card that took it keeps its own buttons
+      if (box.parentElement === place) { place.className = 'hidden'; place.innerHTML = ''; }
       done(i);
     };
     withdraws.set(card.id, () => end(-2));

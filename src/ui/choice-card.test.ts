@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The card of a choice (./choice-card.ts): one at a time, the one held first; taken away with nothing picked.
 import { afterEach, describe, expect, it } from 'vitest';
+import { chooseTalk } from './trade';
 import { cardState, cardsBusy, cardsHeld, chooseOne, holdCards, withdrawCard } from './choice-card';
 
 const CARD = { id: 'signChoice', who: '🍪', cls: 'sign-card', closeId: 'signClose' };
@@ -40,5 +41,26 @@ describe('the card of a choice', () => {
     expect(cardsHeld(CARD.id)).toBe(false);
     holdCards(CARD.id, false);
     expect(cardsHeld()).toBe(false);
+  });
+
+  it('a talk\'s choice opened over a card of the game\'s own takes it away (-2) and keeps its own buttons, also when the card is withdrawn again later', async () => {
+    const gift = chooseOne(CARD, [{ id: 'sign_star', icon: '⭐', text: 'Зірочка' }]);
+    const talk = chooseTalk('🦊');
+    await expect(gift).resolves.toBe(-2);
+    expect(document.getElementById('talk_bye')).not.toBeNull();
+    withdrawCard(CARD.id);                       // the game's next frame withdraws it again: the talk's buttons stay
+    expect(document.getElementById('talk_bye')).not.toBeNull();
+    (document.getElementById('talk_bye') as HTMLButtonElement).click();
+    await expect(talk).resolves.toBe('bye');
+  });
+
+  it('a card of the game\'s own opened over a card of another is the only one left, the first one resolves -2', async () => {
+    const a = chooseOne(CARD, [{ id: 'sign_star', icon: '⭐', text: 'Зірочка' }]);
+    const b = chooseOne({ ...CARD, id: 'giftChoice', closeId: 'giftClose' }, [{ id: 'gift_0', icon: '🎁', text: 'Дарунок' }]);
+    await expect(a).resolves.toBe(-2);
+    expect(document.getElementById('gift_0')).not.toBeNull();
+    (document.getElementById('gift_0') as HTMLButtonElement).click();
+    await expect(b).resolves.toBe(0);
+    withdrawCard('giftChoice');
   });
 });

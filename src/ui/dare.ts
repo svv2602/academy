@@ -3,6 +3,7 @@
  * two buttons, «Так!» and «Іншим разом». Nothing is lost by either: the second only puts the harder example off.
  * Drawn as the choice card of a trade (./trade.css, the same place on the screen); each button is 52 px high.
  */
+import { withdrawStanding } from './choice-card';
 import { t } from './strings';
 import './trade.css';
 
@@ -35,6 +36,7 @@ function ask(emoji: string, kind: 'harder' | 'more'): Promise<boolean> {
   let root = document.getElementById('trade');
   if (!root) { root = make('div'); root.id = 'trade'; document.body.appendChild(root); }
   const place = root;
+  withdrawStanding();
   place.className = ''; place.innerHTML = '';
   const box = make('div', `tr-card tr-choice ${kind === 'harder' ? 'dare-card' : 'more-card'}`), row = make('div', 'tr-row');
   box.appendChild(make('div', 'tr-who', emoji));
