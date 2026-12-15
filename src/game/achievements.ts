@@ -119,13 +119,17 @@ export function check(save: Save, ctx: AchContext, now = Date.now()): Achievemen
 
 /**
  * The achievements received whose scene has not been shown yet, in the order they were received, and in the order of
- * ACHIEVEMENTS among those received at once (they wait in a queue): the first task's scene is not behind the first shard's
+ * ACHIEVEMENTS among those received at once (within a second and a half, they wait in a queue): the first task's scene is not behind the first shard's
  * when the shard came later (a chain of one step, A3c).
  */
 export function unshown(save: Save): AchievementId[] {
   const at = (id: AchievementId) => { const t = save.achievements[id]; return typeof t === 'number' ? t : 0; };
-  return ACHIEVEMENTS.filter((a) => a.id in save.achievements && !(save.achShown ?? []).includes(a.id)).map((a) => a.id)
-    .map((id, i) => ({ id, i })).sort((a, b) => at(a.id) - at(b.id) || a.i - b.i).map((x) => x.id);
+  const list = ACHIEVEMENTS.filter((a) => a.id in save.achievements && !(save.achShown ?? []).includes(a.id)).map((a) => a.id)
+    .map((id, i) => ({ id, i, t: at(id) })).sort((a, b) => a.t - b.t || a.i - b.i);
+  // the ones received at one moment (a gap under a second and a half) keep the order they came in; the groups stand in the order of the list
+  const groups: typeof list[] = [];
+  for (const x of list) { const last = groups[groups.length - 1]; if (last && x.t - last[last.length - 1].t < 1500) last.push(x); else groups.push([x]); }
+  return groups.sort((a, b) => Math.min(...a.map((x) => x.i)) - Math.min(...b.map((x) => x.i))).flat().map((x) => x.id);
 }
 
 /** Marks the scene of an achievement shown. */

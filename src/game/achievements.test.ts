@@ -205,6 +205,15 @@ describe('received for ever (R51)', () => {
     expect(s.achShown).toEqual(['try_again']);
     expect(unshown(s)).toEqual(['first_task', 'days_3']);
   });
+
+  it('received at one moment they keep the order they came in; received at other moments, the order of the catalogue', () => {
+    const s = defaultSave();
+    s.achievements.first_shard = 10001; s.achievements.first_task = 10000;      // a task and its chain's shard in one go: the task first
+    s.achievements.three_secrets = 50000; s.achievements.first_artifact = 90000;   // hours apart: the catalogue's order
+    const ids = ACHIEVEMENTS.map((a) => a.id), want = unshown(s);
+    expect(want.indexOf('first_task')).toBeLessThan(want.indexOf('first_shard'));
+    expect(Math.sign(want.indexOf('first_artifact') - want.indexOf('three_secrets'))).toBe(Math.sign(ids.indexOf('first_artifact') - ids.indexOf('three_secrets')));
+  });
 });
 
 describe('the run of clean solves (R44)', () => {
