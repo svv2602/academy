@@ -297,8 +297,8 @@ function renderShelf(save: Save, world: WorldEntry | null) {
   const p = SHELF[onReserve ? 0 : pickedPlace], pid = onReserve ? 'reserve' : shelfWorld(p, pickedPlace), w = pid ? knownWorlds().find((k) => k.id === pid) : undefined;
   const fd = w ? folkDone(save, w) : null, name = fromName(pid ?? PLACE_WORLD[pickedPlace]);
   const opened = !!pid && save.worlds[pid] !== undefined;
-  $('shelfSay').innerHTML = `${signHtml('key', '🗝️')}<span class="pl-txt"><b>${fd && opened ? tf(onReserve ? 'book_feathers' : 'book_crystals', { name, n: fd.got, of: fd.of }) : onReserve ? name : `${t(p.art)} · ${text(p, states[pickedPlace])}`}</b>`
-    + `<i class="pl-bar"><u style="width:${fd && opened ? (fd.got * 100) / fd.of : 0}%"></u></i></span>`;
+  $('shelfSay').innerHTML = `${signHtml('key', '🗝️')}<span class="pl-txt"><b>${fd && opened && fd.of > 0 ? tf(onReserve ? 'book_feathers' : 'book_crystals', { name, n: fd.got, of: fd.of }) : onReserve ? name : `${t(p.art)} · ${text(p, states[pickedPlace])}`}</b>`
+    + `<i class="pl-bar"><u style="width:${fd && opened && fd.of > 0 ? (fd.got * 100) / fd.of : 0}%"></u></i></span>`;
 }
 
 /** The worlds whose postcard she has: been there, its file in the build - in the shelf's order, then the hub and the glade. */

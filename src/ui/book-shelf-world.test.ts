@@ -30,4 +30,16 @@ describe('a world without its own line on the shelf', () => {
     tile!.click();
     expect(document.getElementById('shelfSay')!.textContent).toBeTruthy();
   });
+
+  it('opens with a world that has no picture, no crystals (an empty folk), no collect and no secrets, played or never entered', () => {
+    for (const folk of [undefined, {}] as const) for (const entered of [true, false]) {
+      knowWorlds([{ id: 'fairy', shelf: 0 }, { id: 'bare', shelf: 1, folk, secrets: [], place: true }, { id: 'reserve', shelf: 2, folk }]);
+      const s = defaultSave();
+      if (entered) s.worlds.bare = { quests: {}, final: true, starsTaken: [], flags: {}, pos: null };
+      expect(() => book.bookView(true, s)).not.toThrow();
+      document.querySelector<HTMLElement>('#shelf [data-world="bare"]')?.click();
+      expect(document.getElementById('shelfSay')!.innerHTML).not.toMatch(/NaN|undefined/);
+      book.bookView(false, s);
+    }
+  });
 });
