@@ -289,6 +289,8 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       at: (a: number, d: number) => toWorld(c, { a, d }),
       /** The `a` of the centre of the target `i` (the walkthrough steers by it). */
       centre: (i: number) => centres(c)[i],
+      /** How she moves in this game: `run` (forward and across), `drift` or `hop` (across only). */
+      way: c.way,
       here: () => { const p = g.hero.root.position; return toArena(c, p.x, p.z); },
     },
   };
