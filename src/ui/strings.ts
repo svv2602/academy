@@ -345,7 +345,7 @@ const S = {
     gift_wand_cloudpeach: 'Паличка з хмарним персиком', gift_wings_leaf: 'Листяні крила', gift_wings_fin: 'Плавцеві крила',
     gift_wings_caramel: 'Карамельні крила', gift_wings_cloud: 'Хмарні крила',
     brew_firefly: 'Зілля світлячків', brew_bubbles: 'Зілля бульбашок', brew_light: 'Зілля легкості', brew_cloud: 'Хмарне зілля',
-    shop_parents_get: 'Подарунок мами й тата', shop_from_fairy: 'Феї', shop_from_forest: 'Ліс', shop_from_sea: 'Море', shop_from_sweet: 'Солодка', shop_from_sky: 'Небо', shop_from_all: 'Усі світи',
+    shop_parents_get: 'Подарунок мами й тата', shop_from_fairy: 'Феї', shop_from_forest: 'Ліс', shop_from_sea: 'Море', shop_from_sweet: 'Солодка', shop_from_sky: 'Небо', shop_from_reserve: 'Заповідник', shop_from_all: 'Усі світи',
     shop_world_all: 'Подарунок за всі п’ять світів', shop_dad_get: 'Подарунок тата',
     // PLAY-27: the pet's treat and its trick learnt; PLAY-26: the rainbow drunk
     pet_treat: 'Ням-ням! Як смачно!', pet_trick: 'Дивись, твій улюбленець навчився новому!', 
@@ -424,7 +424,7 @@ const S = {
     shelf_wait_1: 'Чекає на тебе в Королівстві фей', shelf_wait_2: 'Чекає на тебе в Зачарованому лісі',
     shelf_wait_3: 'Чекає на тебе в Підводному королівстві', shelf_wait_4: 'Чекає на тебе в Солодкій країні',
     shelf_wait_5: 'Чекає на тебе на Небесних островах',
-    book_explored: 'Досліджено:',
+    book_explored: 'Досліджено:', book_crystals: '{name}: {n} з {of} кристалів',
     book_secrets_t: 'Таємниці', book_secrets: 'Таємниці цього світу: {n} з {of}', book_count: '{n} з {of}',
     book_scenes_t: 'Кадри', book_pets: 'Мої улюбленці', book_pet_pick: 'Торкнись улюбленця, і він піде з тобою.', book_pet_none: 'Улюбленці ще чекають на тебе.',
     book_no_pet: 'Без улюбленця', pet_fawn: 'Оленятко', pet_owlet: 'Совеня', pet_bulchik: 'Бульчик', pet_zheleyka: 'Желейка', pet_pushok: 'Пушок', pet_khovrashok: 'Ховрашок',

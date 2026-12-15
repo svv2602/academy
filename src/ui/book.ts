@@ -15,8 +15,7 @@ import type { Save, WorldState } from '../core/save';
 import { findIcon } from './finds';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { artifactBack, knownWorlds, type ArtifactWorld } from '../game/artifacts';
-import { exploreOf, fullyExplored, gatesArch } from '../game/explore';
-import { exploreDots } from './explore';
+import { exploreOf, fullyExplored } from '../game/explore';
 import type { WorldEntry } from '../game/context';
 import { PETS, choosePet, foundPets } from '../game/pets';
 import { foundOf, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf } from '../game/collections';
@@ -240,6 +239,12 @@ function openTab(save: Save, to: Tab) {
   if (to === 'words' && from !== 'words') wordsOpened(save);
 }
 
+/** The worlds of the five places for the picture of a place whose world the registry does not have yet (the shelf's order). */
+const PLACE_WORLD = ['fairy', 'forest', 'sea', 'sweet', 'sky'] as const;
+/** Crystals of five lit by the share of a world's explorer's key got (one at least once any point is got). */
+const CRYSTALS = 5;
+const crystalsOf = (e: { got: number; of: number } | null): number => (e && e.of > 0 && e.got > 0 ? Math.min(CRYSTALS, Math.max(1, Math.floor((CRYSTALS * e.got) / e.of))) : 0);
+
 function renderShelf(save: Save, world: WorldEntry | null) {
   const states = shelfState(save, world), box = $('shelf');
   if (pickedPlace < 0) pickedPlace = Math.max(0, SHELF.findIndex((p, i) => shelfWorld(p, i) === world?.id));
@@ -258,24 +263,37 @@ function renderShelf(save: Save, world: WorldEntry | null) {
     // the postcard of its world, once she has been there (the lead's choice of 2026-12-10: a postcard for the first visit,
     // the artifact stays the reason to come back): a 🖼️ in the corner; a tap on the place picked opens it large
     const card = !!wid && cards.includes(wid);
-    // the world's picture on the place (the mock-up of 2026-12-15), the crystals of its explorer's key under it once she was there
-    const pe = pw && save.worlds[pw.id] !== undefined ? exploreOf(save, pw) : null;
-    const gems = pe && pe.of > 0 ? `<span class="gems">${exploreDots(pe, false)}</span>` : '';
-    const b = button(cls + (card ? ' card' : ''), `<span class="ic">${p.icon}</span><span class="cap">${cap}</span>${gems}${card ? '<span class="pc">🖼️</span>' : ''}`,
+    // the tile of the mock-up of 2026-12-15: the world's picture, its name, five crystals of its explorer's key; a world not
+    // opened yet is its picture muted (a place the child knows at once), not a silhouette
+    const pw2 = wid ?? PLACE_WORLD[i], pe = pw && save.worlds[pw.id] !== undefined ? exploreOf(save, pw) : null;
+    const on = crystalsOf(pe);
+    const gems = `<span class="gems">${Array.from({ length: CRYSTALS }, (_, k) => `<i${k < on ? ' class="on"' : ''}></i>`).join('')}</span>`;
+    const b = button(cls + (card ? ' card' : '') + (pe ? '' : ' closed'), `<span class="ic">${p.icon}</span><span class="wn">${t(`shop_from_${pw2}` as Key)}</span>${gems}${cap ? `<span class="cap">${cap}</span>` : ''}${card ? '<span class="pc">🖼️</span>' : ''}`,
       () => { if (card && pickedPlace === i) { void openPostcard(cards, wid!); return; } pickedPlace = i; renderShelf(save, world); });
     if (card) b.dataset.card = wid!;
-    if (wid) putArt(b.querySelector('.ic'), cardArt(wid));
+    putArt(b.querySelector('.ic'), cardArt(pw2));
     const id = shelfWorld(p, i);
     b.dataset.place = String(i); b.dataset.state = s.kind; if (id) b.dataset.world = id;
     b.setAttribute('aria-label', card ? `${t(p.art)} · ${t('book_card')}` : t(p.art));
     box.appendChild(b);
   });
-  const p = SHELF[pickedPlace];
-  // the explorer's key (PLAY-36): how much of the world of the place picked she explored, once she was there
-  const id = shelfWorld(p, pickedPlace), w = id ? knownWorlds().find((k) => k.id === id) : undefined;
+  // the sixth tile: the reserve, when the registry has it (a world of the registry without a place on the shelf)
+  const rw = knownWorlds().find((k) => k.id === 'reserve');
+  if (rw) {
+    const re = save.worlds.reserve !== undefined ? exploreOf(save, rw) : null, ron = crystalsOf(re);
+    const b = button('place reserve' + (pickedPlace === SHELF.length ? ' sel' : '') + (re ? '' : ' closed'),
+      `<span class="ic">🦌</span><span class="wn">${t('shop_from_reserve')}</span><span class="gems">${Array.from({ length: CRYSTALS }, (_, k) => `<i${k < ron ? ' class="on"' : ''}></i>`).join('')}</span>`,
+      () => { pickedPlace = SHELF.length; renderShelf(save, world); });
+    b.dataset.place = String(SHELF.length); b.dataset.world = 'reserve'; b.setAttribute('aria-label', t('shop_from_reserve'));
+    box.appendChild(b);
+  }
+  // the plate under the tiles: the key, the world picked and its crystals, a bar; a place waiting says what it waits for
+  const onReserve = !!rw && pickedPlace === SHELF.length;
+  const p = SHELF[onReserve ? 0 : pickedPlace], pid = onReserve ? 'reserve' : shelfWorld(p, pickedPlace), w = pid ? knownWorlds().find((k) => k.id === pid) : undefined;
   const e = w && save.worlds[w.id] !== undefined ? exploreOf(save, w) : null;
-  const explored = e && e.of > 0 ? `<span class="explored">${t('book_explored')} ${exploreDots(e, gatesArch(w!) && save.freeArches !== true)}</span>` : '';
-  $('shelfSay').innerHTML = `<b>${t(p.art)}</b> · ${text(p, states[pickedPlace])}${explored}`;
+  const won = crystalsOf(e), name = t(`shop_from_${pid ?? PLACE_WORLD[pickedPlace]}` as Key);
+  $('shelfSay').innerHTML = `${signHtml('key', '🗝️')}<span class="pl-txt"><b>${e ? tf('book_crystals', { name, n: won, of: CRYSTALS }) : onReserve ? name : `${t(p.art)} · ${text(p, states[pickedPlace])}`}</b>`
+    + `<i class="pl-bar"><u style="width:${(won * 100) / CRYSTALS}%"></u></i></span>`;
 }
 
 /** The worlds whose postcard she has: been there, its file in the build - in the shelf's order, then the hub and the glade. */
