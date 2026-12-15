@@ -96,6 +96,29 @@ const TAKE_R = 1.3, SHOW_R = 28;
 /** m over the grass a star floats. */
 const FLOAT = 0.8;
 
+/**
+ * The star of a lane: a five-pointed one, pressed out with a single bevel (about 80 triangles), as big as the model of the mysterious
+ * star `like` (the coloured stars with a task keep the model). One geometry for every world: the model's ~700 triangles a star
+ * cost the forest its budget (a world's draw counts every star near her).
+ */
+let lightStar: THREE.BufferGeometry | null = null;
+function lightGeometry(like: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (lightStar) return lightStar;
+  like.computeBoundingBox();
+  const size = like.boundingBox ? like.boundingBox.getSize(new THREE.Vector3()) : new THREE.Vector3(1, 1, 1);
+  const R = Math.max(size.y, 0.001) / 2, r = R * 0.45, thick = R * 0.35, bevel = R * 0.12;
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r : R;
+    if (i === 0) shape.moveTo(Math.cos(a) * d, Math.sin(a) * d); else shape.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: true, bevelSegments: 1, bevelSize: bevel, bevelThickness: bevel, steps: 1 });
+  geo.translate(0, 0, -thick / 2);
+  lightStar = geo;
+  return geo;
+}
+
 export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: WorldScope, lanes: readonly LaneDef[], showR: number = SHOW_R): StarLanes {
   const state = lanesOf(g.ws as LaneWorld);
   const all = lanes.flatMap((lane) => laneSpots(lane.points, LANE.stepM, lane.skip).map((p, i) => {
@@ -104,7 +127,7 @@ export function createStarLanes(g: Game, geo: THREE.BufferGeometry, scope: World
     return { lane: lane.id, i, pos: new THREE.Vector3(q.x, g.groundY(q.x, q.z) + FLOAT, q.z), taken: false };
   }));
   const mat = new THREE.MeshStandardMaterial({ color: '#ffd54a', emissive: '#ffb300', emissiveIntensity: 0.6, roughness: 0.35 });
-  const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, all.length));
+  const mesh = new THREE.InstancedMesh(lightGeometry(geo), mat, Math.max(1, all.length));
   mesh.name = 'star-lanes';
   mesh.frustumCulled = false;
   mesh.castShadow = false;
