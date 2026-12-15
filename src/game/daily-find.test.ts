@@ -25,6 +25,13 @@ describe('what lies out on a day', () => {
     expect(dailyOf(WORLD, { daily: '2026-11-21' }, '2026-11-22')).toEqual(b);
   });
 
+  it('the first world\'s find of the day lies at its own place without the fox\'s hiding place, a stored ribbon mark of before it changes nothing (2026-12-15)', () => {
+    const plain = dailyOf(WORLD, {}, '2026-11-21')!;
+    const old = dailyOf(WORLD, { marks: { ribbon: { v: 'hollow', day: '2026-11-21' } } } as never, '2026-11-21')!;
+    expect(old).toEqual(plain);
+    expect(DAILY_PLACES).toContainEqual({ x: plain.x, z: plain.z });
+  });
+
   it('over a fortnight every place and every kind comes out', () => {
     const days = Array.from({ length: 16 }, (_, i) => dailyOf(WORLD, {}, new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10))!);
     expect(new Set(days.map((d) => `${d.x},${d.z}`)).size).toBe(DAILY_PLACES.length);

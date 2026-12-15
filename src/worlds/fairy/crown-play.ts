@@ -90,8 +90,6 @@ export interface CrownHost {
   readonly deer: Npc;
   /** The queen's chain is done. */
   readonly chainDone: () => boolean;
-  /** The fox is at her home and free (not in her hiding place's game). */
-  readonly foxFree: () => boolean;
   /** The deer is free (not in his star search). */
   readonly deerFree: () => boolean;
   /** Her own crown on her head (true) or away in the game - in the heroine's hands, on the antlers, on the stump. */
@@ -154,13 +152,12 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   const stumpSpot: ActionSpot = { pos: new THREE.Vector3(STUMP.x, g.groundY(STUMP.x, STUMP.z), STUMP.z), r: STUMP_R, label: 'crown_stump', on: () => phase === 'carry' && !g.busy, run: () => {
     way = 'stump'; phase = 'fox'; sfx('chime');
     crown.position.copy(stumpTop()); crown.rotation.set(0, 0, 0);
-    if (host.foxFree()) { place(fox, FOX_IN.x, FOX_IN.z); clip(fox, true); hold(stumpTop().clone()); k = 0; }
-    else phase = 'ready';
+    place(fox, FOX_IN.x, FOX_IN.z); clip(fox, true); hold(stumpTop().clone()); k = 0;
   } };
   const hornsSpot: ActionSpot = { pos: new THREE.Vector3(HORNS_AT.x, g.groundY(HORNS_AT.x, HORNS_AT.z), HORNS_AT.z), r: HORNS_R, label: 'crown_horns', on: () => phase === 'carry' && !g.busy && host.deerFree(), run: () => {
     way = 'horns'; phase = 'deer'; k = 0; sfx('chime');
     hold(deer.pos.clone().setY(deer.pos.y + 1.2));
-    if (host.foxFree()) { const h = homeOf(deer); place(fox, h.x - DEER_RING - 6, h.z); clip(fox, true); }
+    { const h = homeOf(deer); place(fox, h.x - DEER_RING - 6, h.z); clip(fox, true); }
     void say('deer_crown', 'deer');
   } };
 
@@ -218,7 +215,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
           const a = k * Math.PI * 2, x = h.x - Math.cos(a) * DEER_RING, z = h.z + Math.sin(a) * DEER_RING;
           if (k < 1) { place(deer, x, z); turn(deer, a); if (deer.actor.has('Walk')) clip(deer, true); }
           g.cam.focus?.copy(deer.pos).setY(deer.pos.y + 1.2);
-          if (host.foxFree()) {
+          {
             const b = k * Math.PI * 2 - 0.9, fx = h.x - Math.cos(b) * DEER_RING, fz = h.z + Math.sin(b) * DEER_RING;
             place(fox, fx, fz); turn(fox, Math.atan2(deer.pos.x - fx, deer.pos.z - fz));
             if (!foxBowed && k > 0.15 && !speaking()) { foxBowed = true; void say('fox_deer_bow', 'fox'); }
@@ -238,7 +235,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
         g.cam.focus?.copy(crown.position);
         if (k >= 1) {
           crown.rotation.set(0, 0, 0); g.sparks.burst(to.clone(), '#ffd24a', 18, 1);
-          if (host.foxFree()) { const fh = homeOf(fox); place(fox, fh.x, fh.z); turn(fox, fox.def.heading); clip(fox, false); }
+          { const fh = homeOf(fox); place(fox, fh.x, fh.z); turn(fox, fox.def.heading); clip(fox, false); }
           foxBowed = false; deerOff = false; release(); phase = 'ready';
         }
       }

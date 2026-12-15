@@ -1550,7 +1550,7 @@
 - **Голос:** 4 реплики кота (Puck, клипы леса).
 - **Пишет:** `src/worlds/forest/{owlet-hide,owlet-play,fork,index,strings}.ts`, `src/game/changes.ts`, `src/ui/strings.ts`,
   `tools/{world-pass,worlds,e2e-saves,forest-grey,shot}.mjs`. **Зависит от:** PLAY-09, PLAY-46, PLAY-52 (вид `seek`), PLAY-54.
-### PLAY-55 — Тайник лисички у дерева с рисунка (+ чудо фей)
+### PLAY-55 — Тайник лисички у дерева с рисунка (+ чудо фей) — УБРАН 2026-12-15 (упрощение игры)
 - **Приоритет · объём · этап:** medium · M · Сезон 2 (отложенные эпизоды, Д1)
 - **Основание:** заказчик 2026-12-04 11:07 «Технические хвосты (Recommended), Отложенные эпизоды» и ≈12:10 «Всё сразу»,
   предел записи «35 запросов (Recommended)» — план `idea/proposal/world-episodes-2026-12-03/deferred-2026-12-04.md`;

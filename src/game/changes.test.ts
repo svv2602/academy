@@ -27,7 +27,6 @@ describe('what changed in the worlds (PLAY-54)', () => {
     expect(tiles).toEqual([
       { world: 'fairy', key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', art: 'book-chg-flowerbed', n: 1, got: true, day: '2026-12-01', fresh: false },
       { world: 'fairy', key: 'drawing', icon: '🖼️', caption: 'chg_drawing_found', art: 'book-chg-drawing_found', n: 0, got: false, day: null, fresh: false },
-      { world: 'fairy', key: 'ribbon', icon: '🎀', caption: 'chg_ribbon_mushrooms', art: 'book-chg-ribbon_mushrooms', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'niche', icon: '🗝️', caption: 'chg_niche_half', art: 'book-chg-niche_half', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'firefly', icon: '💫', caption: 'chg_firefly_got', art: 'book-chg-firefly_got', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'stones', icon: '🎵', caption: 'chg_stones_sung', art: 'book-chg-stones_sung', n: 0, got: false, day: null, fresh: false },

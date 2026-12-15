@@ -49,7 +49,7 @@ export function nichePlaces() {
   // the first half: on the ground before the crack of the drawing, toward the glade's middle
   const f = { x: Math.sin(CRACK.facing), z: Math.cos(CRACK.facing) };
   const half1 = { x: CRACK.x + f.x * 0.75, z: CRACK.z + f.z * 0.75 };
-  // the second half: in the roots before the two trunks, on the side of the path, off the hollow of the fox's ribbon
+  // the second half: in the roots before the two trunks, on the side of the path
   const { dir, right } = treeView();
   const half2 = { x: DRAWING_TREE.x - dir.x * 0.75 - right.x * 0.3, z: DRAWING_TREE.z - dir.z * 0.75 - right.z * 0.3 };
   // the niche: the right pillar of the way in (./hiding.ts gladeRocks), its face toward the valley

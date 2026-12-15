@@ -237,7 +237,7 @@ the customer's charge of 2026-12-10 20:13 («…делай согласован�
 `book-chg-echo_played.webp`, `book-chg-fence.webp`, `book-chg-figure_matched.webp`, `book-chg-firefly_all.webp`,
 `book-chg-firefly_got.webp`, `book-chg-flight_flown.webp`, `book-chg-flowerbed.webp`, `book-chg-ledge_shown.webp`,
 `book-chg-niche_both.webp`, `book-chg-niche_half.webp`, `book-chg-niche_open.webp`, `book-chg-owlet_hide_played.webp`,
-`book-chg-ribbon_hollow.webp`, `book-chg-ribbon_mushrooms.webp`, `book-chg-saplings.webp`, `book-chg-sign_heart.webp`,
+`book-chg-saplings.webp`, `book-chg-sign_heart.webp`,
 `book-chg-sign_star.webp`, `book-chg-sprout.webp`, `book-chg-sprouts_tour.webp`, `book-chg-stones_sung.webp`,
 `book-chg-tree_bloomed.webp`, `book-chg-voyage.webp`, `book-chg-wings_caramel.webp`, `book-chg-wings_cloud.webp`,
 `book-chg-wings_fin.webp`, `book-chg-wings_leaf.webp` (the postcards of the worlds and the pictures of the changes, drawn after

@@ -10,7 +10,6 @@ import { BUILT, KEY_CLIP_GLOW, KEY_CLIP_MESH } from '../../game/gear-shapes';
 import { itemState } from '../../game/shop';
 import { CRACK, DRAWING_TREE, treeTrunks } from './drawing-place';
 import { DRAWING_MARK } from './drawing';
-import { cachePlaces } from './fox-cache';
 import { gladeRocks } from './hiding';
 import { NICHE_MARK, OPEN_S, SHINE_R, createNiche, halvesOf, nichePlaces } from './niche';
 import { pathDist } from './terrain';
@@ -25,9 +24,6 @@ describe('the places of the niche', () => {
     expect(far(P.half1, CRACK)).toBeCloseTo(0.75, 6);
     expect(far(P.half2, DRAWING_TREE)).toBeCloseTo(Math.hypot(0.75, 0.3), 6);
     for (const t of treeTrunks()) expect(far(P.half2, t), 'off a trunk').toBeGreaterThan(0.5);
-    // not where the fox's ribbon or her bush lie (PLAY-55)
-    const F = cachePlaces();
-    for (const p of [F.places.mushrooms.at, F.places.hollow.at, F.bush, F.find]) expect(far(P.half2, p)).toBeGreaterThan(0.8);
     // the door stands on the face of the right pillar, outside the ring of rocks; she stands before it, off every rock
     const pillar = gladeRocks().at(-1)!;
     expect(far(P.pillar, pillar)).toBeLessThan(1e-9);

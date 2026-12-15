@@ -58,8 +58,6 @@ export const CHANGES: readonly ChangeRow[] = [
   // the drawing of the fairies found behind the waterfall, then its tree in the valley (PLAY-50, src/worlds/fairy/drawing.ts):
   // a tap on the tile opens the drawing, to look at it on the way
   { world: 'fairy', key: 'drawing', looks: { found: { icon: '🖼️', caption: 'chg_drawing_found', view: 'drawing' }, tree: { icon: '🌳', caption: 'chg_drawing_tree', view: 'drawing' } } },
-  // the hiding place at that tree (PLAY-55, the first world's own module): where the ribbon was found last
-  { world: 'fairy', key: 'ribbon', looks: { mushrooms: { icon: '🎀', caption: 'chg_ribbon_mushrooms' }, hollow: { icon: '🎀', caption: 'chg_ribbon_hollow' } } },
   // the niche by the waterfall (PLAY-56, the first world's own module): the halves of the little key, then the niche open
   { world: 'fairy', key: 'niche', looks: { half1: { icon: '🗝️', caption: 'chg_niche_half' }, half2: { icon: '🗝️', caption: 'chg_niche_half' }, both: { icon: '🗝️', caption: 'chg_niche_both' }, open: { icon: '🗝️', caption: 'chg_niche_open' } } },
   // the wand of the fireflies (PLAY-57, the first world's own module): given at the tree of the drawing, then all three hidden signs shown

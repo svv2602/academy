@@ -43,7 +43,6 @@ import { el } from '../../ui/ui';
 import { createBed } from './bed';
 import { createEarlyBed } from './early-bed';
 import { createDrawing } from './drawing';
-import { createFoxCache } from './fox-cache';
 import { createNiche } from './niche';
 import { createFirefly } from './firefly';
 import { createCaterpillar } from './caterpillar-play';
@@ -151,8 +150,6 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const butterflies = createButterfliesTask(g, scope, (ids) => bed.fly(ids));
   // the drawing of the fairies behind the waterfall and its tree in the valley (PLAY-50, ./drawing.ts)
   const drawing = createDrawing(g, scope);
-  // the fox's hiding place at that tree, and the fairies' wonder behind its bush (PLAY-55, ./fox-cache.ts)
-  const foxCache = createFoxCache({ g, ws, fox: npc('fox'), chainDone: () => chainDone(ws, npc('fox').def) }, scope);
   // the niche by the waterfall and the two halves of its little key (PLAY-56, ./niche.ts)
   const niche = createNiche({ g, ws, gear: characters.gear }, scope);
   // the wand of the fireflies given at that tree, and the three signs it shows (PLAY-57, ./firefly.ts)
@@ -166,7 +163,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   // the queen and the suspiciously important stump (./crown-play.ts): after her chain, her crown on a stump or the deer's
   // antlers, hide-and-seek by the stump, again on each later day
   const crown = createCrown({ g, ws, queen: npc('queen'), fox: npc('fox'), deer: npc('deer'), chainDone: () => chainDone(ws, npc('queen').def),
-    foxFree: () => foxCache.home(), deerFree: () => !search.active, wearCrown: (on) => { characters.queenCrown.visible = on; } }, scope);
+    deerFree: () => !search.active, wearCrown: (on) => { characters.queenCrown.visible = on; } }, scope);
   // the three singing stones of the glade behind the waterfall (PLAY-62, ./stones.ts)
   const stones = createStones(g, scope);
   const { bf } = butterflies;
@@ -333,12 +330,11 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const spots: Spot[] = [
     { pos: gladeWicket, r: 1.8, label: 'open', on: () => ws.final, run: () => { void travel(GLADE_WICKET.world); } },
     earlyBed.spot,
-    // the fox's talk is at home only while she is there (away at the tree for her hiding place, ./fox-cache.ts)
     ...npcs.map((n) => {
       const s = talkSpot(n, () => chainDone(ws, n.def), () => { void talk(n); });
-      // the fox's talk only at home; the queen's, the fox's and the deer's off while the crown's scene moves them
+      // the queen's, the fox's and the deer's talk off while the crown's scene moves them
       // a friend not in the world yet, or the world's scene still waiting at the Crystal (src/game/intro-wait.ts): no talk
-      return { ...s, on: () => n.here && !introWaits(ws) && (n.def.id !== 'fox' || foxCache.home()) && !crown.moves(n.def.id) && s.on() };
+      return { ...s, on: () => n.here && !introWaits(ws) && !crown.moves(n.def.id) && s.on() };
     }),
     pip.spot(),
     { pos: shrine.pos, r: 2.6, label: 'place', on: () => shardCount(ws) === 5 && !ws.final, run: () => { void restoreCrystal(); } },
@@ -410,7 +406,6 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       oakShadows();
       winterWord();
       characters.update(dt, time);
-      foxCache.update(dt, canMove);
       pip.update(dt, time, canMove);
       notes.update(dt, time, canMove);
       chestStars.update(time, canMove);
@@ -471,7 +466,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
     // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the first rock of the waterfall glade's
     // ring; the walkthrough's block perch (tools/shot.mjs) puts her there
-    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
+    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),

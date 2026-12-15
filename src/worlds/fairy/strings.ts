@@ -32,11 +32,6 @@ const uk = {
   mushking_part_hint: 'Мій уламок лежить на полиці в будиночку феї біля криниці.',
   // --- the drawing of the fairies (PLAY-50, ./drawing.ts): the cat once it is found behind the waterfall
   drawing_find: 'Дерево з двома стовбурами, а грибочки з одного боку. Пошукай його в долині!',
-  // --- the fox's hiding place at the tree of the drawing (PLAY-55, ./fox-cache.ts): her words, and the pictures of its cards
-  fox_cache_ask: 'Сховаєш мою стрічку? А я пошукаю!',
-  fox_cache_found: 'Знайшла! Ось вона, моя стрічка!',
-  fox_cache_empty: 'Тут порожньо. Підкажеш інакше?',
-  fox_cache_mushrooms: 'Між грибами', fox_cache_hollow: 'У дуплі',
   // --- the niche of the two halves of a little key (PLAY-56, ./niche.ts): the cat's words, the action button
   niche_half: 'Половинка ключика! А де друга?',
   niche_open: 'Ключик цілий — ніша відчинилась!',
@@ -127,7 +122,7 @@ const uk = {
 
 /** The lines of this world the game speaks, with the intonation of their recording (as `SPOKEN` in src/ui/strings.ts). */
 const spoken = {
-  intro: 'joy', tour: 'joy', castle_door_see: 'joy', castle_door_opened: 'joy', castle_lights: 'joy', fairy_bed_seed: 'warm', fairy_bed_sprout: 'joy', fairy_bed_rabbit: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', fox_cache_ask: 'warm', fox_cache_found: 'joy', fox_cache_empty: 'warm', niche_half: 'joy', niche_open: 'joy', firefly_gift: 'joy', firefly_hint: 'warm',
+  intro: 'joy', tour: 'joy', castle_door_see: 'joy', castle_door_opened: 'joy', castle_lights: 'joy', fairy_bed_seed: 'warm', fairy_bed_sprout: 'joy', fairy_bed_rabbit: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', niche_half: 'joy', niche_open: 'joy', firefly_gift: 'joy', firefly_hint: 'warm',
   unicorn_hi: 'warm', fox_hi: 'warm', mushking_hi: 'warm', deer_hi: 'warm', queen_hi: 'warm',
   unicorn_tale: 'warm', fox_tale: 'joy', mushking_tale: 'warm', deer_tale: 'calm', queen_tale: 'warm',
   unicorn_trade_ask: 'warm', unicorn_trade_far: 'joy', unicorn_trade_thanks: 'joy', fox_trade_ask: 'warm', fox_trade_far: 'joy', fox_trade_thanks: 'joy',

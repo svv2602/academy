@@ -430,7 +430,7 @@ describe('the world of a line to record (the voice of a next world)', () => {
     // the fox's words of her hiding place (PLAY-55), the unicorn's of his fifth butterfly, the queen's crown and stump,
     // each one's own tale (src/game/own-tale.ts)
     const own = residents.flatMap((r) => [`${r}_hi`, `${r}_trade_ask`, `${r}_trade_far`, `${r}_trade_thanks`, `${r}_tale`]);
-    expect(alone.sort()).toEqual([...own, 'fox_part_hint', 'mushking_part_hint', 'npc_done', 't_stars', 'task_go_1', 'task_go_3', 'fox_cache_ask', 'fox_cache_found', 'fox_cache_empty',
+    expect(alone.sort()).toEqual([...own, 'fox_part_hint', 'mushking_part_hint', 'npc_done', 't_stars', 'task_go_1', 'task_go_3',
       // the unicorn's words of his fifth butterfly (src/worlds/fairy/caterpillar-play.ts)
       'unicorn_cat_hi', 'unicorn_cat_where', 'unicorn_cat_branch', 'unicorn_cocoon', 'unicorn_butterfly', 'unicorn_again_butterfly',
       // the queen's, the fox's and the deer's words of the crown and the stump (src/worlds/fairy/crown-play.ts)
