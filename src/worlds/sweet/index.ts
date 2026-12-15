@@ -15,6 +15,8 @@ import { flyoverOf, setTour, tour } from '../../game/flyover';
 import { createGear } from '../../game/gear';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
+import { createStarLanes } from '../../game/star-lanes';
+import { LANES } from './lanes';
 import { playScene } from '../../game/stage';
 import { loadOwnPets } from '../../game/pets';
 import { playStory, setStories } from '../../game/story';
@@ -290,6 +292,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   // tap on him is his request, his commands given at EN_GIVEN; the big cakes of his command (./en-places.ts)
   // his grandpa beside him from the first piece of the worlds 3-5 (WORLD-28, src/game/grandpa-world.ts): met in the scene of that piece
   let grandpa: WorldGrandpa | null = null;
+  const starLanes = createStarLanes(g, g.starGeo, scope, LANES);   // the yellow stars in lanes (A5a, ./lanes.ts)
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, undefined, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
   grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> });
   g.scene.add(buildBigCakes(g.groundY));
@@ -553,6 +556,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       tap: (screenDist) => player.tap(screenDist) || fence.tap(screenDist) || dance.tap(screenDist) || creatures.tap(screenDist) || critters.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        starLanes.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
           // Imbir hiding looks the way his place says (./hide-play.ts)
