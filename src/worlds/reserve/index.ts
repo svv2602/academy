@@ -41,6 +41,7 @@ import { createGathering } from './gather';
 import { PART_MAGIC, followMagic, partsMagic } from '../../game/magic';
 import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
+import { createStork } from './stork-play';
 import { RESERVE_STORIES } from './story';
 import { loadFlora, type Flora } from './look/flora';
 import { CLEAR_DAY, createLandSky } from './land-sky';
@@ -326,6 +327,9 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   // feather 4 shows in it after the last - the chain's `part` sets its hint itself
   const feeding = createFeeding(g, player, scope, () => {});
   scope.own(() => feeding.dispose());
+  // the run after the stork: the first green add/sub star of the day is answered by running to a nest (./stork.ts)
+  const stork = createStork({ g, ws }, scope);
+  storkNow = stork; scope.own(() => { if (storkNow === stork) storkNow = null; });
   // The tasks of the chains: the panel ones by the shared conversation; `part` and the deeds in the world here (their
   // ids are the world's `worldTasks`); a deed of a later step (LATER_IN_WORLD) joins this record under its own id.
   const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail, [SAPLING_STEP]: sapling, [FEED_STEP]: feeding };
@@ -405,6 +409,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         sapling.update(dt, time, canMove);
         camera.update(time);
         feeding.update(dt, time, canMove);
+        stork.update(dt);
         rescue.update();
         magic.update(dt);
         // the magic of the feathers given back (WORLD-09), the cat's word at the first, the third and the fifth: after
@@ -482,6 +487,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         reserveRescued: rescue.list,
         // the secrets (./secrets.ts): where each is found, what shows now
         reserveSecrets: { at: secrets.at, ...secrets.debug },
+        stork: stork.debug,
         reserveGather: gathering.state,
         reserveSky: landSky.now,
         // the magic (WORLD-09): `magic.target` the save's, setMagic(v) shows v at once, null the save's again
@@ -517,6 +523,8 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   };
 }
 
+let storkNow: ReturnType<typeof createStork> | null = null;
+
 /** «Заповідник»: listed in src/worlds/index.ts, after the Sky Islands. */
 export const reserve: WorldDef<Loaded, WorldSky> = {
   id: 'reserve',
@@ -539,7 +547,7 @@ export const reserve: WorldDef<Loaded, WorldSky> = {
   chest: CHEST_FLAG,
   collect: COLLECT,                  // pebbles, eggshells and the drops up high (PLAY-25, ./collect.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
-  mystery: { spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R },   // the mysterious stars (PLAY-24, ./layout.ts)
+  mystery: { spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R, play: (star, level) => storkNow?.play(star, level) ?? null },   // the mysterious stars (PLAY-24, ./layout.ts)
   easel: EASEL,                      // where she sets the pieces of the picture (./layout.ts)
   pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'reserve_pet_found', follow: 'reserve_pet_follow' },
 };

@@ -26,7 +26,7 @@ export const LABEL_SIZE = 1.5, LABEL_GAP = 0.15;
 /** m above the ground to the top of the number's card: the numbers stand low, on posts, the stork flies over them. */
 export const LABEL_TOP = LABEL_GAP + LABEL_SIZE;
 /** The stork's circle over the nests: m up, the half-width of its sweep across and along, s a lap. */
-export const STORK_FLY = { h: 4.4, across: 6.5, along: 2.2, lap: 7 } as const;
+export const STORK_FLY = { h: 4.0, across: 6.5, along: 2.2, lap: 7 } as const;
 
 /** From behind her and a little above: the three nests across the row, the stork flying over them. */
 export const VIEW = { look: { a: 0, d: 3 }, lookH: 1.2, yaw: STORK_YAW + Math.PI, pitch: 0.04, dist: 6.5, cat: { a: 2.2, d: 0.6 } } as const;

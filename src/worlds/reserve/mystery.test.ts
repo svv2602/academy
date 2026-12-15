@@ -23,7 +23,7 @@ describe('the places of the mysterious stars of the reserve', () => {
   it('are enough and apart, and the reserve names them with its showR', () => {
     expect(mysteryProblems({ spots: MYSTERY_SPOTS }, 8)).toEqual([]);
     expect(MYSTERY_SPOTS.length).toBeGreaterThan(MYSTERY_COUNT);
-    expect(reserve.mystery).toMatchObject({ spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R });
+    expect(reserve.mystery).toMatchObject({ spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R, play: expect.any(Function) });
   });
 
   it('stand on open ground: inside the reserve, off the paths, the sea, the yard and every place of its own', () => {
