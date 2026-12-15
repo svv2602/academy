@@ -8553,7 +8553,8 @@ async (ids) => {
         const before = await g((k) => ({ stars: __game.save.stars, stash: __game.save.stash?.[k] ?? 0, found: [...(__game.save.worlds.fairy.found ?? [])], line: __game.line }), r.kind);
         // near it (10 m off): the cat tells of them
         await g(([x, z]) => { __game.teleport(x + 10, z); }, [r.x, r.z]);
-        if (!(await gameUntil(() => __game.line === 'regrow_hi', null, 5))) fail(`near a find grown again the cat says "${await g(() => __game.line)}", not regrow_hi`);
+        // the word of the picture (picture_done) may still be in the queue ahead of it: it is said first, the word of the finds after it
+        if (!(await gameUntil(() => __game.line === 'regrow_hi', null, 20))) fail(`near a find grown again the cat says "${await g(() => __game.line)}", not regrow_hi`);
         await shot('regrow');
         // on it: taken
         await g(([x, z]) => { __game.teleport(x, z); }, [r.x, r.z]);
