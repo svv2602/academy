@@ -200,23 +200,27 @@ h3 { margin: 2px 0 14px; font-size: clamp(16px, 2.6vw, 24px); color: #b07ad6; fo
 
 /* ---------- task panel ---------- */
 #task { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(120, 90, 180, .22);
-  padding: 0 max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
-.t-card { position: relative; width: min(100%, 980px); background: rgba(255,255,255,.95); border-radius: 30px; padding: 14px 16px 16px;
-  box-shadow: 0 8px 0 rgba(160,110,200,.25), 0 20px 60px rgba(90,60,130,.35); animation: rise .35s cubic-bezier(.2,1.3,.4,1); }
+  padding: 0 max(26px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(30px, env(safe-area-inset-left)); }
+.t-card { position: relative; width: min(100%, 900px); background: radial-gradient(circle at 50% 40%, #fffaf0, #f8ecd4); border: 3px solid #d9b36c; border-radius: 22px; padding: 14px 16px 16px;
+  box-shadow: inset 0 0 0 3px #fff8ea, inset 0 0 0 4px #e8cf9c, 0 8px 22px rgba(60,35,90,.35); animation: rise .35s cubic-bezier(.2,1.3,.4,1); }
+/* the face of who asks, at the window's left corner (mock-up of 2026-12-15): a round parchment badge with a gold ring */
+.t-face { position: absolute; left: -20px; top: -26px; width: 84px; height: 84px; border-radius: 50%; background: #fff6e0; border: 4px solid #d9b36c; box-shadow: 0 4px 10px rgba(60,35,90,.3);
+  display: grid; place-items: center; z-index: 2; pointer-events: none; }
+.t-face .ico { display: block; font-size: 62px; line-height: 1; } .t-face .fe { font-size: 48px; line-height: 1; }
 @keyframes rise { from { transform: translateY(40%); opacity: 0; } }
 #task.won .t-card { animation: bump .6s; box-shadow: 0 0 0 6px #b9f08b, 0 20px 60px rgba(90,160,60,.4); }
 /* "close" at the top right corner of the panel, as the help at its top left (.t-helps): it stands on the panel's edge and
    never reaches into the stage - its bottom is the stage's top (the panel's own top padding, 14 px, 8 px on a low
    window), whatever the task has drawn there. Placed by its top it lay 28 px into the stage: on the S22's 832x384 the
    ninth thing of a count lay under it (2026-12-05). */
-#taskClose { position: absolute; bottom: calc(100% - 14px); right: -6px; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #b9a3cc; font-size: 20px;
-  box-shadow: 0 4px 0 rgba(160,110,200,.25); }
+#taskClose { position: absolute; bottom: calc(100% - 14px); right: -6px; width: 46px; height: 46px; border-radius: 50%; background: #fffaf0; color: #a56bff; font-size: 20px;
+  border: 3px solid #d9b36c; box-shadow: 0 3px 8px rgba(60,35,90,.3); }
 .t-stage { min-height: min(34vh, 250px); display: flex; flex-wrap: wrap; gap: clamp(4px, 1.2vw, 14px); align-items: center; justify-content: center; padding: 6px 4px 12px; }
 .t-opts { display: flex; flex-wrap: wrap; gap: clamp(6px, 1.2vw, 12px); justify-content: center; }
 /* The condition of the task, read (the customer's «условие пишется текстом» of 2026-12-11, src/game/tasks/condition.ts):
    one line over the stage, large for a first-former's eyes but short in height - the S22's 832x384 has little room.
    «Підкажи» lights its numbers and key words (.lit mark). */
-.t-cond { text-align: center; font-size: clamp(20px, 3.4vh + 6px, 30px); line-height: 1.2; font-weight: 800; color: #6b4a8c; padding: 2px 44px 4px; }
+.t-cond { text-align: center; font-size: clamp(20px, 3.4vh + 6px, 30px); line-height: 1.2; font-weight: 800; color: #4a2f63; padding: 2px 44px 4px 66px; }
 .t-cond mark { background: #ffe58a; color: #5a3a7c; border-radius: 8px; padding: 0 4px; }
 button.it { min-width: 44px; min-height: 44px; }
 .it { position: relative; background: none; padding: 0; font-size: clamp(30px, min(7vw, 11vh), 60px); line-height: 1.15; transform: rotate(var(--r, 0deg)); transition: transform .12s, filter .2s; }
@@ -232,8 +236,8 @@ button.it { min-width: 44px; min-height: 44px; }
 .group.pickable { box-shadow: 0 6px 0 #e2d2f1; min-width: 26%; min-height: 110px; align-content: center; }
 .group em { right: 8px; top: 8px; min-width: 34px; height: 34px; border-radius: 17px; font-size: 20px; line-height: 34px; }
 .opt { min-width: clamp(48px, 8vw, 74px); height: clamp(48px, 8vw, 74px); padding: 0 10px; border-radius: 20px; font-size: clamp(24px, 4vw, 38px); font-weight: 800;
-  background: linear-gradient(#fff, #ffe9f6); box-shadow: 0 6px 0 #e59ccb; color: #b0428a; }
-.opt:active { transform: translateY(4px); box-shadow: 0 2px 0 #e59ccb; }
+  background: linear-gradient(#fff, #ffe9f4); box-shadow: inset 0 0 0 3px #ffb3d6, 0 6px 0 #ee87b8; color: #b23a86; }
+.opt:active { transform: translateY(4px); box-shadow: inset 0 0 0 3px #ffb3d6, 0 2px 0 #ee87b8; }
 .opt.num { min-width: clamp(60px, 10vw, 92px); height: clamp(60px, 10vw, 92px); font-size: clamp(30px, 5vw, 46px); }
 .yes { background: linear-gradient(#eaffd6, #b9f08b) !important; box-shadow: 0 6px 0 #6fc24b !important; color: #2d7a1f !important; animation: bump .5s; }
 .no { animation: shake .35s; }
@@ -414,10 +418,12 @@ button.it { min-width: 44px; min-height: 44px; }
 .pupdv .pcfoot button, .perr .pcfoot button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; }
 @media (max-height: 480px) {
   .t-card { padding: 8px 12px 10px; border-radius: 22px; } .t-stage { min-height: 30vh; padding: 2px 4px 6px; }
-  .t-cond { font-size: 17px; line-height: 1.1; padding: 0 40px; } .t-cond + .t-stage:not(.cpa-scatter) { padding-top: 0; }
+  .t-cond { font-size: 17px; line-height: 1.1; padding: 0 40px 0 56px; } .t-cond + .t-stage:not(.cpa-scatter) { padding-top: 0; }
   /* the cards of «pairs» by the height too: the line of the condition takes its room (832x384: 3 rows, the close button) */
   #task .mcard { width: clamp(52px, min(11vw, 19vh), 96px); }
   #taskClose { bottom: calc(100% - 8px); }
+  .t-face { width: 64px; height: 64px; left: -22px; top: -20px; } .t-face .ico { font-size: 48px; } .t-face .fe { font-size: 36px; }
+  .t-helps { left: 50px; }
   .group.pickable { min-height: 80px; } .gem.current { margin: 14px; }
   .sheet { padding: 10px 18px; } .sheet h2 { font-size: 22px; margin-bottom: 4px; } .stats { font-size: 16px; }
   /* A phone held sideways: the two tables side by side, the time, the note and the settings in a column right of them. */
@@ -786,7 +792,7 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
    panel. They stand on the panel's edge and never reach into the stage: their bottom is the stage's top (the panel's
    own top padding - 14 px, 8 px on a low window), whatever the task has drawn there. With the free hint on every task,
    a row of things that reaches the left edge would lie under a button otherwise (a phone held upright, 2026-12-01). */
-.t-helps { position: absolute; bottom: calc(100% - 14px); left: -6px; display: flex; gap: 8px; }
+.t-helps { position: absolute; bottom: calc(100% - 14px); left: 70px; display: flex; gap: 8px; }
 .t-help { width: 48px; height: 48px; border-radius: 50%; background: #fff; font-size: 26px; line-height: 1; box-shadow: 0 4px 0 rgba(160,110,200,.25),
   0 0 0 3px #ffe9a6; animation: pop .3s; }
 @media (max-height: 480px) { .t-helps { bottom: calc(100% - 8px); } }

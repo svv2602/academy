@@ -33,7 +33,7 @@ import { FRAMES_FROM } from './tenframe';
 import { afterMistake, type ShownHint } from './flow';
 import { WON_MS, clearFlights, flyRight, flyWrong, type Slot } from './fly';
 import { numpad } from './numpad';
-import { icon } from '../../ui/icons';
+import { icon, signHtml } from '../../ui/icons';
 import { isTens } from '../tasks/tens';
 import { countView } from './count';
 import { addView } from './add';
@@ -108,6 +108,8 @@ export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: 
  * and whoever waits must check for itself that its step is still wanted.
  */
 export interface TaskHooks {
+  /** Who asks, as the emoji of its face (src/game/context.ts hooksFor: the speaker); drawn at the panel's left corner. Absent - the cat. */
+  face?: string;
   /**
    * The task is given: a question of a task (`t_*`, ../tasks/condition.ts `isQuestion`) is read - who gives it says a
    * general line, the condition (`cond`, with the very example's numbers, else the question's text) stands on the panel
@@ -253,6 +255,11 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   root.classList.remove('hidden', 'won'); clearFlights(root);
   const card = root.querySelector('.t-card') ?? root;
   card.querySelector('.t-helps')?.remove();
+  // the face of who asks, at the corner of the window (the customer's mock-up of 2026-12-15): the cat drawn, anyone else by its emoji
+  let faceEl = document.getElementById('taskFace');
+  if (!faceEl) { faceEl = el('div', 't-face'); faceEl.id = 'taskFace'; card.insertBefore(faceEl, card.firstChild); }
+  faceEl.innerHTML = !hooks.face || hooks.face === '🐱' ? signHtml('tab-cat', '🐱') : `<span class="fe">${hooks.face}</span>`;
+  faceEl.dataset.face = hooks.face ?? '🐱';
   // the condition, read (the customer's «условие пишется текстом» of 2026-12-11): over the stage, its numbers in digits
   const condText = spec.prompt !== null && isQuestion(spec.prompt) && !NO_CONDITION.includes(spec.type) ? conditionText(spec.prompt, spec.cond) : null;
   let condEl = document.getElementById('taskCond');

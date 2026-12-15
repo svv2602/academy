@@ -295,6 +295,7 @@ export function createGame(o: {
   // The helpers of a task (the owl, the abacus, src/game/helpers.ts): her stock, stored after each one taken.
   const helpers = taskHelpers(save, () => persist());
   const hooksFor = (speaker: string): TaskHooks => ({
+    face: speaker,
     // the end of the question is given back: a task whose way is said beforehand waits for it (./taskviews/panel.ts)
     // A line of the pack of the logic tasks she reads herself (LEARN-33, ./pack.ts `packReads`): its text in the
     // bubble, the cat says the pack's line that stands for it.
