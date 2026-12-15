@@ -17,7 +17,7 @@ import type { WorldScope } from '../../game/scope';
 import { RINGS_COURSE, RINGS_HEIGHT, RINGS_ROW } from './rings';
 
 /** The mark of the world that says the rings were swum today (one star a day). */
-export const RINGS_MARK = 'rings';
+export const RINGS_DAY_KEY = 'rings';
 const R = RINGS_COURSE.open / 2 + 0.05, BEADS = 20, BEAD = 0.27;
 /** The glass of ./number-bubbles.ts, the number's tint kept under the bloom's threshold. */
 const GLASS = { color: '#cfeeff', opacity: 0.8, tried: '#8aa0b4', lit: '#ffffff' };
@@ -76,7 +76,7 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
   }
 
   const view: MotionView = {
-    course: c, mark: RINGS_MARK, name: 'rings', heightAt,
+    course: c, mark: RINGS_DAY_KEY, name: 'rings', heightAt,
     // from behind and a little above the water she swims in: the three rings across the middle third, the number over each
     camera: { look: { a: 0, d: 5 }, lookH: RINGS_HEIGHT + 0.5, yaw: Math.PI, pitch: 0.2, dist: 8.2, cat: { a: 3, d: -0.5 } },
     target: (i, n) => buildRing(i, n),

@@ -20,7 +20,7 @@ import type { WorldScope } from '../../game/scope';
 import { ARENA, COURSE, GAP, OPEN, ROW_D, START_D, gateCentres, toWorld } from './gates';
 
 /** The mark of the world that says the gates were run today (one star a day). */
-export const GATES_MARK = 'gates';
+export const GATES_DAY_KEY = 'gates';
 const ARCH_H = 1.5, ARCH_R = OPEN / 2 + 0.1, BADGE_R = 0.95;
 /** The two paints of the gates (pink and blue by turns), the garland, the flowers; the dim of a tried gate and the light of the right one. */
 const PAINT = [{ post: '#ff8fc7', arch: '#ffb7dd' }, { post: '#6fc3ff', arch: '#a8dcff' }];
@@ -89,7 +89,7 @@ export function createGates({ g, ws }: GatesHost, scope: WorldScope) {
 
 
   const view: MotionView = {
-    course: COURSE, mark: GATES_MARK, name: 'gates',
+    course: COURSE, mark: GATES_DAY_KEY, name: 'gates',
     // the view from behind, nearly at her height: the gates are arches with the road in them, in the middle third of the screen
     camera: { look: { a: 0, d: 4.4 }, lookH: 1.5, yaw: Math.PI, pitch: 0.2, dist: 8.2, cat: { a: 2.2, d: 0.6 } },
     target: (i, n) => buildGate(gateCentres()[i], n, i),
