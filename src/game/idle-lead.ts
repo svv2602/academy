@@ -46,7 +46,9 @@ export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: unkn
     if (!idleLead.on) return;
     const calm = !!to && g.started() && calmScreen(g, canMove);
     if (!idleStep(s, dt, calm, moved)) return;
-    const key = exploreLeadOf(g)?.goalLine() ?? (g.world.characters?.length ? 'go_next' : null);
+    // «go on to a new friend» only while a friend is left to meet; with every shard back and no other goal: nothing
+    const friendLeft = (g.world.characters ?? []).some((c) => (g.ws.quests[c.id] ?? 0) < c.steps.length);
+    const key = exploreLeadOf(g)?.goalLine() ?? (friendLeft ? 'go_next' : null);
     if (!key) return;
     g.speech.later(key, 0, { life: 8, then: (said) => { if (said) guideState.ask(); } });
   };

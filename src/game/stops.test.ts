@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
+import { freshOf } from '../ui/book-new';
 import { achScenes, check, type AchContext, type AchievementId } from './achievements';
 import { achContext, achievementStop, atPlay, mayStop, onPoint, onStop, over, setScreen, stopPoint, worldFacts, type StopHost } from './stops';
 
@@ -68,6 +69,11 @@ describe('stop points and the achievements\' scene (PLAY-08, R43)', () => {
     expect(await at()).toBeNull();                     // the third: no card
     expect(shown).toEqual(['first_task', 'try_again']);
     expect(s.achShown).toEqual(['first_task', 'try_again', 'first_shard', 'secret_chest']);   // all marked, none lost
+    // a silent one is kept: received (with its time), and still new to the book - the dot of the book lights for it
+    s.bookSeen = ['ach:first_task'];                   // the book has opened once, with the first card
+    expect(s.achievements.secret_chest).toBe(4);
+    expect(freshOf(s, [{ key: 'ach:secret_chest', tab: 'ach' }, { key: 'ach:first_task', tab: 'ach' }]).map((x) => x.key)).toEqual(['ach:secret_chest']);
+    expect(Object.keys(s.achievements)).toHaveLength(4);   // an achievement carries no reward to lose: its card is all it has
     achScenes.on = false;                              // as under ?debug: every scene
     s.achievements.fifty_tasks = 6;
     expect(await at()).toBe('fifty_tasks');

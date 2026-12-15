@@ -12,7 +12,7 @@ import { tf } from '../ui/strings';
 import type { Game } from './context';
 import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
 import { giftsOf } from './gift-card';
-import { bump, heard, nextFirst, tellFind, type Streak } from './next-lead';
+import { bump, heardHalf, nextFirst, tellFind, type Streak } from './next-lead';
 import { guideState } from './guide-rule';
 import { paySeasonGifts } from './gifts';
 import { dareLevel, mayDare } from './dare';
@@ -33,7 +33,7 @@ import type { CharacterDef, Npc, WorldLines, WorldTask } from './world';
 import { canTrade, todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade, openWingsAsk } from '../ui/trade';
-import { markOf, setMark } from './marks';
+import { setMark } from './marks';
 import { parting } from './parting';
 import { offerNow, takeWings, wingsGiven, wingsNow, type WingsOffer } from './world-wings';
 import { wishWings } from './potion-wish';
@@ -195,7 +195,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     sparks.burst(above(hero.root.position, 1.6), COLLECT_KINDS[kind].color, 30, 3);
     persist();
     if (rare && tierOf(kind) === 'rare') await line('npc_rare', 'story');   // a rare one is told every time (PLAY-41)
-    else if (!told && tellFind(markOf(ws, 'finds_told')?.v, dailyDay(), had)) { setMark(ws, 'finds_told', dailyDay(), dailyDay()); await line('npc_finds', 'story'); }   // once a day and for a new kind (./next-lead.ts)
+    else if (!told && tellFind(findsToldDay, dailyDay(), had)) { findsToldDay = dailyDay(); await line('npc_finds', 'story'); }   // once a day (a launch) and for a new kind (./next-lead.ts)
     return true;
   }
 
@@ -230,8 +230,10 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     }
   }
 
-  /** The cat's «go on» line after the last shard's thanks (its end is awaited by the next conversation, ./next-lead.ts). */
-  let goNext: Promise<unknown> | null = null;
+  /** The cat's «go on» line after the last shard's thanks (owed to the close of the next conversation when a quick «Привіт!» cut it off, ./next-lead.ts). */
+  let goNextOwed = false, goNextAt = 0;
+  /** The day the cat last said «а ще знахідка» in this launch (not saved: a launch is a day's visit at most). */
+  let findsToldDay: string | undefined;
   /** The games she played in a row with one resident after its chain: «Далі» goes first at the third. */
   let streak: Streak = { id: null, n: 0 };
   /** How many times each character was met after its chain: its `again` lines in turn. */
@@ -240,7 +242,9 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
   const passedOver = new Set<string>();
   async function talk(n: Npc) {
     const q = n.def;
-    await heard(goNext);     // a quick «Привіт!» after a shard does not cut the cat's «go on» off
+    // a quick «Привіт!» after a shard cuts the cat's «go on» off: heard to more than half it is done, else it is owed to the close
+    if (goNextOwed && heardHalf(goNextAt, performance.now())) goNextOwed = false;
+    const carried = goNextOwed ? goNextAt : -1;
     let onward = () => {};      // what the cat says once the scene is over, see givePart
     let farewell = false;       // she said goodbye: she steps away once the scene is over (./parting.ts)
     parting.drop();
@@ -393,6 +397,13 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     });
     onward();
     sayOwed();
+    // the «go on» a quick «Привіт!» cut off is owed: said at the first calm moment after this conversation, unless this one
+    // gave a part of its own (its own «go on» is said then)
+    if (carried >= 0 && goNextOwed && goNextAt === carried && !background.some((t) => t.active?.())) {
+      goNextOwed = false;
+      g.speech.later('go_next', 3000, { life: 20 });
+      guideState.ask();
+    }
     if (farewell) parting.part(n.pos);
   }
 
@@ -492,7 +503,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         if (ask) offer(n.def.id, ask);
         else if (!background.some((t) => t.active?.())) {
           // the next conversation waits for this line to end (./next-lead.ts), and the sparkles show the way at once
-          goNext = line('go_next', 'hint', 5000); void goNext.catch(() => {});
+          goNextOwed = true; goNextAt = performance.now();
+          void line('go_next', 'hint', 5000).then(() => { if (heardHalf(goNextAt, performance.now())) goNextOwed = false; }, () => {});
           guideState.ask();
         }
         shardsSettled.n++;

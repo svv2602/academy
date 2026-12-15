@@ -19,7 +19,7 @@ import type { Game } from './context';
 import { createGuide } from './guide';
 import { createIdleLead } from './idle-lead';
 import { createHandHint } from './hand-hint';
-import { createPlayer, spotOrder, type Spot } from './player';
+import { createPlayer, spotOrder, swimming, type Spot } from './player';
 import { tickPlayTime } from './playtime';
 import { tickSession } from './session';
 import { calmScreen } from './say-later';
@@ -152,7 +152,8 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     const guideTo = g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? exploreLeadOf(g)?.leading() ?? null : null;
     guide.update(time, guideTo);
     handHint(dt, canMove);   // the hand that shows how to walk, first entry on a touch screen (./hand-hint.ts)
-    idleLead(dt, canMove, guideTo);   // the word and the sparkles after a stand-still (./idle-lead.ts)
+    // not while she sits up high, swims or the tab is hidden: nothing to say to her then
+    idleLead(dt, canMove && !player.sitting && !swimming(g) && !document.hidden, guideTo);   // the word and the sparkles after a stand-still (./idle-lead.ts)
     player.fadeRing(dt);
 
     hero.update(dt); cat.update(dt);
