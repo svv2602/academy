@@ -3827,7 +3827,9 @@ async (ids) => {
             await until(() => __game.gates.state() === null && !__game.busy, null, 'the cross did not close the game of the star', 20);
             if (await g(() => __game.mystery.today.filter((s) => s.solved).length) !== open0.solved) fail('the star was taken by a game closed with the cross');
             if (await g(() => __game.save.stars) !== open0.stars) fail('the stars changed on closing the game of the star');
-            // and again: run through the right gate (ArrowUp held, ArrowLeft / ArrowRight to its centre, as the keys of the game)
+            // and again: run through the right gate (ArrowUp held, ArrowLeft / ArrowRight to its centre, as the keys of the game);
+            // the finger of the first run, still down, steers nothing after a game closed: let go, pressed anew (afterClose)
+            await letGo();
             await face(star.x, star.z, 6); await gameSeconds(0.5);
             await runUpAndAct(star.x, star.z, 'a green star (its game, again)');
             await until(() => __game.gates.state() !== null, null, 'the green star did not open its game the second time', 20);
@@ -3847,6 +3849,7 @@ async (ids) => {
             const gain = (await g(() => __game.save.stars)) - had;
             if (gain < 10) fail(`the game of the green star paid ${gain} stars, 10 expected`);
             log.push(`the green star: its game run to the right gate with the keys, +${gain}, the cross returns her without the star`);
+            await letGo();      // the finger of the run steers nothing after the game: the next block presses anew
             await g(() => { __game.mystery.hold(); __game.mystery.day(null); });
           });
           // ---- a friend whose chain is done: the talk (its own Talk) and then its task's panel (Idle) ----
