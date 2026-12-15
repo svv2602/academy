@@ -48,6 +48,7 @@ import { createFirefly } from './firefly';
 import { createCaterpillar } from './caterpillar-play';
 import { createCrown } from './crown-play';
 import { createStarFlower } from './star-flower-play';
+import { capSupport, springAt } from './mushrooms';
 import { createCastleDoor } from './castle-door';
 import { createStones } from './stones-play';
 import { createButterfliesTask } from './butterflies-task';
@@ -656,7 +657,8 @@ const ground: WorldGround = {
   resolve,
   raycast: raycastGround,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
-  support,
+  support: (x, z, feet) => support(x, z, feet) ?? capSupport(x, z, feet),   // the stumps, the rocks' tops, the mushrooms' caps
+  bounce: springAt,                                                       // the springy cap (./mushrooms.ts)
   print: (x, z) => printAt(x, z),   // her footprints: the pond's sand, the winter's snow (./terrain.ts)
 };
 

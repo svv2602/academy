@@ -39,8 +39,13 @@ export const ROCK_TOP = { h: 1.3, r: 0.4 } as const;
  * Not the two pillars of the way in (their tops are past the ceiling of wings not of this world).
  */
 export function rockTops(): { x: number; z: number; r: number; top: number }[] {
-  return gladeRocks().filter((k) => k.h < 4.2).map((k) => ({ x: k.x, z: k.z, r: ROCK_TOP.r * k.r, top: height(k.x, k.z) + ROCK_TOP.h * k.h }));
+  return gladeRocks().filter((k) => k.h < 4.2).map((k, i) => ({ x: k.x, z: k.z, r: i === REACH_ROCK ? Math.max(SOFT_R, ROCK_TOP.r * k.r) : ROCK_TOP.r * k.r, top: height(k.x, k.z) + ROCK_TOP.h * k.h }));
 }
+/**
+ * The rock of the ring that the springy mushrooms lead up to (./mushrooms.ts), the lowest top on the valley's side, and
+ * how wide its top counts for standing on: a hop from a cap lands on a disc of a hand's width otherwise (its face is 1 m).
+ */
+export const REACH_ROCK = 15, SOFT_R = 0.8;
 
 /** Big boulders a mysterious star hides behind (with the glade's rocks: one instanced mesh, ./secrets.ts). */
 export const BOULDERS: readonly Rock[] = [

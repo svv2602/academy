@@ -3,6 +3,7 @@ import { staticGeo, texturedParts } from '../../core/assets';
 import { fbm, mulberry32, vnoise } from '../../core/util';
 import { SHOP_SIGN } from './layout';
 import { OAKS, buildCollectProps, clearOfFinds } from './collect';
+import { buildMushrooms } from './mushrooms';
 import { clearOfNotes } from './notes';
 import { QUESTS, SHRINE } from './quests';
 import { CASTLE, CHEST, PATCH, POND, SPAWN, WATER_Y, WORLD_R, colliders, height, pathDist } from './terrain';
@@ -200,6 +201,7 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   for (const c of oaks) c.mesh.name = 'acorn-oak';
   markLeafCards(oaks);
   buildCollectProps(scene);
+  buildMushrooms(scene);   // the springy mushrooms to the rock of the glade (./mushrooms.ts)
 
   const scatter = (n: number, margin: number, ok?: (x: number, z: number) => boolean, maxR = WORLD_R - 6, rand = rnd) => {
     const out: Placement[] = [];
