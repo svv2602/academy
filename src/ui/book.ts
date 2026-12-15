@@ -222,6 +222,7 @@ function renderTabs(save: Save, things: readonly BookThing[]) {
     }
   }
   box.classList.toggle('many', shown.length > 6);
+  box.classList.toggle('crowd', shown.length > 7);   // eight bookmarks do not stand in a column of a low window: two columns
   for (const tb of TABS) for (const pane of tb.panes) document.getElementById(pane)?.classList.toggle('hidden', tb.id !== tab);
   // the tabs of the talking book have no use for the stars, the chest and the scenes of the shelf: the room is the words'
   $('book').dataset.tab = tab;
@@ -381,7 +382,7 @@ function renderShelfPages(save: Save) {
   // 2026-12-14). Three by three (`threes`) where the page is short - the changes (their pairs in three rows met the shop's
   // button), the report card, the reserve's cards; pairs where it needs the width - the shelf's places, the stories' six
   // columns and their own pages, the map of the year
-  const many = pages.length > 4, threes = many && (shelfPage === 'changes' || shelfPage === 'school' || shelfPage === 'reserve');
+  const many = pages.length > 4, threes = many && (shelfPage === 'shelf' || shelfPage === 'changes' || shelfPage === 'school' || shelfPage === 'reserve');
   box.classList.toggle('threes', threes);
   box.classList.toggle('pairs', !threes && (many || (pages.length > 2 && shelfPage === 'changes') || (pages.length > 3 && (shelfPage === 'school' || shelfPage === 'year' || shelfPage === 'reserve'))));
   $('bookShelf').dataset.page = shelfPage;

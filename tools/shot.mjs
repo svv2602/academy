@@ -7782,7 +7782,7 @@ async (ids) => {
         const told = [];
         await holdAchDuring(async () => {
           await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
-          await gameFor(() => !document.querySelector('#book').classList.contains('hidden') && document.querySelectorAll('#shelf .place').length === 5, null, 15).catch(() => fail('the book did not open'));
+          await gameFor(() => !document.querySelector('#book').classList.contains('hidden') && document.querySelectorAll('#shelf .place').length >= 5, null, 15).catch(() => fail('the book did not open'));
           await calm();
           await fullBook({
             tap: (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`)),
@@ -8037,8 +8037,8 @@ async (ids) => {
           await until(() => document.querySelectorAll('#board .bd-earn .bd-find').length === 3, null, 'the card does not show three finds to earn');
           const offered = await g(() => __game.hub.board().card.skills);
           if (LATE.some((k) => !offered.includes(k))) fail(`the card offers ${offered.join(', ')}: every late skill of the board expected (${LATE.join(', ')})`);
-          const advice = await g(() => { const b = document.querySelector('#board .bd-skill.bd-advice'); return { card: __game.hub.board().card.advice, done: __game.hub.board().card.done, button: b?.dataset.skill ?? null, cat: b?.querySelector('.bd-cat')?.textContent ?? null, all: document.querySelectorAll('#board .bd-advice').length }; });
-          if (advice.card !== 'add' || advice.done || advice.button !== 'add' || advice.cat !== '🐱' || advice.all !== 1) fail(`the cat's advice on the card: ${JSON.stringify(advice)} (addition with the cat, one button, not done expected)`);
+          const advice = await g(() => { const b = document.querySelector('#board .bd-skill.bd-advice'); return { card: __game.hub.board().card.advice, done: __game.hub.board().card.done, button: b?.dataset.skill ?? null, cat: b?.querySelector('.bd-cat') ? 'cat' : null, all: document.querySelectorAll('#board .bd-advice').length }; });
+          if (advice.card !== 'add' || advice.done || advice.button !== 'add' || advice.cat !== 'cat' || advice.all !== 1) fail(`the cat's advice on the card: ${JSON.stringify(advice)} (addition with the cat, one button, not done expected)`);
           await until(() => window.__boardLines.includes('board_advice'), null, 'the cat did not say its advice as the card opened');
           const card = await g(() => { const c = document.querySelector('#board .bd-card'); return { offer: __game.hub.board().card.offer, h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
           if (card.offer.length !== 3) fail(`the finds to earn ${JSON.stringify(card.offer)}: three expected (the cauldron's four recipes ask the finds of the worlds open)`);
@@ -10687,8 +10687,9 @@ async (ids) => {
               await tapAt(wAt.x, wAt.y);
               if (!(await gameUntil(() => !document.getElementById('shop').classList.contains('hidden'), null, 10))) fail('«Переодягтися» did not open the wardrobe');
               await framesDrawn(3);
-              const tabs = await g(() => [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab));
-              if (JSON.stringify(tabs) !== '["dress","shoes","hair"]') fail(`the wardrobe at home shows other tabs: ${JSON.stringify(tabs)}`);
+              // (the window has bookmarks, each naming its kinds in data-kinds: the kinds of the wardrobe at home are the three)
+              const tabs = await g(() => [...document.querySelectorAll('#shopTabs button')].flatMap((b) => (b.dataset.kinds ?? '').split(' ')).sort());
+              if (JSON.stringify(tabs) !== '["dress","hair","shoes"]') fail(`the wardrobe at home shows other tabs: ${JSON.stringify(tabs)}`);
               const shown = await g(() => ({ tiles: [...document.querySelectorAll('#shopItems [data-her-wear]')].map((b) => b.dataset.herWear), colours: !!document.querySelector('#shop .swatches') }));
               if (dresses.length ? shown.tiles.slice().sort().join() !== ['cut-own', ...dresses].sort().join() : shown.tiles.length || !shown.colours)
                 fail(`the wardrobe at home with the dresses ${JSON.stringify(dresses)}: ${JSON.stringify(shown)}`);

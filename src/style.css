@@ -799,7 +799,7 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 .t-helps { position: absolute; bottom: calc(100% - 14px); left: 70px; display: flex; gap: 8px; }
 .t-help { width: 48px; height: 48px; border-radius: 50%; background: #fff; font-size: 26px; line-height: 1; box-shadow: 0 4px 0 rgba(160,110,200,.25),
   0 0 0 3px #ffe9a6; animation: pop .3s; }
-@media (max-height: 480px) { .t-helps { bottom: calc(100% - 8px); } }
+@media (max-height: 480px) { .t-helps { bottom: calc(100% - 2px); } }
 
 /* The helpers of a task taken in the week (src/ui/ui.ts helpsLine): a line of the version's corner, a little darker. */
 #pHelps { color: #8a7aa0; margin-top: 2px; }
@@ -927,6 +927,9 @@ body.building #giftCaption { display: none !important; }
   #book .win-tabs button { width: 48px; height: 44px; padding: 0 4px 0 0; font-size: 22px; } #book .win-tabs button .ico { width: 30px; height: 30px; }
   #book .win-tabs button.sel { width: 56px; } #book .win-tabs button.sel .ico { width: 34px; height: 34px; }
   #book .win-tabs, #book .win-tabs.many { top: 2px; gap: 4px; }
+  #book .win-tabs.crowd { flex-wrap: wrap; max-height: 352px; width: 100px; left: -104px; align-content: flex-start; }
+  #book:has(.win-tabs.crowd) #bookSay { display: none; }   /* the cat's line gives the room to the two columns of bookmarks */
+  #book .place.reserve .wn { font-size: 10px; letter-spacing: -.2px; }
 }
 
 /* The small cards of a choice and a trade (#trade): the same paper in a thin frame - a golden line with sprigs at its
