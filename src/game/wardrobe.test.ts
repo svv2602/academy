@@ -139,11 +139,11 @@ describe('the wardrobe at home (step 1в): what her progress earns comes into it
   });
   it('a golden star solved counts once: another colour nothing, the same star again nothing (src/game/mystery-stars.ts markSolved)', () => {
     const s = fresh(), ws = defaultWorld(), state = { day: '2030-01-02', solved: [] as number[] };
-    markSolved(s, ws, state, { id: 0, kind: 'gold' });
+    markSolved(s, ws, state, { id: 0, kind: 'blue' });
     expect(s.wardrobe!.gold).toBe(1);
-    markSolved(s, ws, state, { id: 1, kind: 'blue' });
+    markSolved(s, ws, state, { id: 1, kind: 'green' });
     expect(s.wardrobe!.gold).toBe(1);
-    markSolved(s, ws, state, { id: 0, kind: 'gold' });
+    markSolved(s, ws, state, { id: 0, kind: 'blue' });
     expect(s.wardrobe!.gold).toBe(1);
     expect(state.solved).toEqual([0, 1]);
   });

@@ -49,7 +49,7 @@ describe('the points of a world', () => {
     ws.flags.a = true; ws.flags.zz = true;
     ws.found = [0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15];       // the cones whole, a berry, every piece (no set)
     ws.flags.easel = true;
-    ws.mysteryTotal = 12;
+    ws.mysteryTotal = 5;
     const e = exploreOf(s, W);
     expect([e.secrets, e.sets, e.easel, e.mystery]).toEqual([{ got: 1, of: 2 }, { got: 1, of: 2 }, { got: 1, of: 1 }, { got: 2, of: 4 }]);
     expect(e.got).toBe(5);
@@ -57,10 +57,10 @@ describe('the points of a world', () => {
     expect(fullyExplored(e)).toBe(false);
   });
 
-  it('the steps of the stars: 5, 10, 15, 20 solved', () => {
-    expect(STAR_STEPS).toEqual([5, 10, 15, 20]);
+  it('the steps of the stars: 3, 5, 8, 10 solved', () => {
+    expect(STAR_STEPS).toEqual([3, 5, 8, 10]);
     const s = defaultSave(), ws = worldState(s, 'w');
-    for (const [n, got] of [[4, 0], [5, 1], [14, 2], [19, 3], [20, 4], [99, 4]]) { ws.mysteryTotal = n; expect(exploreOf(s, W).mystery.got, String(n)).toBe(got); }
+    for (const [n, got] of [[2, 0], [3, 1], [7, 2], [9, 3], [10, 4], [99, 4]]) { ws.mysteryTotal = n; expect(exploreOf(s, W).mystery.got, String(n)).toBe(got); }
   });
 
   it('a world without points: none to get, the half is got, never "explored whole"', () => {
@@ -98,7 +98,7 @@ describe('fillExplore (?debug, the walkthrough)', () => {
     expect(fillExplore(s, W, 0.2).got).toBe(5);          // never takes away
     const all = fillExplore(s, W, 1);
     expect(fullyExplored(all)).toBe(true);
-    expect(s.worlds.w.mysteryTotal).toBe(20);
+    expect(s.worlds.w.mysteryTotal).toBe(10);
   });
 });
 

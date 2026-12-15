@@ -54,6 +54,7 @@ import { FRIENDS, createCharacters } from './characters';
 import { moveAll } from '../../game/chains';
 import { TRADES } from './trade';
 import { createChestStars } from './chest-stars';
+import { createStarLanes } from './star-lanes';
 import { createCreatures } from './creatures';
 import { createPond } from './pond';
 import { createFairyLanterns } from './lanterns';
@@ -123,6 +124,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   // the wind of the plants is shared by every world: back to as it always swayed when this one is left
   scope.own(() => { uSway.value = 1; });
   const chestStars = createChestStars(g, L, starMat);
+  const starLanes = createStarLanes(g, starGeo, scope);   // the yellow stars in lanes (A5a)
   // the two other secrets: the glade behind the waterfall, the fairy house and its room (./secrets.ts)
   const secrets = createSecrets(g, scope);
   // The camera of the valley sees as far as its haze (VALLEY_FAR, ./sky.ts, WORLD-10); in the room of the house no
@@ -409,6 +411,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       pip.update(dt, time, canMove);
       notes.update(dt, time, canMove);
       chestStars.update(time, canMove);
+      starLanes.update(dt, time, canMove);
       secrets.update(dt, time, canMove);
       reach();
       parts.update(dt, time, canMove);

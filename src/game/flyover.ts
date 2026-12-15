@@ -133,7 +133,7 @@ export async function tour(g: Game, o: { record?: boolean } = {}): Promise<boole
   if (record && t.visited()) { t.mark(); return false; }
   if (record) t.mark();
   g.busy = true; g.auto = null; setAct(null);
-  const hide = [el.joy, el.btnJump, el.btnDown], was = hide.map((e) => e.classList.contains('hidden'));
+  const hide = [el.joy, el.btnJump, el.btnBoost, el.btnDown].filter(Boolean), was = hide.map((e) => e.classList.contains('hidden'));
   for (const e of hide) e.classList.add('hidden');
   document.body.classList.add('touring');   // the cat's line at the bottom while the tour shows what is high (style.css)
   // A capturing listener of the window: the tap reaches neither the canvas (no walk) nor a button.

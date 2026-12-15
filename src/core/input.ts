@@ -5,6 +5,7 @@ export const input = {
   moveX: 0, moveY: 0,          // camera-relative, -1..1 (Y forward)
   jump: false, act: false,     // edge-triggered, consumed by the game loop
   jumpHeld: false,             // the button of the jump (Space) held now: up in the water (src/game/swim.ts), the wings' flight
+  boostHeld: false,            // the boost (Shift, the button ⚡) held now: faster for a star each few seconds (src/game/boost.ts)
   downHeld: false,             // the button down (C or Ctrl) held now: quickly down in the air and in the water
   lookDX: 0, lookDY: 0,        // camera drag accumulated this frame (px): yaw and pitch
   tap: null as { x: number; y: number } | null,
@@ -22,7 +23,7 @@ let dropStick = () => {};
  */
 export function dropHeld() {
   keys.clear();
-  input.jumpHeld = false; input.downHeld = false;
+  input.jumpHeld = false; input.downHeld = false; input.boostHeld = false;
   dropStick();
 }
 
@@ -48,7 +49,10 @@ export function strayClick(c: { trusted: boolean; detail: number; pressedOnCanva
 /** The keys of the button down on a computer. */
 export const DOWN_KEYS: readonly string[] = ['KeyC', 'ControlLeft', 'ControlRight'];
 
-export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLElement, btnJump: HTMLElement, btnAct: HTMLElement, btnDown?: HTMLElement) {
+/** The keys of the boost on a computer. */
+export const BOOST_KEYS: readonly string[] = ['ShiftLeft', 'ShiftRight'];
+
+export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLElement, btnJump: HTMLElement, btnAct: HTMLElement, btnDown?: HTMLElement, btnBoost?: HTMLElement) {
   input.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   document.body.classList.toggle('touch', input.touch);
 
@@ -71,14 +75,16 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
     keys.add(e.code);
     if (e.code === 'Space') { input.jump = true; input.jumpHeld = true; e.preventDefault(); }
     if (DOWN_KEYS.includes(e.code)) input.downHeld = true;
+    if (BOOST_KEYS.includes(e.code)) input.boostHeld = true;
     if (e.code === 'KeyE' || e.code === 'Enter') input.act = true;
   });
   addEventListener('keyup', (e) => {
     keys.delete(e.code);
     if (e.code === 'Space') input.jumpHeld = false;
     if (DOWN_KEYS.includes(e.code) && !DOWN_KEYS.some((k) => keys.has(k))) input.downHeld = false;
+    if (BOOST_KEYS.includes(e.code) && !BOOST_KEYS.some((k) => keys.has(k))) input.boostHeld = false;
   });
-  addEventListener('blur', () => { keys.clear(); input.jumpHeld = false; input.downHeld = false; });
+  addEventListener('blur', () => { keys.clear(); input.jumpHeld = false; input.downHeld = false; input.boostHeld = false; });
 
   // One pointer may steer (left half on touch), another may look around; a short press is a tap. How short is told by the
   // times of the two events (`timeStamp`: when each came), not by the clock when their handlers run: a long frame between
@@ -151,6 +157,12 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
     press(btnDown, () => { input.downHeld = true; });
     const up = () => { input.downHeld = false; };
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btnDown.addEventListener(ev, up);
+  }
+  // the boost: held until that finger lifts
+  if (btnBoost) {
+    press(btnBoost, () => { input.boostHeld = true; });
+    const off = () => { input.boostHeld = false; };
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btnBoost.addEventListener(ev, off);
   }
   press(btnAct, () => { input.act = true; });
 }

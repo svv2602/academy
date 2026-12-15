@@ -77,9 +77,9 @@ const CASES: Record<AchievementId, { below(s: Save): void; meet(s: Save): void }
     meet: (s) => noteDay(s, noon(2026, 12, 1)),
   },
   explorer: {
-    // the one world of the shelf (EXPLORER_WORLD below): its secret, its set and the 20 stars; 15 are a step short
-    below: (s) => { const w = worldState(s, 'w1'); w.flags.ex_secret = true; w.found = [0, 1, 2, 3, 4, 5]; w.mysteryTotal = 15; },
-    meet: (s) => { worldState(s, 'w1').mysteryTotal = 20; },
+    // the one world of the shelf (EXPLORER_WORLD below): its secret, its set and the 10 stars; 8 are a step short
+    below: (s) => { const w = worldState(s, 'w1'); w.flags.ex_secret = true; w.found = [0, 1, 2, 3, 4, 5]; w.mysteryTotal = 8; },
+    meet: (s) => { worldState(s, 'w1').mysteryTotal = 10; },
   },
   tree_bloom: {
     // five artifacts back are not the bloom: the hub's mark of the final chapter played (./bloom.ts), or its flag

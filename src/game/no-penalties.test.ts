@@ -61,6 +61,7 @@ const ALLOWED = [
   { file: 'src/game/context.ts', text: 'save.stars += n' },
   { file: 'src/game/shop.ts', text: 's.stars -= price' },
   { file: 'src/game/world-wings.ts', text: 's.stars -= o.price' },
+  { file: 'src/game/boost.ts', text: 's.stars -= 1' },
 ];
 
 describe('stars are only ever added (LEARN-14, R13)', () => {
@@ -74,7 +75,7 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
     expect(names).toContain('src/game/shop.ts');
   });
 
-  it('the save field of the stars is written only by addStars, which only adds, and by the shop\'s buy (PLAY-04) and the wings of the worlds (takeWings)', () => {
+  it('the save field of the stars is written only by addStars, which only adds, and by the shop\'s buy (PLAY-04), the wings of the worlds (takeWings) and the boost (takeBoost)', () => {
     const writes = STAR_WRITES.flatMap(find);
     const others = writes.filter((w) => !ALLOWED.some((a) => a.file === w.file && a.text === w.text));
     expect(others, `stars are written outside addStars and buy: ${where(others)}`).toEqual([]);
@@ -86,7 +87,9 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
     expect(TAKE_WINGS.test(wings), 'takeWings in src/game/world-wings.ts does not refuse first (canTakeWings) and then take the stars asked').toBe(true);
     const refund = SOURCES.find((x) => x.path === 'src/game/potion-refund.ts')?.text ?? '';
     expect(REFUND.test(refund) && /if \(stars === 0\) return 0;/.test(refund), 'refundGonePotions in src/game/potion-refund.ts does not add only a worth of stock (stars === 0 returns first)').toBe(true);
-    expect(writes.length, `addStars, buy, takeWings and the refund must be the only writers of the stars, found: ${where(writes)}`).toBe(4);
+    const boost = SOURCES.find((s) => s.path === 'src/game/boost.ts')?.text ?? '';
+    expect(/export function takeBoost\(s: Save\): boolean \{\n\s*if \(s\.stars < 1\) return false;\n\s*s\.stars -= 1;\n/.test(boost), 'takeBoost in src/game/boost.ts does not refuse first when no star is left and then take one star').toBe(true);
+    expect(writes.length, `addStars, buy, takeWings, takeBoost and the refund must be the only writers of the stars, found: ${where(writes)}`).toBe(5);
   });
 
   it('a "stars" field is set in an object only by the fresh save', () => {

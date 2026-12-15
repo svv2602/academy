@@ -129,6 +129,16 @@ export const GUIDE = {
  * first minutes lead the child to one thing, nothing interrupts the story): game seconds - not paused, not in a menu -
  * that must pass after one before the next may come. One constant for every kind of offer.
  */
+/**
+ * The boost (A5a, the customer's word of 2026-12-15, the lead's decision 2): held, she runs `speed` times faster; a star is
+ * paid for each `secPerStar` s she really runs on it (in the open, never in a task, a talk, a scene or the water). With no
+ * star left she runs as always - no reproach.
+ */
+export const BOOST = { speed: 1.6, secPerStar: 4 } as const;
+
+/** The lanes of yellow stars (A5a, ../worlds/fairy/star-lanes.ts): s of game time after the last star taken a lane grows again; m between two stars of a lane. */
+export const LANE = { regrowS: 180, stepM: 4 } as const;
+
 export const OFFER_WINDOW_S = 180;
 
 /**

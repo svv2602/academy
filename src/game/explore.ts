@@ -23,8 +23,8 @@ import { WORLD_OF_POTION } from './shop';
  * count of the stars solved over the days (`ws.mysteryTotal`, ./mystery-stars.ts), which no daily state keeps.
  */
 
-/** The solved mysterious stars of a world that make its points: 20 take two days at least (10 a day, ./mystery.ts). */
-export const STAR_STEPS = [5, 10, 15, 20] as const;
+/** The solved mysterious stars of a world that make its points: 10 take two days at least (5 a day, ./mystery.ts; A5a, was 5/10/15/20 at 10 a day). */
+export const STAR_STEPS = [3, 5, 8, 10] as const;
 /** The share of the points that wakes the next arch: reachable in the first visit, without the next day's stars. */
 export const EXPLORE_SHARE = 0.5;
 

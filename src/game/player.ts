@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { sfx } from '../core/audio';
 import { input } from '../core/input';
-import { GRAVITY, tuning } from '../core/tuning';
+import { BOOST, GRAVITY, tuning } from '../core/tuning';
 import { el, setAct } from '../ui/ui';
 import { catTap } from '../ui/welcome';
 import { guideState } from './guide-rule';
@@ -13,6 +13,7 @@ import { CAT_TAP_Y } from './companion';
 import { CARRY_NAMES, SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
 import { GROUND, pace, speedometer } from './stride';
+import { createBoost, tellBoost } from './boost';
 import type { Key } from '../ui/strings';
 import type { Game } from './context';
 import type { WorldFrame } from './loop';
@@ -193,6 +194,7 @@ export function createPlayer(g: Game): Player {
   const risen = () => { hero.afterPose = null; hero.model.position.y = modelBase; };
   // The clip this frame itself last put on her (Run, Walk, Jump, Idle): what a scene plays on her is the scene's own.
   let mine = '';
+  const boost = createBoost();   // the key ⚡ / Shift held while she runs in the open: faster for a star each few seconds (./boost.ts)
   const real = speedometer();   // her speed over the ground as it is (a wall stops her, the pace too)
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), ray = new THREE.Raycaster();
   /** The point `up` m over `p` on screen, in px; null behind the camera. */
@@ -284,7 +286,10 @@ export function createPlayer(g: Game): Player {
         }
       } else g.auto = null;
 
-      const speed = tuning.speed * Math.min(1, mag);
+      // boosted: only in the open and only while she goes - a task, a talk, a scene, the water or standing still pay nothing
+      const boosted = boost.step(dt, input.boostHeld && canMove && !sitting && mag > 0.08 && !swimming(g), g.save, () => { g.sparks.burst(g.above(hp, 0.2), '#ffe066', 10, 2); g.refreshHud(); g.persist(); });
+      tellBoost(g, canMove);
+      const speed = tuning.speed * Math.min(1, mag) * (boosted ? BOOST.speed : 1);
       if (mag > 0.08) {
         const l = Math.hypot(mx, mz) || 1;
         hp.x += (mx / l) * speed * dt; hp.z += (mz / l) * speed * dt;
@@ -372,6 +377,8 @@ export function createPlayer(g: Game): Player {
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !canMove);
+      el.btnBoost?.classList.toggle('hidden', !canMove);
+      el.btnBoost?.classList.toggle('dim', g.save.stars < 1);
       // the button down beside it only high in the water (the customer's «да» of 2026-12-08)
       el.btnDown?.classList.toggle('hidden', !(canMove && aloft));
       if (input.act && near) run(near);

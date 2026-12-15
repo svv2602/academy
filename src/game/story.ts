@@ -582,7 +582,7 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
       // Meanwhile the heroine stands and the joystick and the jump button are hidden; the overlay lies over the rest.
       g.busy = true; g.auto = null; setAct(null);
       g.speech.caption(null);
-      const hide = [el.joy, el.btnJump, el.btnDown], was = hide.map((e) => e.classList.contains('hidden'));
+      const hide = [el.joy, el.btnJump, el.btnBoost, el.btnDown].filter(Boolean), was = hide.map((e) => e.classList.contains('hidden'));
       for (const e of hide) e.classList.add('hidden');
       skipBtn.setAttribute('aria-label', 'skip');
       root.classList.remove('hidden');

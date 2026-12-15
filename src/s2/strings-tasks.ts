@@ -29,6 +29,7 @@ const uk = {
   // the recorded h2_note and h3_show - a text made for the day (a scroll) has no clip of its own to read it
   q_tell: 'Піп не вміє читати українською. Прочитай і покажи йому картинку!',
   q_signpost: 'Прочитай вказівники. Яка доріжка веде туди, куди треба?',
+  cat_boost: 'Хочеш швидше? Тримай блискавку!',
   // the questions of the English kinds of step 3 in the bubble: never said - the voice of English asks them (`ScreenAsk`)
   q_en_give: 'Дай Піпу те, що він просить',
   q_en_letter: 'Яка перша літера?',
@@ -50,7 +51,7 @@ const spoken = {
   h3_note_6: 'warm',
   h3_note_7: 'warm',
   h3_note_8: 'warm',
-  q_tell: 'warm', q_signpost: 'warm',
+  q_tell: 'warm', q_signpost: 'warm', cat_boost: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 's2-tasks', table: { uk }, spoken } satisfies PartStrings;

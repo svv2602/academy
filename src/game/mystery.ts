@@ -1,12 +1,12 @@
 /**
  * The mysterious stars, PLAY-24 (the rule; the stars in the world are ./mystery-stars.ts). A world names the places they may stand
- * (WorldDef.mystery); every day ten of them are taken, each with a colour that is the kind of its task: blue - an
- * addition, red - a subtraction, green - logic (a pattern or a comparison). The task is the planner's (the level of its
- * skill, the examples with mistakes, LEARN-11) with the hint in three rungs; solved, the star is hers with its stars
- * of the shop; closed, it stays where it is - no penalty. The next day: other places, other tasks.
- * Once she has met Pip, and while the parent has English on, three of the ten are golden - a word of English (Season 2,
- * step 2, part I; layout §4.5): the colour of a star is the subject of its task, so the subjects alternate by the set
- * of the day - 3 blue, 2 red, 2 green, 3 golden. Before the meeting, and with English off, the day is as it always was.
+ * (WorldDef.mystery); every day five of them are taken (A5a, the customer's word of 2026-12-15), each with a colour that is
+ * the difficulty of its task and the reward written over it: green - a task of her level (10 stars), blue - English from
+ * Pip (15), red - a step harder than her level (25). Yellow stars (./star-lane.ts) are no tasks: they lie in lanes, one
+ * star each. The task is the planner's (the level of its skill, the examples with mistakes, LEARN-11) with the hint in
+ * three rungs; solved, the star is hers with its stars; closed, it stays where it is - no penalty. The next day: other
+ * places, other tasks. Once she has met Pip, and while the parent has English on, two of the five are blue (Season 2, step 2,
+ * part I; layout §4.5); before the meeting, and with English off, the green ones take their place.
  *
  * Which places and kinds a day has is drawn from the day and the world (the same all day, on every device), never from
  * the game's randomness: the tasks themselves are.
@@ -15,11 +15,15 @@ import type { Save, WorldState } from '../core/save';
 import { createRng, type Rng } from '../core/rng';
 import { pick } from '../core/util';
 import { isOpen, type SkillId } from './skills';
+import type { TaskResult } from './taskviews/panel';
 
-/** Stars a day in a world. */
-export const MYSTERY_COUNT = 10;
-/** Stars of the shop a solved one gives (the decision of 2026-11-19: the shop gets supplies and dearer things). */
-export const MYSTERY_REWARD = 3;
+/** Stars with a task a day in a world. */
+export const MYSTERY_COUNT = 5;
+/**
+ * The stars of the shop a solved one gives, by colour (A5a: the colour is the difficulty). The calls of addStars keep their
+ * literal numbers (src/game/no-penalties.test.ts reads them); this table is what they and the tests hold equal.
+ */
+export const MYSTERY_REWARDS = { green: 10, blue: 15, red: 25 } as const;
 /**
  * The star's body, m: the model's height (src/game/boot.ts loads it so), the scale it is drawn at, how high it floats
  * over the ground and how far it bobs up - a world that hides its stars hides this much (src/worlds/fairy/hiding.ts).
@@ -28,63 +32,73 @@ export const MYSTERY_STAR = { model: 0.9, scale: 1.5, float: 0.8, bob: 0.18 } as
 /** The fewest places a world names: fewer, and the places of one day would hardly differ from the day before's. */
 export const MYSTERY_MIN_SPOTS = 20;
 
-export type MysteryKind = 'blue' | 'red' | 'green' | 'gold';
-/** The kinds of a day without golden stars, taken in turn: as even as can be. */
-export const MYSTERY_KINDS: readonly MysteryKind[] = ['blue', 'red', 'green'];
-/** The kinds of a day with golden stars (layout §4.5): 3 blue, 2 red, 2 green and 3 golden, in an order of the day. */
-export const MYSTERY_GOLD_SET: readonly MysteryKind[] = ['blue', 'blue', 'blue', 'red', 'red', 'green', 'green', 'gold', 'gold', 'gold'];
-/** The colour of each kind, on the star and its sparks; the gold of English is that of the diamond over Pip. */
-export const MYSTERY_COLOR: Readonly<Record<MysteryKind, string>> = { blue: '#4fb3ff', red: '#ff4f6d', green: '#4fe07c', gold: '#ffd54a' };
+export type MysteryKind = 'green' | 'blue' | 'red';
+/** The kinds of a day without English (Pip not met, or English off): four green, one red, in an order of the day. */
+export const MYSTERY_PLAIN_SET: readonly MysteryKind[] = ['green', 'green', 'green', 'green', 'red'];
+/** The kinds of a day with English: two green, two blue, one red, in an order of the day. */
+export const MYSTERY_ENGLISH_SET: readonly MysteryKind[] = ['green', 'green', 'blue', 'blue', 'red'];
+/** The colour of each kind, on the star and its sparks; yellow is left for the stars of the lanes (./star-lane.ts). */
+export const MYSTERY_COLOR: Readonly<Record<MysteryKind, string>> = { green: '#4fe07c', blue: '#4fb3ff', red: '#ff4f6d' };
 /** A step a star may play: a task type or a skill step (src/game/tasks/index.ts `typeOf` gives the type of its level). */
 export type MysteryStep = 'add' | 'sub' | 'pattern' | 'compare' | 'en_tap' | 'en_count';
 /**
- * The steps a kind plays. A golden star: a word to find or things to count in English - both train the English words
+ * The steps a kind plays. Green and red: the tasks of the panel's own skills, red a step above her level (the rule of
+ * «А складніше», LEARN-28); a blue star: a word to find or things to count in English - both train the English words
  * (the phrases have no task of the panel in step 2: once they have, the weaker of the two skills is to be taken).
  */
 export const MYSTERY_STEPS: Readonly<Record<MysteryKind, readonly MysteryStep[]>> = {
-  blue: ['add'], red: ['sub'], green: ['pattern', 'compare'], gold: ['en_tap', 'en_count'],
+  green: ['add', 'sub', 'pattern', 'compare'], red: ['add', 'sub', 'pattern', 'compare'], blue: ['en_tap', 'en_count'],
 };
 
 /**
- * What a golden star plays once it is opened (Season 2, step 3, docs/18 PLAY-34): the weakest of the open English skills
+ * What a blue star plays once it is opened (Season 2, step 3, docs/18 PLAY-34): the weakest of the open English skills
  * - the lowest share of clean solves, of several such one by `rng` - and a step of it: the English words keep the step
  * the day drew (`en_tap`, `en_count`); the phrases - "give me what I ask" or "answer the guest", Pip asking; reading
  * English - its step by level (src/game/tasks/index.ts BY_LEVEL `en_read`), once that skill is open.
  */
-export type GoldStep = 'en_tap' | 'en_count' | 'en_give' | 'en_talk' | 'en_read';
-export const GOLD_SKILLS: Readonly<Record<'en_words' | 'en_phrases' | 'en_read', readonly GoldStep[]>> = {
+export type BlueStep = 'en_tap' | 'en_count' | 'en_give' | 'en_talk' | 'en_read';
+export const BLUE_SKILLS: Readonly<Record<'en_words' | 'en_phrases' | 'en_read', readonly BlueStep[]>> = {
   en_words: ['en_tap', 'en_count'], en_phrases: ['en_give', 'en_talk'], en_read: ['en_read'],
 };
-export function goldStep(save: Save, drawn: MysteryStep, rng: Rng): GoldStep {
+export function blueStep(save: Save, drawn: MysteryStep, rng: Rng): BlueStep {
   const share = (k: SkillId) => { const st = save.skills[k]; return st && st.tasks > 0 ? st.first / st.tasks : 0; };
-  const open = (Object.keys(GOLD_SKILLS) as (keyof typeof GOLD_SKILLS)[]).filter((k) => isOpen(save, k));
+  const open = (Object.keys(BLUE_SKILLS) as (keyof typeof BLUE_SKILLS)[]).filter((k) => isOpen(save, k));
   const low = Math.min(...open.map(share));
   const skill = pick(open.filter((k) => share(k) === low), rng);
-  return skill === 'en_words' && (GOLD_SKILLS.en_words as readonly string[]).includes(drawn) ? (drawn as GoldStep) : pick(GOLD_SKILLS[skill], rng);
+  return skill === 'en_words' && (BLUE_SKILLS.en_words as readonly string[]).includes(drawn) ? (drawn as BlueStep) : pick(BLUE_SKILLS[skill], rng);
 }
 
 /** A star of the day: the index of its place in the world's list, its kind and the step of its task. */
 export interface MysteryStar { id: number; spot: number; kind: MysteryKind; step: MysteryStep }
 
-/** Whether the days have golden stars for this save: Pip is met and the parent has English on (layout §4.4-4.5). */
-export const goldStars = (save: Pick<Save, 'pip' | 'english'>): boolean => save.pip.met === true && save.english !== false;
+/** Whether the days have blue (English) stars for this save: Pip is met and the parent has English on (layout §4.4-4.5). */
+export const englishStars = (save: Pick<Save, 'pip' | 'english'>): boolean => save.pip.met === true && save.english !== false;
 
 /**
  * What a world names (WorldDef.mystery): the places, and `showR` - m, the stars are drawn only while an unsolved one is
  * this near her (a world close to its budget of draw calls; absent: always, as in the first world).
  */
-export interface MysteryDef { readonly spots: readonly { readonly x: number; readonly z: number }[]; readonly showR?: number }
+export interface MysteryDef {
+  readonly spots: readonly { readonly x: number; readonly z: number }[]; readonly showR?: number;
+  /**
+   * THE PLACE where a world plays the task of a star in the world instead of on the panel (A5d: the gates with numbers). Called
+   * as the star opens, with the star, the step it plays and the level it is on; a promise of its result - the star then goes on
+   * exactly as after a panel task (the same record to the skill, the same reward by its colour, the same «closed: it waits») -,
+   * or null: the panel plays it, as before. The world's own tasks must end in a `TaskResult` of the same kind the panel's do.
+   */
+  readonly play?: (star: Omit<MysteryStar, 'step'> & { step: string }, level: number) => Promise<TaskResult> | null;
+}
 
 /** What the save keeps of them in a world (`ws.mystery`): the day the stars are of and the ids solved on it. */
 export interface MysteryState { day: string; solved: number[]; told?: boolean }
 
 /**
- * The stars of `day` in world `worldId` of its `spots` places: MYSTERY_COUNT different places (all of them if fewer),
- * the kinds as even as can be (4 + 3 + 3) in an order of the day. The ids are 0..n-1 - the save keeps the solved ones.
- * `gold` (`goldStars` of the save): the kinds are the set with golden stars, in an order of the day; the places are
- * the same ten either way - the day she meets Pip no star moves, some turn golden.
+ * The stars of `day` in world `worldId` of its `spots` places: MYSTERY_COUNT different places (all of them if fewer), the
+ * kinds the set of the day in an order of the day. The ids are 0..n-1 - the save keeps the solved ones. `english`
+ * (`englishStars` of the save): two of them are blue; the places are the same five either way - the day she meets Pip no
+ * star moves, two turn blue.
  */
-export function dailyStars(worldId: string, day: string, spots: number, gold = false): MysteryStar[] {
+export function dailyStars(worldId: string, day: string, spots: number, english = false): MysteryStar[] {
   const rng = createRng(`mystery:${worldId}:${day}`);
   const order = Array.from({ length: spots }, (_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {
@@ -92,20 +106,13 @@ export function dailyStars(worldId: string, day: string, spots: number, gold = f
     [order[i], order[j]] = [order[j], order[i]];
   }
   const n = Math.min(MYSTERY_COUNT, spots);
-  let kindOf: (id: number) => MysteryKind;
-  if (gold) {
-    const set = [...MYSTERY_GOLD_SET];
-    for (let i = set.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [set[i], set[j]] = [set[j], set[i]];
-    }
-    kindOf = (id) => set[id % set.length];
-  } else {
-    const first = Math.floor(rng() * 3);
-    kindOf = (id) => MYSTERY_KINDS[(first + id) % 3];
+  const set = [...(english ? MYSTERY_ENGLISH_SET : MYSTERY_PLAIN_SET)];
+  for (let i = set.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [set[i], set[j]] = [set[j], set[i]];
   }
   return order.slice(0, n).map((spot, id) => {
-    const kind = kindOf(id), steps = MYSTERY_STEPS[kind];
+    const kind = set[id % set.length], steps = MYSTERY_STEPS[kind];
     return { id, spot, kind, step: steps[Math.floor(rng() * steps.length)] };
   });
 }

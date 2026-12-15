@@ -189,6 +189,11 @@
   "tp": -3.02,
   "sha256": "3e62973f9477a97e3265d927c09ef436c0fad4716bdd73effe8d40831c18d2ac"
  },
+ "public/voice/cat_boost.mp3": {
+  "lufs": -18.26,
+  "tp": -4.63,
+  "sha256": "9e4cc7376291136a5f002fdfeea8ec90a1b118d2eb8c588eb77cf08bdcfed420"
+ },
  "public/voice/cat_good_morning.mp3": {
   "lufs": -17.96,
   "tp": -4.47,
@@ -1305,9 +1310,9 @@
   "sha256": "afca778caaa92ebfc30d66f3ee5c89fe2ad0110b3aa1b107d72c7cd8b0f5a548"
  },
  "public/voice/pip_cat_star.mp3": {
-  "lufs": -17.97,
-  "tp": -3.15,
-  "sha256": "c8de50db6e0f587ed4d623bcbc550c09344659f8d70ae44d422dd0948636c87b"
+  "lufs": -18.25,
+  "tp": -2.03,
+  "sha256": "2b3ac56f8639ea949563f83cd2c57f079c0ecaef5249705feafa9cd227de6305"
  },
  "public/voice/pip_cat_visit.mp3": {
   "lufs": -17.99,

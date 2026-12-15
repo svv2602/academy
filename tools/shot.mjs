@@ -3759,7 +3759,7 @@ async (ids) => {
             // (the line of the day is a hint: said into silence, or the planner turns it away - see the block "mystery")
             await until(() => !__game.speaking, null, 'a line still sounds before the stars of the day', 30);
             await g(() => { __game.mystery.day('2029-12-31'); __game.mystery.release(); });
-            await until(() => __game.mystery.today.length === 10, null, 'no mysterious stars of the day');
+            await until(() => __game.mystery.today.length === 5, null, 'no mysterious stars of the day');
             const star = await g(() => { const s = __game.mystery.today.find((s) => !s.solved); return { x: s.pos.x, z: s.pos.z }; });
             await face(star.x, star.z, 6); await gameSeconds(0.5);
             await runUpAndAct(star.x, star.z, 'a mysterious star');
@@ -4970,7 +4970,7 @@ async (ids) => {
           // stars are let go into silence (a whole session comes here with the words of the block before still sounding)
           await until(() => !__game.speaking, null, 'a line still sounds before the stars of the day', 30);
           await g(() => { __game.mystery.day('2030-01-01'); __game.mystery.release(); });
-          await until(() => __game.mystery.today.length === 10, null, 'no ten mysterious stars once the hold is let go');
+          await until(() => __game.mystery.today.length === 5, null, 'no five mysterious stars once the hold is let go');
           await until(() => __game.save.worlds.fairy.mystery?.told === true, null, 'the cat did not tell of the new stars of the day');
           const day1 = await g(() => __game.mystery.today.map((s) => ({ id: s.id, kind: s.kind, step: s.step, x: s.pos.x, z: s.pos.z })));
           const star = day1.find((s) => s.kind === 'blue') ?? day1[0];
@@ -5021,10 +5021,10 @@ async (ids) => {
           // sounds (the whole session in the computer's size without network, 2026-12-02: "mystery_day" turned away)
           await until(() => !__game.speaking, null, 'the words after the solved star did not end', 30);
           await g(() => __game.mystery.day('2030-01-02'));
-          await until(() => __game.save.worlds.fairy.mystery?.day === '2030-01-02' && __game.mystery.unsolved().length === 10, null, 'the next day did not bring its stars');
+          await until(() => __game.save.worlds.fairy.mystery?.day === '2030-01-02' && __game.mystery.unsolved().length === 5, null, 'the next day did not bring its stars');
           const day2 = await g(() => __game.mystery.today.map((s) => `${s.pos.x},${s.pos.z}`));
           const same = day2.filter((p) => day1.some((s) => `${s.x},${s.z}` === p)).length;
-          if (same === 10) fail('the next day the stars stand at the same places');
+          if (same === 5) fail('the next day the stars stand at the same places');
           await until(() => __game.save.worlds.fairy.mystery?.told === true, null, 'the cat did not tell of the stars of the next day');
           console.log(`mystery: 10 stars of the day, the ${star.kind} one opened "${type}", a mistake - the first rung, closed - it stayed; solved - +3 stars, stored; the next day ${10 - same} of 10 places new`);
         });
