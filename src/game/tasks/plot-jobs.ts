@@ -92,7 +92,7 @@ export const PLOT_JOBS: readonly PlotJob[] = [
     draw: (p, rng) => (p.planted >= 1 && p.beds > p.planted ? { n: { n: p.beds, m: p.planted }, who: p.guests.length ? pickOf(p.guests, rng) : null } : null),
     terms: (n) => [{ n: n.n, sign: 1, emoji: BED }, { n: n.m, sign: -1, emoji: SPROUT }],
     change: (d) => ({ kind: 'plant', n: d.n.n - d.n.m, plant: d.who ? GUEST_PLANT[d.who] : 'carrot' }),
-    uk: '{who} хоче, щоб на всіх грядках щось росло. На ділянці {n:bed}, на {m} уже росте. На скількох грядках ще посадити?' },
+    uk: 'На ділянці {n:bed}. На {m} уже щось росте. Скільки грядок порожні?' },
   { id: 'job_plot_seeds', levels: [1, 2],
     draw: (p, rng) => (seedsIn(p) >= 1 ? { n: { s: seedsIn(p), k: randInt(2, 5, rng) } } : null),
     terms: (n) => [{ n: n.s, sign: 1, emoji: SEED }, { n: n.k, sign: 1, emoji: SEED }],
@@ -102,7 +102,7 @@ export const PLOT_JOBS: readonly PlotJob[] = [
     draw: (p) => { const e = p.beds - p.planted, s = seedsIn(p); return s >= 1 && e > s ? { n: { e, s } } : null; },
     terms: (n) => [{ n: n.e, sign: 1, emoji: BED }, { n: n.s, sign: -1, emoji: SEED }],
     change: (d, p) => ({ kind: 'seeds', n: d.n.e - d.n.s, plant: mostHeld(p) }),
-    uk: 'Порожніх грядок — {e}, а насінин у тебе {s}. Скільки насінин не вистачає, щоб засадити всі?' },
+    uk: 'Порожніх грядок — {e}, а насінин у тебе {s}. Скільки насінин ще треба?' },
   { id: 'job_plot_crowd', levels: [1, 2],
     draw: (p) => (p.guests.length >= 1 && p.pets.length >= 1 ? { n: { g: p.guests.length, p: p.pets.length }, who: p.guests[0] } : null),
     terms: (n, d) => [{ n: n.g, sign: 1, emoji: GUEST_EMOJI[d.who!] }, { n: n.p, sign: 1, emoji: PET }],
@@ -131,7 +131,7 @@ export const PLOT_JOBS: readonly PlotJob[] = [
     terms: (n) => [{ n: n.n, sign: 1, emoji: BED }, { n: n.m, sign: -1, emoji: SPROUT }, { n: n.s, sign: -1, emoji: SEED }],
     tempting: (n) => [n.n - n.m, n.n - n.s],
     change: (d, p) => ({ kind: 'seeds', n: d.n.n - d.n.m - d.n.s, plant: mostHeld(p) }),
-    uk: 'На ділянці {n:bed}, на {m} уже росте. У тебе {s:seed}. Скільки насінин ще треба, щоб засадити всі грядки?' },
+    uk: 'На ділянці {n:bed}. На {m} уже щось росте. У тебе {s:seed}. Скільки насінин ще треба для порожніх грядок?' },
   // ---------- level 5: two actions and a number too many (her pets, or her guests) ----------
   { id: 'job_plot_plan_extra', levels: [5],
     draw: (p) => {
@@ -142,7 +142,7 @@ export const PLOT_JOBS: readonly PlotJob[] = [
     terms: (n) => [{ n: n.n, sign: 1, emoji: BED }, { n: n.m, sign: -1, emoji: SPROUT }, { n: n.s, sign: -1, emoji: SEED }, { n: n.x, sign: 1, emoji: PET, extra: true }],
     tempting: (n) => [n.n - n.m - n.s + n.x, n.n - n.m],
     change: (d, p) => ({ kind: 'seeds', n: d.n.n - d.n.m - d.n.s, plant: mostHeld(p) }),
-    uk: 'На ділянці {n:bed}, на {m} уже росте. У тебе {s:seed}. А ще на галявині живуть {x:@X}. Скільки насінин ще треба, щоб засадити всі грядки?' },
+    uk: 'На ділянці {n:bed}. На {m} уже щось росте. У тебе {s:seed}. А ще на галявині живуть {x:@X}. Скільки насінин ще треба для порожніх грядок?' },
 ];
 
 /** The text of a task of her plot: the guest's name, the words of its plants, then the numbers (./jobs.ts `textOf`). */

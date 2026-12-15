@@ -110,7 +110,7 @@ export const JOBS: readonly Job[] = [
   // ---------- level 4: two actions ----------
   { id: 'job_fence', level: 4, range: { w: [2, 4], d: [1, 3] }, when: (n) => n.w > n.d,
     terms: (n) => [n.w, n.d, n.w, n.d].map((k) => ({ n: k, sign: 1 as const, emoji: BOARD })), tempting: (n) => [n.w + n.d],
-    uk: 'Кіт обгороджує клумбу парканом. Уздовж клумби — {w:section}, упоперек — {d}. Паркан іде з усіх чотирьох боків. Скільки секцій треба?' },
+    uk: 'Кіт ставить паркан навколо клумби. На кожен довгий бік — {w:section}, на кожен короткий — {d}. Скільки всього секцій треба?' },
   { id: 'job_short', level: 4, range: { n: [5, 9], h: [6, 17] }, when: (n) => n.h > n.n && n.h < 2 * n.n,
     terms: (n) => [{ n: n.n, sign: 1, emoji: BOARD }, { n: n.n, sign: 1, emoji: BOARD }, { n: n.h, sign: -1, emoji: BOARD }], tempting: (n) => [2 * n.n],
     uk: 'Кіт хоче поставити дві стіни по {n:board}. У нього є {h}. Скільки дощок не вистачає?' },

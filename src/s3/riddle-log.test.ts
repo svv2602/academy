@@ -101,7 +101,7 @@ describe('the panel tells its end (TaskHooks.ended)', () => {
 
 describe('the report names the last stories', () => {
   it('a story by its first words, up to the first number to draw, then «…»; one struck out has no name', () => {
-    expect(riddleTitle('pastila_cakes', 'uk')).toBe('Фея Пастила спекла для…');
+    expect(riddleTitle('pastila_cakes', 'uk')).toBe('Пастила спекла…');
     expect(riddleTitle('shustrik_nuts', 'uk')).toBe('Шустрик сховав…');
     expect(riddleTitle('not_a_story', 'uk')).toBeNull();
     for (const t of TALES) for (const lang of ['uk'] as const) {

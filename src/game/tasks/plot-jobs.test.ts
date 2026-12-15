@@ -53,7 +53,7 @@ describe('a task of her plot', () => {
       expect(t.spec.body.id).toBe('job_plot_empty');
       expect(t.spec.body.options[t.spec.body.answer]).toBe(2);
       expect(t.change).toEqual({ kind: 'plant', n: 2, plant: 'carrot' });
-      expect(t.spec.body.uk).toBe('Кролик хоче, щоб на всіх грядках щось росло. На ділянці 6 грядок, на 4 уже росте. На скількох грядках ще посадити?');
+      expect(t.spec.body.uk).toBe('На ділянці 6 грядок. На 4 уже щось росте. Скільки грядок порожні?');
     }
   });
   it('the change gives what was asked: the seeds that lack, the treat to the ones counted', () => {

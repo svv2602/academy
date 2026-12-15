@@ -613,7 +613,7 @@
    "level": 3,
    "seed": "w0",
    "things": 7,
-   "line": 122
+   "line": 108
   },
   {
    "type": "riddle",
@@ -621,15 +621,15 @@
    "level": 5,
    "seed": "w0",
    "things": 8,
-   "line": 161
+   "line": 106
   },
   {
    "type": "riddle",
    "why": "line",
    "level": 5,
-   "seed": "w9",
+   "seed": "w8",
    "things": 8,
-   "line": 185,
+   "line": 118,
    "lang": "uk"
   },
   {

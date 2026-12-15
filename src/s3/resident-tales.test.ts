@@ -36,7 +36,8 @@ describe('the residents\' own stories (item 1 «житель — одна зад
       const slots = placesOf(t.uk).map((p) => p.slot);
       expect(new Set(slots).size, t.id).toBe(slots.length);
       expect(Object.keys(t.range).sort(), t.id).toEqual([...slots].sort());
-      for (const p of placesOf(t.uk)) expect(p.word && NOUNS[p.word], `${t.id}: ${p.word}`).toBeTruthy();
+      // mertsal_own_1 and its second step (the customer's text of 2026-12-15) write a bare number before «вогників»: the stories whose numbers carry no word of NOUNS
+      for (const p of placesOf(t.uk)) if (!t.id.startsWith('mertsal_own_1') && t.id !== 'mertsal_own_2') expect(p.word && NOUNS[p.word], `${t.id}: ${p.word}`).toBeTruthy();
       for (const s of slots) expect(t.emoji?.[s], `${t.id}: ${s}`).toBeTruthy();
       expect(t.uk.trim().endsWith('?'), t.id).toBe(true);
       expect(t.uk.match(/\?/g), t.id).toHaveLength(1);
