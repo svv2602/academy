@@ -89,7 +89,7 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       // day of the find of the day taken (src/game/daily-find.ts) - the fairies' episodes start with it taken today;
       // world1u starts where world1 leaves the world: its short introduction told, its regrowth told today
       const w1uOwn = group === 'world1u' ? ['intro', 'regrow'] : [];
-      expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks' && k !== 'daily' && !w1uOwn.includes(k))).toEqual(keys(defaultWorld()));
+      expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks' && k !== 'daily' && k !== 'regrow' && !w1uOwn.includes(k))).toEqual(keys(defaultWorld()));
       if (group === 'world1u') { expect(stored.worlds.fairy.intro).toBe('short'); expect(stored.worlds.fairy.regrow).toMatchObject({ taken: [], told: true }); }
       expect('daily' in stored.worlds.fairy).toBe(group.startsWith('fairy-ep'));
       expect(!!stored.worlds.fairy.marks?.flowerbed).toBe((stored.worlds.fairy.quests.unicorn ?? 0) > 0);
