@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CONTROLS, CONTROL_IDS, TUNING_DEFAULTS, TUNING_KEYS, TUNING_RANGES, applyControls, applyEffects, camDistance, controlFactor, resetTuning, setTuning, tuning, tuningText } from './tuning';
+import { CONTROLS, CONTROL_IDS, TUNING_DEFAULTS, TUNING_KEYS, TUNING_RANGES, applyControls, camDistance, controlFactor, resetTuning, setTuning, tuning, tuningText } from './tuning';
 import { initInput, input, pollInput } from './input';
 import { initTuningPanel } from '../ui/tuning';
 
@@ -197,31 +197,5 @@ describe('the controls the parent chose (PLAY-22)', () => {
     applyControls(undefined);
     resetTuning();
     expect(tuning.speed).toBe(5.4);
-  });
-});
-
-describe('the potions over the parent\'s choice (src/game/supplies.ts)', () => {
-  afterEach(() => { applyEffects({}); applyControls(undefined); });
-
-  it('multiply the parent\'s choice; the next call replaces them; none is the choice again', () => {
-    applyControls({ speed: 'more' });
-    applyEffects({ speed: 1.5, jump: 2 });
-    expect(tuning.speed).toBeCloseTo(5.4 * 1.3 * 1.5);
-    expect(tuning.runFrom).toBeCloseTo(1.3 * 1.3);
-    expect(tuning.jump).toBeCloseTo(12.8);
-    applyEffects({ camDist: 0.5 });
-    expect([tuning.speed, tuning.jump]).toEqual([5.4 * 1.3, 6.4]);
-    expect(tuning.camDist).toBeCloseTo(3.1);
-    applyEffects({});
-    expect(tuning.camDist).toBe(6.2);
-  });
-
-  it('a new choice of the parent keeps the potion; the panel\'s reset brings both back', () => {
-    applyEffects({ speed: 1.5 });
-    applyControls({ speed: 'less' });
-    expect(tuning.speed).toBeCloseTo(5.4 * 0.75 * 1.5);
-    setTuning('speed', 2);
-    resetTuning();
-    expect(tuning.speed).toBeCloseTo(5.4 * 0.75 * 1.5);
   });
 });

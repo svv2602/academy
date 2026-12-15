@@ -1,9 +1,8 @@
 /**
  * The numbers of the controls and the camera (ARCH-14). The game and the input read `tuning` every time they use a
  * number, so a change made by the debug panel (?debug, src/ui/tuning.ts) works at once, without a reload.
- * Without ?debug only the parent's choice (PLAY-22, `applyControls`) and the potion she drank (src/game/supplies.ts,
- * `applyEffects`) write to `tuning`: the defaults times the chosen factors times the potion's. The debug panel works
- * over that, and its "reset" brings the choice and the potion back, not the bare defaults.
+ * Without ?debug only the parent's choice (PLAY-22, `applyControls`) writes to `tuning`. The debug panel works
+ * over that, and its "reset" brings the choice back, not the bare defaults.
  * No DOM and no Three.js here.
  */
 export const TUNING_DEFAULTS = {
@@ -48,10 +47,8 @@ export const TUNING_RANGES: Record<TuningKey, readonly [number, number, number]>
 export const tuning: Record<TuningKey, number> = { ...TUNING_DEFAULTS };
 /** The values the parent's choice gives (the defaults when nothing is chosen). */
 const base: Record<TuningKey, number> = { ...TUNING_DEFAULTS };
-/** The factors of the potions acting now (src/game/supplies.ts), over the parent's choice; none - 1. */
-let effects: Partial<Record<TuningKey, number>> = {};
-/** The parent's choice times the potions': what the game reads, and what "reset" of the panel brings back. */
-const current = () => { for (const k of TUNING_KEYS) tuning[k] = base[k] * (effects[k] ?? 1); };
+/** The parent's choice: what the game reads, and what "reset" of the panel brings back. */
+const current = () => { for (const k of TUNING_KEYS) tuning[k] = base[k]; };
 
 /**
  * The four controls the parent chooses in the parents' section (PLAY-22), each in three steps, "normal" the defaults:
@@ -85,22 +82,13 @@ export function applyControls(c: Controls | undefined) {
   current();
 }
 
-/**
- * The potions acting now (src/game/supplies.ts): their factors over the parent's choice, all at once - the factors
- * given replace the ones before (an empty object: no potion). What the debug panel changed is replaced too.
- */
-export function applyEffects(f: Partial<Record<TuningKey, number>>) {
-  effects = { ...f };
-  current();
-}
-
 /** Sets one value, kept within its slider limits. */
 export function setTuning(key: TuningKey, value: number) {
   const [min, max] = TUNING_RANGES[key];
   if (Number.isFinite(value)) tuning[key] = Math.min(max, Math.max(min, value));
 }
 
-/** The panel's "reset": the values of the parent's choice and of the potions acting (the defaults when there are none). */
+/** The panel's "reset": the values of the parent's choice (the defaults when there is none). */
 export function resetTuning() {
   current();
 }
