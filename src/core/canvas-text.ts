@@ -70,7 +70,8 @@ export function numbersTexture(ns: readonly number[]): THREE.Texture | null {
   return labelTexture(128 * ns.length, 128, font, text, (x) => {
     ns.forEach((n, i) => {
       x.fillStyle = '#fff8e8'; x.beginPath(); x.arc(64 + 128 * i, 64, 56, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#5a3b8c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.lineWidth = 7; x.strokeStyle = '#c99a5b'; x.stroke();   // an edge, so that the card does not melt into a pale sky
+      x.fillStyle = '#4a2c7a'; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText(String(n), 64 + 128 * i, 70);
     });
   });

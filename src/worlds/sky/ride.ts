@@ -27,8 +27,8 @@ export const RIDE_COURSE: Course = {
 };
 
 /** The arch and its number (./ride-play.ts draws them): m over the cloud to the top of the arch, the size of a number's card, the gap above the arch; ARCH_TOP is the top of the card. */
-export const ARCH_H = 1.9, LABEL_SIZE = 1.3, LABEL_GAP = 0.1;
+export const ARCH_H = 1.8, LABEL_SIZE = 1.6, LABEL_GAP = 0.1;
 export const ARCH_TOP = ARCH_H + LABEL_GAP + LABEL_SIZE;
 
 /** From behind her and a little above: the cloud runs on, the three arches across it with a number over each. */
-export const VIEW = { look: { a: 0, d: 5.5 }, lookH: RIDE_TOP + 1.5, yaw: RIDE_COURSE.yaw + Math.PI, pitch: 0.04, dist: 4.0, cat: { a: 3, d: -0.5 } } as const;
+export const VIEW = { look: { a: 0, d: 5.5 }, lookH: RIDE_TOP + 1.7, yaw: RIDE_COURSE.yaw + Math.PI, pitch: 0.04, dist: 4.0, cat: { a: 3, d: -0.5 } } as const;

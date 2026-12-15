@@ -18,8 +18,9 @@ import { ARCH_H, LABEL_GAP, LABEL_SIZE, RIDE_COURSE, RIDE_ROW, RIDE_TOP, VIEW } 
 /** The mark of the world that says the ride was played today (one star a day). */
 export const RIDE_DAY_KEY = 'ride';
 const c = RIDE_COURSE;
-const WHITE = new THREE.Color('#ffffff'), SHADE = new THREE.Color('#ffeacb'), BODY = new THREE.Color('#b4c8ee'), BODY_LOW = new THREE.Color('#9db2da'), BEADS = ['#ff8fb8', '#8fd0ff', '#ffe27a', '#b79bff', '#8fe3a6'].map((h) => new THREE.Color(h));
-const LABEL_TINT = '#f4efe4';
+// «white» is kept under the bloom's threshold (a pure white blurs over its neighbours at q2: the numbers and the arches were lost in it)
+const WHITE = new THREE.Color('#f4f7fd'), SHADE = new THREE.Color('#e6edf9'), SKY_PUFF = new THREE.Color('#dde7f7'), BEADS = ['#ff8fb8', '#8fd0ff', '#ffe27a', '#b79bff', '#8fe3a6'].map((h) => new THREE.Color(h));
+const LABEL_TINT = '#d6d0c0';
 const SWELL_FROM = 0.5, SWELL_GAP = 0.45, SWELL_S = 0.5, POP_S = 0.35;
 const STREAKS = 60, STREAK_LEN = 2.2;
 
@@ -45,15 +46,31 @@ function archGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
-/** The cloud she rides: a wide flat body with puffs round its edge, one mesh. */
+/** The rainbow road she rides: seven soft lanes along the way, white fat puffs along both edges and under it, far clouds to fly past, one mesh. */
+const RAINBOW = ['#ff9aa8', '#ffc08a', '#ffe48a', '#a8e6a1', '#8fd3ff', '#a9a8ff', '#d9a8ff'].map((h) => new THREE.Color(h));
 function cloudGeometry(): THREE.BufferGeometry {
-  const w = c.boundA + 1.8, a = c.backD - 1.5, b = c.fwdD + 1.5, parts: THREE.BufferGeometry[] = [];
-  parts.push(tint(new THREE.SphereGeometry(1, 16, 8).scale(w, 0.9, (b - a) / 2).translate(0, RIDE_TOP - 0.85, (a + b) / 2), BODY));
-  const place = (aa: number, dd: number, r: number, y: number, col: THREE.Color) => { const p = toWorld({ ...c, x: 0, z: 0, yaw: 0 }, { a: aa, d: dd }); parts.push(puff(r, p.x, y, p.z, col)); };
-  for (let k = 0; k < 12; k++) { const d = a + 1 + (k / 11) * (b - a - 2); place(-w + 0.4, d, 0.9 + 0.25 * Math.sin(k * 2.3), RIDE_TOP - 0.7, k % 2 ? BODY : BODY_LOW); place(w - 0.4, d, 0.9 + 0.25 * Math.cos(k * 1.9), RIDE_TOP - 0.7, k % 2 ? BODY_LOW : BODY); }
-  for (let k = 0; k < 7; k++) { const aa = -w + 1 + (k / 6) * (2 * w - 2); place(aa, a + 0.6, 0.9, RIDE_TOP - 0.7, BODY); place(aa, b - 0.6, 0.9, RIDE_TOP - 0.7, BODY_LOW); }
-  // the underside: a few big puffs hanging down, so that the cloud has a body from the side too
-  for (let k = 0; k < 6; k++) place(-w * 0.6 + k * (w * 1.2 / 5), (a + b) / 2 + Math.sin(k * 3.1) * 3, 1.4, RIDE_TOP - 1.6, BODY_LOW);
+  const w = c.boundA + 1.4, a = c.backD - 1.5, b = c.fwdD + 1.5, parts: THREE.BufferGeometry[] = [];
+  // the lanes: flat strips along the way, a hair apart in height so that they do not fight; a little roundness across
+  const lane = (2 * w) / RAINBOW.length;
+  RAINBOW.forEach((col, k) => {
+    const x0 = -w + k * lane, y = RIDE_TOP - 0.03 + (k % 2) * 0.004;
+    const geo = new THREE.PlaneGeometry(lane, b - a).rotateX(-Math.PI / 2).translate(x0 + lane / 2, y, (a + b) / 2);
+    parts.push(tint(geo.toNonIndexed(), col));
+  });
+  const place = (aa: number, dd: number, r: number, y: number, col: THREE.Color) => parts.push(puff(r, aa, y, dd, col));
+  // the white edges: fat puffs along both sides, in two sizes by turns
+  for (let k = 0; k < 14; k++) {
+    const d = a + 0.6 + (k / 13) * (b - a - 1.2);
+    place(-w - 0.2, d, 0.85 + 0.3 * (k % 2), RIDE_TOP - 0.15, WHITE); place(w + 0.2, d, 0.85 + 0.3 * ((k + 1) % 2), RIDE_TOP - 0.15, WHITE);
+  }
+  for (let k = 0; k < 7; k++) { const aa = -w + (k / 6) * 2 * w; place(aa, a + 0.3, 0.9, RIDE_TOP - 0.2, WHITE); place(aa, b - 0.3, 0.9, RIDE_TOP - 0.2, WHITE); }
+  // under the road: big puffs, so that it rides on a bank of cloud
+  for (let k = 0; k < 7; k++) place(-w * 0.7 + k * (w * 1.4 / 6), (a + b) / 2 + Math.sin(k * 2.7) * 4, 1.5, RIDE_TOP - 1.4, SKY_PUFF);
+  // far clouds to fly past: lumps of three puffs, on both sides and ahead, below the road and level with it
+  for (let k = 0; k < 16; k++) {
+    const side = k % 2 ? 1 : -1, off = 9 + ((k * 5) % 7) * 3, d = 6 + ((k * 7) % 11) * 3.2, y = RIDE_TOP - 3 - ((k * 3) % 5) * 1.6, r = 1.8 + ((k * 3) % 4) * 0.5;
+    for (let j = 0; j < 3; j++) place(side * off + (j - 1) * r * 0.9, d + (j % 2) * r * 0.4, r * (j === 1 ? 1.2 : 0.9), y + (j === 1 ? 0.5 : 0), k % 3 ? WHITE : SKY_PUFF);
+  }
   const merged = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)), false)!;
   parts.forEach((p) => p.dispose());
   return merged;
@@ -70,7 +87,7 @@ export function createRide({ g, ws }: RideHost, scope: WorldScope) {
   /** The shared meshes, made at the first target of a game; the first target's object carries them. */
   function shared(numbers: number[]) {
     group = new THREE.Group();
-    cloud = new THREE.Mesh(cloudGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }));
+    cloud = new THREE.Mesh(cloudGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
     cloud.position.set(c.x, 0, c.z); cloud.rotation.y = c.yaw;
     arches = new THREE.InstancedMesh(archGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 3);
     arches.frustumCulled = false; arches.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
