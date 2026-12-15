@@ -927,7 +927,8 @@ body.building #giftCaption { display: none !important; }
   #book .win-tabs button { width: 48px; height: 44px; padding: 0 4px 0 0; font-size: 22px; } #book .win-tabs button .ico { width: 30px; height: 30px; }
   #book .win-tabs button.sel { width: 56px; } #book .win-tabs button.sel .ico { width: 34px; height: 34px; }
   #book .win-tabs, #book .win-tabs.many { top: 2px; gap: 4px; }
-  #book .win-tabs.crowd { flex-wrap: wrap; max-height: 352px; width: 100px; left: -104px; align-content: flex-start; }
+  #book .win-tabs.crowd { flex-wrap: wrap; max-height: 352px; align-content: flex-start; column-gap: 4px; width: 112px; left: -116px; }
+  #book .win-tabs.crowd button.sel { margin-left: 0; }
   #book:has(.win-tabs.crowd) #bookSay { display: none; }   /* the cat's line gives the room to the two columns of bookmarks */
   #book .place.reserve .wn { font-size: 10px; letter-spacing: -.2px; }
 }

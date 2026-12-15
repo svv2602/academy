@@ -15,6 +15,7 @@ import { BOARD_GIVES, offerKinds } from '../game/board-finds';
 import { findIcon } from './finds';
 import { icon, iconHtml, signHtml } from './icons';
 import { scrollCue } from './scroll-cue';
+import { coverBubble } from './bubble-cover';
 import { t, tf, type Key } from './strings';
 import './window.css';
 import './trainer.css';
@@ -96,7 +97,7 @@ export function openBoard(h: BoardHooks): void {
   // more, three finds to earn, every skill - keeps its room on a phone lying)
   const days = trainDays(h.save);
   if (days >= 2) { const p = make('p', 'bd-topics'); p.append(make('span', 'bd-days', tf('board_days', { n: days }))); card.append(p); }
-  const shut = () => { root.className = 'hidden'; root.innerHTML = ''; boardState.open = false; boardState.skills = []; boardState.offer = []; h.pause(false); };
+  const shut = () => { coverBubble('board', false); root.className = 'hidden'; root.innerHTML = ''; boardState.open = false; boardState.skills = []; boardState.offer = []; h.pause(false); };
   const skills = trainSkills(h.save);
   for (const k of skills) {
     const b = make('button', 'bd-skill');
@@ -119,6 +120,7 @@ export function openBoard(h: BoardHooks): void {
   void document.fonts?.ready.then(() => { if (list.isConnected) fitNames(list); });
   close.addEventListener('click', shut);
   h.pause(true);
+  coverBubble('board', true);   // the card lies over the place of the cat's bubble on a low window; its advice is said by the voice
   boardState.open = true; boardState.skills = skills; boardState.offer = offer; boardState.advice = h.advice ?? null; boardState.done = h.done === true;
   h.say?.();
 }
