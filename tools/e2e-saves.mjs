@@ -81,7 +81,6 @@ export const BLOCKS = [
   'board',          // the magic board in the hub (LEARN-32): the card with the finds to earn, the dots over a task, the card of the finds - one taken by a real tap, a stroke drawn; the layout of each
   'pet-gear',       // the things of the cat and the fawn: the fawn's tab once found, the rare one a silhouette, tried on, bought, on the bone
   'trade',          // the trades of the characters (PLAY-28): the choice, a trade, "not now", too few finds, "goodbye", the gift in the shop
-  'trade-rare',     // three common finds for a rare one (PLAY-41): the card with the rare find, the trade, no room for the rare one
   'world-gift',     // the residents' pieces of their world (PLAY-65): the fox's game again, solved, owes a card of the first world's pieces once a day, one taken; the save given back whole
   'juice',          // the juice of the screen (src/ui/juice.ts): off under ?debug, on here - a press springs and throws pieces, stars flash, the gift card pops, «reduce motion» quieter; the save given back whole
   'shop-sign',      // the signboard of the shop
@@ -338,11 +337,11 @@ export const GROUPS = {
   // the steps of the number tasks, the English tasks and the trades of the characters: the second half of tasks2, from
   // the same save (2026-12-05: tasks2 came to 1535 s of its 1800 on desktop, 85 %, and 1470 on desktop-tall - the English
   // tasks two and a half times as long since the kinds of Season 2, step 3; this half took 640-770 s of it). Each block
-  // sets up what it needs itself and puts it back (trade-rare: the stash as it was); none reads a block of tasks2. The
+  // sets up what it needs itself and puts it back (the stash as it was); none reads a block of tasks2. The
   // residents' pieces of their world (PLAY-65, block world-gift) last: this piece had room (the gates of 2026-12-06: 504-807 s).
   tasks3: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'trade-rare', 'world-gift'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'world-gift'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the worst task of each kind (tools/worst-tasks.json, src/game/tasks/worst.test.ts), opened by its seed and measured:
   // a random task decided whether a gate was green (2026-12-05: the ninth thing of a count under "close" on 832x384 in one

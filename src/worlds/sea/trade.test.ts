@@ -5,7 +5,7 @@ import { defaultSave, type Save } from '../../core/save';
 import { COLLECT_KINDS } from '../../game/collections';
 import { GEAR } from '../../game/gear';
 import { item, petItem } from '../../game/shop';
-import { giftItem, isRareTrade, shownOffers, tradeProblems } from '../../game/trade';
+import { giftItem, shownOffers, tradeProblems } from '../../game/trade';
 import { FRIENDS } from './index';
 import { strings } from './strings';
 import { TRADES } from './trade';
@@ -26,7 +26,7 @@ describe('the asks of the sea', () => {
     expect(Object.keys(TRADES).sort()).toEqual(FRIENDS.map((f) => f.id).sort());
     for (const offers of Object.values(TRADES)) {
       // (a resident's favourite fruit of the garden, part C3, is its own: one, ./trade.ts `fruit`)
-      const own = offers.filter((o) => !o.far && !o.fruit && !isRareTrade(o)), far = offers.filter((o) => o.far);
+      const own = offers.filter((o) => !o.far && !o.fruit), far = offers.filter((o) => o.far);
       expect(own).toHaveLength(2);
       expect(far).toHaveLength(1);
       for (const o of own) for (const k of Object.keys(o.need)) expect(worldOf(k)).toBe('sea');

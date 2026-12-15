@@ -94,11 +94,6 @@
   "tp": -1.82,
   "sha256": "ed0e8cfe110d287a47aa136a379053b561c790c38b1b2c2ce323a310f7583814"
  },
- "public/voice/board_dew.mp3": {
-  "lufs": -17.98,
-  "tp": -3.03,
-  "sha256": "08d2f87cad4820f3e15e75eb823fd9acb4d68e25933e155d94f32355d47e4075"
- },
  "public/voice/board_done.mp3": {
   "lufs": -17.97,
   "tp": -2.7,
@@ -209,11 +204,6 @@
   "tp": -2.45,
   "sha256": "197c013c662f778878a7209512c90e0a2cccad6297dbdb3d56477508fdd73737"
  },
- "public/voice/cauldron_dew.mp3": {
-  "lufs": -18.07,
-  "tp": -1.72,
-  "sha256": "5bc61d7ad79150813327b9c226dba3a9ba336d7625c1bf1f4a04310cee443620"
- },
  "public/voice/cauldron_done.mp3": {
   "lufs": -17.96,
   "tp": -2.07,
@@ -228,11 +218,6 @@
   "lufs": -18.14,
   "tp": -1.93,
   "sha256": "8025a4127f50ca81f579a4ffaa8d5a90dd87623dd7b6c9f87e6d3fad58919b47"
- },
- "public/voice/cauldron_three.mp3": {
-  "lufs": -17.97,
-  "tp": -4.61,
-  "sha256": "4401af8d5a76da84f397fd412746aff27a58f8770cf6baf7f0d501268b662433"
  },
  "public/voice/chest.mp3": {
   "lufs": -18.05,
@@ -1773,11 +1758,6 @@
   "lufs": -18.06,
   "tp": -2.93,
   "sha256": "6a2c7114ad22c3cf32ed1d458805bc363f9a983e6559043941aff68c1de65997"
- },
- "public/voice/trade_rare.mp3": {
-  "lufs": -18.21,
-  "tp": -1.57,
-  "sha256": "3eed1c953bed8c38232d691ba723ee8fcb67270f7d0409cc3275a61538575cb0"
  },
  "public/voice/tree_calls.mp3": {
   "lufs": -18.08,

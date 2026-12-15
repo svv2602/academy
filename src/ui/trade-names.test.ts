@@ -10,14 +10,14 @@ const worlds = import.meta.glob<{ TRADES: Trades }>('../worlds/*/trade.ts', { ea
 const offers = Object.values(worlds).flatMap((m) => Object.values(m.TRADES).flat());
 
 describe('the names on the cards of a trade', () => {
-  it('names every find a resident asks or gives', () => {
-    const kinds = offers.flatMap((o) => [...Object.keys(o.need), ...(o.gives !== 'stars' && 'find' in o.gives ? [o.gives.find] : [])]);
+  it('names every find a resident asks', () => {
+    const kinds = offers.flatMap((o) => Object.keys(o.need));
     expect(kinds.length).toBeGreaterThan(0);
     for (const k of kinds) expect(isSharedKey(`find_${k}`), k).toBe(true);
   });
 
   it('names every thing and potion of a card', () => {
-    const things = offers.flatMap((o) => (o.gives !== 'stars' && 'item' in o.gives ? [o.gives.item] : []));
+    const things = offers.flatMap((o) => (o.gives !== 'stars' ? [o.gives.item] : []));
     for (const id of [...things, ...WORLD_WINGS_IDS]) expect(isSharedKey(`gift_${id}`), id).toBe(true);
     for (const id of WORLD_POTION_IDS) expect(isSharedKey(`brew_${id}`), id).toBe(true);
   });

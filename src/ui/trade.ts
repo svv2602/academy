@@ -8,7 +8,7 @@
  */
 import type { Save } from '../core/save';
 import { canSpend, type Need } from '../game/stash';
-import { giftFull, giftItem, isRareTrade, TRADE_STARS, tradeSums, type Offer } from '../game/trade';
+import { giftItem, TRADE_STARS, tradeSums, type Offer } from '../game/trade';
 import { findIcon } from './finds';
 import { SUPPLY_LOOK } from './supplies';
 import { stock, type WorldPotionId } from '../game/shop';
@@ -62,9 +62,9 @@ export function chooseTalk(emoji: string): Promise<TalkChoice> {
   });
 }
 
-/** The gift of an ask, in a picture: the thing's, the stars (5 own, 15 far), or one rare find (PLAY-41). */
+/** The gift of an ask, in a picture: the thing's or the stars (5 own, 15 far). */
 const giftIcon = (o: Offer) => (o.gives === 'stars' ? `+${o.far ? TRADE_STARS.far : TRADE_STARS.own} ⭐`
-  : isRareTrade(o) ? `${findIcon(o.gives.find)}1` : ICON[giftItem(o)!] ?? '🎁');
+  : ICON[giftItem(o)!] ?? '🎁');
 
 /** The trade card; resolves true on «Обміняти» (the caller makes the trade), false on «Не зараз». */
 export function openTrade(save: Save, emoji: string, o: Offer): Promise<boolean> {
@@ -73,7 +73,6 @@ export function openTrade(save: Save, emoji: string, o: Offer): Promise<boolean>
   gift.innerHTML = `<span class="tr-arrow">→</span><span class="tr-gives">${giftIcon(o)}</span>`;
   const thing = giftItem(o);
   if (thing !== undefined) named(gift, giftName(thing), make('span', 'tr-from', t('shop_trade')));
-  if (isRareTrade(o)) { gift.dataset.find = o.gives.find; named(gift, findName(o.gives.find)); }
   for (const s of tradeSums(save, o)) {
     const k = make('div', 'tr-kind');
     k.dataset.kind = s.kind;
@@ -93,7 +92,7 @@ export function openTrade(save: Save, emoji: string, o: Offer): Promise<boolean>
   return new Promise((done) => {
     const go = make('button', 'big tr-go', t('trade_go')), later = make('button', 'big tr-later', t('trade_later'));
     go.id = 'tradeGo'; later.id = 'tradeLater';
-    go.toggleAttribute('disabled', !canSpend(save, o.need as Need) || giftFull(save, o));
+    go.toggleAttribute('disabled', !canSpend(save, o.need as Need));
     go.addEventListener('click', () => { shut(root); done(true); });
     later.addEventListener('click', () => { shut(root); done(false); });
     row.append(go, later);

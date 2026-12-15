@@ -1,7 +1,7 @@
 /** The trades of the characters (./trade.ts, PLAY-28): asks of open worlds only, nothing spent when short, once a day. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save, type WorldState } from '../core/save';
-import { canTrade, giftItem, isRareTrade, shownOffers, todayOffer, trade, tradeProblems, tradeSums, tradedToday, type Offer } from './trade';
+import { canTrade, giftItem, shownOffers, todayOffer, trade, tradeProblems, tradeSums, tradedToday, type Offer } from './trade';
 import { addToStash, inStash } from './stash';
 import { has, herWear, item, itemState, petItem, petItemState, wearState } from './shop';
 import { isHerWear, WEAR_TRADE } from './wardrobe';
@@ -103,7 +103,7 @@ describe('the asks of the fairy world', () => {
     expect(Object.keys(TRADES).sort()).toEqual(FRIENDS.map((f) => f.id).sort());
     for (const offers of Object.values(TRADES)) {
       // (a favourite fruit of the garden, part C3, and the new heroine's dresses and hairdos, given once, apart)
-      expect(offers.filter((o) => !o.far && !o.fruit && !isRareTrade(o) && !isHerWear(giftItem(o)))).toHaveLength(2);
+      expect(offers.filter((o) => !o.far && !o.fruit && !isHerWear(giftItem(o)))).toHaveLength(2);
       expect(offers.filter((o) => o.far)).toHaveLength(1);
     }
   });

@@ -47,7 +47,6 @@
   .bd-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bd-skill { min-height: 48px; }
   .bd-card { padding: 8px 12px 10px; }
 }
-/* The dew drop of the day (PLAY-41): its picture and a dot for each different skill played today. */
+/* The days in a row, a line over the skills. */
 .bd-topics { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: 22px; }
-.bd-topics .dots { font-size: 18px; letter-spacing: 3px; color: #5aa9d6; }
-@media (max-height: 480px) { .bd-topics { margin-bottom: 2px; font-size: 18px; } .bd-topics .dots { font-size: 15px; } }
+@media (max-height: 480px) { .bd-topics { margin-bottom: 2px; font-size: 18px; } }

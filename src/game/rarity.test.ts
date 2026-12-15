@@ -11,10 +11,10 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import { loadWorlds } from '../worlds';
-import { BOARD_OFFER, DEW_TOPICS, noteTopic, offerKinds, topicsToday } from './board-finds';
-import { brewReady, canBrew, finishBrew, forKind, putIn, sourcesFor, startBrew, type Recipe } from './cauldron';
+import { BOARD_OFFER, offerKinds } from './board-finds';
+import { canBrew, forKind, type Recipe } from './cauldron';
 import { createCollections, type CollectHost } from './collect-items';
-import { COLLECT_KINDS, collectProblems, gotFlag, isSpecial, isWild, setKindsOf, specialOf, tierOf, type CollectKind } from './collections';
+import { COLLECT_KINDS, collectProblems, gotFlag, isSpecial, setKindsOf, specialOf, tierOf, type CollectKind } from './collections';
 import { SPECIAL_EVERY, createDaily, dailyOf, dailyState, specialDay, specialHold } from './daily-find';
 import { regrowOf } from './regrow';
 import { addToStash } from './stash';
@@ -28,7 +28,7 @@ const days = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UT
 
 describe('the tiers of the kinds', () => {
   it('the customer\'s table (2026-12-01): each kind in its tier', () => {
-    const of = (t: string) => KINDS.filter((k) => tierOf(k) === t && k !== 'piece' && !('grown' in COLLECT_KINDS[k]) && !isWild(k)).sort();
+    const of = (t: string) => KINDS.filter((k) => tierOf(k) === t && k !== 'piece' && !('grown' in COLLECT_KINDS[k])).sort();
     expect(of('common')).toEqual(['acorn', 'butterfly', 'cloudlet', 'cone', 'lollipop', 'pebble', 'shell']);
     expect(of('rare')).toEqual(['balloon', 'berry', 'coral', 'eggshell', 'feather', 'marmalade', 'mushroom', 'treefeather']);
     expect(of('special')).toEqual(['amber', 'clover', 'fernflower', 'goldcandy', 'kite', 'pearl', 'stardust']);
@@ -138,60 +138,6 @@ describe('the board', () => {
       expect(offer.some(isSpecial)).toBe(false);
       for (const k of offer) addToStash(s, k, 9);
     }
-  });
-});
-
-describe('the dew drop of the Great Tree (the customer\'s word of 2026-12-01: «капля особую не заменяет»)', () => {
-  // a strong recipe of the old kind (the four of 2026-12-15 have none): acorn 2, feather 1, clover 1
-  const RAINBOW3: Recipe = { id: 'rainbow3', gives: 'firefly', makes: 3, need: { acorn: 2, feather: 1, clover: 1 } };
-
-  it('stands in for any one common or rare find of a recipe, never for a special one', () => {
-    expect(sourcesFor(RAINBOW3, 'acorn')).toEqual(['acorn', 'dew']);
-    expect(sourcesFor(RAINBOW3, 'clover')).toEqual(['clover']);
-    const s = defaultSave();
-    addToStash(s, 'acorn', 1); addToStash(s, 'feather', 1); addToStash(s, 'clover', 1);
-    expect(canBrew(s, RAINBOW3)).toBe(false);
-    addToStash(s, 'dew', 1);
-    expect(canBrew(s, RAINBOW3)).toBe(true);
-    const short = defaultSave();
-    addToStash(short, 'acorn', 2); addToStash(short, 'feather', 1); addToStash(short, 'dew', 3);
-    expect(canBrew(short, RAINBOW3)).toBe(false);            // the clover is short: no drop stands in for it
-    expect(putIn(short, startBrew(RAINBOW3), 'dew')).toBe('put');
-  });
-
-  it('one drop counts once; put in first, it gives its place up to the find itself and moves on', () => {
-    const s = defaultSave();
-    worldState(s, 'fairy');
-    addToStash(s, 'acorn', 2); addToStash(s, 'dew', 1); addToStash(s, 'clover', 1);
-    const b = startBrew(RAINBOW3);
-    expect(putIn(s, b, 'dew')).toBe('put');                    // into the first kind with room: an acorn's place
-    expect(putIn(s, b, 'acorn')).toBe('put');
-    expect(putIn(s, b, 'acorn')).toBe('put');                  // the acorns full: the drop moves to the feather's place
-    expect(putIn(s, b, 'clover')).toBe('put');
-    expect(putIn(s, b, 'dew')).toBe('refused');                // one drop in the stash, one put in already
-    expect(brewReady(b)).toBe(true);
-    expect(finishBrew(s, b)).toBe(true);
-    expect(s.stash).toEqual({});
-    expect(s.supplies?.firefly).toBe(3);
-  });
-
-  it('a day of three different skills on the board pays one drop, no more that day; never sold, never offered by the board', () => {
-    const s = defaultSave(), day = '2026-12-02';
-    s.train = { days: 1, last: day, paid: 1 };
-    expect(noteTopic(s, 'add', day)).toBe(false);
-    expect(noteTopic(s, 'add', day)).toBe(false);              // the same skill again counts once
-    expect(topicsToday(s, day)).toBe(1);
-    expect(noteTopic(s, 'sub', day)).toBe(false);
-    expect(noteTopic(s, 'pattern', day)).toBe(true);
-    expect(s.stash).toEqual({ dew: 1 });
-    expect(noteTopic(s, 'count', day)).toBe(false);
-    expect(s.stash).toEqual({ dew: 1 });
-    expect(topicsToday(s, day)).toBe(DEW_TOPICS);
-    expect(topicsToday(s, '2026-12-03')).toBe(0);              // a new day starts anew
-    expect(noteTopic({ ...s, train: { ...s.train!, topics: { day, skills: 'x' as never } } }, 'add', day)).toBe(false);   // a broken field: mended
-    const b = defaultSave();
-    for (const w of [...VALLEY, 'hub']) worldState(b, w);
-    for (let i = 0; i < 20; i++) { const o = offerKinds(b); expect(o).not.toContain('dew'); for (const k of o) addToStash(b, k, 9); }
   });
 });
 

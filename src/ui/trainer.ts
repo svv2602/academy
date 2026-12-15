@@ -11,8 +11,7 @@ import type { Save } from '../core/save';
 import type { SkillId } from '../game/skills';
 import type { CollectKind } from '../game/collections';
 import { trainDays, trainPays, trainSkills } from '../game/trainer';
-import { BOARD_GIVES, DEW_TOPICS, offerKinds, topicsToday } from '../game/board-finds';
-import { dayKey } from '../game/playtime';
+import { BOARD_GIVES, offerKinds } from '../game/board-finds';
 import { findIcon } from './finds';
 import { icon } from './icons';
 import { t, tf, type Key } from './strings';
@@ -84,16 +83,10 @@ export function openBoard(h: BoardHooks): void {
     earn.append(make('span', 'lb', t('board_earn')), ...offer.map(findMark));
     card.append(earn);
   }
-  // the dew drop of the day (PLAY-41): its picture and a dot for each different skill played today, DEW_TOPICS in all
-  const topics = make('p', 'bd-topics');
-  const n = topicsToday(h.save, dayKey(new Date()));
-  topics.innerHTML = `${findIcon('dew')}<span class="dots">${'●'.repeat(n)}${'○'.repeat(DEW_TOPICS - n)}</span>`;
-  topics.dataset.n = String(n);
-  // the days in a row on the dew's own line: a line less, so the card at its fullest (two days and more, three finds to
-  // earn, every skill) keeps its room on a phone lying
+  // the days in a row, one line over the skills (a line less than the earnings: the card at its fullest - two days and
+  // more, three finds to earn, every skill - keeps its room on a phone lying)
   const days = trainDays(h.save);
-  if (days >= 2) topics.prepend(make('span', 'bd-days', tf('board_days', { n: days })));
-  card.append(topics);
+  if (days >= 2) { const p = make('p', 'bd-topics'); p.append(make('span', 'bd-days', tf('board_days', { n: days }))); card.append(p); }
   const shut = () => { root.className = 'hidden'; root.innerHTML = ''; boardState.open = false; boardState.skills = []; boardState.offer = []; h.pause(false); };
   const skills = trainSkills(h.save);
   for (const k of skills) {

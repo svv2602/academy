@@ -344,8 +344,6 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
             await scope.wait(CHALK_S * 1000);
             if (whole) await g.speech.line('board_picture', 'story');
           },
-          // the day's dew drop (PLAY-41): three different skills played today
-          dew: () => g.speech.line('board_dew', 'story'),
         });
         if (training.end === 'done') await homework(skill as SkillId);
       })).finally(() => { boardDots(null); g.cam.focus = null; training.skill = null; });

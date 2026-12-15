@@ -29,7 +29,6 @@ import { RINK_STEP, createRink } from './rink';
 import { SAPLING_STEP, createSapling } from './sapling';
 import { SCALES_STEP, createWeigh } from './scales';
 import { TRACKS_STEP, createTracksStep } from './tracks';
-import { TRADES } from './trade';
 import { createRescue } from './rescued';
 import { loadResidentRigs, placeCub } from './residents';
 import { createAurora } from './aurora';
@@ -325,7 +324,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail, [SAPLING_STEP]: sapling, [FEED_STEP]: feeding };
   const wrongTasks = worldTaskProblems(reserve.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the reserve: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
   stepDone = dialogue.stepDone;
   // the chain past the clock (a save played on): it stands done, its animals at the feeder
   feeding.opened((ws.quests.povilna ?? 0) > FRIENDS.find((c) => c.id === 'povilna')!.steps.indexOf(FEED_STEP));
