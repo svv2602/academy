@@ -7068,8 +7068,10 @@ async (ids) => {
               return { cpa: st.dataset.cpa ?? '1', things: [...st.querySelectorAll('.it')].filter(vis).length, gone: st.querySelectorAll('.it.gone').length,
                 line: st.querySelector('.cpa-line')?.textContent ?? null, nums: [...st.querySelectorAll('.cpa-asnum')].map((x) => x.dataset.n) };
             });
-            if (seen.cpa !== String(step)) fail(`${type} ${step}: the panel is drawn at step ${seen.cpa}`);
-            if (type === 'sub' && step === 2 && seen.gone) fail(`sub 2: ${seen.gone} things greyed before the answer`);
+            // a take away is never drawn at step 1: its greyed things gave the answer away (the customer, 2026-12-15)
+            const drawn = type === 'sub' && step === 1 ? '2' : String(step);
+            if (seen.cpa !== drawn) fail(`${type} ${step}: the panel is drawn at step ${seen.cpa}, not ${drawn}`);
+            if (type === 'sub' && step < 3 && seen.gone) fail(`sub ${step}: ${seen.gone} things greyed before the answer`);
             if (type === 'sub' && step === 3 && (seen.things || !seen.line)) fail(`sub 3: ${seen.things} things seen, the line ${seen.line}`);
             if (type === 'add' && step === 3 && (seen.things || seen.nums.length !== 2)) fail(`add 3: ${seen.things} things seen, numbers ${seen.nums}`);
             await shot(`cpa-${type}-${step}`);

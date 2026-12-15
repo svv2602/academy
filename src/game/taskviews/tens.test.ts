@@ -83,7 +83,7 @@ describe('levels 6-8 draw strips and dots, never things', () => {
     }
   });
 
-  it('add: each number its own picture; sub: the part taken away greyed (strips or dots), none across a ten', () => {
+  it('add: each number its own picture; sub: the whole number, the part taken away greyed only after the answer or in a hint', () => {
     for (const level of [6, 7, 8]) for (const seed of SEEDS) {
       document.body.innerHTML = MARKUP;
       const s = add.generate(level, mulberry32(seed));
@@ -94,7 +94,7 @@ describe('levels 6-8 draw strips and dots, never things', () => {
       document.body.innerHTML = MARKUP;
       const t = sub.generate(level, mulberry32(seed));
       void runTask('sub', level, listen().hooks, mulberry32(seed));
-      expect(shown(), `sub ${level} #${seed}`).toBe(level === 8 ? t.body.total : t.body.answer);
+      expect(shown(), `sub ${level} #${seed}`).toBe(t.body.total);
       vi.clearAllTimers();
     }
   });

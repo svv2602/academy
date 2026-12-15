@@ -61,10 +61,12 @@ const EXPECTED: Record<Printed, [string, string, string]> = {
     'bfa11f9b 9e879e23 99c688dd 2735a601 0b0909d3 fd213f2c dbc48d24 03c58274 73b80c28 e1076d85',
     '67bbfe6e 511cd502 4a8a12a3 011af1ea a6a9eccf 5b3b1938 7810ff79 7e6833ae f8cf561f 780ae64e',
   ],
+  // sub: re-recorded 2026-12-15 on purpose - the generator is the same, the picture is not: no greyed things before the answer,
+  // "− k" by a basket at every step (the customer's word, see src/game/taskviews/sub.ts)
   sub: [
-    '97a2d50d af28b6d9 b74180ca 3cc13d66 62ab96b0 a8dffe08 9b512c9e 1cd1aa52 618527bf 980c23cd',
-    '97a2d50d bf5a0f9e a755a981 3cc13d66 91129bec a79e69a0 0cff2ae3 652f8165 aca09fde 980c23cd',
-    '97a2d50d 9359cf58 5455327d 934fefb2 493faacc 69088ccd 0cff2ae3 5ce186f0 2b662e9c 88c1adae',
+    'f4d024a0 669b6956 910f3235 9dab8207 1a9b18c3 8b66d535 8a50a543 c0785329 523e9d14 b2b542ea',
+    'f4d024a0 41f7ac95 d146919a 9dab8207 79c333c1 e1794f89 fcb621da a3311bfc 902d7075 b2b542ea',
+    'f4d024a0 c21632f7 591be896 1cec6feb 11296ed5 697fcae8 fcb621da c00ee521 b77177b1 9d08d1f5',
   ],
   compare: [
     'abfd7e7d cb9f3857 ca509479 b8037c30 3002df10 31db5737 b2f66ec8 d9c8033e cde3231e fc302266',

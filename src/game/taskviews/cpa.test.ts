@@ -71,11 +71,13 @@ function open(step: 1 | 2 | 3, level = 2, seed = 3) {
 }
 
 describe('"sub" by the step', () => {
-  it('1: the things, the ones taken away greyed out (as always)', () => {
-    const { spec } = open(1);
+  it('1: drawn as step 2 - the things all coloured, "− k" by the basket (greyed things gave the answer away, 2026-12-15)', async () => {
+    const { spec, right } = open(1);
     expect(all('.it')).toHaveLength(spec.body.total);
-    expect(all('.it.gone')).toHaveLength(spec.body.gone);
-    expect(stage().dataset.cpa).toBeUndefined();
+    expect(all('.it.gone')).toHaveLength(0);
+    expect(stage().querySelector('.cpa-basket:not(.closed) .cpa-k')!.textContent).toBe(`− ${spec.body.gone}`);
+    down(right);
+    expect(all('.it.taken')).toHaveLength(spec.body.gone);
   });
 
   it('2: every thing coloured, "− k" by the basket; the k go into it only after the answer', async () => {
@@ -111,6 +113,19 @@ describe('"sub" by the step', () => {
       for (let i = 0; i < 20 && all('.it.gone').length === 0; i++) { await vi.advanceTimersByTimeAsync(500); await breathe(); }
       expect(all('.it.gone'), `step ${step}`).toHaveLength(spec.body.gone);
       expect(stage().querySelector('.cpa-things')!.classList.contains('hid')).toBe(false);
+    }
+  });
+});
+
+// The class of the mistake (the customer, 2026-12-15: "было 5 жуков, 4 улетело... четыре серых жука и один яркий"): no
+// thing is marked as gone before the answer or the counting rung of a hint - every show of a take away, every step.
+describe('no take away shows its answer before the answer or a hint', () => {
+  it('"sub" at every level (things, ten frames, tens) and every step', () => {
+    for (const level of [1, 2, 3, 4, 5, 6, 7, 8]) for (const step of [1, 2, 3] as const) {
+      document.body.innerHTML = MARKUP;
+      open(step, level, 11);
+      expect(all('.gone'), `level ${level}, step ${step}`).toHaveLength(0);
+      if (step < 3) expect(stage().querySelector('.cpa-basket'), `level ${level}, step ${step}`).not.toBeNull();
     }
   });
 });
@@ -205,8 +220,9 @@ describe('the other number tasks by the step', () => {
   it('the panel kept from task to task: a task at step 1 after one at step 3 carries no mark of step 3', async () => {
     await openType('add', 3);
     expect(stage().dataset.cpa).toBe('3');
-    for (const type of ['sub', 'add', 'count', 'compare', 'neighbors', 'missing'] as const) {
-      await openType(type === 'sub' ? 'add' : type, 3);
+    // ("sub" is drawn at step 2 at the least: its step 1 is gone, see the class test below)
+    for (const type of ['add', 'count', 'compare', 'neighbors', 'missing'] as const) {
+      await openType(type, 3);
       cpaHold.step = 1;
       void runTask(type, type === 'neighbors' ? 4 : 2, hooks, mulberry32(3));
       expect(stage().dataset.cpa, type).toBeUndefined();

@@ -174,7 +174,11 @@ describe('after a mistake: "try again", then the whole line of its rung, then wh
   }
 
   /** Things the count goes over, in order: all of them, or the ones that are left. */
-  const counted = () => all(stage(), '.it:not(.gone)');
+  // (a take away greys nothing before its hint: what is left is what the basket "− k" does not take)
+  const counted = () => {
+    const things = all(stage(), '.it'), k = Number(stage().querySelector('.cpa-k')?.textContent?.replace(/\D/g, '') ?? 0);
+    return things.some((x) => x.classList.contains('gone')) || !k ? things.filter((x) => !x.classList.contains('gone')) : things.slice(0, things.length - k);
+  };
   /** The count runs to its end exactly once: 1..n aloud, one number on each thing. */
   async function expectOneCount(numbers: () => number[], from: number) {
     const n = counted().length;

@@ -127,7 +127,9 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     must(Number(text(accepted(buttons))) === a + b, 'the accepted answer is not the sum');
   },
   sub(level) {
-    const things = all(stage(), '.it'), gone = things.filter((t) => t.classList.contains('gone')).length;
+    // the number taken away stands by the basket ("− k"); none of the things is greyed out before the answer
+    const things = all(stage(), '.it'), gone = Number(text(stage().querySelector('.cpa-k')!).replace(/\D/g, ''));
+    must(!things.some((t) => t.classList.contains('gone')), 'a thing is greyed out before the answer');
     const { buttons, values } = numberOptions(`${things.length} - ${gone}`, 4, 0);
     between(things.length, 3, LIMIT[level], 'the number to subtract from');
     between(gone, 1, things.length - 1, 'the number taken away');

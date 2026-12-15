@@ -66,7 +66,9 @@ const READ: { [T in Shown]: (spec: SpecOf<T>) => HTMLElement[] } = {
     const things = all(stage(), '.it');
     expect(things.map(text)).toEqual(Array(total).fill(thing));
     expect(tilts(things)).toEqual(deg(tilt));
-    expect(things.map((t) => t.classList.contains('gone'))).toEqual(Array.from({ length: total }, (_, i) => i >= total - gone));
+    // nothing greyed out before the answer: the basket says how many go (the customer, 2026-12-15)
+    expect(things.map((t) => t.classList.contains('gone'))).toEqual(Array(total).fill(false));
+    expect(text(stage().querySelector('.cpa-k')!)).toBe(`− ${gone}`);
     expect(all(opts(), '.opt').map(text)).toEqual(spec.body.options.map(String));
     return all(opts(), '.opt');
   },

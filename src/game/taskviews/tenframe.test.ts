@@ -98,17 +98,18 @@ describe('add and sub show ten frames from level 4 (LEARN-04)', () => {
     await breathe();
   });
 
-  it.each([4, 5])('sub, level %i: the things stand in frames, the last ones gone', async (level) => {
+  it.each([4, 5])('sub, level %i: the things stand in frames, none greyed out before the answer', async (level) => {
     for (const seed of SEEDS) {
       document.body.innerHTML = MARKUP;
       const { total, gone } = sub.generate(level, mulberry32(seed)).body;
       void runTask('sub', level, listen().hooks, mulberry32(seed));
-      const boxes = all(stage(), ':scope > .tens');
+      const boxes = all(stage(), '.cpa-things > .tens');
       expect(boxes.length).toBe(1);
-      expect(stage().children.length, 'all the things are in the frames').toBe(1);
+      expect(all(stage(), ':scope > :not(.cpa-things):not(.cpa-basket)'), 'all the things are in the frames').toEqual([]);
       expectFrames(boxes[0], frameSizes(total));
       const things = all(stage(), '.it');
-      expect(things.map((x) => x.classList.contains('gone'))).toEqual(things.map((_, i) => i >= total - gone));
+      expect(things.map((x) => x.classList.contains('gone'))).toEqual(things.map(() => false));
+      expect(stage().querySelector('.cpa-k')!.textContent).toBe(`− ${gone}`);
       vi.clearAllTimers();
     }
     await breathe();
