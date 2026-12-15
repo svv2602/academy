@@ -21,7 +21,7 @@ export const RINGS_DAY_KEY = 'rings';
 const R = RINGS_COURSE.open / 2 + 0.05, BEADS = 20, BEAD = 0.27;
 /** The glass of ./number-bubbles.ts, the number's tint kept under the bloom's threshold. */
 const GLASS = { color: '#ffffff', opacity: 0.9, lit: '#ffffff' };
-const LABEL = 2.0, LABEL_TINT = '#d4d4d4';
+const LABEL = 2.0, LABEL_TINT = '#f4efe4';   // cream like the task's window, under the bloom's threshold
 /** The pearl pink and the turquoise of the arches of the gates (../fairy/gates-play.ts), beads of the ring in turn. */
 const BEAD_COLOURS = [new THREE.Color('#ffc4e2'), new THREE.Color('#8fe9dc')];
 const STREAKS = 70, STREAK_LEN = 1.8;
@@ -136,11 +136,30 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
   };
   scope.own(dropStreaks);
 
+  // her own warm glow while the rings are played: the emissive of her materials, put back at the end (no light is added)
+  let glowed: { m: THREE.MeshStandardMaterial; c: THREE.Color; i: number }[] | null = null;
+  const glow = (on: boolean) => {
+    if (on && !glowed) {
+      const seen = new Set<THREE.Material>(); glowed = [];
+      g.hero.root.traverse((o) => {
+        const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        for (const m of Array.isArray(mat) ? mat : mat ? [mat] : []) {
+          const st = m as THREE.MeshStandardMaterial;
+          if (!st.isMeshStandardMaterial || seen.has(m)) continue;
+          seen.add(m); glowed!.push({ m: st, c: st.emissive.clone(), i: st.emissiveIntensity });
+          st.emissive.set('#ffd9c4'); st.emissiveIntensity = 0.12;
+        }
+      });
+    } else if (!on && glowed) { for (const x of glowed) { x.m.emissive.copy(x.c); x.m.emissiveIntensity = x.i; } glowed = null; }
+  };
+  scope.own(() => glow(false));
+
   const motion = createMotion({ g, ws }, scope, view);
   return {
     play: motion.play,
     update: (dt: number) => {
       motion.update(dt);
+      glow(motion.open);
       if (!motion.open) { dropStreaks(); clock = 0; return; }
       if (!streaks) {
         const geo = new THREE.BufferGeometry();
