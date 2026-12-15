@@ -2070,9 +2070,9 @@
   "sha256": "79a76a36eb4588640a133ed100a63710765aa60fd196bec6458962261d312858"
  },
  "worlds-data/forest/voice/forest/mudrena_hi@Charon.mp3": {
-  "lufs": -18.02,
-  "tp": -5.0,
-  "sha256": "db09272a8e5f5841df1c6b0fc7a8941ee45bb0a456c0d113dd2fb43e0ba38eec"
+  "lufs": -18.06,
+  "tp": -2.66,
+  "sha256": "d355e796f768f7711dfdd373f6fa70088043ae83071cdfd8c5e313cc36cd65dc"
  },
  "worlds-data/forest/voice/forest/mudrena_hint@Charon.mp3": {
   "lufs": -18.0,
@@ -3170,9 +3170,9 @@
   "sha256": "392d11172e4fb165b5edd30179e573a208c9fcac44247d275a6c773808d6cd09"
  },
  "worlds-data/reserve/voice/reserve/shustriachka_hi@Leda.mp3": {
-  "lufs": -17.98,
-  "tp": -2.88,
-  "sha256": "a685987e38358579a6a6f8b5c16c5d1955f88be0b76b1d326e9bc6197770d376"
+  "lufs": -17.97,
+  "tp": -4.06,
+  "sha256": "78d5665e1f8cfbe9c7db51cb885b7847a95276b8446672cb17933eb0e0954908"
  },
  "worlds-data/reserve/voice/reserve/shustriachka_t3@Leda.mp3": {
   "lufs": -18.07,
@@ -4695,9 +4695,9 @@
   "sha256": "a05dc217b73e1015b8a5fa030a2a5421b639ac2c732cd895eb75459cb4deb056"
  },
  "worlds-data/sweet/voice/sweet/imbir_t3@Leda.mp3": {
-  "lufs": -17.97,
-  "tp": -3.88,
-  "sha256": "c69fafd04b5107b2463d3a9741b79d74860b836dba241f3a62e22b6c0b6bdc60"
+  "lufs": -18.0,
+  "tp": -4.77,
+  "sha256": "6cfdb2df953847c0569c32691a0c9910a90e3764e02a396f790d8d411b869b33"
  },
  "worlds-data/sweet/voice/sweet/kakao_again_1@Charon.mp3": {
   "lufs": -17.99,
