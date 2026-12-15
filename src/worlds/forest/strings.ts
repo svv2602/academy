@@ -110,11 +110,6 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   yasen_chorus: 'Дякуємо, Хранителько! Ліс памʼятає тебе!',
   forest_final_text: 'Ти повернула мудрість Зачарованому лісу!',
   forest_free: 'Гуляй лісом! Тут ще багато таємниць.',
-  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place
-  // of Pip's gift by its form of ./read-places.ts
-  forest_trail_glade: 'Подивись біля галявини!',
-  forest_trail_mushroom: 'Подивись біля гриба!',
-  forest_trail_stream: 'Подивись біля струмка!',
   // the burrow by the owl's tree, the cauldron and back (PLAY-48, ./burrow.ts): the cat wonders at its blinking eyes, sends
   // her to it with the potion of the fireflies in her stock, and is glad when it lights
   forest_burrow_peek: 'Хто це блимає в темній норі? Світлячки б її освітили!',
@@ -163,7 +158,6 @@ const spoken = {
   forest_secret_roots: 'joy', forest_secret_hollow: 'joy',
   forest_pet_found: 'joy', forest_pet_follow: 'warm',
   forest_all_leaves: 'joy', forest_emerald_whole: 'joy', yasen_chorus: 'joy', forest_final_text: 'joy', forest_free: 'warm',
-  forest_trail_glade: 'warm', forest_trail_mushroom: 'warm', forest_trail_stream: 'warm',
   forest_burrow_peek: 'warm', forest_burrow_bring: 'warm', forest_burrow_lit: 'joy',
   forest_owlet_ask: 'joy', forest_owlet_go: 'joy', forest_owlet_here: 'warm', forest_owlet_found: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;

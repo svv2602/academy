@@ -452,19 +452,6 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get today() { return g.mystery.today; },
       unsolved: () => g.mystery.unsolved(),
       open(id: number) { const s = g.mystery.today.find((x) => x.id === id); const spot = s && g.mystery.spots.find((p) => p.pos === s.pos); if (spot?.on()) spot.run(); return !!spot; },
-      /** The scrolls of the day not found yet (PLAY-42, ./scrolls.ts): where each lies and what it names. */
-      get scrolls() {
-        const at = (id: string) => { const p = g.world.readPlaces?.find((x) => x.id === id); return p ? { x: p.x, z: p.z } : null; };
-        return g.mystery.scrolls.map((s) => ({ id: s.id, place: s.place, then: s.then, x: s.pos.x, z: s.pos.z, to: at(s.place), next: at(s.then) }));
-      },
-      /** Today's short adventure of a golden star (./star-trail.ts) as the world keeps it, and where its places are; null - none. */
-      get trail() {
-        const t = (g.ws as { trail?: { day: string; star: number; place: string; other: string; found: boolean } }).trail;
-        const at = (id: string) => { const p = g.world.readPlaces?.find((x) => x.id === id); return p ? { x: p.x, z: p.z } : null; };
-        return t ? { ...t, at: at(t.place), otherAt: at(t.other) } : null;
-      },
-      /** Opens the scroll `id` as its action button would; false - none such, or it cannot open now. */
-      openScroll(id: number) { const s = g.mystery.scrolls.find((x) => x.id === id); const spot = s && g.mystery.spots.find((p) => p.pos === s.pos); if (!spot?.on()) return false; spot.run(); return true; },
     },
     /**
      * The easel of the world played (src/game/easel.ts, PLAY-29): `open()` - what its action button does (false: none

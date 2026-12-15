@@ -26,7 +26,6 @@ import { stopPoint } from './stops';
 import { enGo } from './worldtasks/en-go';
 import { pipHere } from './grandpa';
 import { worldStep } from './pip-steps';
-import { trailHint } from './star-trail';
 import { showTask } from './taskviews/panel';
 import { pickSignTarget } from './worldtasks/signpost';
 import { runSignpost } from './signpost-world';
@@ -93,13 +92,8 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
   // a world left while she walks to his command: it is taken back, nothing of it stays
   scope.own(() => request?.drop());
   const talk = () => { if (figure && !g.busy) request ? request.tap() : hello(); };
-  // while the gift of today's golden star waits (./star-trail.ts): a tap says its way again, the next one is his as
-  // always, and so on in turn; never while she walks to his command - a tap then says the command again
-  let hinted = false;
   const run = () => {
     if (!figure || g.busy) return;
-    if (!hinted && !request?.running() && trailHint.again?.()) { hinted = true; return; }
-    hinted = false;
     talk();
   };
   const say = async (id: string) => {

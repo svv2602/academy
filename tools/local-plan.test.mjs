@@ -301,8 +301,6 @@ describe('tools/local-plan.mjs: "maybe" pieces for a file of the game, and --bas
     expect(m.words).toEqual(['mystery']);
     expect(m.blocks).toContain('mystery');
     expect(m.blocks).toContain('stand');
-    expect(m.blocks).toContain('scroll');      // the scrolls of the day lie among the stars (PLAY-42)
-    expect(m.blocks).toContain('trail');       // the golden star's adventure goes on from a star (PLAY-34)
     expect(m.blocks.length).toBeLessThanOrEqual(MAYBE_MOST);
     expect(m.pieces).toContain('seasons');   // the block mystery, world1's until 2026-12-13
     expect(m.pieces).toContain('world2b');   // the stand (its mysterious star), world2's until 2026-12-08

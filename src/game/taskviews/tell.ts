@@ -17,7 +17,7 @@ const bare = (w: string) => w.replace(/^[^\p{L}ʼ']+|[^\p{L}ʼ']+$/gu, '');
 
 export function tellView(spec: TellSpec, c: PanelCtx) {
   const st = tell.start(spec), b = spec.body;
-  const sign = el('div', b.look === 'scroll' ? 'tell-sign tell-scroll' : 'tell-sign');
+  const sign = el('div', 'tell-sign');
   sign.dataset.tell = b.id;
   const text = el('p', 'tell-read');
   text.lang = 'uk';

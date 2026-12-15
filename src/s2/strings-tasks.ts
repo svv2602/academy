@@ -30,13 +30,6 @@ const uk = {
   q_tell: 'Піп не вміє читати українською. Прочитай і покажи йому картинку!',
   q_recipe: 'Рецепт дня! Прочитай його і поклади все по черзі.',
   q_signpost: 'Прочитай вказівники. Яка доріжка веде туди, куди треба?',
-  q_scroll: 'Прочитай сувій. Де шукати?',
-  cat_scroll_first: 'Дивись, сувій! Нові сувої зʼявляються щодня.',
-  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place of
-  // Pip's gift in the valley, by its form of src/worlds/fairy/read-places.ts; the other worlds' - in their strings.ts
-  fairy_trail_pond: 'Подивись біля ставка!',
-  fairy_trail_house: 'Подивись біля будиночка!',
-  fairy_trail_flowers: 'Подивись біля квітів!',
   // the questions of the English kinds of step 3 in the bubble: never said - the voice of English asks them (`ScreenAsk`)
   q_en_give: 'Дай Піпу те, що він просить',
   q_en_letter: 'Яка перша літера?',
@@ -46,8 +39,6 @@ const uk = {
   q_en_talk: 'Що відповісти?',
   // the button of the recipe of the day on the card of the cauldron (LEARN-39): a caption, never said
   cauldron_recipe_day: 'Рецепт дня',
-  // the action button by a scroll of the day (PLAY-42): a caption, never said
-  scroll_open: 'Сувій',
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -62,8 +53,7 @@ const spoken = {
   h3_note_6: 'warm',
   h3_note_7: 'warm',
   h3_note_8: 'warm',
-  q_tell: 'warm', q_recipe: 'warm', q_signpost: 'warm', q_scroll: 'warm', cat_scroll_first: 'joy',
-  fairy_trail_pond: 'warm', fairy_trail_house: 'warm', fairy_trail_flowers: 'warm',
+  q_tell: 'warm', q_recipe: 'warm', q_signpost: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 's2-tasks', table: { uk }, spoken } satisfies PartStrings;

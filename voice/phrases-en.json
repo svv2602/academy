@@ -244,21 +244,5 @@
  "en_go_cloud": ["Find a white cloud!", "en", "Zephyr", "sky"],
  "talk_hungry": ["Are you hungry?", "en", "Zephyr", "sea"],
  "talk_fly": ["Can you fly?", "en", "Zephyr", "sea"],
- "talk_like": ["Do you like sweets?", "en", "Zephyr", "sweet"],
- "trail_fairy_pond": ["Look by the pond!", "en", "Zephyr", "fairy"],
- "trail_fairy_house": ["Look by the little house!", "en", "Zephyr", "fairy"],
- "trail_fairy_flowers": ["Look by the flowers!", "en", "Zephyr", "fairy"],
- "trail_forest_glade": ["Look by the glade!", "en", "Zephyr", "forest"],
- "trail_forest_mushroom": ["Look by the big mushroom!", "en", "Zephyr", "forest"],
- "trail_forest_stream": ["Look by the stream!", "en", "Zephyr", "forest"],
- "trail_sea_pink_shell": ["Look by the pink shell!", "en", "Zephyr", "sea"],
- "trail_sea_white_shell": ["Look by the white shell!", "en", "Zephyr", "sea"],
- "trail_sea_gold_shell": ["Look by the golden shell!", "en", "Zephyr", "sea"],
- "trail_sweet_pink_cake": ["Look by the pink cake!", "en", "Zephyr", "sweet"],
- "trail_sweet_chocolate_cake": ["Look by the chocolate cake!", "en", "Zephyr", "sweet"],
- "trail_sweet_yellow_cake": ["Look by the yellow cake!", "en", "Zephyr", "sweet"],
- "trail_sky_mills": ["Go to the mills!", "en", "Zephyr", "sky"],
- "trail_sky_pier": ["Go to the pier!", "en", "Zephyr", "sky"],
- "trail_sky_observatory": ["Go to the observatory!", "en", "Zephyr", "sky"],
- "trail_found": ["You found it!", "en", "Zephyr", "book"]
+ "talk_like": ["Do you like sweets?", "en", "Zephyr", "sweet"]
 }

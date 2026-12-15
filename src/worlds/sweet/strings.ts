@@ -190,11 +190,6 @@ const uk = {
   sweet_fullname_kakao: 'Мельник Какао',
   sweet_fullname_polosatik: 'Льодяник-вартовий Смугастик',
   sweet_fullname_pet: 'Мармеладний ведмедик Желейка',
-  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place
-  // of Pip's gift by its form of ./en-places.ts
-  sweet_trail_pink_cake: 'Подивись біля рожевого торта!',
-  sweet_trail_chocolate_cake: 'Подивись біля шоколадного торта!',
-  sweet_trail_yellow_cake: 'Подивись біля жовтого торта!',
   // the world's wings, given by tyanuchka for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
   tyanuchka_wings_offer: 'Карамельні крила! Міцні, як я! Зілля легкості й тридцять зірочок — і вони твої.',
   tyanuchka_wings_give: 'Тримай! Трошки липкі, зате тримають міцно!',
@@ -297,7 +292,6 @@ const spoken = {
   sweet_magic_1: 'joy',
   sweet_magic_3: 'joy',
   sweet_magic_5: 'joy',
-  sweet_trail_pink_cake: 'warm', sweet_trail_chocolate_cake: 'warm', sweet_trail_yellow_cake: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'sweet', table: { uk }, spoken } satisfies WorldStrings;

@@ -147,7 +147,7 @@ function buildPost(g: Game, show: SignpostShow, at: { x: number; z: number }): T
 }
 
 /** The card of the boards: the goal's picture, then the boards top to bottom, as the post has them. */
-function buildCard(show: SignpostShow, goalText?: { uk: string }): HTMLElement {
+function buildCard(show: SignpostShow): HTMLElement {
   const card = document.createElement('div');
   card.id = 'signCard';
   card.className = 'hidden';
@@ -160,9 +160,8 @@ function buildCard(show: SignpostShow, goalText?: { uk: string }): HTMLElement {
   const goal = document.createElement('div');
   goal.className = 'sign-goal';
   // a scroll of the day (PLAY-42) names the place in words: its text, not the picture that would give it away
-  goal.textContent = goalText ? goalText.uk : READ_PICTURE[show.target.kind];
-  goal.style.fontSize = goalText ? '22px' : '28px';
-  if (goalText) card.style.maxWidth = '86vw';      // a sentence to read is wider than a picture: upright it would run tall
+  goal.textContent = READ_PICTURE[show.target.kind];
+  goal.style.fontSize = '28px';
   card.append(goal);
   for (const p of show.boards) {
     const row = document.createElement('div');
@@ -178,11 +177,10 @@ function buildCard(show: SignpostShow, goalText?: { uk: string }): HTMLElement {
 /**
  * A signpost leading to `o.place` (one of the world's `readPlaces`) at the level `o.level` of `read`, its post at `o.from`
  * (absent: POST_AHEAD m in front of her): settles solved once she has come, unsolved once closed or the world is left.
- * The skill `read` is recorded when it is solved. A scroll of the day (PLAY-42) hands `goal` - the card shows its words
- * in place of the picture of the place - and `ask`, the cat's question in place of the signpost's.
+ * The skill `read` is recorded when it is solved. `ask`: the cat's question in place of the signpost's.
  */
 export async function runSignpost(g: Game, scope: WorldScope, o: {
-  place: ReadPlace; level: number; from?: { x: number; z: number }; goal?: { uk: string }; ask?: SpokenKey;
+  place: ReadPlace; level: number; from?: { x: number; z: number }; ask?: SpokenKey;
 }): Promise<SignpostRun> {
   const places = g.world.readPlaces ?? [];
   if (standing.has(g) || !places.some((p) => p.id === o.place.id)) return { solved: false, wrong: 0 };
@@ -190,7 +188,7 @@ export async function runSignpost(g: Game, scope: WorldScope, o: {
   const at = o.from ?? { x: hero.x + Math.sin(h) * POST_AHEAD, z: hero.z + Math.cos(h) * POST_AHEAD };
   const hooks = g.hooksFor(CAT);
   const show = signpost(scope, { wrong: hooks.wrong, hint: (key) => g.speech.hintLine(key) }, { places, target: o.place, from: at, level: o.level, rng: g.rng });
-  const s: Standing = { show, post: buildPost(g, show, at), at, card: buildCard(show, o.goal), scope };
+  const s: Standing = { show, post: buildPost(g, show, at), at, card: buildCard(show), scope };
   standing.set(g, s);
   const clear = () => {
     if (standing.get(g) !== s) return;

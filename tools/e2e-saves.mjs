@@ -75,8 +75,6 @@ export const BLOCKS = [
   'en-tasks',       // the English tasks (Season 2, D1): closed, asked on the screen, three mistakes on their rungs, solved
   'pip',            // Pip (Season 2, G): met in the hub, his request of the fairies whole, note 2 and its bookmark, by the forest's arch, gone with English off, his model missing
   'signpost',       // the signpost in the forest (LEARN-40): its card, three rungs at a wrong place, solved at the right one with read recorded; closed with the cross
-  'scroll',         // the scrolls of the day (PLAY-42): in the forest, Pip met - read on the panel (level 2) and found; a signpost with the scroll's words (level 4), closed
-  'trail',          // the golden star's adventure (PLAY-34): in the forest, Pip met - a golden star, Pip names the place, a tap on him says it again, the gift found; English off - the cat names it
   'burrow',         // the burrow, the cauldron and back (PLAY-48): in the forest the eyes in the dark burrow, the cat wonders - wished; the hub's cauldron calls to the fireflies, its card opens with them chosen, brewed; back - the cat sends her, drunk at its foot - lit
   'grown',          // the screens grown full (PLAY-67): the book under its tallest head with every world, every tab and page in both languages; the counters of 9999 stars; the cauldron with every world
   'pip3',           // Pip in the worlds 3-5 (WORLD-27/28): his request of each world, its piece, his grandpa met in the sea's scene of the piece, beside him in all three, his question; the map whole (online only)
@@ -383,12 +381,12 @@ export const GROUPS = {
   // places, and on 2026-12-09 one lay by the post: the word came over the question on its second rung (desktop, silent).
   'pip-board': {
     save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), pos: [32, 3.2], regrow: { day: todayKey(), taken: [], told: true } }; return s; },
-    friends: [], blocks: ['scroll', 'signpost', 'board'],
+    friends: [], blocks: ['signpost', 'board'],
   },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks its star dust: shown only with the hub open). The blocks of the forest go there themselves (`toForest`,
   // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
-  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['trail', 'burrow', 'pip3', 'farewell'] },
+  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['burrow', 'pip3', 'farewell'] },
   // The screens grown full (PLAY-67, 2026-12-06): what a child's game fills and a piece's save leaves thin - a page of the
   // book under a whole session's head lay over its buttons, the parents' tables over theirs. pip2's save (the hub open: the
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
@@ -461,7 +459,7 @@ export const GROUPS = {
 // Blocks moved between the pieces on 2026-12-13, by their seconds on the slow runner (the gates of that day): no piece is
 // to take more than 69 % of its 1800 s. world1 came to 1602 s (its two friends went apart, world1b, on 12-14) - no-debug went to day-problem (with juice,
 // tasks3's 1353 s; hidden-page stays: it needs a new player), stones and mystery to seasons (with early-bed, fairy-ep2's 1392 s); shop-sign
-// (1353 s) to tasks2b, finale's pet (1295 s) to heroine, pip2's scroll (1273 s) to pip-board. Each sets up what it needs.
+// (1353 s) to tasks2b, finale's pet (1295 s) to heroine, pip2's scroll (1273 s) to pip-board (the scroll is gone, 2026-12-15). Each sets up what it needs.
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
 export const PIECES = ['world1', 'world1u', 'world1b', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
@@ -496,7 +494,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The mark of the prologue seen (src/game/prologue.ts PROLOGUE_WORLD, PROLOGUE_ID; the unit test compares): a game

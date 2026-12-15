@@ -230,9 +230,8 @@ const QUESTIONS = {
   // the funny word problems (LEARN-41): the cat's question of the story in pictures, until line A's lines are recorded
   riddle: ['t_riddle'],
   // the kinds of Season 2, step 3, part A (docs/18): the English ones asked on the screen, the reading ones by the cat
-  // (a scroll of the day read on the panel is "read it to the guest" asked by the scroll's question)
   en_give: ['q_en_give'], en_letter: ['q_en_letter'], en_word: ['q_en_word_read', 'q_en_word_which', 'q_en_word_build'], en_talk: ['q_en_talk'],
-  tell: ['q_tell', 'q_scroll'], recipe: ['q_recipe'],
+  tell: ['q_tell'], recipe: ['q_recipe'],
   // the logic tasks of the pack (LEARN-33): tools/shot-logic.mjs
   ...LOGIC_QUESTIONS,
 };
@@ -661,7 +660,7 @@ try {
     }, null, s);
   };
   // She goes to the forest by the game's own change of world, its scene and tour skipped - from the first world when the
-  // blocks of the forest are the first of their piece (pip2: scroll, trail, burrow); nothing when she is there already.
+  // blocks of the forest are the first of their piece (pip2: burrow); nothing when she is there already.
   const toForest = async (fail) => {
     if ((await g(() => __game.world)) === 'forest') return;
     if ((await g(() => __game.travel('forest'))) !== true) fail('the change of world to the forest was refused');
@@ -1477,7 +1476,7 @@ try {
       // brought in the background once "Play" is pressed - after the network is off here). A child who played online has
       // both in the cache by then: the forest by the game's own download, Pip's files by the service worker's route
       // (a plain request for them is kept in the cache "pip-<revision>", vite.config.ts) - the same cache the game fills.
-      if (['pip', 'signpost', 'scroll', 'trail', 'burrow'].some(listed)) {
+      if (['pip', 'signpost', 'burrow'].some(listed)) {
         await cacheWorld('forest');
         const pip = await g(async () => {
           // his folder whole: the loader brings every file of it (src/game/pip-load.ts PIP_FILES - his grandpa and the airship too)
@@ -7663,180 +7662,6 @@ async (ids) => {
           told.push(`level 3: two boards with pictures (${s3.boards.join(', ')}), closed with the cross: unsolved, nothing recorded`);
         });
         console.log(`signpost: ${told.join('; ')}`);
-      }
-      // ---- the scrolls of the day (PLAY-42, src/game/scrolls.ts): in the forest, Pip met, the stars let go on a day of their
-      // own. A scroll lies where no star is; by it the action button says «Сувій». Read on level 2 - the panel of "read it
-      // to the guest" in the look of a scroll, asked by the scroll's question; solved - 3 stars, gone for the day. On level
-      // 4 (another day) - a signpost by the scroll, its card the scroll's words in place of the picture; closed with the
-      // cross - nothing given, the scroll waits. The stars held again, the day and the level put back after.
-      if (has('scroll')) {
-        const fail = (what) => { throw new Error(`scroll: ${what}`); };
-        const told = [];
-        const was = await g(() => ({ read: __game.save.fixed.read ?? 0 }));
-        await holdAchDuring(async () => {
-          try {
-            if (!(await g(() => __game.save.pip.met))) fail('Pip is not met: no scroll lies anywhere');
-            await toForest(fail);
-            const near = async (sc) => {
-              await g(([x, z]) => { __game.teleport(x, z + 1.2); __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; __game.cam.yaw = 0; }, [sc.x, sc.z]);
-              await framesDrawn(2); await cameraRests(10);
-            };
-            await g(() => { __game.save.fixed.read = 2; __game.mystery.day('2030-02-01'); __game.mystery.release(); });
-            if (!(await gameUntil(() => __game.mystery.scrolls.length > 0, null, 5))) fail('no scroll of the day');
-            const day1 = await g(() => ({ scrolls: __game.mystery.scrolls, stars: __game.mystery.today.map((s) => [s.pos.x, s.pos.z]) }));
-            for (const sc of day1.scrolls) if (day1.stars.some(([x, z]) => Math.hypot(x - sc.x, z - sc.z) < 0.5)) fail(`a scroll lies at a star: ${JSON.stringify(sc)}`);
-            const sc = day1.scrolls[0];
-            await near(sc);
-            if (!(await gameUntil(() => document.getElementById('btnAct')?.textContent === 'Сувій', null, 5))) fail(`by the scroll the action button says "${await g(() => document.getElementById('btnAct')?.textContent)}"`);
-            const stars0 = await g(() => __game.save.stars);
-            await act();      // the action button pulses: never "stable" for a tap of its own
-            await page.locator('#task:not(.hidden) .tell-scroll').waitFor({ timeout: 20000 }).catch(() => fail('level 2: the panel of the scroll did not open'));
-            if (!(await gameUntil(() => __game.line === 'q_scroll', null, 15))) fail(`level 2: the cat did not ask the scroll's question (the line is ${await g(() => __game.line)})`);
-            await calm();
-            await shot('scroll-panel');
-            await g(() => __game.cheat());
-            if (!(await gameUntil(() => !__game.busy && document.getElementById('task').classList.contains('hidden'), null, 20))) fail('level 2: solved, the panel or the scene stays');
-            const after = await g(() => ({ stars: __game.save.stars, left: __game.mystery.scrolls.map((x) => x.id), found: __game.save.worlds.forest?.scrolls?.found ?? [] }));
-            if (after.stars < stars0 + 3 || after.left.includes(sc.id) || !after.found.includes(sc.id)) fail(`level 2: solved, ${JSON.stringify(after)}, ${stars0} stars before`);
-            told.push(`level 2: by the scroll «Сувій», read on the panel, asked q_scroll, found - ${after.stars - stars0} stars, gone for the day`);
-            // level 4, another day: a signpost by the scroll with its words
-            await g(() => { __game.save.fixed.read = 4; __game.mystery.day('2030-02-02'); });
-            if (!(await gameUntil(() => __game.mystery.scrolls.length > 0, null, 5))) fail('no scroll of the second day');
-            const sc2 = (await g(() => __game.mystery.scrolls))[0];
-            await near(sc2);
-            const stars1 = await g(() => __game.save.stars);
-            // the praise of the first scroll may still sound: the second opens once the first is all over
-            if (!(await gameUntil((id) => __game.mystery.openScroll(id), sc2.id, 15))) fail('level 4: the scroll did not open');
-            if (!(await gameUntil(() => __game.signpost.state()?.card === true, null, 15))) fail(`level 4: no signpost's card by the scroll (${JSON.stringify(await g(() => __game.signpost.state()))})`);
-            const card = await g(() => ({ goal: document.querySelector('#signCard .sign-goal')?.textContent ?? '', boards: document.querySelectorAll('#signCard [data-board]').length }));
-            if (!/^(Шукай|Подарунок|Іди|Спочатку) /.test(card.goal) || card.boards !== 3) fail(`level 4: the card ${JSON.stringify(card)}, not the scroll's words over three boards`);
-            if (!(await gameUntil(() => __game.line === 'q_scroll', null, 10))) fail(`level 4: the cat did not ask the scroll's question (the line is ${await g(() => __game.line)})`);
-            await calm();
-            await shot('scroll-post');
-            await tapOn('#answersClose').catch((e) => fail(`level 4: its cross cannot be pressed: ${why(e)}`));
-            if (!(await gameUntil(() => __game.signpost.state() === null && !document.getElementById('signCard'), null, 10))) fail('level 4: closed, the post or its card stays');
-            const after2 = await g(() => ({ stars: __game.save.stars, left: __game.mystery.scrolls.map((x) => x.id) }));
-            if (after2.stars !== stars1 || !after2.left.includes(sc2.id)) fail(`level 4: closed, ${JSON.stringify(after2)}, ${stars1} stars before`);
-            told.push(`level 4: a signpost by the scroll, its card "${card.goal}" over three boards, asked q_scroll; closed - nothing given, the scroll waits`);
-          } finally {
-            await g((r) => { __game.mystery.hold(); __game.mystery.day(null); __game.save.fixed.read = r; }, was.read).catch(() => {});
-          }
-        });
-        console.log(`scroll: ${told.join('; ')}`);
-      }
-      // ---- the short adventure of a golden star (PLAY-34 as docs/18 adds to it, src/game/star-trail.ts): in the forest, Pip
-      // met, the stars let go on a day of their own. A golden star solved: Pip names one of two places of reading in English
-      // and his gift waits there; a tap on Pip says the way again; she comes to the place - the gift found, one find of the
-      // world more, «You found it!». With English off, another day: the first star of any colour, and the cat names the
-      // place by the world's own recorded line (`forest_trail_<place>`). The stars held again, the day, English, the stash
-      // and the adventure put back after.
-      if (has('trail')) {
-        const fail = (what) => { throw new Error(`trail: ${what}`); };
-        const told = [];
-        const PIP_SAYS = { glade: 'Look by the glade!', mushroom: 'Look by the big mushroom!', stream: 'Look by the stream!' };
-        const was = await g(() => ({ english: __game.save.english, stash: JSON.stringify(__game.save.stash ?? {}) }));
-        const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
-        await holdAchDuring(async () => {
-          try {
-            if (!(await g(() => __game.save.pip.met))) fail('Pip is not met: no adventure starts');
-            await toForest(fail);
-            const stand = async (x, z) => {
-              await g(([x, z]) => { __game.teleport(x, z); __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; __game.cam.yaw = 0; }, [x, z]);
-              await framesDrawn(2); await cameraRests(10);
-            };
-            // solves the star `s` of the day as its action button would open it
-            const solve = async (s) => {
-              await stand(s.pos.x, s.pos.z + 1.2);
-              if (!(await gameUntil((id) => __game.mystery.today.some((x) => x.id === id) && !__game.busy && __game.mystery.open(id), s.id, 15))) fail(`the star ${s.id} did not open`);
-              // (40 s: the first golden star says two lines before its task)
-              await page.locator('#task:not(.hidden)').waitFor({ timeout: 40000 }).catch(() => fail(`the task of the star ${s.id} did not open`));
-              const kind = await g(() => document.querySelector('#taskStage')?.className ?? '');
-              await g(() => __game.cheat());
-              if (!(await gameUntil(() => !__game.busy && document.getElementById('task').classList.contains('hidden'), null, 30))) fail(`the star ${s.id}: solved, the panel or the scene stays`);
-              const solved = await g((id) => __game.mystery.today.find((x) => x.id === id)?.solved, s.id);
-              if (!solved) fail(`the star ${s.id} is not solved after its task (${kind}) was solved`);
-            };
-            // the cat's line of a new day of the stars (mystery_day) over before a star is opened: said after the star's
-            // scene, it would take the bubble of the way (in a game the day is told as she enters, long before a star)
-            const dayTold = async (day) => {
-              if (!(await gameUntil((d) => { const m = __game.save.worlds.forest?.mystery; return m?.day === d && m.told && !__game.speaking; }, day, 30))) fail(`the line of the day ${day} was not said: ${JSON.stringify(await g(() => __game.save.worlds.forest?.mystery ?? null))}`);
-            };
-            const state = () => g(() => ({ trail: __game.mystery.trail, english: __game.save.english, met: __game.save.pip.met, line: __game.line, world: __game.world, mystery: __game.save.worlds.forest?.mystery ?? null }));
-            const bubble = () => g(() => ({ shown: !document.querySelector('#bubble').classList.contains('hidden'), text: document.querySelector('#bubbleText').textContent.trim(), key: __game.line }));
-            // English on: a golden star
-            await g(() => { __game.save.english = true; __game.persist?.(); __game.mystery.day('2030-03-01'); __game.mystery.release(); });
-            // the stars of the new day are placed by the next frames: the list read at once may be the last day's
-            await gameSeconds(1);
-            await dayTold('2030-03-01');
-            if (!(await gameUntil(() => __game.mystery.today.some((s) => s.kind === 'gold'), null, 5))) fail('no golden star of the day with Pip met and English on');
-            const gold = await g(() => { const s = __game.mystery.today.find((x) => x.kind === 'gold'); return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
-            // the first golden star of the game: Pip's «A golden star! It's for you!» and the cat's word of the golden stars,
-            // once in a game (save.pip.told) - said before its task, never again at a later golden star
-            const goldWord = () => g(() => ({ told: (__game.save.pip.told ?? []).includes('pip_cat_star'), n: window.__starts.pip_cat_star ?? 0 }));
-            const w0 = await goldWord();
-            await solve(gold);
-            const w1 = await goldWord();
-            if (!w1.told || w1.n !== w0.n + (w0.told ? 0 : 1)) fail(`the cat's word of the first golden star ${JSON.stringify({ before: w0, after: w1 })}: said once, before the task of the first golden star of the game`);
-            told.push(w0.told ? 'the word of the golden stars said before, not again' : 'the first golden star: Pip\'s «A golden star!» and the cat\'s word of the golden stars, once');
-            if (!(await gameUntil(() => __game.mystery.trail?.day === '2030-03-01', null, 30))) fail(`a golden star solved, no adventure started: ${JSON.stringify(await state())}`);
-            const t = await g(() => __game.mystery.trail);
-            const says = PIP_SAYS[t.place];
-            if (!says || t.star !== gold.id || !t.at || !t.otherAt || t.found) fail(`the adventure ${JSON.stringify(t)} from the star ${gold.id}`);
-            if (!(await gameUntil((s) => document.querySelector('#bubbleText').textContent.startsWith(s), says, 30))) fail(`Pip did not say "${says}": the bubble ${JSON.stringify(await bubble())}`);
-            await calm();
-            await shot('trail');
-            const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-            told.push(`a golden star solved: Pip says "${says}" - the gift at ${t.place} (${d(t.at, gold.pos).toFixed(1)} m), the other place ${t.other}`);
-            // a tap on Pip says the way again: she stands by him on his side away from the gift
-            if (!(await gameUntil(() => !__game.speaking, null, 20))) fail('Pip\'s line does not end');
-            const pip = await g(() => __game.pip().place);
-            const away = d(pip, t.at) > 0.01 ? { x: (pip.x - t.at.x) / d(pip, t.at), z: (pip.z - t.at.z) / d(pip, t.at) } : { x: 0, z: 1 };
-            const by = { x: pip.x + away.x * 1.6, z: pip.z + away.z * 1.6 };
-            if (d(by, t.at) < 4) fail(`by Pip she would stand ${d(by, t.at).toFixed(1)} m from the gift: it would be found before the tap`);
-            await stand(by.x, by.z);
-            if (!(await gameUntil(() => __game.pip().shown && !__game.busy, null, 15))) fail('Pip does not stand by her');
-            await g(() => document.querySelector('#bubble').classList.add('hidden'));
-            await act();
-            if (!(await gameUntil((s) => !document.querySelector('#bubble').classList.contains('hidden') && document.querySelector('#bubbleText').textContent.startsWith(s), says, 15))) fail(`a tap on Pip did not say the way again: the bubble ${JSON.stringify(await bubble())}, his request ${await g(() => __game.pip().request)}`);
-            if ((await g(() => __game.mystery.trail.found))) fail('the gift was found by Pip, not at its place');
-            told.push('a tap on Pip says it again');
-            // she comes to the place of the gift: found, a find of the world, Pip's word
-            if (!(await gameUntil(() => !__game.speaking, null, 20))) fail('Pip\'s line again does not end');
-            // counted right before the gift: the golden star gives its star dust into the stash too (./stardust.ts)
-            const stash0 = await g(() => ({ ...(__game.save.stash ?? {}) })), before = sum(stash0);
-            await stand(t.at.x, t.at.z + 1);
-            if (!(await gameUntil(() => __game.mystery.trail?.found === true, null, 15))) fail(`at ${t.place} the gift was not found`);
-            if (!(await gameUntil(() => document.querySelector('#bubbleText').textContent.startsWith('You found it!'), null, 20))) fail(`found, Pip did not say "You found it!": ${JSON.stringify(await bubble())}`);
-            const stash = await g(() => __game.save.stash ?? {});
-            const more = Object.keys(stash).filter((k) => (stash[k] ?? 0) !== (stash0[k] ?? 0));
-            if (sum(stash) !== before + 1 || more.length !== 1) fail(`found, the stash ${JSON.stringify(stash)}, before ${JSON.stringify(stash0)}`);
-            told.push(`found at ${t.place}: one find more (${more[0]}), "You found it!"`);
-            if (!(await gameUntil(() => !__game.busy && !__game.speaking, null, 20))) fail('the scene of the gift does not end');
-            // English off, another day: the first star of any colour, the cat names the place
-            await g(() => { __game.save.english = false; __game.persist?.(); __game.mystery.day('2030-03-02'); });
-            await gameSeconds(1);
-            await dayTold('2030-03-02');
-            if (!(await gameUntil(() => __game.mystery.today.length > 0 && __game.mystery.today.every((s) => s.kind !== 'gold'), null, 5))) fail('English off: golden stars stay');
-            const first = await g(() => { const s = __game.mystery.today[0]; return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
-            await solve(first);
-            if (!(await gameUntil(() => __game.mystery.trail?.day === '2030-03-02' && /^forest_trail_/.test(__game.line ?? ''), null, 30))) fail(`English off: the cat did not name the place (the adventure ${JSON.stringify(await g(() => __game.mystery.trail))}, the line ${await g(() => __game.line)})`);
-            const t2 = await g(() => __game.mystery.trail), line = await g(() => __game.line);
-            if (line !== `forest_trail_${t2.place}` || t2.star !== first.id) fail(`English off: the line ${line} for the adventure ${JSON.stringify(t2)}`);
-            if (!(await gameUntil(() => !__game.busy && !__game.speaking, null, 20))) fail('English off: the cat\'s line does not end');
-            await stand(t2.at.x, t2.at.z + 1);
-            if (!(await gameUntil(() => __game.mystery.trail?.found === true, null, 15))) fail(`English off: at ${t2.place} the gift was not found`);
-            if (!(await gameUntil(() => !__game.busy && !__game.speaking, null, 20))) fail('English off: the scene of the gift does not end');
-            told.push(`English off: a star of the kind ${(await g((id) => __game.mystery.today.find((s) => s.id === id)?.kind, first.id))} - the cat says ${line}, found`);
-          } finally {
-            await g((w) => {
-              const s = __game.save;
-              s.english = w.english; s.stash = JSON.parse(w.stash);
-              delete s.worlds.forest?.trail;
-              __game.persist?.(); __game.mystery.hold(); __game.mystery.day(null);
-            }, was).catch(() => {});
-          }
-        });
-        console.log(`trail: ${told.join('; ')}`);
       }
       // ---- the burrow, the cauldron and back (PLAY-48, src/worlds/forest/burrow.ts, src/game/potion-wish.ts): in the forest,
       // the burrow by Mudrena's tree dark. From a ring past its foot its eyes look out and the cat wonders at them once -

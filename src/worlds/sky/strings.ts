@@ -136,11 +136,6 @@ const uk = {
   sky_fullname_lazur: 'Хмарна фея Лазур', sky_fullname_gromykhalo: 'Добрий дракон Громихало', sky_fullname_mertsal: 'Звіздар Мерехтій', sky_fullname_veterok: 'Юнга Вітерець', sky_fullname_chirika: 'Ластівка-листоноша Цвірінька', sky_fullname_pet: 'Хмарний баранчик Пушок',
   // the characters' short names (not spoken)
   sky_name_lazur: 'Лазур', sky_name_gromykhalo: 'Громихало', sky_name_mertsal: 'Мерехтій', sky_name_veterok: 'Вітерець', sky_name_chirika: 'Цвірінька',
-  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place
-  // of Pip's gift by its form of ./en-places.ts - a way to an island, run to
-  sky_trail_mills: 'Біжи до млинів!',
-  sky_trail_pier: 'Біжи до причалу!',
-  sky_trail_observatory: 'Біжи до обсерваторії!',
   // the wonder of the sky (PLAY-62, ./ledge-play.ts): the cloud by the pier's west edge thins and shows a ledge with a
   // flag; the action button by the edge, and Veterok's word as she shows it to him
   sky_ledge_show: '👉 Покажи Вітерцю',
@@ -248,7 +243,6 @@ export const strings = { id: 'sky', table: { uk }, spoken: {
   sky_magic_1: 'joy',
   sky_magic_3: 'joy',
   sky_magic_5: 'joy',
-  sky_trail_mills: 'warm', sky_trail_pier: 'warm', sky_trail_observatory: 'warm',
   veterok_ledge_show: 'joy',
   gromykhalo_fly_ask: 'warm', gromykhalo_fly_pick: 'warm', gromykhalo_fly_edge: 'warm', gromykhalo_fly_go: 'joy', gromykhalo_fly_done: 'joy',
   gromykhalo_again_flown: 'joy',

@@ -125,11 +125,7 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   sea_magic_1: 'Дивись, корали знову кольорові! Море прокидається.',
   sea_magic_3: 'Медузи світяться, а рибки повертаються зграйками!',
   sea_magic_5: 'Яке сонце крізь воду! Море майже прокинулося.',
-  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place
-  // of Pip's gift by its form of ./en-places.ts
-  sea_trail_pink_shell: 'Подивись біля рожевої мушлі!',
-  sea_trail_white_shell: 'Подивись біля білої мушлі!',
-  sea_trail_gold_shell: 'Подивись біля золотої мушлі!',  // Pantsyr's voyage at the captain's porthole (./voyage-play.ts; the customer's «тексты ок, предел 13», 2026-12-07)
+  // Pantsyr's voyage at the captain's porthole (./voyage-play.ts; the customer's «тексты ок, предел 13», 2026-12-07)
   sea_trip_invite: '🪟 До ілюмінатора', sea_trip_light: 'Маяк', sea_trip_bubbles: 'Бульбашки',
   pantsyr_trip_ask: 'Я знаю на цьому кораблі кожну дошку… А як виглядає справжня подорож — жодного разу не бачив.',
   sea_trip_pick: 'Обери, що Панцир побачить першим, і постукай у скло — це знак друзям.',
@@ -230,7 +226,6 @@ const spoken = {
   sea_magic_1: 'joy',
   sea_magic_3: 'joy',
   sea_magic_5: 'joy',
-  sea_trail_pink_shell: 'warm', sea_trail_white_shell: 'warm', sea_trail_gold_shell: 'warm',
   pantsyr_trip_ask: 'calm', sea_trip_pick: 'warm', iskorka_trip_light: 'joy', pantsyr_trip_light: 'calm', bulk_trip_bubbles: 'joy',
   pantsyr_trip_bubbles: 'warm', kleshnya_trip_monster: 'joy', pantsyr_trip_monster: 'calm', pantsyr_trip_turn: 'warm', pantsyr_trip_again: 'calm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
