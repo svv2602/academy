@@ -163,13 +163,13 @@ describe('the missing number of a take away on the panel', () => {
     return { spec, heard, things: all(stage(), '.things .it') };
   };
 
-  it('the things in ten frames, the ones taken away greyed out at the end; under them the example in numbers with "?"', () => {
+  it('the things in ten frames, all bright until the answer or the count; under them the example in numbers with "?"', () => {
     const { spec, things } = open(13, 6);
     expect(stage().className).toBe('t-stage t-gap');
     expect([...stage().children].map((e) => (e.classList.contains('things') ? 'things' : text(e)))).toEqual(['things', '13', '−', '?', '=', '6']);
     expect(things).toHaveLength(13);
     expect(all(stage(), '.things .tf').map((f) => all(f, '.it').length)).toEqual([10, 3]);
-    expect(things.map((e) => e.classList.contains('gone'))).toEqual([...Array.from({ length: 6 }, () => false), ...Array.from({ length: 7 }, () => true)]);
+    expect(things.map((e) => e.classList.contains('gone'))).toEqual(Array(13).fill(false));   // grey things were the answer (2026-12-15)
     expect(spec.body.answer).toBe(7);
     expect(all(document.body, '#taskOpts .opt').map((b) => Number(text(b)))).toEqual(spec.body.options);
   });

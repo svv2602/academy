@@ -5788,8 +5788,7 @@ async (ids) => {
             const out = [];
             if (row.length !== 5 || row[1] !== '−' || row[2] !== '?' || row[3] !== '=') out.push(`the example reads "${row.join(' ')}"`);
             if (!(total >= 11 && total <= 20) || !(total - left >= 2 && total - left <= 9)) out.push(`the numbers are ${total} and ${left}: 11..20 things and 2..9 taken away expected`);
-            if (things.length !== total || gone.length !== total - left) out.push(`${things.length} things, ${gone.length} of them greyed out, for "${row.join(' ')}"`);
-            if (!things.slice(left).every((x) => x.classList.contains('gone'))) out.push('the things taken away are not the last ones');
+            if (things.length !== total || gone.length) out.push(`${things.length} things, ${gone.length} of them greyed out before the answer, for "${row.join(' ')}"`);
             return { out, answer: String(total - left), text: row.join(' ') };
           },
           chain: () => {

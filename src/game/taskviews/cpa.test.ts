@@ -15,6 +15,7 @@ import { strings } from '../tasks/strings-cpa';
 import { cpaFor, cpaHold, cpaOf, setCpaWorld, worldCpa } from '../tasks/cpa';
 import { runTask, type TaskHooks } from './panel';
 import { sub } from '../tasks/sub';
+import { gap } from '../tasks/gap';
 import { TOP } from '../tasks/count';
 import { scatterAt } from './count';
 
@@ -120,6 +121,18 @@ describe('"sub" by the step', () => {
 // The class of the mistake (the customer, 2026-12-15: "было 5 жуков, 4 улетело... четыре серых жука и один яркий"): no
 // thing is marked as gone before the answer or the counting rung of a hint - every show of a take away, every step.
 describe('no take away shows its answer before the answer or a hint', () => {
+  it('"gap" (the missing number of a take away): nothing greyed, the things go grey by the answer', async () => {
+    for (const seed of [1, 2, 3, 4]) {
+      document.body.innerHTML = MARKUP;
+      const spec = gap.generate(1, mulberry32(seed));
+      void runTask('gap', 1, hooks, mulberry32(seed));
+      expect(all('.gone'), `seed ${seed}`).toHaveLength(0);
+      const right = [...opts().querySelectorAll<HTMLElement>('.opt')].find((b) => b.textContent === String(spec.body.answer))!;
+      down(right);
+      expect(all('.it.gone'), `seed ${seed}: after the answer`).toHaveLength(spec.body.answer);
+    }
+  });
+
   it('"sub" at every level (things, ten frames, tens) and every step', () => {
     for (const level of [1, 2, 3, 4, 5, 6, 7, 8]) for (const step of [1, 2, 3] as const) {
       document.body.innerHTML = MARKUP;

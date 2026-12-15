@@ -487,8 +487,7 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     between(total, 11, 20, 'the number of things');
     between(total - left, 2, 9, 'the number taken away');
     must(things.length === total, 'as many things as the first number says');
-    must(gone.length === total - left, 'as many things greyed out as were taken away');
-    must(things.slice(left).every((x) => x.classList.contains('gone')), 'the things taken away are the last ones');
+    must(gone.length === 0, 'a thing is greyed out before the answer: the grey ones are the answer');
     must(buttons.length === 4, `${buttons.length} options, declared 4`);
     values.forEach((v) => between(v, 0, 20, 'an option'));
     distinct(values, 'options');
