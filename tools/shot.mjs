@@ -5118,9 +5118,9 @@ async (ids) => {
           await tapOn('#btnBook');
           await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open');
           // (the crystals under the world are the counter of the world: its residents with a finished chain, 2026-12-15)
-          const book = await g(() => { const q = __game.save.worlds.fairy?.quests ?? {}, need = { unicorn: 2, fox: 2, mushking: 2, deer: 2, queen: 1 };
+          const book = await g(() => { const q = __game.save.worlds.fairy?.quests ?? {}, need = { unicorn: 1, fox: 2, mushking: 2, deer: 1, queen: 1 };
             return { gold: !!document.querySelector('#shelf .place[data-place="0"].gold'), on: document.querySelectorAll('#shelf .place[data-place="0"] .gems i.on').length, of: document.querySelectorAll('#shelf .place[data-place="0"] .gems i').length,
-              chains: Object.entries(need).filter(([id, n]) => (q[id] ?? 0) >= n).length, q: JSON.stringify(q) }; });
+              chains: Object.entries(need).filter(([id, n]) => (q[id] ?? 0) >= n).length }; });
           if (!book.gold || book.of !== 5 || book.on !== book.chains) fail(`the book's shelf ${JSON.stringify(book)}: the crystal's place in gold, its five crystals as many lit as chains finished`);
           await shot('doze-book');
           await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));

@@ -222,7 +222,7 @@ function renderTabs(save: Save, things: readonly BookThing[]) {
     }
   }
   box.classList.toggle('many', shown.length > 6);
-  box.classList.toggle('crowd', shown.length > 7);   // eight bookmarks do not stand in a column of a low window: two columns
+  box.classList.toggle('crowd', shown.length > 6);   // seven bookmarks do not stand in a column of a low window (a step of 48 px): two columns
   for (const tb of TABS) for (const pane of tb.panes) document.getElementById(pane)?.classList.toggle('hidden', tb.id !== tab);
   // the tabs of the talking book have no use for the stars, the chest and the scenes of the shelf: the room is the words'
   $('book').dataset.tab = tab;
@@ -384,7 +384,7 @@ function renderShelfPages(save: Save) {
   // columns and their own pages, the map of the year
   const many = pages.length > 4, threes = many && (shelfPage === 'shelf' || shelfPage === 'changes' || shelfPage === 'school' || shelfPage === 'reserve');
   box.classList.toggle('threes', threes);
-  box.classList.toggle('pairs', !threes && (many || (pages.length > 2 && shelfPage === 'changes') || (pages.length > 3 && (shelfPage === 'school' || shelfPage === 'year' || shelfPage === 'reserve'))));
+  box.classList.toggle('pairs', !threes && (many || (pages.length > 2 && (shelfPage === 'changes' || shelfPage === 'shelf')) || (pages.length > 3 && (shelfPage === 'school' || shelfPage === 'year' || shelfPage === 'reserve'))));
   $('bookShelf').dataset.page = shelfPage;
   renderChanges(tiles, save);
   renderRiddles(solved, save);
