@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { season, snowByHour } from './season';
 
 /**
  * The time of day by the device's clock (the customer's «делаем все 4», 2026-12-07 22:58: «вечером тёплый свет… вечер
@@ -133,6 +134,7 @@ export function createDaytime(): Daytime {
       const { dusk, dawn, night } = phaseOf(state.hour);
       state.dusk = dusk; state.dawn = dawn; state.night = night;
       uDusk.value = dusk; uDawn.value = dawn; uNight.value = night; uLamps.value = lampsOf(dusk, night);
+      snowByHour(season.place, dusk, dawn, night);   // the snow's own colour leans cold with the hour (./season.ts)
       if (dusk <= 0 && dawn <= 0 && night <= 0) return;
       // the lights of the scene: found again when the scene or its number of children changes (a world built, a room)
       if (scene !== of || scene.children.length !== count) {

@@ -17,6 +17,7 @@ import type * as THREE from 'three';
 import { uTier, uTime } from '../core/materials';
 import { HASH_GLSL } from '../core/shader-hash';
 import { uDusk, uNight } from './daytime';
+import { uSnow, uSnowFill } from './season';
 
 /** A world's patches: the share of the direct light a patch takes at its darkest, its size (m), the wind (m/s, x and z). */
 export interface CloudShadeLook { strength?: number; size?: number; wind?: readonly [number, number] }
@@ -65,10 +66,10 @@ export function cloudShade<M extends THREE.MeshStandardMaterial>(m: M, look: Clo
   m.onBeforeCompile = (sh, renderer) => {
     own.call(m, sh, renderer);
     // names of their own: a world's code may declare uTime already (the first world's pond light)
-    Object.assign(sh.uniforms, { uCloudTime: uTime, uCloudTier: uTier, uCloudDusk: uDusk, uCloudNight: uNight, uCloudOn, uCloudK: k, uCloudSize: { value: size }, uCloudWind: { value: [wind[0], wind[1]] } });
+    Object.assign(sh.uniforms, { uSnowOn: uSnow, uSnowFill, uCloudTime: uTime, uCloudTier: uTier, uCloudDusk: uDusk, uCloudNight: uNight, uCloudOn, uCloudK: k, uCloudSize: { value: size }, uCloudWind: { value: [wind[0], wind[1]] } });
     sh.vertexShader = 'varying vec3 vCloudW;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n  vCloudW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform float uCloudTime, uCloudTier, uCloudDusk, uCloudNight, uCloudOn, uCloudK, uCloudSize;\nuniform vec2 uCloudWind;\nvarying vec3 vCloudW;\n' + NOISE + '\n'
+    sh.fragmentShader = 'uniform float uCloudTime, uCloudTier, uCloudDusk, uCloudNight, uCloudOn, uCloudK, uCloudSize, uSnowOn;\nuniform vec3 uSnowFill;\nuniform vec2 uCloudWind;\nvarying vec3 vCloudW;\n' + NOISE + '\n'
       + sh.fragmentShader.replace(CLOUD_ANCHOR, `${CLOUD_ANCHOR}
   if (uCloudTier > 0.5 && uCloudOn > 0.5) {
     vec2 cp = (vCloudW.xz - uCloudWind * uCloudTime) / uCloudSize;
@@ -76,7 +77,10 @@ export function cloudShade<M extends THREE.MeshStandardMaterial>(m: M, look: Clo
     float ck = uCloudK * smoothstep(0.42, 0.62, cn) * (1.0 - 0.6 * uCloudDusk) * (1.0 - uCloudNight);
     reflectedLight.directDiffuse *= 1.0 - ck;
     reflectedLight.directSpecular *= 1.0 - ck;
-  }`);
+  }
+  // the winter ground: the evening's orange light takes the blue out of its white, so the snow gets a cold fill of its own
+  // by the hour (./season.ts snowByHour) - only where the colour is a snow's white, not the trodden path or the shore
+  if (uSnowOn > 0.5) totalEmissiveRadiance += uSnowFill * smoothstep(0.4, 0.7, dot(diffuseColor.rgb, vec3(0.3333)));`);
   };
   m.customProgramCacheKey = () => `${before}|cloud-shade`;
   return m;

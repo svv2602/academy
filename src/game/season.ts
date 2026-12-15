@@ -112,6 +112,34 @@ export const SNOW_TINT: Readonly<Record<string, readonly [number, number, number
 /** The snow's colour of the world entered (a vec3 of the shaders; its array is changed in place, never replaced). */
 export const uSnowTint = { value: [...SNOW_WHITE] as number[] };
 
+/**
+ * What the snow's colour (the place's, above) is multiplied by in the evening, the morning and the night (src/game/daytime.ts
+ * calls `snowByHour` each frame): the warm light of the sunset on a white snow made it a brown sand, so the snow's own colour
+ * leans cold - a pink-lilac under the orange light, a blue under the night's. Only the snow: the light and the other seasons
+ * are as they were. The product stays under the bloom's threshold: no channel above 1.
+ */
+export const SNOW_DUSK: readonly [number, number, number] = [0.78, 0.9, 1.15];
+export const SNOW_DAWN: readonly [number, number, number] = [0.92, 0.96, 1.08];
+export const SNOW_NIGHT: readonly [number, number, number] = [0.9, 0.98, 1.1];
+/**
+ * The cold fill the snow gets besides (an emissive share, only where snow lies, src/game/snow.ts): the colour could not be
+ * turned enough - an orange light takes the blue out of any white. Its share at the full evening, morning and night.
+ */
+export const SNOW_FILL_DUSK: readonly [number, number, number] = [0.42, 0.42, 0.7];
+export const SNOW_FILL_DAWN: readonly [number, number, number] = [0.12, 0.11, 0.18];
+export const SNOW_FILL_NIGHT: readonly [number, number, number] = [0.05, 0.08, 0.15];
+export const uSnowFill = { value: [0, 0, 0] as number[] };
+/** The snow's colour of the place `place` at the evening `dusk`, the morning `dawn` and the night `night` (each 0..1), into `out`. */
+export function snowByHour(place: string, dusk: number, dawn: number, night: number, out: number[] = uSnowTint.value): number[] {
+  const base = SNOW_TINT[place] ?? SNOW_WHITE;
+  for (let i = 0; i < 3; i++) {
+    const k = 1 + (SNOW_DUSK[i] - 1) * dusk + (SNOW_DAWN[i] - 1) * dawn + (SNOW_NIGHT[i] - 1) * night;
+    out[i] = Math.min(1, base[i] * k);
+    uSnowFill.value[i] = SNOW_FILL_DUSK[i] * dusk + SNOW_FILL_DAWN[i] * dawn + SNOW_FILL_NIGHT[i] * night;
+  }
+  return out;
+}
+
 /** The season of the world being built and played. */
 export const season: { now: Season; place: string; real: Season } = { now: 'summer', place: '', real: 'summer' };
 

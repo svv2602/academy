@@ -16,7 +16,7 @@
  * the creatures are never given it (`coverScene` passes skinned meshes, glows, water and what is marked `noSnow`).
  */
 import * as THREE from 'three';
-import { uSeason, uSnow, uSnowTint } from './season';
+import { uSeason, uSnow, uSnowFill, uSnowTint } from './season';
 import { HASH_GLSL } from '../core/shader-hash';
 
 /**
@@ -122,7 +122,7 @@ export function snowCover<M extends THREE.MeshStandardMaterial>(m: M, k = 1, lea
   const before = m.customProgramCacheKey.call(m);
   m.onBeforeCompile = (sh, renderer) => {
     own.call(m, sh, renderer);
-    sh.uniforms.uSnow = uSnow; sh.uniforms.uSeason = uSeason; sh.uniforms.uSnowTint = uSnowTint;
+    sh.uniforms.uSnow = uSnow; sh.uniforms.uSeason = uSeason; sh.uniforms.uSnowTint = uSnowTint; sh.uniforms.uSnowFill = uSnowFill;
     sh.vertexShader = 'varying vec3 vSnowN;\nvarying vec3 vSnowW;\n' + sh.vertexShader
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
   {
@@ -146,13 +146,17 @@ export function snowCover<M extends THREE.MeshStandardMaterial>(m: M, k = 1, lea
     #endif
     vSnowW = (modelMatrix * sp).xyz;
   }`);
-    sh.fragmentShader = `uniform float uSnow;\nuniform float uSeason;\nuniform vec3 uSnowTint;\nvarying vec3 vSnowN;\nvarying vec3 vSnowW;\n${NOISE}\n` + sh.fragmentShader
+    sh.fragmentShader = `uniform float uSnow;\nuniform float uSeason;\nuniform vec3 uSnowTint;\nuniform vec3 uSnowFill;\nvarying vec3 vSnowN;\nvarying vec3 vSnowW;\n${NOISE}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
+  float snowUp = 0.0;
   if (uSnow > 0.5) {
     float sn = snowNoise(vSnowW.xz * 1.7) * 0.6 + snowNoise(vSnowW.xz * 5.3 + 3.1) * 0.4;
     float up = smoothstep(${SNOW.from.toFixed(2)}, ${SNOW.to.toFixed(2)}, normalize(vSnowN).y + (sn - 0.5) * 0.35);
     diffuseColor.rgb = mix(diffuseColor.rgb, uSnowTint, up * ${k.toFixed(2)});
-  }${leaf > 0 ? leavesOf(leaf) : ''}`);
+    snowUp = up * ${k.toFixed(2)};
+  }${leaf > 0 ? leavesOf(leaf) : ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += uSnowFill * snowUp;`);
   };
   m.customProgramCacheKey = leaf > 0 ? () => `${before}|snow${k}|leaf${leaf}` : () => `${before}|snow${k}`;
   m.needsUpdate = true;
