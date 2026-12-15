@@ -130,6 +130,10 @@ export function hatClip(): HatClip { return { inv: { value: new THREE.Matrix4() 
 export const HAT_FLOOR = 0.004;
 /** Outside `inner` the cut begins this share of `floor` up (a bun stood out of a low cap's bulging side; from its rim, the hair beside it showed hollow). */
 export const RIM_SHARE = 0.5;
+/** The cut reaches this many times the hat's radius: a tail's tip or a bun that stood out of a closed hat above its floor is hidden whole, not in scraps (2026-12-15). */
+export const HAT_REACH = 1.9;
+/** Beyond this share of the hat's radius the cut begins at the hat's base: what stands out of the rim is no hair under the hat. */
+export const HAT_OUT = 1.05;
 export function hairBothSides(m: THREE.Material, clip?: HatClip): void {
   const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
   m.side = THREE.DoubleSide;
@@ -143,7 +147,7 @@ export function hairBothSides(m: THREE.Material, clip?: HatClip): void {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying float vHairSide;${clip ? '\nuniform float hatR;\nuniform float hatFloor;\nuniform float hatIn;\nvarying vec3 vHatP;' : ''}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (!gl_FrontFacing && vHairSide < 0.5) discard;${clip
-        ? `\nif (vHairSide > 0.5 && hatR > 0.0 && vHatP.y > (length(vHatP.xz) < hatIn ? hatFloor : hatFloor * ${RIM_SHARE.toFixed(2)} + ${HAT_FLOOR.toFixed(4)}) && dot(vHatP.xz, vHatP.xz) < hatR * hatR) discard;` : ''}`);
+        ? `\nif (vHairSide > 0.5 && hatR > 0.0 && vHatP.y > (length(vHatP.xz) < hatIn ? hatFloor : length(vHatP.xz) > hatR * ${HAT_OUT.toFixed(2)} ? ${HAT_FLOOR.toFixed(4)} : hatFloor * ${RIM_SHARE.toFixed(2)} + ${HAT_FLOOR.toFixed(4)}) && dot(vHatP.xz, vHatP.xz) < hatR * hatR * ${(HAT_REACH * HAT_REACH).toFixed(2)}) discard;` : ''}`);
     if (clip) {
       sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHatP = (hatInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.uniforms.hatInv = clip.inv;

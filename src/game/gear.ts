@@ -119,8 +119,36 @@ export interface GearPart { readonly object: THREE.Object3D; readonly bone: THRE
   /** Wings: their place on her back, and a metre back of her model in the bone's space (moved out of a coat by it). */
   readonly onCoat?: { at: THREE.Vector3; back: THREE.Vector3 } }
 
+/** The clips on her hair: they go with the head, and stand on the hair of each hairdo (clipFits). */
+export const CLIPS: ReadonlySet<string> = new Set(['fairy_flower_clip', 'key_clip']);
+/** The least and most a clip is moved out of (m) or into the hair from where it is fitted on her own hair. */
+const CLIP_OUT = { min: -0.012, max: 0.06 }, CLIP_ARC = 0.45, CLIP_H = 0.035;
+/**
+ * Where a clip stands on each hair part: the hair there reaches out (from the head's middle, over the turn of the clip +-CLIP_ARC
+ * rad and its height +-CLIP_H) farther or less than her own - the clip is moved that much along its way out, so it sits ON the hair
+ * and not in it (the fitting room 2026-12-15: «заколки тонут в волосах»). `hair` in the head's own frame, `head` its middle, `at` the clip's.
+ */
+export function clipFits(hair: ArrayLike<number>, part: ArrayLike<number>, head: THREE.Vector3, at: THREE.Vector3): Map<number, HairFit> {
+  const turn = Math.atan2(at.z - head.z, at.x - head.x), reach = new Map<number, number>();
+  for (let i = 0; i < part.length; i++) {
+    const p = Math.round(part[i]);
+    if (!isHairPart(p)) continue;
+    const x = hair[i * 3] - head.x, y = hair[i * 3 + 1], z = hair[i * 3 + 2] - head.z;
+    if (Math.abs(y - at.y) > CLIP_H) continue;
+    let d = Math.atan2(z, x) - turn; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) > CLIP_ARC) continue;
+    reach.set(p, Math.max(reach.get(p) ?? 0, Math.hypot(x, z)));
+  }
+  const own = reach.get(OWN_HAIR_PART) ?? 0, out = new Map<number, HairFit>();
+  for (const [p, r] of reach) {
+    const o = p === OWN_HAIR_PART ? 0 : Math.min(CLIP_OUT.max, Math.max(CLIP_OUT.min, r - own));
+    out.set(p, { dy: 0, s: 1, dx: Math.cos(turn) * o, dz: Math.sin(turn) * o });
+  }
+  return out;
+}
+
 /** How an item on her head sits on a hairdo: lifted by `dy` (m of her model space) and grown by `s` about its base. */
-export interface HairFit { dy: number; s: number; /** A ring is grown sideways and front to back by its own: the hair is oval. */ sx?: number; sz?: number }
+export interface HairFit { dy: number; s: number; /** A clip stands out of the hair by this much more (dx, dz: its bone's own axes). */ dx?: number; dz?: number; /** A ring is grown sideways and front to back by its own: the hair is oval. */ sx?: number; sz?: number }
 /** Her own hair's part (tools/hero/parts.py): the items are fitted on it (FIT_ITEM). */
 export const OWN_HAIR_PART = 1;
 /** The hair parts: her own and the hairdos. */
@@ -417,9 +445,25 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
       bone.add(holder);
       holdUpright(holder, bone, model, object);
     } else {
+      // a clip on her hair stands out of each hairdo as far as that hair does (clipFits): its node moves it, in the bone's axes
+      let clipNode: THREE.Object3D | null = null;
+      if (CLIPS.has(id) && hairPos && hairPart) {
+        object.updateMatrixWorld(true);
+        const c = new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());
+        const inv = headTurn.clone().invert(), at = new THREE.Vector3(), restHair = new Float32Array(hairPos.length);
+        for (let i = 0; i < hairPos.length; i += 3) at.set(hairPos[i], hairPos[i + 1], hairPos[i + 2]).applyMatrix4(inv).toArray(restHair, i);
+        const fits = clipFits(restHair, hairPart, new THREE.Vector3(...bones.Head.getWorldPosition(new THREE.Vector3()).applyMatrix4(toModel).toArray()), c);
+        const back = rest.clone().invert(), o = new THREE.Vector3().applyMatrix4(back), by = new Map<number, HairFit>();
+        for (const [k, f] of fits) {
+          const d = new THREE.Vector3(f.dx ?? 0, 0, f.dz ?? 0).applyMatrix4(back).sub(o);
+          by.set(k, { dy: d.y, s: 1, dx: d.x, dz: d.z });
+        }
+        clipNode = new THREE.Group(); clipNode.name = `${id}-on-hair`;
+        onHair = { node: clipNode, by };
+      }
       object.applyMatrix4(rest.clone().invert());   // inverse rest matrix of the bone in model space
       object.visible = false;
-      bone.add(object);
+      if (clipNode) { clipNode.add(object); bone.add(clipNode); } else bone.add(object);
       // wings: moved back out of a coat by its thickness (hero.ts backOut) along her model's -z, in the bone's space
       if (GEAR[id].slot === 'wings') {
         const inv = rest.clone().invert(), o = new THREE.Vector3().applyMatrix4(inv);
@@ -511,7 +555,7 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
       const on = parts[id].onHair;
       if (!on) continue;
       const f = on.by.get(h) ?? { dy: 0, s: 1 };
-      on.node.position.set(0, f.dy, 0);
+      on.node.position.set(f.dx ?? 0, f.dy, f.dz ?? 0);
       on.node.scale.set(f.sx ?? f.s, f.s, f.sz ?? f.s);
     }
   };
