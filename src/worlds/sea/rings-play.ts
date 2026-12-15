@@ -12,6 +12,7 @@ import { numberTexture } from '../../core/canvas-text';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
 import { centres, toWorld } from '../../game/motion/course';
+import { createHeroGlow, createStreaks } from '../../game/motion/extras';
 import { createMotion, type MotionView, type Target } from '../../game/motion/play';
 import type { WorldScope } from '../../game/scope';
 import { RINGS_COURSE, RINGS_HEIGHT, RINGS_ROW } from './rings';
@@ -113,46 +114,10 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
     }, k * 110);
   }
 
-  // the current made seen: pale streaks of light run along the course the way the water carries her, one line mesh, only
-  // while the rings are played (its material is made then and let go at the end)
-  const span = c.fwdD - c.backD;
-  const seeds = Array.from({ length: STREAKS }, (_, k) => {
-    const r = (m: number) => { const x = Math.sin((k + 1) * m) * 43758.5453; return x - Math.floor(x); };
-    return { a: (r(12.9898) - 0.5) * 2 * (c.boundA + 1), d0: r(78.233) * span, h: 0.25 + r(39.346) * 1.9, v: 0.8 + r(11.135) * 0.5 };
-  });
-  let streaks: THREE.LineSegments | null = null, clock = 0;
-  const lay = () => {
-    const attr = streaks!.geometry.attributes.position as THREE.BufferAttribute;
-    seeds.forEach((sd, k) => {
-      const d = c.backD + ((sd.d0 + clock * (c.flow ?? 2) * sd.v) % span);
-      const p = toWorld(c, { a: sd.a, d }), q = toWorld(c, { a: sd.a, d: Math.min(c.fwdD, d + STREAK_LEN) }), y = g.groundY(p.x, p.z) + sd.h;
-      attr.setXYZ(k * 2, p.x, y, p.z); attr.setXYZ(k * 2 + 1, q.x, y, q.z);
-    });
-    attr.needsUpdate = true;
-  };
-  const dropStreaks = () => {
-    if (!streaks) return;
-    g.scene.remove(streaks); streaks.geometry.dispose(); (streaks.material as THREE.Material).dispose(); streaks = null;
-  };
-  scope.own(dropStreaks);
-
-  // her own warm glow while the rings are played: the emissive of her materials, put back at the end (no light is added)
-  let glowed: { m: THREE.MeshStandardMaterial; c: THREE.Color; i: number }[] | null = null;
-  const glow = (on: boolean) => {
-    if (on && !glowed) {
-      const seen = new Set<THREE.Material>(); glowed = [];
-      g.hero.root.traverse((o) => {
-        const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-        for (const m of Array.isArray(mat) ? mat : mat ? [mat] : []) {
-          const st = m as THREE.MeshStandardMaterial;
-          if (!st.isMeshStandardMaterial || seen.has(m)) continue;
-          seen.add(m); glowed!.push({ m: st, c: st.emissive.clone(), i: st.emissiveIntensity });
-          st.emissive.set('#ffd9c4'); st.emissiveIntensity = 0.12;
-        }
-      });
-    } else if (!on && glowed) { for (const x of glowed) { x.m.emissive.copy(x.c); x.m.emissiveIntensity = x.i; } glowed = null; }
-  };
-  scope.own(() => glow(false));
+  // the current made seen and her warm glow, only while the rings are played (../../game/motion/extras.ts)
+  const streaks = createStreaks(g, c, { count: STREAKS, len: STREAK_LEN, colour: '#e6fbff', opacity: 0.85, lowest: 0.25, highest: 2.15 });
+  const glow = createHeroGlow(g);
+  scope.own(() => { streaks.drop(); glow(false); });
 
   const motion = createMotion({ g, ws }, scope, view);
   return {
@@ -160,14 +125,7 @@ export function createRings({ g, ws }: RingsHost, scope: WorldScope) {
     update: (dt: number) => {
       motion.update(dt);
       glow(motion.open);
-      if (!motion.open) { dropStreaks(); clock = 0; return; }
-      if (!streaks) {
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STREAKS * 6), 3));
-        streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#e6fbff', transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
-        streaks.frustumCulled = false; g.scene.add(streaks);
-      }
-      clock += dt; lay();
+      streaks.update(motion.open, dt);
     },
     get open() { return motion.open; }, debug: motion.debug,
   };
