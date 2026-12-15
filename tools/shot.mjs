@@ -2658,6 +2658,18 @@ async (ids) => {
         if (other.id !== 'unicorn') fail(`the first finished quest is "${other.id}", not the unicorn's: its game is not made sure`);
         await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
         const frame0 = await g(() => __game.frames.count());
+        // the fifth star: the search ends and the deer's shard comes (its chain ends in the search since A3c, 2026-12-15): the
+        // card of the shard is closed, then the talk - one that comes while the card is up is turned away, as every talk is
+        const ended = await g(() => new Promise((res) => {
+          const t0 = performance.now();
+          __game.cheat();                  // onto the last star
+          const tick = () => { if (!__game.search.active) res(1); else if (performance.now() - t0 > 10000) res(-1); else requestAnimationFrame(tick); };
+          tick();
+        }));
+        if (ended < 0) fail('the search did not end on the fifth star');
+        await fanfareCard(30, 'the shard of the deer after the fifth star').catch(() => fail('no shard of the deer after the fifth star'));
+        await tapOn('#fanfareOk').catch((e) => fail(`the button of the deer's shard cannot be pressed: ${why(e)}`));
+        await controlsBack(20, 'the deer\'s shard after the fifth star').catch(() => fail('the controls did not come back after the deer\'s shard'));
         const mark = await g((id) => new Promise((res) => {
           const t0 = performance.now(), captions = window.__captions = [];
           const watch = () => {            // every line the bubble shows from now on
@@ -2665,9 +2677,7 @@ async (ids) => {
             if (key && captions.at(-1) !== key) captions.push(key);
             if (window.__captions === captions) requestAnimationFrame(watch);
           };
-          __game.cheat();                  // onto the last star
           const tick = () => {
-            if (__game.search.active) { if (performance.now() - t0 > 10000) res(-1); else requestAnimationFrame(tick); return; }
             const plays = window.__plays;
             __game.talk(id); watch(); res(plays);
           };
@@ -2717,7 +2727,7 @@ async (ids) => {
         if (names.length < 2 || names.at(-1) !== probe.key) fail(`a greeting and the question "${probe.key}" had to sound, but these did: ${names.join(' ') || 'nothing'}`);
         const mute = heard.captions.filter((k) => !names.includes(k));
         if (mute.length) fail(`the bubble showed a line that was not spoken: ${mute.join(' ')}`);
-        if (!heard.dropped.includes('t_stars_back')) fail('"t_stars_back" was not turned away: the conversation did not start before it');
+        if (heard.clips.some((c) => c.id === 't_stars_back')) fail('"t_stars_back" was said: the deer\'s shard has come after the search, nothing goes back to it');
         const n = await g((k) => window.__starts[k] ?? 0, probe.key);
         if (cutByTap) await page.waitForTimeout(1400); /* clock: audio */
         await tapOn('#bubble').catch((e) => fail(`the bubble cannot be tapped: ${why(e)}`));
@@ -2732,7 +2742,7 @@ async (ids) => {
         const after = await saved();
         if (after !== before) left.push(`the save changed: ${before} -> ${after}`);
         if (left.length) fail(left.join('; '));
-        console.log(`a talk right after the fifth star (${other.id}): asked by ${askedBy}; ${names.join(', ')} heard to the end, "t_stars_back" turned away; `
+        console.log(`a talk right after the fifth star (${other.id}): asked by ${askedBy}; ${names.join(', ')} heard to the end, no "t_stars_back"; `
           + `${probe.over ? 'the tap while it sounded NOT TRIED (over before it)' : 'a tap while it sounded cut it short, not started it anew'}; a tap on the bubble repeated "${probe.key}" once it was over; the closed task recorded nothing`);
         hurried = true;
       };
@@ -2744,10 +2754,10 @@ async (ids) => {
         const fail = (what) => { throw new Error(`fifth star: ${what}`); };
         const from = await g(() => { const n = window.__plays; __game.cheat(); return n; });
         const since = () => g((f) => window.__started.filter((a) => a.__n > f).map((a) => ({ id: window.__clip(a), ended: a.ended })), from);
-        await page.waitForFunction((f) => window.__started.some((a) => a.__n > f && window.__clip(a).startsWith('praise_')), from, { timeout: T(15000) }) /* clock: audio */
+        await page.waitForFunction((f) => window.__started.some((a) => a.__n > f && /^(praise_|npc_done)/.test(window.__clip(a))), from, { timeout: T(15000) }) /* clock: audio */
           .catch(async () => fail(`no praise was started after it (started since: ${(await since()).map((c) => c.id).join(' ') || 'nothing'})`));
         const clips = await since(), names = clips.map((c) => c.id).join(' ');
-        const five = clips.findIndex((c) => c.id === 'tap_5'), praised = clips.findIndex((c) => c.id.startsWith('praise_'));
+        const five = clips.findIndex((c) => c.id === 'tap_5'), praised = clips.findIndex((c) => /^(praise_|npc_done)/.test(c.id));   // the deer's chain ends in the search (A3c): its thanks come in place of the praise
         if (five < 0) fail(`"tap_5" was not started (started since the star: ${names})`);
         if (five > praised) fail(`the praise started before "tap_5" (${names})`);
         if (!clips[five].ended) fail(`"tap_5" was cut off before its end (started since the star: ${names})`);
@@ -2815,8 +2825,9 @@ async (ids) => {
         const fail = (what) => { throw new Error(`a shard during the search: ${what}`); };
         await holdAch();   // the block measures the silence, the decision on "go on" and the bubble after the shard
         const done = await g(() => ({ ...__game.save.worlds.fairy.quests }));
-        // a chain that ends in a task, not in a part hidden in the world (the unicorn's own tale)
-        const other = quests.find((x) => x.id !== q.id && x.last !== 'part' && (done[x.id] ?? 0) >= x.chain);
+        // a chain that ends in a task on the card or in the world's task panel: not in a part hidden in the world, and not in the
+        // butterflies (since A3c the unicorn's last step: its own count in the meadow, opened by its own scene, no card)
+        const other = quests.find((x) => x.id !== q.id && x.last !== 'part' && x.last !== 'butterflies' && (done[x.id] ?? 0) >= x.chain);
         if (!other) fail('no character with a finished quest ending in a task to talk to');
         await silence().catch(() => fail('the voice did not fall silent before the talk'));
         const was = await g(([id, last]) => {
@@ -3056,7 +3067,7 @@ async (ids) => {
             if (searchAfter.deer < 1) errors.push('the star search did not move the quest of the deer on');
             if (searchAfter.stars < searchBefore.stars + 3) errors.push(`the star search gave ${searchAfter.stars - searchBefore.stars} stars, not 3`);
             console.log('star search: "count" skill before', JSON.stringify(searchBefore.skills.count), 'after', JSON.stringify(searchAfter.skills.count));
-            if (hurried && !fifthHeard) await g(() => { __game.save.worlds.fairy.quests.deer = 0; });   // the second search, see fifthStar
+            if (hurried && !fifthHeard) await g(() => { __game.save.worlds.fairy.quests.deer = 0; __game.hud(); });   // the second search, see fifthStar (the counter of the shards follows the save)
           }
           if (await fanfareUp(`the chain of "${q.id}"`)) {
             await shot(`shard-${q.id}`);

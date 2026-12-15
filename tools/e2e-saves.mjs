@@ -227,6 +227,9 @@ export const OUT_OF_ORDER = { deer: 1 };
 const outOfOrder = (s) => { Object.assign(s.worlds.fairy.quests, OUT_OF_ORDER); return s; };
 /** The groups whose save is a game not in order (`outOfOrder`): world2 plays the queen, fairy-ep2 her crown. */
 export const NOT_IN_ORDER = ['world2', 'fairy-ep2'];
+// The cat's word of the finds grown again said today: the block "story" of finale talks to the queen, whose place has one of them
+// by it, and every talk there keeps the quiet the word waits for (the unicorn it used to talk to has none by it).
+const withRegrowTold = (s) => { s.worlds.fairy.regrow = { day: todayKey(), taken: [], told: true }; return s; };
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const fairiesDay = () => { const s = foxDone(); s.worlds.fairy.daily = todayKey(); return s; };
 /**
@@ -278,7 +281,7 @@ export const GROUPS = {
     // Six examples with mistakes (LEARN-11), so that the parents' section has more than its five hardest to show (PLAY-15):
     // addition and take away only - the deer's chain has neither, so none of them comes back in place of its steps.
     // A made-up name and a look of her own (not a new player's): the block "code" sees them come back through a code.
-    save: () => ({ ...played({ done: ['unicorn', 'fox', 'mushking', 'queen'], stars: 20, tasks: { count: 2, add: 1, sub: 2, compare: 2, series: 2, pattern: 1, memory: 1, classify: 1 } }),
+    save: () => withRegrowTold({ ...played({ done: ['unicorn', 'fox', 'mushking', 'queen'], stars: 20, tasks: { count: 2, add: 1, sub: 2, compare: 2, series: 2, pattern: 1, memory: 1, classify: 1 } }),
       name: 'Мірабелла', dress: '#5cc8ff', hair: '#f5d16b',
       hard: { n: 12, list: [['add:8+5', 3, 5], ['sub:13-6', 4, 4], ['add:7+6', 1, 9], ['sub:15-8', 2, 2], ['add:9+4', 2, 7], ['add:6+7', 1, 3]]
         .map(([k, e, at]) => ({ k, l: 3, e, c: 0, at })) } }),

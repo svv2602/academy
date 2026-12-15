@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { say, sfx, speaking, stopVoice } from '../../core/audio';
+import { say, sfx, stopVoice } from '../../core/audio';
 import type { Game } from '../../game/context';
 import type { Npc, WorldTask } from '../../game/world';
 import { t, tapKey, voiceText } from '../../ui/strings';
@@ -30,7 +30,7 @@ export interface StarSearch extends WorldTask {
 
 /** The search for the stars hidden around the deer (ARCH-05). Creates nothing until a search starts. */
 export function createStarSearch(g: Game, starGeo: THREE.BufferGeometry, starMat: THREE.Material): StarSearch {
-  const { scene, ground, hero, sparks, groundY, praise, rng } = g;
+  const { scene, ground, hero, sparks, groundY, rng } = g;
   const { caption, line, muted } = g.speech;
 
   const search: SearchState = { active: false, found: 0, idle: 0, items: [] as { mesh: THREE.Mesh; found: boolean }[] };
@@ -59,14 +59,13 @@ export function createStarSearch(g: Game, starGeo: THREE.BufferGeometry, starMat
   const searchText = () => `${muted() ? t('t_stars') + ' ' : ''}⭐ ${search.found} / 5`;
   const searchCaption = () => caption({ key: 't_stars', pri: 'task', hold: 0, speaker: '🦌', text: searchText() });
   /**
-   * `last` is the fifth number: the praise comes once it is said to the end. A conversation started at that moment
-   * cuts the number off (it is of the story's rank) and is not cut off in turn: the praise is left out then, and the
-   * planner turns "back to the deer" away (VOICE-03).
+   * `last` is the fifth number: the deer's chain ends with the search (A3c, 2026-12-15: its story left the chain), so its
+   * shard, thanks and card come once the number is said to the end - the thanks are of the story's rank and would cut
+   * it off. The search is over at once (no more stars to walk into); only the chain waits.
    */
   function finishSearch(last: Promise<void>) {
     search.active = false;
-    finished();
-    void last.then(() => (speaking() ? undefined : praise())).then(() => line('t_stars_back', 'hint', 6000));
+    void last.then(() => finished());
   }
 
   return {
@@ -94,7 +93,7 @@ export function createStarSearch(g: Game, starGeo: THREE.BufferGeometry, starMat
             // be turned away by a number of a higher rank.
             if (n < 5) { stopVoice(); void say(k, voiceText(k), 'story'); }
             searchCaption();
-            // The last number is heard to the end before the praise (see finishSearch).
+            // The last number is heard to the end before the shard (see finishSearch).
             if (n === 5) { stopVoice(); finishSearch(say(k, voiceText(k), 'story')); }
           }
         }
