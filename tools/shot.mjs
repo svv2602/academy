@@ -1659,6 +1659,18 @@ try {
             await shot(`${name}a`);
             await g(() => __game.story.hold(null));
             if (i === 0) {
+              // Esc while its line sounds (the customer's «Esc + касання», 2026-12-15) cuts the line only: the scene goes on,
+              // the frame stays on screen with its subtitle and waits for the tap, the voice is silent
+              await gameFor(() => __game.story.log.at(-1)?.lineAt != null, null, 10).catch(() => storyFail(`${id}: the line of the first frame did not start`));
+              if (await g(() => window.__started.some((a) => !a.paused && !a.ended))) {
+                await page.keyboard.press('Escape');
+                await gameSeconds(0.3);
+                const e = await storyNow(), live = await g(() => window.__started.filter((a) => !a.paused && !a.ended).map(window.__clip));
+                if (!e.on || e.i !== 0) storyFail(`${id}: Esc while the line sounded ${e.on ? `went on to frame ${e.i + 1}` : 'closed the scene'}`);
+                if (!e.sub) storyFail(`${id}: Esc while the line sounded took its subtitle away`);
+                if (live.length) storyFail(`${id}: Esc did not stop the voice (${live.join(' ')})`);
+                console.log(`the cut-scenes: ${id} 1: Esc cut the line, the frame and its subtitle stay`);
+              } else console.log(`the cut-scenes: ${id} 1: Esc while the line sounds NOT TRIED (over before it)`);
               // the first pass to its end, in the scene's own time (frames of at most 0.05 s, as the game's): its line, then the frame stands still until the tap
               await gameFor(() => __game.story.elapsed >= __game.story.pass - 1e-6, null, 40)
                 .catch(() => storyFail(`${id}: the pass of the first frame did not end`));
