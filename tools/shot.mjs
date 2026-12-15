@@ -9546,7 +9546,9 @@ async (ids) => {
       const count = (ids) => { const n = {}; for (const id of ids) n[id] = (n[id] ?? 0) + 1; return Object.entries(n).map(([id, k]) => `${id} x${k}`).join(' ') || 'none'; };
       console.log(`words of events that waited for a quiet moment: ${later.waited.length} (${count(later.waited)}); said after the wait: ${later.said.length}; waited too long: ${count(later.expired)}; crowded out: ${count(later.crowded)}; their subject over: ${count(later.stale ?? [])}; left in a world: ${count(later.cleared)}`);
       const blockAt = (i, col) => since.filter((m) => m[col] <= i).pop()?.[0] ?? 'before the first block';
-      const unsaid = [...later.expired.map((id, i) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
+      // a word asked again as long as she stays near its subject (regrow_hi) may wait out its life once and be said by its next asking:
+      // it is never said only when no asking of it was
+      const unsaid = [...later.expired.map((id, i) => [id, i]).filter(([id]) => !later.said.includes(id)).map(([id, i]) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
       if (unsaid.length) errors.push(`words of events never said: ${unsaid.join('; ')}`);
       if (lost.length) errors.push(`the planner turned away lines the scenario gives no reason for: ${lost.map((id) => `${id} (in the block "${blockOf(id)}")`).join(' ')}`);
       if (voice.synth.length) errors.push(`no recorded clip for: ${voice.synth.join(' ')} (python3 tools/gen_voice.py)`);

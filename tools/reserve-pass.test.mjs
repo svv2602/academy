@@ -20,8 +20,8 @@ function report() {
     { id: 'final', kind: 'finale', how: 'act' },
   ];
   return { world: RESERVE, size: 'mobile', online: true, need: readNeed(NEED).label, items, order: items.filter((i) => i.kind !== 'part').map((i) => i.id),
-    worldTasks: ['burmylo 1', 'leleka 1', 'povilna 1 feeding 1', 'povilna 1 feeding 2', 'povilna 1', 'kovzanchyk 1'],
-    worldSkills: { ...WORLD_SKILLS, 'povilna 1 feeding 1': 'time', 'povilna 1 feeding 2': 'time' }, skipped: 'late', late: [], heard: grey.reserveSpoken().filter((k) => !grey.LATE_LINES.includes(k)).map((k) => `reserve/${k}`) };
+    worldTasks: ['burmylo 1', 'leleka 0', 'povilna 0 feeding 1', 'povilna 0 feeding 2', 'povilna 0', 'kovzanchyk 0'],
+    worldSkills: { ...WORLD_SKILLS, 'povilna 0 feeding 1': 'time', 'povilna 0 feeding 2': 'time' }, skipped: 'late', late: [], heard: grey.reserveSpoken().filter((k) => !grey.LATE_LINES.includes(k)).map((k) => `reserve/${k}`) };
 }
 
 describe('tools/reserve-pass.mjs', () => {
@@ -48,10 +48,10 @@ describe('tools/reserve-pass.mjs', () => {
   it('says what is missing: a task in the world written to another skill, the late steps not left to their part', () => {
     expect(passProblems(null)).toHaveLength(1);
     const r = report();
-    r.worldSkills = { ...r.worldSkills, 'povilna 1': 'add' };
+    r.worldSkills = { ...r.worldSkills, 'povilna 0': 'add' };
     delete r.skipped;
     expect(passProblems(r)).toEqual([
-      'the task in the world "povilna 1" recorded the skill "add", "time" expected',
+      'the task in the world "povilna 0" recorded the skill "add", "time" expected',
       'the walkthrough did not leave the late steps to the part "reserve-late" (E2E_WORLD_SKIP=late)',
     ]);
   });

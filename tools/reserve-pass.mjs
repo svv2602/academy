@@ -18,9 +18,9 @@ export const SECRETS = ['reserve_chest', 'aurora', 'nest_cam', 'oasis_mirage'];
 /**
  * The tasks played in the reserve ("<character> <step>") and the skill each records (src/worlds/reserve/index.ts
  * LATER_IN_WORLD): Burmylo's tracks - «Класифікація», Leleka's scales - the measures, Babtsia Povilna's feeding clock -
- * «Час» (its last task; the two before it are met as "povilna 1 feeding <n>"), Kovzanchyk's rink - none (WorldDef.noSkill).
+ * «Час» (its last task; the two before it are met as "povilna 0 feeding <n>"), Kovzanchyk's rink - none (WorldDef.noSkill).
  */
-export const WORLD_SKILLS = { 'burmylo 1': 'classify', 'leleka 1': 'measure', 'povilna 1': 'time', 'kovzanchyk 1': null };
+export const WORLD_SKILLS = { 'burmylo 1': 'classify', 'leleka 0': 'measure', 'povilna 0': 'time', 'kovzanchyk 0': null };
 
 /** The limit of the walkthrough: E2E_RUN_TIMEOUT_MS when it is set (a run asks its own), PASS_TIMEOUT_MS else. */
 export function passTimeoutMs(env) {

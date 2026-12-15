@@ -32,7 +32,7 @@ describe('tools/forest-pass.mjs', () => {
     const flags = Object.fromEntries([...src.matchAll(/(\w+_FLAG) = '(\w+)'/g)].map((m) => [m[1], m[2]]));
     const list = /FOREST_SECRETS = \[([^\]]*)\]/.exec(src)[1].split(',').map((x) => flags[x.trim()]);
     expect(SECRETS).toEqual(list);
-    expect(WORLD_SKILLS).toEqual({ 'mudrena 1': 'series' });
+    expect(WORLD_SKILLS).toEqual({ 'mudrena 0': 'series' });
   });
 
   it('says what is missing: no report, the owlet not found, a secret not found, a leaf not in the description, the steps not played or written to another skill', () => {
@@ -40,14 +40,14 @@ describe('tools/forest-pass.mjs', () => {
     const r = report();
     r.items = r.items.filter((i) => i.id !== 'leaf_maze' && i.kind !== 'pet');
     r.order = r.order.filter((id) => id !== 'ring' && id !== 'pet');
-    r.worldSkills = { 'mudrena 1': 'count' };
+    r.worldSkills = { 'mudrena 0': 'count' };
     expect(passProblems(r)).toEqual([
       'no item of kind "pet" was done by the pass',
       'the description has 1 part(s) of the artifact in the world, 2 expected',
       'the secret "ring" was not found by the pass',
-      'the task in the world "mudrena 1" recorded the skill "count", "series" expected',
+      'the task in the world "mudrena 0" recorded the skill "count", "series" expected',
     ]);
-    expect(passProblems({ ...report(), worldTasks: [] }).join('; ')).toContain('the task in the world "mudrena 1" was not played by the pass');
+    expect(passProblems({ ...report(), worldTasks: [] }).join('; ')).toContain('the task in the world "mudrena 0" was not played by the pass');
     // the cutscenes are the template's: a pass that skipped them is not the forest played whole
     expect(passProblems({ ...report(), order: report().order.filter((id) => !id.startsWith('story_')) })).toEqual(['no item of kind "scene" was done by the pass']);
     // a description checked against a grey build's lesser numbers is not enough for a published world

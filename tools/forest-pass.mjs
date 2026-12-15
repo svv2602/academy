@@ -22,7 +22,7 @@ export const PARTS_IN_WORLD = 2;
 /** The forest's secrets (src/worlds/forest/secrets.ts FOREST_SECRETS). */
 export const SECRETS = ['cave', 'bounce', 'fireflies', 'ring', 'roots', 'hollow'];
 /** The task played in the forest (by "<character> <step>") and the skill it records: Mudrena's steps to her hollow (WORLD-16). */
-export const WORLD_SKILLS = { 'mudrena 1': 'series' };
+export const WORLD_SKILLS = { 'mudrena 0': 'series' };
 
 /**
  * The limit of the forest's walkthrough in tools/worlds.mjs, ms: the sea's (tools/sea-pass.mjs PASS_TIMEOUT_MS), a world of

@@ -44,12 +44,12 @@ describe('tools/sweet-pass.mjs', () => {
     const r = report();
     r.order = r.order.filter((x) => x !== 'lemonade');
     r.items = r.items.filter((i) => i.id !== 'ruby_mill');
-    r.worldTasks = ['imbir 1', 'tyanuchka 1'];
-    r.worldSkills = { 'imbir 1': null, 'tyanuchka 1': 'count' };
+    r.worldTasks = ['imbir 0', 'tyanuchka 0'];
+    r.worldSkills = { 'imbir 0': null, 'tyanuchka 0': 'count' };
     expect(passProblems(r)).toEqual([
       'the description has 1 part(s) of the artifact in the world, 2 expected',
       'the secret "lemonade" was not found by the pass',
-      'the task in the world "tyanuchka 1" recorded the skill "count", "compare" expected',
+      'the task in the world "tyanuchka 0" recorded the skill "count", "compare" expected',
       'the task in the world "kakao 0" was not played by the pass',
     ]);
   });

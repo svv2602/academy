@@ -2156,9 +2156,11 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       const start = async () => {
         await page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) });
         await until(() => typeof window.__game?.travel === 'function' && __game.time > 0, null, 'no window.__game.travel - the game does not show the change of world with ?debug', 30000);
+        // a save whose chain is done earns «first shard» at the first stop point (A3c ended the deer's chain with its search): the scene is not what this part tries
+        await g(() => __game.ach.hold());
         await page.click('#play');
         await passPrologue(page, T);
-        await until(() => { if (__game.story?.active) { __game.story.skip(); return false; } if (__game.flyoverPlayer?.active) { __game.flyoverPlayer.skip(); return false; } return !__game.busy && !__game.story?.active; }, null, 'the game stayed busy after "Play"');
+        await until(() => { if (__game.story?.active) { __game.story.skip(); return false; } if (__game.flyoverPlayer?.active) { __game.flyoverPlayer.skip(); return false; } return !__game.busy && !__game.story?.active; }, null, 'the game stayed busy after "Play"').catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await g(() => ({ busy: __game.busy, story: !!__game.story?.active, fly: !!__game.flyoverPlayer?.active, line: __game.line, intro: __game.intro, panel: [...document.querySelectorAll('.panel,.card,#fanfare,#overlay')].filter((e) => !e.classList.contains('hidden') && e.offsetParent).map((e) => e.id || e.className).slice(0, 5) })).catch(() => 'no state'))}`); });
       };
       /** No line sounds (the cat's first hint said out): a hint said over one ("need_net" of a refusal) is turned away. */
       const quiet = () => until(() => !__game.speaking, null, 'a line still sounds after 60 s');
