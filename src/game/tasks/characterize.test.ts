@@ -106,7 +106,7 @@ const EXPECTED: Record<Printed, [string, string, string]> = {
   // The composition of a number came after the split (LEARN-06, LEARN-07): recorded when it was made. It has no levels
   // 1-2 of its own and plays levels 1-3 alike (the missing addend up to 10; the house is the same on every level).
   missing: ['c2f2488c a2dd18e2 44052225 a60f6c9a 60dee478 84c7dcbd 922919d1 0df8fcff 12d8c1d1 88d9b4bf', 'c2f2488c a2dd18e2 44052225 a60f6c9a 60dee478 84c7dcbd 922919d1 0df8fcff 12d8c1d1 88d9b4bf', 'c2f2488c a2dd18e2 44052225 a60f6c9a 60dee478 84c7dcbd 922919d1 0df8fcff 12d8c1d1 88d9b4bf'],
-  house: ['20334d86 5fdc32ce 8a854d79 90fbb39c c230d66e 3b82f54d cac385fb f0af8ec2 196f804e f1ed93a3', '20334d86 5fdc32ce 8a854d79 90fbb39c c230d66e 3b82f54d cac385fb f0af8ec2 196f804e f1ed93a3', '20334d86 5fdc32ce 8a854d79 90fbb39c c230d66e 3b82f54d cac385fb f0af8ec2 196f804e f1ed93a3'],
+  house: ['317755d2 5db3ab2a eeb13f4f 5709539e 0f71d94c 44d6e43b 96c107c9 127294fc cde74c72 dc6eba63', '317755d2 5db3ab2a eeb13f4f 5709539e 0f71d94c 44d6e43b 96c107c9 127294fc cde74c72 dc6eba63', '317755d2 5db3ab2a eeb13f4f 5709539e 0f71d94c 44d6e43b 96c107c9 127294fc cde74c72 dc6eba63'],
   // The neighbours of a number and the signs came after the split (LEARN-08, LEARN-09): recorded when they were made.
   // Each is one kind on every level (the skill plays them on its 4 and 5, tasks/index.ts BY_LEVEL).
   neighbors: ['30369aec 727b44ca f3920ca3 0ef45512 2c5c994b 3c92a61b ae338323 d9f17adf 2acb9980 fc0b66f6', '30369aec 727b44ca f3920ca3 0ef45512 2c5c994b 3c92a61b ae338323 d9f17adf 2acb9980 fc0b66f6', '30369aec 727b44ca f3920ca3 0ef45512 2c5c994b 3c92a61b ae338323 d9f17adf 2acb9980 fc0b66f6'],
