@@ -73,20 +73,15 @@ describe('the page «Рецепти» of the book', () => {
   });
 });
 
-describe('the satchel\'s page by the collections (PLAY-61)', () => {
-  const pages = () => [...document.querySelectorAll<HTMLElement>('#collectPages button')].map((b) => b.dataset.page);
-  it('none before she has it; then a fourth page 🎒 and the four two by two; not worn - ✕ chosen, the line asks to pick', () => {
+describe('the pages of the collections after the satchel went (2026-12-15)', () => {
+  it('a save that still owns the satchel gets the three pages and no fourth; the old page is not offered', () => {
     const s = inWorlds('fairy');
-    open(s);
-    expect([pages(), $('collectPages').classList.contains('pairs')]).toEqual([['sets', 'recipes', 'strong'], false]);
-    book.bookView(false, s);
     s.owned = ['satchel'];
+    s.satchelFind = 'acorn';
+    s.gear = { ...s.gear, side: 'satchel' } as typeof s.gear;
     open(s);
-    expect([pages(), $('collectPages').classList.contains('pairs')]).toEqual([['sets', 'recipes', 'strong', 'satchel'], true]);
-    q('#collectPages [data-page=satchel]').click();
-    expect([$('satchel').classList.contains('hidden'), $('collect').classList.contains('hidden')]).toEqual([false, true]);
-    expect(q('#satchel [data-kind=none]').classList.contains('sel')).toBe(true);
-    expect($('collectSay').textContent).toBe('Обери знахідку для рюкзака');
+    expect([...document.querySelectorAll<HTMLElement>('#collectPages button')].map((b) => b.dataset.page)).toEqual(['sets', 'recipes', 'strong']);
+    expect(document.getElementById('satchel')).toBeNull();
   });
 });
 

@@ -34,7 +34,6 @@ import { say } from '../core/audio';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { pipOpen, renderMap, renderNotes, renderWords, wordbookState, wordbookView, wordsLeft, wordsOpened } from './wordbook';
 import { changedCount, changesOf, type Change } from '../game/changes';
-import { chooseSatchel, hasSatchel, satchelFindOf, satchelKinds, satchelWorn, wearSatchelNow } from '../game/satchel';
 import { dayKey } from '../game/playtime';
 import { createRng } from '../core/rng';
 import { riddleExample } from '../game/tasks/riddle';
@@ -155,7 +154,7 @@ const lit = (key: string) => (isNew(key) ? ' new' : '');
 /**
  * What the book shows, a key a thing (./book-new.ts): the achievements, the pets, the shelf (artifacts back, the chains
  * done of the world played), the changes in the worlds, the stories solved, the world played's secrets, finds and
- * picture, the special finds, the recipes brewed, the satchel, the words. Read from the save and the world played now.
+ * picture, the special finds, the recipes brewed, the words. Read from the save and the world played now.
  */
 export function bookThings(save: Save, world: WorldEntry | null = achGame?.world ?? null, ws: WorldState | null = achGame?.ws ?? null): BookThing[] {
   const out: BookThing[] = [];
@@ -191,7 +190,6 @@ export function bookThings(save: Save, world: WorldEntry | null = achGame?.world
   const want = wishedPotions(save) as readonly string[];
   const wish = shownRecipes(save).find((r) => !r.makes && want.includes(r.gives));
   if (wish) out.push({ key: `wish:${wish.id}`, tab: 'collect', page: 'recipes' });
-  if (hasSatchel(save)) out.push({ key: 'satchel', tab: 'collect', page: 'satchel' });
   for (const w of save.words) out.push({ key: `word:${w}`, tab: 'words' });
   return out;
 }
@@ -535,22 +533,18 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
  * cauldron (the customer's word of 2026-11-28: a page of the book), two buttons by the page. A second page and not an
  * eighth tab: seven tabs and the scenes again fill the row of a phone held flat (844x390).
  */
-let collectPage: 'sets' | 'recipes' | 'strong' | 'satchel' = 'sets';
+let collectPage: 'sets' | 'recipes' | 'strong' = 'sets';
 /** What the walkthrough reads of the tab of the collections (?debug). */
 export const collectState = { page: () => collectPage };
 
 function renderCollectPages(save: Save, persist: () => void) {
   const box = $('collectPages');
   box.innerHTML = '';
-  // the satchel's page (PLAY-61): once she has it
-  const satchel = hasSatchel(save);
-  if (collectPage === 'satchel' && !satchel) collectPage = 'sets';
   // the strong recipes (PLAY-41) on a page of their own: fifteen recipes on one page ran into its line on a phone held flat
   const strong = shownRecipes(save).some((r) => r.makes);
   if (collectPage === 'strong' && !strong) collectPage = 'recipes';
   type Page = typeof collectPage;
-  const pages: [Page, string, string][] = [['sets', '🦋', t('book_collect_t')], ['recipes', '📜', t('book_recipes_t')], ...(strong ? [['strong', '📜<sup class="x3">×3</sup>', `${t('book_recipes_t')} ×3`] as [Page, string, string]] : []),
-    ...(satchel ? [['satchel', '🎒', t('satchel_t')] as [Page, string, string]] : [])];
+  const pages: [Page, string, string][] = [['sets', '🦋', t('book_collect_t')], ['recipes', '📜', t('book_recipes_t')], ...(strong ? [['strong', '📜<sup class="x3">×3</sup>', `${t('book_recipes_t')} ×3`] as [Page, string, string]] : []),];
   for (const [id, icon, label] of pages) {
     const b = button(id === collectPage ? 'sel' : '', icon, () => { collectPage = id; renderProfile(save); });
     b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
@@ -560,29 +554,7 @@ function renderCollectPages(save: Save, persist: () => void) {
   box.classList.toggle('pairs', pages.length > 3);
   $('collect').classList.toggle('hidden', collectPage !== 'sets');
   $('recipes').classList.toggle('hidden', collectPage !== 'recipes' && collectPage !== 'strong');
-  $('satchel').classList.toggle('hidden', collectPage !== 'satchel');
   if (collectPage === 'recipes' || collectPage === 'strong') renderRecipes(save, collectPage === 'strong');
-  if (collectPage === 'satchel') renderSatchel(save, persist);
-}
-
-/**
- * The satchel's page (PLAY-61, src/game/satchel.ts): a tile a kind she may put on its flap - the one on it marked while
- * she wears it - and ✕ to take it off; a tap chooses and the heroine wears it at once. The line under them tells which.
- */
-function renderSatchel(save: Save, persist: () => void) {
-  const box = $('satchel');
-  box.innerHTML = '';
-  const now = satchelWorn(save) ? satchelFindOf(save) : null;
-  const pick = (k: CollectKind | null) => { if (chooseSatchel(save, k)) { persist(); wearSatchelNow(); } renderSatchel(save, persist); };
-  for (const k of satchelKinds(save)) {
-    const name = t(`collect_${k}` as Key), b = button('tile sat' + (k === now ? ' got sel' : ''), `<span class="ic">${findIcon(k)}</span>`, () => pick(k));
-    b.dataset.kind = k; b.setAttribute('aria-label', name); b.title = name;
-    box.appendChild(b);
-  }
-  const off = button('tile sat off' + (satchelWorn(save) ? '' : ' sel'), '<span class="ic">✕</span>', () => pick(null));
-  off.dataset.kind = 'none'; off.setAttribute('aria-label', t('satchel_off')); off.title = t('satchel_off');
-  box.appendChild(off);
-  $('collectSay').textContent = now ? tf('satchel_on', { name: t(`collect_${now}` as Key) }) : t('satchel_pick');
 }
 
 /**

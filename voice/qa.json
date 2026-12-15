@@ -5372,14 +5372,6 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "satchel_got": {
-  "text": "Тепер у тебе є рюкзак для улюбленої знахідки!",
-  "heard": "Тепер у тебе є рюкзак для улюбленої знахідки.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "niche_half": {
   "text": "Половинка ключика! А де друга?",
   "heard": "Половинка ключика, а де друга?",

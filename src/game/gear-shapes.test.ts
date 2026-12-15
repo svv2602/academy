@@ -14,7 +14,7 @@ const tris = (o: THREE.Object3D) => {
 
 describe('the things built by code (the gifts of a trade, PLAY-28)', () => {
   it('are the seven gifts and the five of the garden, each a thing of the heroine or of a pet hung under a bone (the head, her right hand; the owlet\'s scarf and Bulchik\'s of the body)', () => {
-    expect(Object.keys(BUILT).sort()).toEqual(['acorn_cap', 'bulchik_coral_necklace', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown', 'key_clip', 'mushroom_hat', 'owlet_berry_beret', 'owlet_leaf_scarf', 'satchel', 'shell_tiara', 'sugar_wreath', 'wand_cloudpeach', 'wand_firefly', 'wand_seaberry', 'wings_caramel', 'wings_cloud', 'wings_fin', 'wings_leaf']);
+    expect(Object.keys(BUILT).sort()).toEqual(['acorn_cap', 'bulchik_coral_necklace', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown', 'key_clip', 'mushroom_hat', 'owlet_berry_beret', 'owlet_leaf_scarf', 'shell_tiara', 'sugar_wreath', 'wand_cloudpeach', 'wand_firefly', 'wand_seaberry', 'wings_caramel', 'wings_cloud', 'wings_fin', 'wings_leaf']);
     for (const id of ['fairy_flower_clip', 'sugar_wreath', 'key_clip'] as const) { expect(GEAR[id]).toEqual({ slot: 'head', bone: 'Head' }); expect(MODEL_IDS).toContain(id); }
     for (const id of ['wand_seaberry', 'wand_cloudpeach', 'wand_firefly'] as const) { expect(GEAR[id]).toEqual({ slot: 'wand', bone: 'hand_r' }); expect(MODEL_IDS).toContain(id); }
     expect(PET_GEAR.owlet_berry_beret).toEqual({ pet: 'owlet', bone: 'Head' });
@@ -31,8 +31,7 @@ describe('the things built by code (the gifts of a trade, PLAY-28)', () => {
   });
 
   it('are a mesh a material, of the style\'s materials, casting a shadow, under 1000 triangles', () => {
-    // the satchel is one mesh coloured by vertex, with no shadow - its own test below
-    for (const [id, build] of Object.entries(BUILT).filter(([id]) => id !== 'satchel' && !id.startsWith('wings_'))) {
+    for (const [id, build] of Object.entries(BUILT).filter(([id]) => !id.startsWith('wings_'))) {
       const g = build(), meshes = g.children as THREE.Mesh[];
       expect(g.name).toBe(id);
       expect(new Set(meshes.map((m) => m.material)).size, id).toBe(meshes.length);

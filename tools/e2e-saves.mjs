@@ -50,7 +50,6 @@ export const BLOCKS = [
   'doze',           // the explorer's key (PLAY-36): the fairies done, little explored - the cat's word, the row, the lead; the forest's arch dozing in the hub; half - it wakes; all - the gold frame, the book, «Дослідниця»
   'mystery',        // the mysterious stars: the line of the day, a star's task - a mistake, closed and it stays, solved for 3 stars; the next day other places
   'collect',        // the collections: each of the six ways to take a find once, a whole set for 5 more, the page of the book
-  'satchel',        // the satchel given by that whole set, worn with its kind; its page in the book: another kind, off, on, both languages (PLAY-61)
   'regrow',         // the finds grown again (PLAY-40): 5-6 a day, the cat's word near one, taken into the stash alone, others the next day
   'special',        // the special find of the day (PLAY-41): the days let go for the block, the clover's day, the cat's words, the stash and the flag
   'daytime',        // the time of day (src/game/daytime.ts): the morning and the evening where she stands, a picture each, no draw more than noon, noon again
@@ -420,7 +419,7 @@ export const GROUPS = {
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
   // The finds grown again and the special find of the day follow them.
-  collect: { save: () => unicornDone(), friends: [], blocks: ['collect', 'satchel', 'regrow', 'special'], ach: ['first_shard', 'first_task'] },
+  collect: { save: () => unicornDone(), friends: [], blocks: ['collect', 'regrow', 'special'], ach: ['first_shard', 'first_task'] },
   // The tasks in breadth (LEARN-27), the harder example she may ask for (LEARN-28) and the picture lost, a piece of their
   // own from the save of collect (2026-12-06): with them collect came to 1207-1230 s of its 1800 in five gates (67-68 %,
   // past the 60 % of TRY_LIMITS), the block collect alone 564-602 s of it on desktop and desktop-tall, these three

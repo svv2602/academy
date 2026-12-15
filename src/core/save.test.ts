@@ -925,8 +925,7 @@ describe('version 3 moves to version 4: "logic" split, a level fixed per skill, 
         compose: { level: 3, streak: 0, tasks: 0, first: 0, errors: 0 } },
       fixed: { count: 0, add: 0, sub: 0, compare: 0, series: 0, pattern: 0, memory: 0, classify: 0, compose: 0, ...V5_FIXED },
       playMinutes: {}, hard: { n: 0, list: [] },
-      // a stored gear without the satchel's slot gets its default (PLAY-61), the rest as it was
-      gear: { ...rest.gear, side: null },
+      gear: rest.gear,
     };
   }
 
@@ -1947,5 +1946,18 @@ describe('the seasons chosen by the parent and the map of the year (save.season,
     const y = load({ year: { stickers: { 'fairy:winter': true, 'fairy:winter2': true, 'Fairy:winter': true, 'sea:autumn': 1 }, said: { 'hub:spring': true }, other: {} } }).year;
     expect(y).toEqual({ stickers: { 'fairy:winter': true }, said: { 'hub:spring': true } });
     expect(load({ year: 'x' }).year).toEqual({});
+  });
+});
+
+describe('what the shops and the satchel left in a save (taken out 2026-12-15)', () => {
+  it('a save with the deal, the finds bought, the satchel worn and given still opens; the rest is as it was, nothing of it worn', () => {
+    const old = {
+      ...defaultSave(), stars: 77, owned: ['satchel', 'crown'], satchelFind: 'acorn', findBuy: { day: '2026-12-01', n: 3 }, deal: { day: '2026-12-01', id: 'crown' },
+      gear: { head: 'crown', wand: null, wings: 'wings_petals', trail: null, side: 'satchel' },
+    };
+    storage.setItem(KEY, JSON.stringify(old));
+    const s = loadSave();
+    expect(storage.data.has('amw-save-damaged')).toBe(false);
+    expect([s.stars, s.owned, s.gear.head, s.gear.wings]).toEqual([77, ['satchel', 'crown'], 'crown', 'wings_petals']);
   });
 });

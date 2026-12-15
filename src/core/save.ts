@@ -454,8 +454,8 @@ export const BREAK_DEFAULT = 20;
 export const HINTS = ['world', 'always', 'asked'] as const;
 export type HintsChoice = (typeof HINTS)[number];
 
-/** `side` - the satchel (PLAY-61), added without a new version: a stored gear without it gets null. */
-export interface Gear { head: string | null; wand: string | null; wings: string | null; trail: string | null; side: string | null }
+/** A stored gear may still carry `side` (the satchel, taken out 2026-12-15): it is read and written back as it was, nothing wears it. */
+export interface Gear { head: string | null; wand: string | null; wings: string | null; trail: string | null }
 
 /**
  * One example with mistakes: `k` the example (`add:8+5`, `sub:13-6`, `missing:3+?=7`), `l` the level it was given on,
@@ -573,7 +573,7 @@ export function defaultSave(): Save {
     stars: 0,
     skills: Object.fromEntries(SKILL_IDS.map((s) => [s, { level: startLevel(s), streak: 0, tasks: 0, first: 0, errors: 0 }])),
     fixed: Object.fromEntries(SKILL_IDS.map((s) => [s, 0])), playMinutes: {}, hard: { n: 0, list: [] },
-    owned: [], gear: { head: null, wand: null, wings: 'wings_petals', trail: null, side: null }, wingColor: WING_COLOR, achievements: {},
+    owned: [], gear: { head: null, wand: null, wings: 'wings_petals', trail: null }, wingColor: WING_COLOR, achievements: {},
     recent: [], pip: { met: false, pieces: [], cap: 'purple' }, notes: [], words: [],
     shares: Object.fromEntries(SUBJECTS.map((k) => [k, 1])) as Record<Subject, Share>, english: true,
     vol: { music: 0.5, sfx: 0.8, voice: 1 },

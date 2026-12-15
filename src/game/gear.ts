@@ -2,12 +2,11 @@ import * as THREE from 'three';
 import type { Feet } from './hero-feet';
 import { gltf, type Rig } from '../core/assets';
 import type { Sparks } from './fx';
-import { BUILT, SATCHEL_MESH, satchelGeometry } from './gear-shapes';
-import type { CollectKind } from './collections';
+import { BUILT } from './gear-shapes';
 import { HAT_FLOOR } from './hero-tint';
 
 /** Where an item is worn on the heroine (PLAY-04, PLAY-05). Each slot holds one item or none. */
-export type GearSlot = 'head' | 'wand' | 'wings' | 'trail' | 'side';
+export type GearSlot = 'head' | 'wand' | 'wings' | 'trail';
 
 /** The items of the first shop and of the looks, and the bone that carries each modelled one (shared ids of the shop, the save and the screen). */
 export const GEAR = {
@@ -47,11 +46,6 @@ export const GEAR = {
   wings_petals: { slot: 'wings', bone: null },
   /** Sparkles behind the walking heroine, from the shared burst pool: no model, no draw call of its own. */
   trail_sparkle: { slot: 'trail', bone: null },
-  /**
-   * The satchel on her side, her favourite find on its flap (PLAY-61, src/game/satchel.ts): given, never sold; on the belt
-   * at her waist (./gear-shapes.ts SATCHEL), one mesh, no shadow.
-   */
-  satchel: { slot: 'side', bone: 'spine_01' },
 } as const satisfies Record<string, { slot: GearSlot; bone: string | null }>;
 
 export type GearId = keyof typeof GEAR;
@@ -63,7 +57,7 @@ export type ModelId = { [K in GearId]: (typeof GEAR)[K]['bone'] extends string ?
 export const MODEL_IDS = (Object.keys(GEAR) as GearId[]).filter((id) => GEAR[id].bone !== null) as ModelId[];
 
 /** What the heroine wears when nothing has been chosen: the petals, nothing else (she looks as she always did). */
-export const DEFAULT_GEAR: Readonly<Record<GearSlot, GearId | null>> = { head: null, wand: null, wings: 'wings_petals', trail: null, side: null };
+export const DEFAULT_GEAR: Readonly<Record<GearSlot, GearId | null>> = { head: null, wand: null, wings: 'wings_petals', trail: null };
 
 /**
  * The items are modelled on the heroine before 2026-12-12 (hero/child.glb, 1.2 m; tools/items/items.py, ./gear-shapes.ts):
@@ -87,8 +81,6 @@ export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number,
   crown: { at: [0, -0.02, -0.01], shown: 0.9 }, wizard_hat: { at: [0, -0.06, 0] }, wizard_cap: { at: [0, -0.05, 0] },
   acorn_cap: { at: [0, -0.02, 0] }, mushroom_hat: { at: [0, -0.02, 0] },
   wreath: { size: 0.9 }, sugar_wreath: { size: 0.9 }, feather_crown: { size: 0.9, shown: 0.9 }, shell_tiara: { size: 0.9 }, tiara: { size: 0.9 },
-  // the satchel out of her wide skirt, at her waist
-  satchel: { at: [0.05, 0.03, -0.03] },
 };
 /**
  * The things on her head that stand on top of it - hats, crowns, wreaths: kept upright as her root stands, not leant
@@ -379,17 +371,12 @@ export interface Gear {
   readonly parts: GearModels;
   /** After the heroine has moved: the wings beat (the butterfly's, the worlds'; fast in the air), the trail sparkles while she walks. */
   update(time: number, grounded: boolean): void;
-  /** The find on the satchel's flap (PLAY-61): a kind of find, or null - an empty flap. */
-  setFind(kind: CollectKind | null): void;
-  /** The find on the satchel's flap now. */
-  readonly find: CollectKind | null;
 }
 
 /**
- * What the water hides while she swims (R86): the wand would go into her face, the petals stand across her body; the
- * satchel would stand out of her swimming pose (PLAY-61, the lead's «в воде прятать — да» of 2026-12-04).
+ * What the water hides while she swims (R86): the wand would go into her face, the petals stand across her body.
  */
-const wetHidden = (id: GearId | null) => id === 'wings_petals' || (id !== null && (GEAR[id].slot === 'wand' || GEAR[id].slot === 'side'));
+const wetHidden = (id: GearId | null) => id === 'wings_petals' || (id !== null && GEAR[id].slot === 'wand');
 
 /**
  * The heroine's items (PLAY-04, PLAY-05): `petals` are her procedural wings, shown while `wings_petals` is worn;
@@ -407,11 +394,6 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
   };
   for (const id of MODEL_IDS) parts[id].object.visible = false;
   show('wings_petals', true);
-  // the satchel: one mesh with no shadow of its own (+1 draw, not 2), its find changed on it
-  const satchel = parts.satchel.object.getObjectByName(SATCHEL_MESH) as THREE.Mesh;
-  satchel.castShadow = false;
-  let find: CollectKind | null = null;
-
   // the wings that beat: every pair whose halves are `wing_l` and `wing_r` (the butterfly's model, the worlds' built ones)
   const beating = new Map<GearId, { node: THREE.Object3D; side: number }[]>();
   for (const id of MODEL_IDS) {
@@ -467,14 +449,6 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
 
   return {
     parts,
-    get find() { return find; },
-    setFind(kind) {
-      if (kind === find) return;
-      const old = satchel.geometry;
-      satchel.geometry = satchelGeometry(kind);
-      old.dispose();
-      find = kind;
-    },
     get: (slot) => worn[slot],
     get color() { return color; },
     tint(c) {
@@ -496,7 +470,7 @@ export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'>; hairOn?(): 
       rig.feet?.update(time, grounded);    // the winged shoes' wings beat (./hero-feet.ts)
       fitHair();
       fitCoat();
-      if (water() !== wet) { wet = !wet; for (const slot of ['wand', 'wings', 'side'] as const) show(worn[slot], true); }
+      if (water() !== wet) { wet = !wet; for (const slot of ['wand', 'wings'] as const) show(worn[slot], true); }
       const dt = lastTime < 0 ? 0 : Math.min(0.1, time - lastTime);
       lastTime = time;
       const pair = worn.wings ? beating.get(worn.wings) : undefined;

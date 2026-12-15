@@ -25,7 +25,6 @@ import { iconHtml, setSignText, signHtml } from './icons';
 import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
-import { wearSatchel } from '../game/satchel';
 import { DRESSES, HAIRDOS, dressWorld, SEASON_WEAR, SHOES, TINTLESS, grantEarned, hasWear, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -112,8 +111,6 @@ export function heroCloseup(on: boolean): void { closeupHook?.(on ? CLOSEUP : nu
  * of her wings. A thing of a later version or one she does not have leaves the slot as it is; the save is not changed.
  */
 export function wearSaved(save: Save, gear: Gear): void {
-  // the satchel on her side (PLAY-61): given, never sold - its own rule, not the shop's
-  wearSatchel(save, gear);
   for (const slot of SLOTS) {
     const id = save.gear[slot];
     if (id === null) gear.set(slot, null);
