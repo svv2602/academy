@@ -138,3 +138,18 @@ describe('the things sit on the residents (nothing stands off its body)', () => 
     expect(foot).toBeLessThan(eyeTop - 0.05);
   });
 });
+
+describe('nothing hangs by itself on a resident', () => {
+  it('polosatik: no piece of the removed swirl is left behind his neck (every small piece of the body is on his face)', async () => {
+    const { bodyPrim } = await bodyOfFile('polosatik');
+    const P = positions(bodyPrim), idx = bodyPrim.getIndices().getArray(), n = P.length / 3, par = Array.from({ length: n }, (_, i) => i);
+    const find = (v) => { while (par[v] !== v) v = par[v] = par[par[v]]; return v; };
+    const seen = new Map();
+    for (let i = 0; i < n; i++) { const key = `${Math.round(P[i * 3] * 1e4)},${Math.round(P[i * 3 + 1] * 1e4)},${Math.round(P[i * 3 + 2] * 1e4)}`; if (seen.has(key)) par[find(i)] = find(seen.get(key)); else seen.set(key, i); }
+    for (let t = 0; t < idx.length; t += 3) { par[find(idx[t + 1])] = find(idx[t]); par[find(idx[t + 2])] = find(idx[t]); }
+    const size = new Map(), front = new Map();
+    for (let t = 0; t < idx.length; t += 3) { const r = find(idx[t]); size.set(r, (size.get(r) ?? 0) + 1); for (let k = 0; k < 3; k++) front.set(r, Math.max(front.get(r) ?? -9, P[idx[t + k] * 3 + 2])); }
+    const loose = [...size].filter(([r, c]) => c <= 12 && front.get(r) < 0.05);
+    expect(loose).toEqual([]);
+  });
+});

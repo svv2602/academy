@@ -808,7 +808,22 @@ export const LOOKS = {
         if (!idx || !cut.size) continue;
         const keep = [], a = idx.getArray();
         for (let t = 0; t < a.length; t += 3) if (!cut.has(a[t]) && !cut.has(a[t + 1]) && !cut.has(a[t + 2])) keep.push(a[t], a[t + 1], a[t + 2]);
-        idx.setArray(a instanceof Uint32Array ? new Uint32Array(keep) : new Uint16Array(keep));
+        // what is left of the swirl behind his neck, in pieces of their own (a white plank, a red triangle hanging by itself):
+        // the pieces of 12 faces or fewer that lie wholly behind his back plane - the face's own bits (eyes, cheeks, mouth) are in front
+        const P = prim.getAttribute('POSITION').getArray(), n = P.length / 3, par = Array.from({ length: n }, (_, i) => i);
+        const find = (v) => { while (par[v] !== v) v = par[v] = par[par[v]]; return v; };
+        const seen = new Map();
+        for (let i = 0; i < n; i++) { const key = `${Math.round(P[i * 3] * 1e4)},${Math.round(P[i * 3 + 1] * 1e4)},${Math.round(P[i * 3 + 2] * 1e4)}`; if (seen.has(key)) par[find(i)] = find(seen.get(key)); else seen.set(key, i); }
+        for (let t = 0; t < keep.length; t += 3) { par[find(keep[t + 1])] = find(keep[t]); par[find(keep[t + 2])] = find(keep[t]); }
+        const size = new Map(), front = new Map();
+        for (let t = 0; t < keep.length; t += 3) {
+          const r = find(keep[t]);
+          size.set(r, (size.get(r) ?? 0) + 1);
+          for (let k = 0; k < 3; k++) front.set(r, Math.max(front.get(r) ?? -9, P[keep[t + k] * 3 + 2]));
+        }
+        const kept = [];
+        for (let t = 0; t < keep.length; t += 3) { const r = find(keep[t]); if (size.get(r) <= 12 && front.get(r) < 0.05) continue; kept.push(keep[t], keep[t + 1], keep[t + 2]); }
+        idx.setArray(a instanceof Uint32Array ? new Uint32Array(kept) : new Uint16Array(kept));
       }
       const hand = tipOf(doc, body, 'ArmR'), chest = surface(body, { x: 0, y: 0.45, r: 0.04 });
       // the staff's shaft goes through his fist (the hand's own place), its hook turned out to his side

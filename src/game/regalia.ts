@@ -65,9 +65,7 @@ export function mantleGeometry(color: string, hem: string, len = MANTLE_LEN): TH
  * relative to the head bone (y up, she faces +z).
  */
 export function looseHairGeometry(color: string): THREE.BufferGeometry {
-  // the model's own two buns stand either side of the crown: two caps in the same hair cover them
-  const cap = (x: number) => new THREE.SphereGeometry(0.065, 8, 6).translate(x, 0.15, -0.04);
-  return merge([paint(new THREE.SphereGeometry(0.14, 12, 8, Math.PI, Math.PI, Math.PI * 0.02, Math.PI * 0.7).scale(1.16, 1.5, 1.3).translate(0, 0.0, -0.035), color), paint(cap(0.1), color), paint(cap(-0.1), color)]);
+  return paint(new THREE.SphereGeometry(0.14, 12, 8, Math.PI, Math.PI, Math.PI * 0.02, Math.PI * 0.7).scale(1.16, 1.5, 1.3).translate(0, 0.0, -0.035), color);
 }
 
 export interface RegaliaRig { bones: Record<string, THREE.Object3D>; headBone: THREE.Object3D }
@@ -100,6 +98,14 @@ export function wearRegalia(rig: RegaliaRig, root: THREE.Object3D, r: Regalia): 
   const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
   const gold = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffb300', emissiveIntensity: 0.35, roughness: 0.35 });
   const meshes: THREE.Mesh[] = [];
+  // her own two buns carry the hair's texture, dark under the tint (a gold over brown reads dark): in the loose hair's colour, flat
+  if (r.hair) {
+    const want = new THREE.Color(r.hair);
+    root.traverse((o) => {
+      const m = o as THREE.SkinnedMesh, mat = m.material as THREE.MeshStandardMaterial | undefined;
+      if (m.isSkinnedMesh && mat?.map && o.name !== 'Eyebrows' && mat.color.equals(want)) { mat.map = null; mat.needsUpdate = true; }
+    });
+  }
   const spine = rig.bones.spine_03 ?? rig.bones.spine_02 ?? rig.bones.neck_01 ?? rig.bones.Torso;
   if (spine && r.mantle) {
     const m = turn(spine, new THREE.Mesh(mantleGeometry(r.mantle, r.hem), cloth));
