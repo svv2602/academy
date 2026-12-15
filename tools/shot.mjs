@@ -2604,13 +2604,16 @@ async (ids) => {
       // the longest pause of the task (a step of the cat's count): the heroine is free, the task butterflies and the
       // numbers are gone, the voice is silent, nothing was recorded. Then walks away; the loop below comes back and talks
       // to the unicorn again.
-      const closeButterflies = async (q, when) => {
+      const closeButterflies = async (q, when, closedInPage = false) => {
         const fail = (what) => { throw new Error(`closing the butterflies task (${when}): ${what}`); };
         const record = () => g(() => JSON.stringify({ skills: __game.save.skills, quests: __game.save.worlds.fairy.quests, stars: __game.save.stars }));
         const before = await record();
-        if (await sounding()) cutOff++;
-        await (touch ? page.tap('#answersClose', { timeout: T(5000) }) : page.click('#answersClose', { timeout: T(5000) })) /* clock: input-event */
-          .catch((e) => fail(`the close button cannot be pressed: ${why(e)}`));
+        // closedInPage: the page pressed the button itself at the moment the second number of the count came (see the visit 2 below)
+        if (!closedInPage) {
+          if (await sounding()) cutOff++;
+          await (touch ? page.tap('#answersClose', { timeout: T(5000) }) : page.click('#answersClose', { timeout: T(5000) })) /* clock: input-event */
+            .catch((e) => fail(`the close button cannot be pressed: ${why(e)}`));
+        }
         for (const pause of [0.1, 0.2]) {             // a moment of game time later, and a while later (0.3 s in all)
           await gameSeconds(pause);
           const left = await held();
@@ -3182,9 +3185,24 @@ async (ids) => {
               // the cat counts after the second mistake (rung 2): the first one only says the way
               if (!(await wrongNumber())) throw new Error('closing the butterflies task: no wrong number to tap');
               await gameFor(() => __game.bf.shown === 1, null, 20);
+              // The count is by the clock (scope.wait(850)), the walkthrough reads the game by frames: on a slow runner a long frame
+              // swallows the 2.5 s the second number is up for (the gate of 17a82d8e, desktop world1u). So the moment is caught in
+              // the page, not waited for: the second number to come up while the cat counts presses the close button in the same call.
+              await g(() => {
+                const bf = __game.bf, push = Array.prototype.push;
+                window.__bfCaught = { v: null };
+                bf.sprites.push = (...a) => {
+                  const r = push.apply(bf.sprites, a);
+                  if (bf.demo && bf.sprites.length >= 2) { document.getElementById('answersClose').click(); delete bf.sprites.push; window.__bfCaught.v = true; }
+                  return r;
+                };
+              });
               if (!(await wrongNumber())) throw new Error('closing the butterflies task: no second wrong number to tap');
-              await gameFor(() => __game.bf.demo && __game.bf.sprites.length >= 2, null, 30);
-              await closeButterflies(q, 'while the cat counts'); continue;
+              await gameFor(() => window.__bfCaught.v === true, null, 30).catch(() => {});
+              const caught = await g(() => ({ ok: window.__bfCaught.v === true }));
+              await g(() => { delete __game.bf.sprites.push; });
+              if (!caught.ok) throw new Error('closing the butterflies task (while the cat counts): the count never reached its second number');
+              await closeButterflies(q, 'while the cat counts', true); continue;
             }
             if (bfVisits === 3) {
               await calm();
