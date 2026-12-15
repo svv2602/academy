@@ -248,6 +248,9 @@ const gemsHtml = (got: number, of: number, feather = false): string =>
 /** How many crystals a tile shows when the world's folk is not known yet (a world of the registry not downloaded, a test). */
 const CRYSTALS = 5;
 
+/** The name of a world on the shelf; a world of the registry without a line of its own (the probe world of a test build) is its id, the book opens all the same. */
+const fromName = (id: string): string => { try { return t(`shop_from_${id}` as Key); } catch { return id; } };
+
 function renderShelf(save: Save, world: WorldEntry | null) {
   const states = shelfState(save, world), box = $('shelf');
   if (pickedPlace < 0) pickedPlace = Math.max(0, SHELF.findIndex((p, i) => shelfWorld(p, i) === world?.id));
@@ -269,7 +272,7 @@ function renderShelf(save: Save, world: WorldEntry | null) {
     // opened yet is its picture muted (a place the child knows at once), not a silhouette
     const pw2 = wid ?? PLACE_WORLD[i], fd = pw ? folkDone(save, pw) : null;
     const gems = gemsHtml(fd?.got ?? 0, fd?.of ?? CRYSTALS);
-    const b = button(cls + (card ? ' card' : '') + (save.worlds[pw2] !== undefined ? '' : ' closed'), `<span class="ic">${p.icon}</span><span class="wn">${t(`shop_from_${pw2}` as Key)}</span>${gems}`,
+    const b = button(cls + (card ? ' card' : '') + (save.worlds[pw2] !== undefined ? '' : ' closed'), `<span class="ic">${p.icon}</span><span class="wn">${fromName(pw2)}</span>${gems}`,
       () => { if (card && pickedPlace === i) { void openPostcard(cards, wid!); return; } pickedPlace = i; renderShelf(save, world); });
     if (card) b.dataset.card = wid!;
     putArt(b.querySelector('.ic'), cardArt(pw2));
@@ -292,7 +295,7 @@ function renderShelf(save: Save, world: WorldEntry | null) {
   // the plate under the tiles: the key, the world picked and its crystals, a bar; a place waiting says what it waits for
   const onReserve = !!rw && pickedPlace === SHELF.length;
   const p = SHELF[onReserve ? 0 : pickedPlace], pid = onReserve ? 'reserve' : shelfWorld(p, pickedPlace), w = pid ? knownWorlds().find((k) => k.id === pid) : undefined;
-  const fd = w ? folkDone(save, w) : null, name = t(`shop_from_${pid ?? PLACE_WORLD[pickedPlace]}` as Key);
+  const fd = w ? folkDone(save, w) : null, name = fromName(pid ?? PLACE_WORLD[pickedPlace]);
   const opened = !!pid && save.worlds[pid] !== undefined;
   $('shelfSay').innerHTML = `${signHtml('key', '🗝️')}<span class="pl-txt"><b>${fd && opened ? tf(onReserve ? 'book_feathers' : 'book_crystals', { name, n: fd.got, of: fd.of }) : onReserve ? name : `${t(p.art)} · ${text(p, states[pickedPlace])}`}</b>`
     + `<i class="pl-bar"><u style="width:${fd && opened ? (fd.got * 100) / fd.of : 0}%"></u></i></span>`;
