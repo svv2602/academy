@@ -20,10 +20,19 @@
 .house .floor { display: flex; flex-wrap: wrap; justify-content: center; gap: 0; width: 100%; box-sizing: border-box; border: 3px solid #d9c4ee; border-top: none;
   background: #fff; padding: 2px 0; }
 .house .floor:nth-child(2) { border-top: 3px solid #d9c4ee; }
-.house .win { flex: 1 1 50%; height: 40px; box-sizing: border-box; font: 800 26px/40px var(--font); color: #7a4fd0; text-align: center;
+.house .pane { flex: 1 1 50%; height: 40px; box-sizing: border-box; font: 800 26px/40px var(--font); color: #7a4fd0; text-align: center;
   font-variant-numeric: tabular-nums; }
-.house .win + .win { border-left: 3px solid #d9c4ee; }
-.house .win.empty { color: #b07ad6; background: #f6eefc; }
+.house .pane + .pane { border-left: 3px solid #d9c4ee; }
+.house .pane.empty { color: #b07ad6; background: #f6eefc; }
+/* A phone on its side leaves the stage of the task window 115 px: the house of three floors drawn small, nothing squeezed (a roof or a floor shrunk by the flex column let the windows run over the answers) */
+.house .roof, .house .floor { flex: none; }
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  .t-stage .house { width: 200px; }
+  .house .roof { height: 30px; padding-bottom: 3px; font-size: 18px; }
+  .house .floor { border-width: 2px; border-top: none; padding: 0; }
+  .house .floor:nth-child(2) { border-top: 2px solid #d9c4ee; }
+  .house .pane { height: 25px; font: 800 20px/25px var(--font); }
+}
 .house .dots-up { flex: 0 0 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; padding: 3px 4px; box-sizing: border-box; }
 .house .dots-up .have { width: 14px; height: 14px; border-radius: 50%; background: #7a4fd0; }
 .house .dots-up .up { width: 24px; height: 24px; border-width: 2px; }

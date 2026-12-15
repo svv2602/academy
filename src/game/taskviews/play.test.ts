@@ -272,11 +272,11 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     const roof = Number(text(stage().querySelector<HTMLElement>('.roof')!)), floors = all(stage(), '.floor');
     const { buttons, values } = numberOptions(`roof ${roof}`, 4, 0);
     must(floors.length === 3, `${floors.length} floors, declared 3`);
-    must(all(stage(), '.win.empty').length === 1, 'there must be one empty window');
+    must(all(stage(), '.pane.empty').length === 1, 'there must be one empty window');
     between(roof, 4, 10, 'the roof');
     let answer = -1;
     for (const f of floors) {
-      const wins = all(f, '.win');
+      const wins = all(f, '.pane');
       must(wins.length === 2, 'a floor has two windows');
       const empty = wins.findIndex((w) => w.classList.contains('empty'));
       if (empty < 0) must(Number(text(wins[0])) + Number(text(wins[1])) === roof, 'a floor does not make the roof');
