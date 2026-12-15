@@ -16,8 +16,8 @@ export const SLIDE_ROW = 10;
 export const SLIDE_TOP = 5.5;
 
 export const SLIDE_COURSE: Course = {
-  x: SLIDE_AT.x, z: SLIDE_AT.z, yaw: 0, way: 'drift', rowD: SLIDE_ROW, gap: 4.6, open: 3.4,
-  startD: 0, startA: 2.3, boundA: 6.9, backD: -2, fwdD: SLIDE_ROW + 3, speed: 3.2,
+  x: SLIDE_AT.x, z: SLIDE_AT.z, yaw: 0, way: 'drift', rowD: SLIDE_ROW, gap: 4.0, open: 3.0,
+  startD: 0.2, startA: 0, boundA: 5.9, backD: -2, fwdD: SLIDE_ROW + 3, speed: 3.2,
   hold: 0.3, springTo: SLIDE_ROW - 5, springS: 0.8, flow: 2.6, waitD: 3.2, dwellS: 0.8,
 };
 
