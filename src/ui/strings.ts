@@ -424,7 +424,7 @@ const S = {
     shelf_wait_1: 'Чекає на тебе в Королівстві фей', shelf_wait_2: 'Чекає на тебе в Зачарованому лісі',
     shelf_wait_3: 'Чекає на тебе в Підводному королівстві', shelf_wait_4: 'Чекає на тебе в Солодкій країні',
     shelf_wait_5: 'Чекає на тебе на Небесних островах',
-    book_explored: 'Досліджено:', book_crystals: '{name}: {n} з {of} кристалів',
+    book_explored: 'Досліджено:', book_crystals: '{name}: {n} з {of} кристалів', book_feathers: '{name}: {n} з {of} пір’їн',
     book_secrets_t: 'Таємниці', book_secrets: 'Таємниці цього світу: {n} з {of}', book_count: '{n} з {of}',
     book_scenes_t: 'Кадри', book_pets: 'Мої улюбленці', book_pet_pick: 'Торкнись улюбленця, і він піде з тобою.', book_pet_none: 'Улюбленці ще чекають на тебе.',
     book_no_pet: 'Без улюбленця', pet_fawn: 'Оленятко', pet_owlet: 'Совеня', pet_bulchik: 'Бульчик', pet_zheleyka: 'Желейка', pet_pushok: 'Пушок', pet_khovrashok: 'Ховрашок',

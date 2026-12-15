@@ -19,6 +19,8 @@ import type { CollectKinds } from './collections';
 export interface ArtifactWorld {
   readonly id: string; readonly shelf?: number; readonly test?: boolean; readonly place?: boolean;
   readonly secrets?: readonly string[]; readonly collect?: CollectKinds;
+  /** Each resident of the world with the number of steps of his chain: the book counts the world's crystals from the save by it. */
+  readonly folk?: Readonly<Record<string, number>>;
 }
 
 let known: readonly ArtifactWorld[] = [];
@@ -44,3 +46,10 @@ export function artifactsBack(save: Save, worlds: readonly ArtifactWorld[] = kno
 
 /** How many artifacts are back: the stage of the hub's tree (R11, R33). */
 export const artifactCount = (save: Save, worlds: readonly ArtifactWorld[] = known): number => artifactsBack(save, worlds).length;
+
+/** How many residents of the world have finished their chains out of all (the counter of the world on the screen), from the save alone; null - the world's folk is not known. */
+export function folkDone(save: Save, w: ArtifactWorld): { got: number; of: number } | null {
+  if (!w.folk) return null;
+  const quests = (stored(save, w.id).quests ?? {}) as Record<string, number>, ids = Object.keys(w.folk);
+  return { got: ids.filter((id) => (quests[id] ?? 0) >= w.folk![id]).length, of: ids.length };
+}

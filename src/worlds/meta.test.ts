@@ -42,6 +42,11 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
     expect(known(info)).toEqual(known(def));
   });
 
+  it.each([['forest', FOREST_INFO], ['sea', SEA_INFO], ['sweet', SWEET_INFO], ['sky', SKY_INFO], ['reserve', RESERVE_INFO]] as const)('%s: its folk is the characters with their steps', async (id, info) => {
+    const def = (await (await import('.')).WORLDS.find((w) => w.id === id)!.code()) as WorldDef;
+    expect(info.folk).toEqual(Object.fromEntries((def.characters ?? []).map((c) => [c.id, c.steps.length])));
+  });
+
   it('every world of the published game has its finds (PLAY-25) and the places of the find of the day (PLAY-26)', async () => {
     // The forest went out once with finds and no daily places (the lavka's find of the day never came to it); a world
     // with no finds at all has no find of the day either (src/game/daily-find.ts takes its kinds from `collect`). A world

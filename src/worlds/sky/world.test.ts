@@ -35,7 +35,7 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
   });
 
   it('what the registry knows without the code (./meta.ts) agrees with the world: its id, its place, its secrets, its finds', () => {
-    const { collect, ...rest } = SKY_INFO;
+    const { collect, folk: _folk, ...rest } = SKY_INFO;
     expect(rest).toEqual({ id: sky.id, shelf: sky.shelf, secrets: sky.secrets ?? [] });
     // its finds by kind and number (src/worlds/meta.test.ts compares them too)
     const count = (items: readonly { kind: string }[] = []) => items.reduce<Record<string, number>>((n, i) => ({ ...n, [i.kind]: (n[i.kind] ?? 0) + 1 }), {});

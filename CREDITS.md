@@ -180,6 +180,7 @@ The picture of the reserve's easel (world 6; `worlds-data/reserve/story/reserve/
 world) — generated with the model Seedream 5.5 through the Magnific service on 2026-12-14 (paid Plus subscription) after
 frames of our own models of the game, the third of three tries; dedicated to the public domain under CC0 1.0; viewed and
 accepted by the customer on 2026-12-14. Scaled to 960×536.
+`public/art/book-card-reserve.webp` is a 240×180 crop of it (the house with the residents) for the reserve's tile of the book (2026-12-15), 8 KB.
 
 The frames of the reserve's cut-scenes (world 6, WORLD-13; `worlds-data/reserve/story/reserve/`, in a build that has the
 world) `w6_intro_1.webp`, `w6_intro_2.webp`, `w6_intro_3.webp`, `w6_back_1.webp`, `w6_back_2.webp`, `w6_back_3.webp` —

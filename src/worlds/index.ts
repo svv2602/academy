@@ -29,7 +29,7 @@ import { SWEET_INFO } from './sweet/meta';
 // A next world is listed by what the game knows of it before she enters it (./<id>/meta.ts: data only) and its code is
 // imported when she enters it (`code`): a chunk of its own, not the core's (decision of 2026-11-24, «вариант Б»). The
 // worlds of the installation are at hand.
-const installed = (w: WorldDef): WorldMeta => ({ id: w.id, shelf: w.shelf, test: w.test, secrets: w.secrets, collect: w.collect, code: async () => w });
+const installed = (w: WorldDef): WorldMeta => ({ id: w.id, shelf: w.shelf, test: w.test, secrets: w.secrets, collect: w.collect, folk: w.characters?.length ? Object.fromEntries(w.characters.map((c) => [c.id, c.steps.length])) : undefined, code: async () => w });
 export const WORLDS: readonly WorldMeta[] = [
   installed(fairy), installed(hub),
   ...(import.meta.env.MODE === 'probe' ? [{ ...PROBE_INFO, code: async () => (await import('./probe')).probe }] : []),

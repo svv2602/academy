@@ -7,6 +7,8 @@ import type { WorldInfo } from '../../game/world';
  * here may import three or the world's code, or the core would carry the world again.
  */
 export const FOREST_INFO: WorldInfo = {
+  // each resident with the steps of his chain, for the book's crystals of the world (src/worlds/meta.test.ts holds it equal to the characters)
+  folk: { borovik: 1, mudrena: 3, shustrik: 2, yasen: 1, kolyuchka: 3 },
   id: 'forest', shelf: 1, secrets: ['cave', 'bounce', 'fireflies', 'ring', 'roots', 'hollow'],   // ./secrets.ts FOREST_SECRETS (src/worlds/meta.test.ts holds them equal)
   // the kinds of the finds of ./collect.ts COLLECT, in its order (src/worlds/meta.test.ts holds them equal)
   collect: { items: [...Array(6).fill({ kind: 'cone' }), ...Array(6).fill({ kind: 'berry' }), ...Array(9).fill({ kind: 'piece' })] },

@@ -907,15 +907,14 @@ body.building #giftCaption { display: none !important; }
 #book .place .ic, #book .place.sil .ic { filter: none; opacity: 1; }
 #book .place.closed .ic { filter: grayscale(.7); opacity: .7; }
 #book .place .wn { font-size: 15px; white-space: nowrap; font-weight: 900; color: #5b3a78; line-height: 1.1; }
-#book .place .gems { display: flex; gap: 3px; justify-content: center; min-height: 14px; }
-#book .place .gems i { width: 11px; height: 14px; background: #e6dcef; clip-path: polygon(50% 0, 100% 35%, 80% 100%, 20% 100%, 0 35%); }
-#book .place .gems i.on { background: #b56bf0; }
-#book .place .cap { position: absolute; left: 4px; top: 4px; padding: 0 6px; min-height: 0; border-radius: 8px; background: rgba(255,255,255,.9); }
-#book .place .pc { position: absolute; right: 4px; top: 4px; }
+#book .place .gems { display: flex; gap: 2px; justify-content: center; min-height: 18px; }
+#book .place .gems i { display: block; width: 18px; height: 18px; font-style: normal; font-size: 15px; line-height: 18px; filter: grayscale(1); opacity: .35; }
+#book .place .gems i.on { filter: none; opacity: 1; }
+#book .place .gems .ico { display: block; width: 18px; height: 18px; }
 #book .place.found.gold, #book .place.gold { box-shadow: 0 0 0 3px #f2b705, 0 4px 0 #e0a800; }
-@media (min-height: 600px) and (min-width: 900px) { #book .shelf { flex: 0 0 auto; height: min(46vh, 330px); } #book .book-card.win { width: min(66vw, 760px); } #book .place .wn { font-size: 18px; } #book .place .gems i { width: 13px; height: 16px; } }
-@media (max-aspect-ratio: 5/4) { #book .shelf { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; height: 290px; } #book .place .wn { font-size: 16px; } #book .place .gems i { width: 12px; height: 15px; } }
-@media (max-height: 480px) and (min-aspect-ratio: 5/4) { #book .place .wn { font-size: 14px; letter-spacing: -.2px; } #book .place .gems { gap: 2px; } #book .place .gems i { width: 10px; height: 13px; } }
+@media (min-height: 600px) and (min-width: 900px) { #book .shelf { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; height: min(66vh, 480px); } #book .book-card.win { width: min(66vw, 820px); } #book .place .wn { font-size: 18px; } #book .place .gems i, #book .place .gems .ico { width: 22px; height: 22px; line-height: 22px; font-size: 18px; } }
+@media (max-aspect-ratio: 5/4) { #book .shelf { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; height: 290px; } #book .place .wn { font-size: 16px; } #book .place .gems i, #book .place .gems .ico { width: 20px; height: 20px; line-height: 20px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) { #book .place .wn { font-size: 14px; letter-spacing: -.2px; } #book .place .gems { gap: 2px; } #book .place .gems i, #book .place .gems .ico { width: 14px; height: 14px; line-height: 14px; font-size: 12px; } }
 #book .place.sel { outline: 3px solid #a56bff; outline-offset: 1px; }
 /* the plate under the tiles: the key, the world picked with its crystals, a bar */
 #bookShelf #shelfSay { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 6px 14px; border-radius: 18px; background: #fffaf0; border: 2px solid #ecd6a4; flex: none; }
