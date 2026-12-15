@@ -44,10 +44,10 @@ function card(): HTMLElement {
 }
 function shut(root: HTMLElement) { root.className = 'hidden'; root.innerHTML = ''; tradeState.open = null; tradeState.offer = null; }
 
-export type TalkChoice = 'play' | 'trade' | 'bye';
+export type TalkChoice = 'play' | 'trade' | 'bye' | 'next';
 
 /** The choice of a character with an ask today; resolves with the button tapped. */
-export function chooseTalk(emoji: string): Promise<TalkChoice> {
+export function chooseTalk(emoji: string, next = false): Promise<TalkChoice> {
   const root = card(), box = make('div', 'tr-card tr-choice');
   box.appendChild(make('div', 'tr-who', emoji));
   const row = make('div', 'tr-row');
@@ -55,7 +55,9 @@ export function chooseTalk(emoji: string): Promise<TalkChoice> {
   root.appendChild(box);
   tradeState.open = 'choice';
   return new Promise((done) => {
-    for (const [id, icon, key] of [['play', '🎲', 'talk_play'], ['trade', '🔄', 'talk_trade'], ['bye', '👋', 'talk_bye']] as const) {
+    // «Далі» first after two games in a row with one resident (src/game/next-lead.ts): it ends the talk, the sparkles show the way
+    const buttons = [['play', '🎲', 'talk_play'], ['trade', '🔄', 'talk_trade'], ['bye', '👋', 'talk_bye']] as const;
+    for (const [id, icon, key] of next ? [['next', '➡️', 'ok'] as const, ...buttons] : buttons) {
       const b = make('button', `big tr-${id}`);
       b.id = `talk_${id}`; b.innerHTML = `<span class="ic">${icon}</span> ${t(key)}`;
       b.addEventListener('click', () => { shut(root); done(id); });

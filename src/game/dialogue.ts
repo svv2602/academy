@@ -12,9 +12,11 @@ import { tf } from '../ui/strings';
 import type { Game } from './context';
 import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
 import { giftsOf } from './gift-card';
+import { bump, heard, nextFirst, type Streak } from './next-lead';
+import { guideState } from './guide-rule';
 import { paySeasonGifts } from './gifts';
 import { dareLevel, mayDare } from './dare';
-import { askHarder, askOneMore } from '../ui/dare';
+import { askHarder, askMore, askOneMore } from '../ui/dare';
 import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, stepPays, taleQuestions, talePaidFlag } from './own-tale';
 import { capsOf } from './tasks/number-cap';
 import { partOwed } from './chains';
@@ -28,7 +30,7 @@ import type { TaskType } from './tasks/types';
 import { isSkillStep, typeOf, type SkillStep } from './tasks/index';
 import type { TaskResult } from './taskviews/panel';
 import type { CharacterDef, Npc, WorldLines, WorldTask } from './world';
-import { todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
+import { canTrade, todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade, openWingsAsk } from '../ui/trade';
 import { setMark } from './marks';
@@ -227,12 +229,17 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     }
   }
 
+  /** The cat's «go on» line after the last shard's thanks (its end is awaited by the next conversation, ./next-lead.ts). */
+  let goNext: Promise<unknown> | null = null;
+  /** The games she played in a row with one resident after its chain: «Далі» goes first at the third. */
+  let streak: Streak = { id: null, n: 0 };
   /** How many times each character was met after its chain: its `again` lines in turn. */
   const metAgain = new Map<string, number>();
   /** A request of a season closed by the child: passed over the next time its resident is met, once (its wings offered then). */
   const passedOver = new Set<string>();
   async function talk(n: Npc) {
     const q = n.def;
+    await heard(goNext);     // a quick «Привіт!» after a shard does not cut the cat's «go on» off
     let onward = () => {};      // what the cat says once the scene is over, see givePart
     let farewell = false;       // she said goodbye: she steps away once the scene is over (./parting.ts)
     parting.drop();
@@ -288,9 +295,11 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         const wo = wings?.who === q.id && !tradeHold.held && !wingsGiven(save, wings) ? wings : undefined;
         // the choice of «Грати / Обмін / Бувай» is the question of a game again already; without it the card «А ще одну?» asks it
         let chosen = false;
+        const nf = nextFirst(streak, q.id, characters.some((c) => !finished(c)));   // twice with it in a row: «Далі» first (./next-lead.ts)
         if (wo && stage !== 'ask') {
           if (offerNow(ws, wo)) { persist(); await line(`${q.id}_wings_offer` as SpokenKey, 'story', 0, q.emoji); }
-          const pick = await chooseTalk(q.emoji);
+          const pick = await chooseTalk(q.emoji, nf);
+          if (pick === 'next') { guideState.ask(); farewell = true; return; }
           if (pick === 'bye') { farewell = true; return; }
           if (pick === 'trade') { farewell = !await wingsWith(n, wo); return; }
           chosen = true;
@@ -298,8 +307,9 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           if (stage === 'ask') {
             // its ask said once (the sparkles after the cat's reminder lead here until then, src/game/explore-lead.ts)
             if (ws.flags[`potion_asked_${q.id}`] !== true) { ws.flags[`potion_asked_${q.id}`] = true; persist(); await line(`${q.id}_potion_ask` as SpokenKey, 'story', 0, q.emoji); }
-          } else if (!tradeTold) { tradeTold = true; await line('trade_hi', 'story'); }
-          const pick = await chooseTalk(q.emoji);
+          } else if (!tradeTold && offer && canTrade(save, ws, q.id, offer, dailyDay())) { tradeTold = true; await line('trade_hi', 'story'); }   // «can be traded» only when something can
+          const pick = await chooseTalk(q.emoji, nf);
+          if (pick === 'next') { guideState.ask(); farewell = true; return; }
           if (pick === 'bye') { farewell = true; return; }
           if (pick === 'trade') { farewell = !(stage === 'ask' ? await potionWith(n, pa!) : await tradeWith(n, offer!)); return; }
           chosen = true;
@@ -309,7 +319,12 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         metAgain.set(q.id, (metAgain.get(q.id) ?? 0) + 1);
         await line(again, 'story', 0, q.emoji);
         // «А ще одну?» (item 1 of 2026-12-11): a game again only on «Так!»; «Іншим разом» - nothing is lost
-        if (!chosen && !await askOneMore(q.emoji)) { farewell = true; return; }
+        if (!chosen) {
+          const more = nf ? await askMore(q.emoji) : await askOneMore(q.emoji) ? 'yes' : 'no';
+          if (more === 'next') guideState.ask();
+          if (more !== 'yes') { farewell = true; return; }
+        }
+        streak = bump(streak, q.id);
         await replay(n);
         return;
       }
@@ -474,7 +489,11 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     return () => {
       void thanks.then(() => {
         if (ask) offer(n.def.id, ask);
-        else if (!background.some((t) => t.active?.())) void line('go_next', 'hint', 5000);
+        else if (!background.some((t) => t.active?.())) {
+          // the next conversation waits for this line to end (./next-lead.ts), and the sparkles show the way at once
+          goNext = line('go_next', 'hint', 5000); void goNext.catch(() => {});
+          guideState.ask();
+        }
         shardsSettled.n++;
       });
     };

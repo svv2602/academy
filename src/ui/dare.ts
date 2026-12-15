@@ -32,7 +32,20 @@ export function askOneMore(emoji: string): Promise<boolean> {
  */
 export const moreAuto: { always: boolean | null; once: boolean | null } = { always: null, once: null };
 
-function ask(emoji: string, kind: 'harder' | 'more'): Promise<boolean> {
+/**
+ * «А ще одну?» with the way on: after two games in a row with one resident «Далі» stands first - it closes the card and
+ * the sparkles show the next friend - and «Так!» second. Resolves 'yes', 'no' or 'next'. The walkthrough's levers
+ * (`moreAuto`) answer as for the plain card: its blocks never stand at «Далі».
+ */
+export async function askMore(emoji: string): Promise<'yes' | 'no' | 'next'> {
+  if (moreAuto.once !== null || moreAuto.always !== null) return (await askOneMore(emoji)) ? 'yes' : 'no';
+  const r = await ask(emoji, 'more', true);
+  return r === 'next' ? 'next' : r ? 'yes' : 'no';
+}
+
+function ask(emoji: string, kind: 'harder' | 'more', next?: false): Promise<boolean>;
+function ask(emoji: string, kind: 'harder' | 'more', next: true): Promise<boolean | 'next'>;
+function ask(emoji: string, kind: 'harder' | 'more', next = false): Promise<boolean | 'next'> {
   let root = document.getElementById('trade');
   if (!root) { root = make('div'); root.id = 'trade'; document.body.appendChild(root); }
   const place = root;
@@ -45,6 +58,12 @@ function ask(emoji: string, kind: 'harder' | 'more'): Promise<boolean> {
   dareState.open = true; dareState.ask = kind;
   const ids = kind === 'harder' ? ['dare_yes', 'dare_no'] : ['more_yes', 'more_no'];
   return new Promise((done) => {
+    if (next) {
+      const b = make('button', 'big tr-play');
+      b.id = 'more_next'; b.innerHTML = `<span class="ic">➡️</span> ${t('ok')}`;
+      b.addEventListener('click', () => { place.className = 'hidden'; place.innerHTML = ''; dareState.open = false; dareState.ask = null; done('next'); });
+      row.appendChild(b);
+    }
     for (const [id, icon, key, yes] of [[ids[0], kind === 'harder' ? '💪' : '🎲', 'dare_yes', true], [ids[1], '🌙', 'dare_no', false]] as const) {
       const b = make('button', yes ? 'big tr-play' : 'big tr-bye');
       b.id = id; b.innerHTML = `<span class="ic">${icon}</span> ${t(key)}`;
