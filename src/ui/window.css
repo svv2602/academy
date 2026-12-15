@@ -29,6 +29,7 @@
   .win-tabs { position: static; flex-direction: row; justify-content: center; z-index: auto; }
   .win-tabs button { border-radius: 16px; border-right: 3px solid #d9b36c; padding: 0; }
   .win-tabs button.sel { width: 56px; margin-left: 0; }
+  #book .win-tabs { flex-wrap: wrap; padding-right: 36px; box-sizing: border-box; }   /* seven bookmarks and the cross in one row do not fit a phone standing */
 }
 
 /* ---- the shop in it ---- */
