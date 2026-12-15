@@ -6118,14 +6118,6 @@
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "unicorn_tale@Sulafat": {
-  "text": "Мої метелики знову пустують! Прочитай мою історію й допоможи.",
-  "heard": "Мої метелики знову пустують. Прочитай мою історію і допоможи.",
-  "score": 0.983,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "fox_tale@Leda": {
   "text": "А в мене для тебе хитра історія! Прочитаєш і розгадаєш?",
   "heard": "А в мене для тебе хитра історія. Прочитаєш і розгадаєш?",
@@ -6140,14 +6132,6 @@
   "score": 1.0,
   "style": "warm",
   "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "deer_tale@Charon": {
-  "text": "Послухай, що трапилося з моїми зірочками. Прочитай і порахуй, будь ласка.",
-  "heard": "Послухай, що трапилося з моїми зірочками. Прочитай і порахуй, будь ласка.",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
  "queen_tale@Sulafat": {
@@ -6166,58 +6150,10 @@
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "forest/mudrena_tale@Charon": {
-  "text": "У-ху. Ось моя задачка — прочитай уважно й подумай.",
-  "heard": "Угу, ось моя задачка. Прочитай уважно й подумай.",
-  "score": 0.967,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/shustrik_tale@Leda": {
-  "text": "Ой-ой-ой, я знову все переплутав! Прочитай, допоможеш?",
-  "heard": "Ой-йой, я знову все переплутав. Прочитай, допоможеш?",
-  "score": 0.98,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "forest/yasen_tale@Charon": {
   "text": "Я… згадав… історію. Прочитай її… і допоможи мені.",
   "heard": "Я згадав історію. Прочитай її і допоможи мені.",
   "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/kolyuchka_tale@Leda": {
-  "text": "Пирх! Зі мною таке трапилося! Прочитай і порахуй.",
-  "heard": "Земною таке трапилося, прочитай і порахуй.",
-  "score": 0.907,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/khvylia_tale@Sulafat": {
-  "text": "У мене до тебе прохання, мила. Прочитай мою історію.",
-  "heard": "У мене до тебе прохання, мила: прочитай мою історію.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/bulk_tale@Leda": {
-  "text": "Бульк-бульк! Слухай, що я наробив! Прочитай і порахуй.",
-  "heard": "Бульк-бульк, слухай, що я наробив. Прочитай і порахуй.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/pantsyr_tale@Charon": {
-  "text": "О-хо-хо… Сідай поруч. Прочитай мою історію, не поспішай.",
-  "heard": "Охо-хо, сідай поруч, прочитай мою історію, не поспішай.",
-  "score": 0.99,
   "style": "calm",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
@@ -6238,36 +6174,12 @@
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sky/lazur_tale@Sulafat": {
-  "text": "Мила, у хмарах знову пригода. Прочитай мою історію.",
-  "heard": "Мила, у хмарах знову пригода, прочитай мою історію.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sky/gromykhalo_tale@Orus": {
   "text": "Гр-р-р… Голова паморочиться від чисел! Прочитай і допоможи.",
   "heard": "Гррр! Голова паморочиться від чисел! Прочитай і допоможи.",
   "score": 0.982,
   "style": "warm",
   "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/mertsal_tale@Charon": {
-  "text": "А, гостя! Я записав одну історію. Прочитай і полічи.",
-  "heard": "Ага, Гостя! Я записав одну історію. Прочитай і порахуй.",
-  "score": 0.889,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/veterok_tale@Leda": {
-  "text": "Агов! Штурманко, тут треба порахувати! Прочитай мою історію.",
-  "heard": "Агов, штурманко, тут треба порахувати, прочитай мою історію.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
  "sky/chirika_tale@Leda": {
@@ -6284,30 +6196,6 @@
   "score": 1.0,
   "style": "warm",
   "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/imbir_tale@Leda": {
-  "text": "Привіт-привіт! Мені потрібна твоя кмітливість! Прочитай мою історію.",
-  "heard": "Привіт-привіт, мені потрібна твоя кмітливість. Прочитай мою історію.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/tyanuchka_tale@Orus": {
-  "text": "Гей-гей! Сила в мене є, а рахувати допоможи. Прочитай!",
-  "heard": "Гей-гей, сила в мене є, а рахувати допоможи. Прочитай!",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/kakao_tale@Charon": {
-  "text": "Добридень. Люблю, коли все пораховано. Прочитай і допоможи.",
-  "heard": "Добрий день! Люблю, коли все пораховано. Прочитай і допоможи.",
-  "score": 0.982,
-  "style": "calm",
-  "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
  "sweet/polosatik_tale@Leda": {
@@ -6622,14 +6510,6 @@
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "reserve/leleka_tale@Sulafat": {
-  "text": "Сідай, лікарко, ось тобі моя історія. Прочитай — і порахуймо разом.",
-  "heard": "Сідай, лікарко, ось тобі моя історія. Прочитай і порахуймо разом.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "reserve/leleka_t3@Sulafat": {
   "text": "Малечу треба нагодувати, але корму — рівно стільки, скільки треба. Допоможеш зважити?",
   "heard": "Малечу треба нагодувати, але корму рівно стільки, скільки треба. Допоможеш зважити?",
@@ -6665,14 +6545,6 @@
  "reserve/shustriachka_hi@Leda": {
   "text": "Привіт-привіт! Я Шустрячка! Я знаю кожну нору в степу. Загадку хочеш?",
   "heard": "Привіт-привіт! Я Шустрячка. Я знаю кожну нору в степу. Загадку хочеш?",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "reserve/shustriachka_tale@Leda": {
-  "text": "Ось тобі моя історія! Читай швиденько — і рахуй!",
-  "heard": "Ось тобі моя історія, читай швиденько і рахуй!",
   "score": 1.0,
   "style": "joy",
   "voice": "Leda",
@@ -6718,14 +6590,6 @@
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "reserve/povilna_tale@Charon": {
-  "text": "Сідай поруч, онученько. Я розповім тобі історію, а ти полічи.",
-  "heard": "Сідай поруч, онученько, я розповім тобі історію, а ти полічи.",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "reserve/povilna_t3@Charon": {
   "text": "Звірі приходять до годівнички за годинником. Постав стрілки, а я скажу, на котру.",
   "heard": "Звірі приходять до годівнички за годинником. Постав стрілки, а я скажу, на котру.",
@@ -6762,14 +6626,6 @@
   "text": "Привіт! Я Ковзанчик! Я вчуся кататися. Дивись! Ой… Ха-ха, знову впав!",
   "heard": "Привіт! Я Ковзанчик. Я вчуся кататися. Дивись! Ой, знову впав.",
   "score": 0.949,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "reserve/kovzanchyk_tale@Leda": {
-  "text": "Поки я підводжуся, прочитай мою історію!",
-  "heard": "Поки я підводжуся, прочитай мою історію.",
-  "score": 1.0,
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"

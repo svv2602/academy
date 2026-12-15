@@ -534,6 +534,8 @@ export function reloadProblems(stored, worldId, was, kept, stars) {
  * held equal by its test): set as a world is built, a new save's too - a mark of the save's form, not progress.
  */
 export const CHAINS_FLAG = 'chains1';
+/** The second mark, the same kind (DROPPED_FLAG of src/game/chains.ts, A3c). */
+export const DROPPED_FLAG = 'chains2';
 
 export function restartProblems(stored, restart) {
   const left = [];
@@ -543,7 +545,7 @@ export function restartProblems(stored, restart) {
     if (w.final) left.push(`the final (${id})`);
     if (Object.keys(w.quests ?? {}).length) left.push(`quests ${JSON.stringify(w.quests)} (${id})`);
     if (w.starsTaken?.length) left.push(`stars taken ${JSON.stringify(w.starsTaken)} (${id})`);
-    if (Object.entries(w.flags ?? {}).some(([k, v]) => v && k !== CHAINS_FLAG)) left.push(`flags ${JSON.stringify(w.flags)} (${id})`);
+    if (Object.entries(w.flags ?? {}).some(([k, v]) => v && k !== CHAINS_FLAG && k !== DROPPED_FLAG)) left.push(`flags ${JSON.stringify(w.flags)} (${id})`);
   }
   if (restart) left.push('the "start again" button of a returning player');
   return left;

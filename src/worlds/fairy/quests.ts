@@ -1,6 +1,7 @@
 import type { TaskType } from '../../game/tasks/types';
 import type { SkillStep } from '../../game/tasks/index';
 import type { OldChain } from '../../game/chains';
+import { lighten } from '../../game/own-tale';
 
 /**
  * A quest step is a panel mini-game, a skill whose mini-game follows its level (`compose`: the missing addend or the
@@ -27,6 +28,8 @@ export interface QuestDef {
   steps: readonly Step[];
   /** Its games again (CharacterDef.plays): the questions its chain asked before. */
   plays: readonly Step[];
+  /** The chain before its story left it, and the stars the story paid (CharacterDef.was, A3c; ../../game/own-tale.ts `lighten`). */
+  was?: readonly Step[]; taleStars?: number;
   shard: string;          // colour of the crystal shard this character guards
 }
 
@@ -35,13 +38,13 @@ export interface QuestDef {
  * fox and the mushroom king hide theirs in the world after their tasks and say where (WORLD-08: the step `part`).
  * The shared code sees them only as the world's `characters` (src/game/world.ts, CharacterDef).
  */
-export const QUESTS: QuestDef[] = [
+export const QUESTS: QuestDef[] = lighten([
   { id: 'unicorn', emoji: '🦄', x: 5.2, z: -11.5, heading: -2.2, steps: ['butterflies', 'tale'], plays: ['add', 'compare'], shard: '#ffe066' },
   { id: 'fox', emoji: '🦊', x: -13.5, z: 9.5, heading: 1.2, steps: ['tale', 'part'], plays: ['pattern', 'odd', 'pairs'], shard: '#ff9a5c' },
   { id: 'mushking', emoji: '🍄', x: -17.5, z: -22, heading: 0.9, steps: ['tale', 'part'], plays: ['count', 'sub', 'order'], shard: '#7be08a' },
   { id: 'deer', emoji: '🦌', x: 29, z: 7, heading: -1.9, steps: ['stars', 'tale'], plays: ['sort', 'compose'], shard: '#6fc8ff' },
   { id: 'queen', emoji: '👑', x: -7.2, z: -46.5, heading: 0.1, steps: ['tale'], plays: ['simon', 'compare', 'sub'], shard: '#c79bff' },
-];
+]);
 /**
  * The chains before item 1 (src/game/chains.ts): a save begun under them is moved once as she enters the world. `asked`
  * - the indices of the questions the story took the place of.

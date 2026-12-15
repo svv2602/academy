@@ -89,6 +89,13 @@ export interface CharacterDef {
    * story's stars are three for each of them. Unset: the panel steps of `steps`, as before.
    */
   plays?: readonly Step[];
+  /**
+   * The chain before the story left it (A3c, the customer's word of 2026-12-15: fewer tasks; ./own-tale.ts `lighten`): a
+   * resident with a deed of its own in the world no longer asks its story. `was` - its steps then, for the move of a save
+   * begun under them (./chains.ts `moveDropped`); `taleStars` - the stars the story paid (three for each of its questions),
+   * now paid by the deed that stands first in the chain, so that the chain pays as it did.
+   */
+  was?: readonly Step[]; taleStars?: number;
 }
 
 /** `here` false: not in the world now (WorldDef.inOrder); absent - it is. */

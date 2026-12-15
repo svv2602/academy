@@ -216,7 +216,7 @@ import { WORLDS_LIST } from './vite-worlds.mjs';
 import { isVoice, worldOf } from './world-files.mjs';
 import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
 import { hoursOfDay } from './world-pass.mjs';
-import { CHAINS_FLAG, HUB_SAVES, OUT_OF_ORDER, baseSave, seenPrologue } from './e2e-saves.mjs';
+import { CHAINS_FLAG, DROPPED_FLAG, HUB_SAVES, OUT_OF_ORDER, baseSave, seenPrologue } from './e2e-saves.mjs';
 import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, HUB_BUDGET, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
 import { treeFinal } from './tree-final.mjs';
 import { gladePass } from './glade-pass.mjs';
@@ -2115,7 +2115,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       // of a refusal with them (a red gate on a slow runner, 2026-12-14)
       const s = seenPrologue(baseSave());
       s.worlds.fairy.quests = { ...OUT_OF_ORDER };
-      s.worlds.fairy.flags = { ...s.worlds.fairy.flags, [CHAINS_FLAG]: true };
+      s.worlds.fairy.flags = { ...s.worlds.fairy.flags, [CHAINS_FLAG]: true, [DROPPED_FLAG]: true };
       return s;
     };
     const open = async (name, lost, saving = false) => {

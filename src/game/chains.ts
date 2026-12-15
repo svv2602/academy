@@ -55,15 +55,52 @@ export interface OldChain { readonly steps: readonly Step[]; readonly asked: rea
  * one the move finishes owes its part. False - nothing to do (moved already).
  */
 export function moveChains(ws: { quests: Record<string, number>; flags: Record<string, unknown> },
-  residents: readonly { id: string; steps: readonly Step[] }[], old: Readonly<Record<string, OldChain>>): boolean {
+  residents: readonly { id: string; steps: readonly Step[]; was?: readonly Step[] }[], old: Readonly<Record<string, OldChain>>): boolean {
   if (ws.flags[CHAINS_FLAG] === true) return false;
   for (const r of residents) {
     const was = old[r.id], done = ws.quests[r.id];
     if (!was || done === undefined || done <= 0) continue;
-    const now = Math.min(stepsDone(was.steps, was.asked, done), r.steps.length);
-    if (now >= r.steps.length && done < was.steps.length) ws.flags[partOwed(r.id)] = true;
+    // the chain this move makes is the one of the time before A3c took a story out of it (`was`): ./chains.ts `moveDropped` follows
+    const len = (r.was ?? r.steps).length, now = Math.min(stepsDone(was.steps, was.asked, done), len);
+    if (now >= len && done < was.steps.length) ws.flags[partOwed(r.id)] = true;
     ws.quests[r.id] = now;
   }
   ws.flags[CHAINS_FLAG] = true;
   return true;
+}
+
+/** The world's flag of the second move (A3c): the stories that left the chains of the residents with a deed of their own. */
+export const DROPPED_FLAG = 'chains2';
+
+/**
+ * The second move of a world's chains, once (DROPPED_FLAG; the customer's word of 2026-12-15, fewer tasks): a resident whose
+ * story left its chain (`was`, ./own-tale.ts `lighten`) counts its steps done again without it. Steps before the story's place
+ * stay, those after it are one fewer, a chain finished stays finished; a chain the move finishes (every step but the story
+ * done) owes its part, as the first move's do: the world's flag `partOwed(id)` until the next conversation gives it with its
+ * thanks - never given twice (the flag is taken as the part is given), never lost. The first move (`moveChains`) runs before
+ * it, so a save from before both comes through both. False - nothing to do (moved already).
+ */
+export function moveDropped(ws: { quests: Record<string, number>; flags: Record<string, unknown> },
+  residents: readonly { id: string; steps: readonly Step[]; was?: readonly Step[] }[]): boolean {
+  if (ws.flags[DROPPED_FLAG] === true) return false;
+  for (const r of residents) {
+    const done = ws.quests[r.id];
+    if (!r.was || done === undefined || done <= 0) continue;
+    const at = r.was.indexOf(TALE_STEP);
+    const now = done >= r.was.length ? r.steps.length : Math.min(done > at ? done - 1 : done, r.steps.length);
+    if (now >= r.steps.length && done < r.was.length) ws.flags[partOwed(r.id)] = true;
+    ws.quests[r.id] = now;
+  }
+  ws.flags[DROPPED_FLAG] = true;
+  return true;
+}
+
+/**
+ * Both moves of a world's chains as she enters it: `moveChains` (before «житель — одна задача»; `old` - the world's
+ * OLD_STEPS, none for a world made after it), then `moveDropped`. True - the save changed, persist it.
+ */
+export function moveAll(ws: { quests: Record<string, number>; flags: Record<string, unknown> },
+  residents: readonly { id: string; steps: readonly Step[]; was?: readonly Step[] }[], old: Readonly<Record<string, OldChain>> = {}): boolean {
+  const a = moveChains(ws, residents, old), b = moveDropped(ws, residents);
+  return a || b;
 }

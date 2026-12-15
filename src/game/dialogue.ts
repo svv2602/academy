@@ -15,7 +15,7 @@ import { giftsOf } from './gift-card';
 import { paySeasonGifts } from './gifts';
 import { dareLevel, mayDare } from './dare';
 import { askHarder, askOneMore } from '../ui/dare';
-import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, taleQuestions } from './own-tale';
+import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, stepPays, taleQuestions } from './own-tale';
 import { capsOf } from './tasks/number-cap';
 import { partOwed } from './chains';
 import { playScene, type Stage } from './stage';
@@ -353,7 +353,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         if (!res.solved) return;                    // closed by the child: come back any time
         ws.quests[q.id] = k + 1;
         recordTask(save, skill, res.wrong, res.helped === true, { type: String(step), ...answerOf(res) });   // with a helper: no level up (src/game/helpers.ts)
-        addStars(3, above(hero.root.position, 1.4));     // the same reward with or without mistakes: trying is what counts
+        for (let i = 0; i < stepPays(q, k); i++) addStars(3, above(hero.root.position, 1.4));     // the same reward with or without mistakes: trying is what counts; the deed that stood after the story pays its stars too
         if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
         await praise();
         // A harder example, if she wishes (LEARN-28): after a panel task that is not the last of the chain - its part
@@ -367,11 +367,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         else { const own = q.solved?.[k]; if (own) await line(own, 'story', 0, q.emoji); }
       }
       onward = await givePart(n);
-      // «А ще одну?» right after the chain, once (the plan of item 1, 2026-12-11): not after the last part (the world's
-      // finale comes), nor when the resident names her next deed (CharacterDef.after) or a task of the world runs
-      if (!finished(q) || characters.every(finished) || q.after || background.some((t) => t.active?.())) return;
-      if (await askOneMore(q.emoji)) await replay(n);
-      else farewell = true;
+      // no «А ще одну?» here (A3c, the customer's word of 2026-12-15: fewer tasks): the chain ends with its part; the game again
+      // is offered when she meets the resident again (below)
     });
     onward();
     sayOwed();
@@ -484,7 +481,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     ws.quests[q.id] = k + 1;
     const skill = tasks[q.steps[k]]?.skill, res = played;
     if (res?.solved && skill) recordTask(save, skill, res.wrong, res.helped === true, { type: String(q.steps[k]), ...answerOf(res) });
-    addStars(3, above(hero.root.position, 1.2));
+    for (let i = 0; i < stepPays(q, k); i++) addStars(3, above(hero.root.position, 1.2));
     // the last step of the chain done in the background (a part hidden in the world, WORLD-08): its part now, in a
     // scene of its own, and the cat's "go on" after it - as at the end of a conversation
     if (finished(q)) {

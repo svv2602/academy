@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { moveChains, type OldChain } from '../../game/chains';
+import { lighten } from '../../game/own-tale';
+import { moveAll, type OldChain } from '../../game/chains';
 import { gltf, rig, type Rig } from '../../core/assets';
 import { setCast, sfx, speaking } from '../../core/audio';
 import { worldClips } from '../../core/voice';
@@ -161,19 +162,19 @@ export const HALF_STEP = 'half';
 /** Pantsyr's words of a meeting again before his voyage (after it: ./voyage-play.ts, `pantsyr_trip_again`). */
 const PANTSYR_AGAIN: readonly SpokenKey[] = ['pantsyr_again_1', 'pantsyr_again_2'];
 
-export const FRIENDS: readonly CharacterDef[] = [
+export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'khvylia', emoji: '🧜‍♀️', x: ZONES.square.x + 2.5, z: ZONES.square.z - 2.5, heading: -2.4, steps: ['tale', LOCK], plays: ['compare', 'missing'], shard: '#a8e4ff',
-    hi: 'khvylia_hi', asks: ['khvylia_tale', 'khvylia_t3'], thanks: 'khvylia_done', again: ['khvylia_again_1', 'khvylia_again_2'] },
+    hi: 'khvylia_hi', asks: [null, 'khvylia_t3'], thanks: 'khvylia_done', again: ['khvylia_again_1', 'khvylia_again_2'] },
   { id: 'bulk', emoji: '🐉', x: ZONES.reef.x + 2, z: ZONES.reef.z + 1.5, heading: 1.2, steps: ['tale', CORALS, 'part'], plays: ['pattern', 'count'], shard: '#7fe6d6',
-    hi: 'bulk_hi', asks: ['bulk_tale', 'bulk_t3', null], thanks: 'bulk_done', again: ['bulk_again_1', 'bulk_again_2'],
+    hi: 'bulk_hi', asks: [null, 'bulk_t3', null], thanks: 'bulk_done', again: ['bulk_again_1', 'bulk_again_2'],
     after: 'bulk_pet_ask' },
   { id: 'pantsyr', emoji: '🐢', x: ZONES.ship.x - 2, z: ZONES.ship.z + 4, heading: 2.6, steps: [HALF_STEP, 'tale', 'part'], plays: ['simon', 'sub'], shard: '#9fd0a8',
-    hi: 'pantsyr_hi', asks: ['pantsyr_t1', 'pantsyr_tale', 'pantsyr_hint'], thanks: 'pantsyr_done', again: PANTSYR_AGAIN },
+    hi: 'pantsyr_hi', asks: ['pantsyr_t1', null, 'pantsyr_hint'], thanks: 'pantsyr_done', again: PANTSYR_AGAIN },
   { id: 'kleshnya', emoji: '🦀', x: ZONES.grotto.x - 2, z: ZONES.grotto.z - 1, heading: -1.8, steps: ['tale'], plays: ['add', 'sort', 'compare'], shard: '#ffb0a0',
     hi: 'kleshnya_hi', asks: ['kleshnya_tale'], thanks: 'kleshnya_done', again: ['kleshnya_again_1', 'kleshnya_again_2'] },
   { id: 'iskorka', emoji: '🐟', x: ZONES.trench.x + 2, z: ZONES.trench.z + 2, heading: 0.8, steps: ['tale'], plays: ['pairs', 'order', 'add'], shard: '#fff0a0',
     hi: 'iskorka_hi', asks: ['iskorka_tale'], thanks: 'iskorka_done', again: ['iskorka_again_1', 'iskorka_again_2'] },
-];
+]);
 /**
  * The chains before item 1 «житель — одна задача» (2026-12-11; src/game/chains.ts): a save begun under them is moved
  * once as she enters the world. `asked` - the indices of the questions the story took the place of.
@@ -325,7 +326,7 @@ function figure(id: string): Rig {
 function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
   // a save begun before item 1 «житель — одна задача» (2026-12-11): its chains counted again in the new steps, once
-  if (moveChains(ws, FRIENDS, OLD_STEPS)) g.persist();
+  if (moveAll(ws, FRIENDS, OLD_STEPS)) g.persist();
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
   // The heroine swims here: the world lends her its swimming clips, taken back as it is left.

@@ -194,22 +194,14 @@ describe('met again after its chain (item 1 of 2026-12-11)', () => {
   });
 });
 
-describe('«А ще одну?» right after the chain (the plan of item 1, 2026-12-11)', () => {
+describe('no «А ще одну?» right after the chain (A3c 2026-12-15; the plan of item 1, 2026-12-11, had it)', () => {
   const OWL = { id: 'owl', emoji: '🦉', x: 0, z: 0, heading: 0, steps: ['tale'], shard: '#fff' } as unknown as CharacterDef;
 
-  it('asked once after the thanks of its part: «Так!» plays a game of its old questions in the same conversation', async () => {
+  it('not asked after the thanks of its part any more (A3c, 2026-12-15, fewer tasks): the chain ends with its part and no game follows', async () => {
     const w = world(['tale'], ['add'], {}, {}, [OWL]);
     w.problems(1);
-    expect(await w.talk({ more: 'yes' })).toBe(1);
+    expect(await w.talk({ more: 'yes' })).toBe(0);
     expect(fanfares).toEqual(['part_title']);
-    expect(w.given).toEqual(['add']);
-    expect(w.stars).toEqual([3, 1]);
-  });
-
-  it('«Іншим разом»: the conversation ends, nothing lost', async () => {
-    const w = world(['tale'], ['add'], {}, {}, [OWL]);
-    w.problems(1);
-    expect(await w.talk({ more: 'no' })).toBe(1);
     expect(w.given).toEqual([]);
     expect(w.stars).toEqual([3]);
   });

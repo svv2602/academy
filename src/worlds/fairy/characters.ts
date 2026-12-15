@@ -4,6 +4,7 @@ import { Actor, shadowFromBody } from '../../game/actor';
 import type { Game } from '../../game/context';
 import { createGear, type Gear } from '../../game/gear';
 import type { WorldScope } from '../../game/scope';
+import type { SpokenKey } from '../../ui/strings';
 import type { Npc as WorldNpc } from '../../game/world';
 import type { FairyLoads } from './load';
 import { wearRegalia } from '../../game/regalia';
@@ -14,13 +15,13 @@ import { shownCharacters } from '../../game/in-order';
 import { colliders, type Collider } from './terrain';
 
 /** A friend of the first world: its quest and the greeting it says the first time (`<id>_hi`, src/worlds/fairy/strings.ts). */
-export type Friend = QuestDef & { hi: `${QuestDef['id']}_hi`; asks: readonly (`${QuestDef['id']}_tale` | null)[] };
+export type Friend = QuestDef & { hi: `${QuestDef['id']}_hi`; asks: readonly (SpokenKey | null)[] };
 /**
  * The world's characters (WorldDef.characters): the shared conversation reads them, the npcs below are made of them.
- * Each asks its own story in its own words (`<id>_tale`, item 1 of 2026-12-11); the other steps - the cat's words.
+ * Each that still asks its own story (the fox, the mushroom king, the queen: A3c, 2026-12-15) asks it in its own words (`<id>_tale`, item 1 of 2026-12-11); the other steps - the cat's words.
  */
 export const FRIENDS: readonly Friend[] = QUESTS.map((q) => ({ ...q, hi: `${q.id}_hi` as const,
-  asks: q.steps.map((s) => (s === 'tale' ? `${q.id}_tale` as const : null)) }));
+  asks: q.steps.map((s) => (s === 'tale' ? `${q.id}_tale` as SpokenKey : null)) }));
 
 /**
  * `here` - in the world now (WorldDef.inOrder: in a game that goes in order only the next friend is; ./index.ts sets the

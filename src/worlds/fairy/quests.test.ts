@@ -14,9 +14,10 @@ import { SAVE_VERSION, defaultSave, loadSave } from '../../core/save';
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the chains of the fairy kingdom', () => {
-  it('the deer: the star search, then its own story (item 1 of 2026-12-11); sorting and the composition its games again', () => {
+  it('the deer: the star search alone (its story left the chain, A3c 2026-12-15, its stars to the search); sorting and the composition its games again', () => {
     const deer = QUESTS.find((q) => q.id === 'deer')!;
-    expect(deer.steps).toEqual(['stars', 'tale']);
+    expect(deer.steps).toEqual(['stars']);
+    expect(deer.was).toEqual(['stars', 'tale']);
     expect(deer.plays).toEqual(['sort', 'compose']);
   });
 
@@ -24,12 +25,12 @@ describe('the chains of the fairy kingdom', () => {
     const { OLD_STEPS } = await import('./quests');
     const { newChain } = await import('../../game/chains');
     expect(Object.fromEntries(QUESTS.map((q) => [q.id, q.steps]))).toEqual({
-      unicorn: ['butterflies', 'tale'], fox: ['tale', 'part'], mushking: ['tale', 'part'], deer: ['stars', 'tale'], queen: ['tale'] });
+      unicorn: ['butterflies'], fox: ['tale', 'part'], mushking: ['tale', 'part'], deer: ['stars'], queen: ['tale'] });
     for (const q of QUESTS) {
       const old = OLD_STEPS[q.id];
-      expect(newChain(old.steps, old.asked).map((x) => x.step), q.id).toEqual(q.steps);
+      expect(newChain(old.steps, old.asked).map((x) => x.step), q.id).toEqual(q.was ?? q.steps);
       expect(old.asked.map((i) => old.steps[i]), q.id).toEqual(q.plays);
-      expect(q.steps.filter((x) => x === 'tale'), q.id).toHaveLength(1);
+      expect((q.was ?? q.steps).filter((x) => x === 'tale'), q.id).toHaveLength(1);
     }
   });
 
@@ -64,8 +65,8 @@ describe('the chains of the fairy kingdom', () => {
     const s = loadSave();
     expect(s.worlds.fairy.quests.deer).toBe(done);
     const deer = QUESTS.find((q) => q.id === 'deer')!;
-    // the step to play next is still the one after the steps done: the search, then its story
-    expect(deer.steps[done] ?? 'finished').toBe(['stars', 'tale', 'finished'][done]);
+    // the chain before A3c (`was`): the step after the steps done is the same one - the search, then its story (the second move, chains2, takes the story out as she enters the world)
+    expect((deer.was ?? deer.steps)[done] ?? 'finished').toBe(['stars', 'tale', 'finished'][done]);
   });
 });
 

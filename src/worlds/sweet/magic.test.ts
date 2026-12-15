@@ -99,7 +99,7 @@ describe('the magic of the Sweet Land (WORLD-09): read from the rubies the save 
     expect(of(saveWith(FRIENDS.map((c) => c.id)))).toBeCloseTo(passWants(5, false), 10);
     expect(of(saveWith(FRIENDS.map((c) => c.id), true))).toBe(1);
     // a chain half done gives nothing
-    const half = saveWith([]); worldState(half, 'sweet').quests.kakao = 2;
+    const half = saveWith([]); worldState(half, 'sweet').quests.kakao = 1;
     expect(of(half)).toBe(0);
   });
 

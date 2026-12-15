@@ -5,12 +5,17 @@
  * the panel made one story (TALE_STEP, where the first of them stood) and every deed of the world kept in its order;
  * the questions are its games again (CharacterDef.plays); its words before each step are the old ones, the story's its
  * own `<id>_tale`. A save of any count of old steps moves to a count of the new chain, finished stays finished.
+ *
+ * Since A3c (the customer's word of 2026-12-15, fewer tasks) a resident with a deed of its own in the world has no story:
+ * the chain of item 1 is what `CharacterDef.was` keeps, the chain in play is it without the story. Only a resident without
+ * a deed keeps it (and, in the reserve, the one the lead chose). The second move of a save (`moveDropped`) is tried here for
+ * every resident at every count of steps of the chain of item 1 and of the first one.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { isSkillStep } from '../game/tasks/index';
 import { SKILL } from '../game/taskviews/panel';
-import { newChain, stepsDone, type OldChain } from '../game/chains';
-import { TALE_STEP } from '../game/own-tale';
+import { CHAINS_FLAG, DROPPED_FLAG, moveAll, newChain, partOwed, stepsDone, type OldChain } from '../game/chains';
+import { TALE_STEP, hasDeed, stepPays, taleQuestions } from '../game/own-tale';
 import type { CharacterDef } from '../game/world';
 import { FRIENDS as FAIRY } from './fairy/characters';
 import { OLD_STEPS as FAIRY_OLD } from './fairy/quests';
@@ -40,9 +45,9 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
       expect(o.asked.length, f.id).toBeGreaterThan(0);
       for (const i of o.asked) expect(isPanel(String(o.steps[i])), `${f.id} ${String(o.steps[i])}`).toBe(true);
       o.steps.forEach((s, i) => { if (!o.asked.includes(i)) expect(isPanel(String(s)), `${f.id} keeps ${String(s)}`).toBe(false); });
-      expect(f.steps, f.id).toEqual(newChain(o.steps, o.asked).map((n) => n.step));
+      expect(f.was ?? f.steps, f.id).toEqual(newChain(o.steps, o.asked).map((n) => n.step));
       expect(f.plays, f.id).toEqual(o.asked.map((i) => o.steps[i]));
-      expect(f.steps.filter((s) => s === TALE_STEP), f.id).toHaveLength(1);
+      expect((f.was ?? f.steps).filter((s) => s === TALE_STEP), f.id).toHaveLength(1);
     }
   });
 
@@ -53,6 +58,62 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
     }
   });
 
+  it('A3c: a resident with a deed has no story; one without keeps it (the reserve: the one chosen); the stars of the story are the deed\'s', () => {
+    for (const f of friends) {
+      const full = f.was ?? f.steps;
+      if (f.was) {
+        expect(f.was.includes(TALE_STEP) && hasDeed({ steps: f.was }), f.id).toBe(true);
+        expect(f.steps, f.id).toEqual(f.was.filter((s) => s !== TALE_STEP));
+        expect(f.steps, f.id).not.toContain(TALE_STEP);
+        expect(f.taleStars, f.id).toBe(3 * taleQuestions(f));
+      } else {
+        expect(f.steps.includes(TALE_STEP) && f.taleStars === undefined, f.id).toBe(true);
+      }
+      // the chain pays what it paid: three a step, three for each question the story stood for
+      const paid = f.steps.reduce((n, _s, k) => n + 3 * stepPays(f, k), 0);
+      const was = full.reduce((n, s) => n + (s === TALE_STEP ? 3 * taleQuestions(f) : 3), 0);
+      expect(f.was ? paid : was, f.id).toBe(was);
+      // its words before each step: one for each step left
+      if (f.asks) expect(f.asks.length, f.id).toBe(f.steps.length);
+    }
+  });
+
+  it('A3c: a save of every count of the steps of the chain of item 1 - and of the first chain - comes out right: nothing lost, no part twice', () => {
+    for (const f of friends) {
+      const o = old[f.id], was = f.was ?? f.steps;
+      // the save of the chain before A3c: `chains1` already set (the first move done)
+      for (let done = 0; done <= was.length; done++) {
+        const ws = { quests: done ? { [f.id]: done } : {}, flags: { [CHAINS_FLAG]: true } as Record<string, unknown> };
+        expect(moveAll(ws, friends, old), `${f.id} ${done}`).toBe(true);
+        const now = ws.quests[f.id] ?? 0, owed = ws.flags[partOwed(f.id)] === true;
+        expect(ws.flags[DROPPED_FLAG], f.id).toBe(true);
+        expect(now, `${f.id} ${done}`).toBeLessThanOrEqual(f.steps.length);
+        if (!f.was) { expect(now, `${f.id} ${done}`).toBe(done); expect(owed).toBe(false); continue; }
+        const at = was.indexOf(TALE_STEP);
+        // every step of the new chain that was done stays done, the story's place only drops out
+        expect(now, `${f.id} ${done}`).toBe(done === 0 ? 0 : done > at ? done - 1 : done);
+        // finished stays finished; one the move finishes owes its part (once), one finished before owes none
+        if (done >= was.length) { expect(now).toBe(f.steps.length); expect(owed, `${f.id} ${done}`).toBe(false); }
+        else if (now >= f.steps.length) expect(owed, `${f.id} ${done}`).toBe(true);
+        else expect(owed, `${f.id} ${done}`).toBe(false);
+        // the move is once: a second entry changes nothing
+        const copy = JSON.stringify(ws);
+        expect(moveAll(ws, friends, old), `${f.id} ${done}`).toBe(false);
+        expect(JSON.stringify(ws)).toBe(copy);
+      }
+      // the save of the first chain (before «житель — одна задача»): both moves at once, to the same place as the two apart
+      for (let done = 0; done <= o.steps.length; done++) {
+        const both = { quests: done ? { [f.id]: done } : {}, flags: {} as Record<string, unknown> };
+        moveAll(both, friends, old);
+        const mid = stepsDone(o.steps, o.asked, done);
+        const apart = { quests: mid ? { [f.id]: mid } : {}, flags: { [CHAINS_FLAG]: true } as Record<string, unknown> };
+        moveAll(apart, friends, old);
+        expect(both.quests[f.id] ?? 0, `${f.id} first-chain ${done}`).toBe(apart.quests[f.id] ?? 0);
+        if (done >= o.steps.length) expect(both.quests[f.id], `${f.id} finished stays finished`).toBe(f.steps.length);
+      }
+    }
+  });
+
   it('a save of any count of old steps moves into the new chain: in order, finished stays finished', () => {
     for (const f of friends) {
       const o = old[f.id];
@@ -60,11 +121,11 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
       for (let done = 0; done <= o.steps.length; done++) {
         const now = stepsDone(o.steps, o.asked, done);
         expect(now, `${f.id} ${done}`).toBeGreaterThanOrEqual(before);
-        expect(now, `${f.id} ${done}`).toBeLessThanOrEqual(f.steps.length);
+        expect(now, `${f.id} ${done}`).toBeLessThanOrEqual((f.was ?? f.steps).length);
         before = now;
       }
       expect(stepsDone(o.steps, o.asked, 0), f.id).toBe(0);
-      expect(stepsDone(o.steps, o.asked, o.steps.length), f.id).toBe(f.steps.length);
+      expect(stepsDone(o.steps, o.asked, o.steps.length), f.id).toBe((f.was ?? f.steps).length);
     }
   });
 });

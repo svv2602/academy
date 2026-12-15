@@ -53,34 +53,34 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
 
   it('the gingerbread house (WORLD-21) is Imbir\'s step after his story, played in the world and written to no skill, ruby 2 after it', () => {
     const imbir = FRIENDS.find((c) => c.id === 'imbir')!;
-    expect(imbir.steps).toEqual(['tale', HOUSE_STEP, 'part']);
+    expect(imbir.steps).toEqual([HOUSE_STEP, 'part']);      // its story left the chain (A3c, 2026-12-15)
     // its id is its own: not a step of the panel (the number house "house" stood in for it in step 1)
     expect(skillOf(HOUSE_STEP)).toBeUndefined();
     expect(sweet.worldTasks).toContain(HOUSE_STEP);
     expect(sweet.noSkill).toEqual([HOUSE_STEP]);
-    expect(inWorldSteps(imbir, sweet.worldTasks)).toEqual([1]);
+    expect(inWorldSteps(imbir, sweet.worldTasks)).toEqual([0]);
     for (const c of FRIENDS.filter((f) => f.id !== 'imbir' && f.id !== 'tyanuchka' && f.id !== 'kakao')) expect(inWorldSteps(c, sweet.worldTasks), c.id).toEqual([]);
     const chain = declared({ world: sweet, ws: { quests: {}, flags: {}, final: false } }).find((i) => i.id === 'imbir')!;
-    expect([chain.inWorld, chain.noSkill]).toEqual([[1], [1]]);
+    expect([chain.inWorld, chain.noSkill]).toEqual([[0], [0]]);
   });
 
   it('the scales with candies (WORLD-22) are Tyanuchka\'s step after his story, played in the world and written to `compare` as a panel task is', () => {
     const tyanuchka = FRIENDS.find((c) => c.id === 'tyanuchka')!;
-    expect(tyanuchka.steps).toEqual(['tale', SCALES_STEP]);
+    expect(tyanuchka.steps).toEqual([SCALES_STEP]);
     // its id is its own: not a step of the panel (the panel's "compare" stood in for it in steps 1 and 2)
     expect(skillOf(SCALES_STEP)).toBeUndefined();
     expect(sweet.worldTasks).toContain(SCALES_STEP);
     // written to a skill: not one of the steps of no skill
     expect(sweet.noSkill ?? []).not.toContain(SCALES_STEP);
-    expect(inWorldSteps(tyanuchka, sweet.worldTasks)).toEqual([1]);
+    expect(inWorldSteps(tyanuchka, sweet.worldTasks)).toEqual([0]);
     const chain = declared({ world: sweet, ws: { quests: {}, flags: {}, final: false } }).find((i) => i.id === 'tyanuchka')!;
-    expect(chain.inWorld).toEqual([1]);
+    expect(chain.inWorld).toEqual([0]);
     expect(chain.noSkill).toBeUndefined();
   });
 
   it('the shape bridge (WORLD-20) is Kakao\'s first step, played in the world and written to `classify` as a panel task is', () => {
     const kakao = FRIENDS.find((c) => c.id === 'kakao')!;
-    expect(kakao.steps).toEqual([BRIDGE_STEP, 'tale', 'part']);
+    expect(kakao.steps).toEqual([BRIDGE_STEP, 'part']);
     // its id is its own: not a step of the panel (the panel's "odd" stood in for it in steps 1-3)
     expect(skillOf(BRIDGE_STEP)).toBeUndefined();
     expect(sweet.worldTasks).toEqual([HOUSE_STEP, SCALES_STEP, BRIDGE_STEP]);
@@ -152,7 +152,7 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
     // and Pastila's two of her figurine (PLAY-62: turn it, the picture whole)
     // and the cat's two heard only here, moved out of the core's voice (2026-12-04): Pastila's potion and Pip's cake
     // less the 12 questions a story took the place of, with the 5 stories' asks (item 1 of 2026-12-11)
-    expect(Object.keys(strings.spoken)).toHaveLength(106);   // and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
+    expect(Object.keys(strings.spoken)).toHaveLength(103);   // and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
     const grey = ['subtitle', 'sweet_to_tree', 'sweet_part', 'sweet_count', 'sweet_house', 'sweet_millstone', 'sweet_house_way', 'sweet_scales_ask', 'sweet_scales_sign', 'sweet_world_title', 'sweet_artifact', 'sweet_part_card'];
     for (const k of Object.keys(uk).filter((k) => grey.includes(k) || k.startsWith('sweet_bridge_') && !/_hint_\d$/.test(k) || k.startsWith('sweet_name_') || k.startsWith('sweet_fullname_'))) {
       expect(Object.hasOwn(strings.spoken, k), k).toBe(false);

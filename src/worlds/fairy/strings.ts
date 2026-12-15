@@ -50,10 +50,8 @@ const uk = {
   deer_hi: 'Мої зірочки сховалися в траві. Знайдеш їх?',
   queen_hi: 'Вітаю, Хранителько! Останній уламок у мене. Пройди моє випробування.',
   // --- each asks its own story (item 1 of 2026-12-11, src/s3/resident-tales.ts)
-  unicorn_tale: 'Мої метелики знову пустують! Прочитай мою історію й допоможи.',
   fox_tale: 'А в мене для тебе хитра історія! Прочитаєш і розгадаєш?',
   mushking_tale: 'У королівстві знову безлад. Прочитай і допоможи мені порахувати.',
-  deer_tale: 'Послухай, що трапилося з моїми зірочками. Прочитай і порахуй, будь ласка.',
   queen_tale: 'Хранителько, ось моє випробування — одне, зате справжнє. Прочитай уважно.',
   // --- the trades of the characters (PLAY-28, ./trade.ts): an ask of its own finds, the far ask, the thanks
   unicorn_trade_ask: 'Поміняємося? Я дуже люблю знахідки з галявин!',
@@ -124,7 +122,7 @@ const uk = {
 const spoken = {
   intro: 'joy', tour: 'joy', castle_door_see: 'joy', castle_door_opened: 'joy', castle_lights: 'joy', fairy_bed_seed: 'warm', fairy_bed_sprout: 'joy', fairy_bed_rabbit: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', niche_half: 'joy', niche_open: 'joy', firefly_gift: 'joy', firefly_hint: 'warm',
   unicorn_hi: 'warm', fox_hi: 'warm', mushking_hi: 'warm', deer_hi: 'warm', queen_hi: 'warm',
-  unicorn_tale: 'warm', fox_tale: 'joy', mushking_tale: 'warm', deer_tale: 'calm', queen_tale: 'warm',
+  fox_tale: 'joy', mushking_tale: 'warm', queen_tale: 'warm',
   unicorn_trade_ask: 'warm', unicorn_trade_far: 'joy', unicorn_trade_thanks: 'joy', fox_trade_ask: 'warm', fox_trade_far: 'joy', fox_trade_thanks: 'joy',
   mushking_trade_ask: 'warm', mushking_trade_far: 'warm', mushking_trade_thanks: 'joy', deer_trade_ask: 'warm', deer_trade_far: 'warm', deer_trade_thanks: 'warm',
   queen_trade_ask: 'warm', queen_trade_far: 'warm', queen_trade_thanks: 'joy',

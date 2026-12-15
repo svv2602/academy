@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { moveAll } from '../../game/chains';
+import { lighten } from '../../game/own-tale';
 import type { Rig } from '../../core/assets';
 import { sfx } from '../../core/audio';
 import type { Save } from '../../core/save';
@@ -61,18 +63,18 @@ import type { SpokenKey } from '../../ui/strings';
  * - the feather is not handed over, it lies in the world (in the feeding clock, on the rink's far edge; WORLD-08) and
  * she takes it there by the action button (FEATHERS). `plays`: the games again of «А ще одну?» (the document's table).
  */
-export const FRIENDS: readonly CharacterDef[] = [
+export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', TRACKS_STEP], plays: ['count', 'sort'], shard: '#f4efe6',
     hi: 'burmylo_hi', asks: ['burmylo_tale', 'burmylo_t3'], thanks: 'burmylo_done', again: ['burmylo_again_1', 'burmylo_again_2'] },
   { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff',
-    hi: 'leleka_hi', asks: ['leleka_tale', 'leleka_t3'], thanks: 'leleka_done', again: ['leleka_again_1', 'leleka_again_2'] },
+    hi: 'leleka_hi', asks: [null, 'leleka_t3'], thanks: 'leleka_done', again: ['leleka_again_1', 'leleka_again_2'] },
   { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', SAPLING_STEP], plays: ['pattern', 'pairs'], shard: '#efe2c4',
-    hi: 'shustriachka_hi', asks: ['shustriachka_tale', 'shustriachka_t3'], thanks: 'shustriachka_done', again: ['shustriachka_again_1', 'shustriachka_again_2'] },
+    hi: 'shustriachka_hi', asks: [null, 'shustriachka_t3'], thanks: 'shustriachka_done', again: ['shustriachka_again_1', 'shustriachka_again_2'] },
   { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', FEED_STEP, 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8',
-    hi: 'povilna_hi', asks: ['povilna_tale', 'povilna_t3', null], thanks: 'povilna_done', again: ['povilna_again_1', 'povilna_again_2'] },
+    hi: 'povilna_hi', asks: [null, 'povilna_t3', null], thanks: 'povilna_done', again: ['povilna_again_1', 'povilna_again_2'] },
   { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', RINK_STEP, 'part'], plays: ['order', 'simon'], shard: '#f8f8ff',
-    hi: 'kovzanchyk_hi', asks: ['kovzanchyk_tale', 'kovzanchyk_t3', null], thanks: 'kovzanchyk_done', again: ['kovzanchyk_again_1', 'kovzanchyk_again_2'] },
-];
+    hi: 'kovzanchyk_hi', asks: [null, 'kovzanchyk_t3', null], thanks: 'kovzanchyk_done', again: ['kovzanchyk_again_1', 'kovzanchyk_again_2'] },
+], ['burmylo']);
 
 /**
  * The deeds of the chains in the world: whose chain, the number of the step, the step played now, its card and its
@@ -86,10 +88,10 @@ export const FRIENDS: readonly CharacterDef[] = [
  */
 export const LATER_IN_WORLD = [
   { owner: 'burmylo', step: 1, now: TRACKS_STEP, card: 'WORLD-15', skill: 'classify', inWorld: true },
-  { owner: 'leleka', step: 1, now: SCALES_STEP, card: 'WORLD-32', skill: 'measure', inWorld: true },
-  { owner: 'shustriachka', step: 1, now: SAPLING_STEP, card: 'WORLD-35', skill: 'measure', inWorld: true },
-  { owner: 'povilna', step: 1, now: FEED_STEP, card: 'WORLD-33', skill: 'time', inWorld: true },
-  { owner: 'kovzanchyk', step: 1, now: RINK_STEP, card: 'WORLD-36', skill: null, inWorld: true },
+  { owner: 'leleka', step: 0, now: SCALES_STEP, card: 'WORLD-32', skill: 'measure', inWorld: true },
+  { owner: 'shustriachka', step: 0, now: SAPLING_STEP, card: 'WORLD-35', skill: 'measure', inWorld: true },
+  { owner: 'povilna', step: 0, now: FEED_STEP, card: 'WORLD-33', skill: 'time', inWorld: true },
+  { owner: 'kovzanchyk', step: 0, now: RINK_STEP, card: 'WORLD-36', skill: null, inWorld: true },
 ] as const;
 
 /** The shape of each resident in the grey build: its height, its girth, its colour, the mark of its kind on its top. */
@@ -222,6 +224,8 @@ function featherMesh(color: string): THREE.Group {
 
 function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
+  // a save begun while the stories stood in every chain (A3c, 2026-12-15): its chains counted again, once
+  if (moveAll(ws, FRIENDS)) g.persist();
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
   // its own voice (TECH-09): each resident with its voice (./voices.ts), the clips of voice/reserve/ (./clips.json) while

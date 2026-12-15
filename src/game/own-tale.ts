@@ -42,5 +42,32 @@ export function ownTale(who: string, level: number, rng: Rng, caps: NumberCaps =
   return riddleExample(level, own && taleFits(own, caps) ? own : pick(talesFor(level, caps), rng), rng, caps);
 }
 
+/** Steps that are no deed of the world: the story and the part (a resident with nothing else has only its story). */
+const NOT_A_DEED = new Set<string>([TALE_STEP, 'part']);
+
+/** Whether the chain has a deed of its own in the world (a step that is not the story and not the part). */
+export const hasDeed = (c: Pick<CharacterDef, 'steps'>): boolean => c.steps.some((s) => !NOT_A_DEED.has(s));
+
+/** The index of the step that pays the stars of the story the chain no longer asks: the first deed (-1: none). */
+export const deedStep = (c: Pick<CharacterDef, 'steps'>): number => c.steps.findIndex((s) => !NOT_A_DEED.has(s));
+
+/** How many times three stars the step `k` of the chain pays: once, and the story's own where the story left (`taleStars` / 3: the calls of addStars keep their literal 3, src/game/no-penalties.test.ts). */
+export const stepPays = (c: Pick<CharacterDef, 'steps' | 'taleStars'>, k: number): number => 1 + (c.taleStars && k === deedStep(c) ? c.taleStars / 3 : 0);
+
+/**
+ * The chain without its story (A3c, the customer's word of 2026-12-15: «в мирах количество заданий уменьшить»): a resident
+ * with a deed of its own in the world (`hasDeed`) is told of its trouble by the deed, not by a funny word problem too; the
+ * ones with only the story keep it. `keep` - ids that keep their story whatever. The texts by the index of a step
+ * (`asks`, `solved`) lose the story's entry; `was` keeps the chain as it was, `taleStars` what the story paid.
+ */
+export function lighten<T extends Pick<CharacterDef, 'id' | 'steps' | 'plays' | 'asks' | 'solved' | 'was' | 'taleStars'>>(list: readonly T[], keep: readonly string[] = []): T[] {
+  return list.map((c) => {
+    const at = c.steps.indexOf(TALE_STEP);
+    if (at < 0 || !hasDeed(c) || keep.includes(c.id)) return c;
+    const out = <X,>(a?: readonly X[]) => a?.filter((_, i) => i !== at);
+    return { ...c, steps: c.steps.filter((_, i) => i !== at), asks: out(c.asks), solved: out(c.solved), was: c.steps, taleStars: 3 * taleQuestions(c) };
+  });
+}
+
 /** How many questions the story took the place of (one at least): it pays three stars for each, as they did. */
 export const taleQuestions = (c: Pick<CharacterDef, 'plays'>): number => Math.max(1, c.plays?.length ?? 1);

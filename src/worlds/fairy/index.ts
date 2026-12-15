@@ -51,7 +51,7 @@ import { createCastleDoor } from './castle-door';
 import { createStones } from './stones-play';
 import { createButterfliesTask } from './butterflies-task';
 import { FRIENDS, createCharacters } from './characters';
-import { moveChains } from '../../game/chains';
+import { moveAll } from '../../game/chains';
 import { TRADES } from './trade';
 import { createChestStars } from './chest-stars';
 import { createCreatures } from './creatures';
@@ -99,7 +99,7 @@ import { signHtml } from '../../ui/icons';
 export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldScope): BuiltWorld {
   const { scene, camera, renderer, save, ws, hero, flies, speech } = g;
   // a save begun before item 1 «житель — одна задача» (2026-12-11): its chains counted again in the new steps, once
-  if (moveChains(ws, FRIENDS, OLD_STEPS)) g.persist();
+  if (moveAll(ws, FRIENDS, OLD_STEPS)) g.persist();
   // The trees of the acorns (./scenery.ts, PLAY-25) cast their shadows only near her: far off each is a draw of its own
   // in the shadow pass from anywhere in the valley (on the S22 every call counts); near, its shadow is what one sees.
   let acornTrees: THREE.InstancedMesh[] | null = null;
