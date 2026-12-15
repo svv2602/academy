@@ -182,7 +182,10 @@ export function initStartScreen(g: Game, o: {
       ...seenStories(g).map((s) => ({ id: s.id, icon: s.icon, title: s.title, play: () => { void playStory(g, s.id, { record: false, without: introWithout(g, s.id) }); } }))],
   });
   initInput(el.canvas, el.joy, el.knob, el.btnJump, el.btnAct, el.btnDown);
-  el.bubble.addEventListener('click', speech.repeat);
+  // a tap on the bubble: a line that sounds is cut short, one already said is said again (VOICE-08); Esc on a computer
+  // cuts it short as well (the customer's «Esc + касание», 2026-12-15)
+  el.bubble.addEventListener('click', () => { if (!speech.skip()) speech.repeat(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.repeat) speech.skip(); });
   setInterval(persist, 10000);
   addEventListener('pagehide', persist);
   // The voice, the music and the effects pause and resume by themselves (audio.ts, TECH-05): a hidden page only saves.

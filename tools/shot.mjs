@@ -2690,6 +2690,9 @@ async (ids) => {
           console.log(`a talk right after the fifth star: the tap while the question sounds is not tried in this run - "${probe.key}" began and ended before the scenario could tap it: the longest frame since the star ${f.longest} ms (${f.at} s in), median ${f.median} ms of ${f.n} frames`);
         }
         if (probe.again) fail(`a tap on the bubble started "${probe.key}" anew while it was still sounding`);
+        // A tap while it sounds now cuts it short (the customer's «Esc + касание», 2026-12-15): the task stays open, the line stops.
+        const cutByTap = probe.sounding;
+        if (cutByTap && !(await g(() => __game.inTask))) fail(`a tap on the bubble while "${probe.key}" sounded closed the task`);
         await page.waitForFunction((k) => window.__started.findLast((a) => window.__clip(a) === k)?.paused, probe.key, { timeout: T(20000) }) /* clock: audio */
           .catch(() => fail(`the question "${probe.key}" did not end`));
         const heard = await g((from) => {
@@ -2697,13 +2700,14 @@ async (ids) => {
           return { clips: window.__started.filter((a) => a.__n > from).map((a) => ({ id: window.__clip(a), ended: a.ended })), captions, dropped: [...__game.dropped] };
         }, mark);
         const names = heard.clips.map((c) => c.id);
-        const cut = heard.clips.filter((c) => !c.ended).map((c) => c.id);
+        const cut = heard.clips.filter((c) => !c.ended && !(cutByTap && c.id === probe.key)).map((c) => c.id);
         if (cut.length) fail(`cut off before the end: ${cut.join(' ')} (started since the star: ${names.join(' ')})`);
         if (names.length < 2 || names.at(-1) !== probe.key) fail(`a greeting and the question "${probe.key}" had to sound, but these did: ${names.join(' ') || 'nothing'}`);
         const mute = heard.captions.filter((k) => !names.includes(k));
         if (mute.length) fail(`the bubble showed a line that was not spoken: ${mute.join(' ')}`);
         if (!heard.dropped.includes('t_stars_back')) fail('"t_stars_back" was not turned away: the conversation did not start before it');
         const n = await g((k) => window.__starts[k] ?? 0, probe.key);
+        if (cutByTap) await page.waitForTimeout(1400); /* clock: audio */
         await tapOn('#bubble').catch((e) => fail(`the bubble cannot be tapped: ${why(e)}`));
         await page.waitForFunction(([k, was]) => (window.__starts[k] ?? 0) === was + 1, [probe.key, n], { timeout: T(5000) }) /* clock: audio */
           .catch(() => fail(`a tap on the bubble did not start "${probe.key}" again once it was over`));
@@ -2717,7 +2721,7 @@ async (ids) => {
         if (after !== before) left.push(`the save changed: ${before} -> ${after}`);
         if (left.length) fail(left.join('; '));
         console.log(`a talk right after the fifth star (${other.id}): asked by ${askedBy}; ${names.join(', ')} heard to the end, "t_stars_back" turned away; `
-          + `${probe.over ? 'the tap while it sounded NOT TRIED (over before it)' : 'a tap while it sounded did not start it anew'}; a tap on the bubble repeated "${probe.key}" once it was over; the closed task recorded nothing`);
+          + `${probe.over ? 'the tap while it sounded NOT TRIED (over before it)' : 'a tap while it sounded cut it short, not started it anew'}; a tap on the bubble repeated "${probe.key}" once it was over; the closed task recorded nothing`);
         hurried = true;
       };
       // ---- the fifth star in silence: its number "five" is heard to the end, and only then the praise ----

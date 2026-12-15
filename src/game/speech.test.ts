@@ -9,22 +9,24 @@ const bubbles: (string | null)[] = [];
 /** The text each bubble was given in the place of its line's own (undefined: the line's own text). */
 const texts: (string | undefined)[] = [];
 const voice = { voice: 1 };
+/** Whether a line sounds now, and how often the voice was stopped (the mocked `speaking` and `stopVoice`). */
+const sound = { on: false, stops: 0 };
 /** The lines handed to the queue of the words of events (src/core/voice.ts `sayLater`), as they came. */
 const later: { id: string; life?: number; still?: () => boolean; start: () => void; then?: (said: boolean) => void }[] = [];
 vi.mock('../core/audio', () => ({
   say: (key: string) => { said.push(key); return Promise.resolve(); },
   sayLater: (l: (typeof later)[number]) => { later.push(l); },
-  speaking: () => false, willSay: () => true, volume: voice,
+  speaking: () => sound.on, stopVoice: () => { sound.stops++; sound.on = false; }, willSay: () => true, volume: voice,
 }));
 vi.mock('../core/voice', () => ({ ownVoice: () => false }));
 const english: [string, string][] = [];
 vi.mock('../ui/ui', () => ({ bubble: (key: string | null, _hold?: number, _speaker?: string, text?: string) => { bubbles.push(key); texts.push(text); }, bubbleEnglish: (text: string, sub: string) => { english.push([text, sub]); } }));
 
-const { createSpeech } = await import('./speech');
+const { createSpeech, SKIP_CALM_MS } = await import('./speech');
 const { setEnVoice } = await import('../s2/types');
 const { strings } = await import('../s2/strings-tasks');
 
-afterEach(() => { said.length = 0; bubbles.length = 0; texts.length = 0; english.length = 0; later.length = 0; voice.voice = 1; setEnVoice(null); });
+afterEach(() => { said.length = 0; bubbles.length = 0; texts.length = 0; english.length = 0; later.length = 0; voice.voice = 1; sound.on = false; sound.stops = 0; setEnVoice(null); });
 
 describe('a question on the screen only (ScreenAsk)', () => {
   it('shows its text, says its English clips, and gives the cat\'s voice nothing', async () => {
@@ -43,6 +45,38 @@ describe('a question on the screen only (ScreenAsk)', () => {
   it('its line is no spoken line: no clip is asked for it, the synthesizer never gets it', () => {
     expect(Object.keys(strings.table.uk)).toContain('q_en_tap');
     expect(Object.keys(strings.spoken)).not.toContain('q_en_tap');
+  });
+});
+
+// The customer's «Esc + касание» of 2026-12-15: a tap on the bubble or Esc cuts a sounding line short.
+describe('skip: cutting a sounding line short', () => {
+  it('stops the voice while a line sounds and says so; says nothing when none sounds', () => {
+    const sp = createSpeech();
+    expect(sp.skip()).toBe(false);
+    expect(sound.stops).toBe(0);
+    sound.on = true;
+    expect(sp.skip()).toBe(true);
+    expect(sound.stops).toBe(1);
+    expect(sp.skip()).toBe(false);
+  });
+
+  it('keeps the bubble to be read, and a second tap of a quick double tap does not say the line again', () => {
+    const now = vi.spyOn(performance, 'now');
+    now.mockReturnValue(10_000);
+    const sp = createSpeech();
+    void sp.line('npc_next', 'task', 0, '🦊');
+    expect(said).toEqual(['npc_next']);
+    sound.on = true;
+    now.mockReturnValue(20_000);
+    expect(sp.skip()).toBe(true);
+    expect(sp.shown?.key).toBe('npc_next');
+    now.mockReturnValue(20_000 + SKIP_CALM_MS - 1);
+    sp.repeat();
+    expect(said).toEqual(['npc_next']);
+    now.mockReturnValue(20_000 + SKIP_CALM_MS);
+    sp.repeat();
+    expect(said).toEqual(['npc_next', 'npc_next']);
+    now.mockRestore();
   });
 });
 

@@ -1,4 +1,4 @@
-import { say, sayLater, speaking, volume, willSay, type Priority, type Spoken } from '../core/audio';
+import { say, sayLater, speaking, stopVoice, volume, willSay, type Priority, type Spoken } from '../core/audio';
 import { ownVoice } from '../core/voice';
 import { lang, voiceText, type Key, type SpokenKey } from '../ui/strings';
 import { isQuestion } from './tasks/condition';
@@ -16,6 +16,9 @@ export interface Line { key: Key; pri: Priority; hold: number; speaker: string; 
  */
 export const TASK_GO = ['task_go_1', 'task_go_2', 'task_go_3'] as const satisfies readonly SpokenKey[];
 export const CAT_GO: SpokenKey = 'task_go_2';
+
+/** ms after a skip in which a tap on the bubble does not say the line again (the second tap of a double tap). */
+export const SKIP_CALM_MS = 1200;
 
 export interface Speech {
   /** The line of the bubble, also after its timer has hidden it: what a tap on the bubble or on the cat says once more. */
@@ -47,6 +50,12 @@ export interface Speech {
    * bubble then says nothing again: the show has its own button for that.
    */
   screen(ask: ScreenAsk, speaker?: string): Promise<void>;
+  /**
+   * A tap on the bubble or Esc while a line sounds (the customer's «Esc + касание» of 2026-12-15: «текущая реплика
+   * обрывается, разговор идёт к следующей»): the line stops, and whoever waits for its end goes on at once (a dialogue,
+   * a scene, a task's question). Its bubble stays to be read, as its timer keeps it. True when a line was cut short.
+   */
+  skip(): boolean;
   /**
    * A tap on the bubble or on the cat (VOICE-08): the line is said again, with its own priority. Only while the voice
    * is silent - a repeat that cut "try again" off would bring the hint too early. Nothing is recorded.
@@ -91,9 +100,17 @@ export function createSpeech(): Speech {
     bubble(ask.key, 0, speaker);
     return enVoice().say(ask.en);
   };
+  // the moment of the last skip: a second tap of the same quick double tap does not say the line again at once
+  let skippedAt = -Infinity;
+  const skip = () => {
+    if (!speaking()) return false;
+    skippedAt = performance.now();
+    stopVoice();
+    return true;
+  };
   const repeat = () => {
     // a question of a task shown in the bubble is read, never said (./tasks/condition.ts)
-    if (!shown || speaking() || isQuestion(shown.key)) return;
+    if (!shown || speaking() || isQuestion(shown.key) || performance.now() - skippedAt < SKIP_CALM_MS) return;
     void line(shown.key as SpokenKey, shown.pri, shown.hold, shown.speaker, shown.text);
   };
   // `shown` is read through a getter: a copy taken here would stay at null for good (__game.line reads it too).
@@ -113,5 +130,5 @@ export function createSpeech(): Speech {
     if (l) bubbleEnglish(l.text, l[lang], hold, speaker);
     return enVoice().say(id);
   };
-  return { get shown() { return shown; }, caption, line, later, task, muted, hintLine, screen, repeat, english };
+  return { get shown() { return shown; }, caption, line, later, task, muted, hintLine, screen, skip, repeat, english };
 }
