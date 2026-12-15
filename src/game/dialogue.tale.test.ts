@@ -27,7 +27,7 @@ import type { CharacterDef, Npc, WorldTask } from './world';
 const fanfares: string[] = [];
 vi.mock('../ui/achieve', () => ({ bindAchievements: () => {} }));
 vi.mock('../ui/ui', () => ({ fanfare: (title: string) => { fanfares.push(title); return Promise.resolve(); } }));
-vi.mock('./stops', () => ({ stopPoint: () => Promise.resolve() }));
+vi.mock('./stops', () => ({ stopPoint: () => Promise.resolve(), grantNow: () => {} }));
 vi.mock('./stage', () => ({ playScene: (_s: unknown, _n: string, f: () => Promise<void>) => f() }));
 
 const MARKUP = '<div id="task" class="hidden"><button id="taskClose"></button>'

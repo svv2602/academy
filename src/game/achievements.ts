@@ -117,9 +117,15 @@ export function check(save: Save, ctx: AchContext, now = Date.now()): Achievemen
   return ids;
 }
 
-/** The achievements received whose scene has not been shown yet, in the order of ACHIEVEMENTS (they wait in a queue). */
+/**
+ * The achievements received whose scene has not been shown yet, in the order they were received, and in the order of
+ * ACHIEVEMENTS among those received at once (they wait in a queue): the first task's scene is not behind the first shard's
+ * when the shard came later (a chain of one step, A3c).
+ */
 export function unshown(save: Save): AchievementId[] {
-  return ACHIEVEMENTS.filter((a) => a.id in save.achievements && !(save.achShown ?? []).includes(a.id)).map((a) => a.id);
+  const at = (id: AchievementId) => { const t = save.achievements[id]; return typeof t === 'number' ? t : 0; };
+  return ACHIEVEMENTS.filter((a) => a.id in save.achievements && !(save.achShown ?? []).includes(a.id)).map((a) => a.id)
+    .map((id, i) => ({ id, i })).sort((a, b) => at(a.id) - at(b.id) || a.i - b.i).map((x) => x.id);
 }
 
 /** Marks the scene of an achievement shown. */

@@ -28,7 +28,7 @@ import { strings } from './strings';
 
 vi.mock('../../ui/achieve', () => ({ bindAchievements: () => {} }));
 vi.mock('../../ui/ui', () => ({ fanfare: () => Promise.resolve() }));
-vi.mock('../../game/stops', () => ({ stopPoint: () => Promise.resolve() }));
+vi.mock('../../game/stops', () => ({ stopPoint: () => Promise.resolve(), grantNow: () => {} }));
 vi.mock('../../game/stage', () => ({ playScene: (_s: unknown, _n: string, f: () => Promise<void>) => f() }));
 
 addStrings(strings, false);

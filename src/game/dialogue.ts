@@ -7,7 +7,7 @@ import { speaking, willSay } from '../core/voice';
 export const shardsSettled = { n: 0 };
 import { fanfare } from '../ui/ui';
 import { bindAchievements } from '../ui/achieve';
-import { stopPoint } from './stops';
+import { grantNow, stopPoint } from './stops';
 import { tf } from '../ui/strings';
 import type { Game } from './context';
 import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
@@ -351,8 +351,9 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         const res = await task(() => inWorld ? wt!.run!(n, top) : panelTask(step as PanelStep, skill, level, q.emoji));
         cam.focus = above(n.pos, 1.1);
         if (!res.solved) return;                    // closed by the child: come back any time
-        ws.quests[q.id] = k + 1;
         recordTask(save, skill, res.wrong, res.helped === true, { type: String(step), ...answerOf(res) });   // with a helper: no level up (src/game/helpers.ts)
+        grantNow(g);                                // the task is earned before the chain: «first task» is its own moment, not the shard's
+        ws.quests[q.id] = k + 1;
         for (let i = 0; i < stepPays(q, k); i++) addStars(3, above(hero.root.position, 1.4));     // the same reward with or without mistakes: trying is what counts; the deed that stood after the story pays its stars too
         if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
         await praise();
@@ -364,7 +365,11 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         }
         // A stop point after the praise; after the last step the card of the part comes first (CharacterDef.solved: own word)
         if (k < q.steps.length - 1) { await stopPoint('task'); await line(q.solved?.[k] ?? 'npc_next', 'story', 0, q.emoji); }
-        else { const own = q.solved?.[k]; if (own) await line(own, 'story', 0, q.emoji); }
+        else {
+          // the last step: its stop point too, the first task's scene (if it is due) comes before the card of the part
+          await stopPoint('task');
+          const own = q.solved?.[k]; if (own) await line(own, 'story', 0, q.emoji);
+        }
       }
       onward = await givePart(n);
       // no «А ще одну?» here (A3c, the customer's word of 2026-12-15: fewer tasks): the chain ends with its part; the game again
@@ -478,15 +483,20 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
   function stepDone(n: Npc, k: number, played?: TaskResult) {
     const q = n.def;
     if ((ws.quests[q.id] ?? 0) > k) return;      // done already
-    ws.quests[q.id] = k + 1;
     const skill = tasks[q.steps[k]]?.skill, res = played;
     if (res?.solved && skill) recordTask(save, skill, res.wrong, res.helped === true, { type: String(q.steps[k]), ...answerOf(res) });
+    // the task is earned before the chain is done: when the step is the whole chain (a chain of one step played in the world, A3c),
+    // «first task» and «first shard» are two moments, the scene of the first before the card of the part
+    grantNow(g);
+    ws.quests[q.id] = k + 1;
     for (let i = 0; i < stepPays(q, k); i++) addStars(3, above(hero.root.position, 1.2));
     // the last step of the chain done in the background (a part hidden in the world, WORLD-08): its part now, in a
     // scene of its own, and the cat's "go on" after it - as at the end of a conversation
     if (finished(q)) {
       let onward = () => {};
-      void playScene(stage, `part ${q.id}`, async () => { onward = await givePart(n); }).then(() => { onward(); sayOwed(); });
+      // a step played in the world that is the whole chain (a chain of one step played in the world, A3c): its stop point comes
+      // as after the praise of a task - the first task's achievement before the card of the part, not in one breath with it
+      void playScene(stage, `part ${q.id}`, async () => { if (res?.solved && skill) await stopPoint('task'); onward = await givePart(n); }).then(() => { onward(); sayOwed(); });
     }
   }
 

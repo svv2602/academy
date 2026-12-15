@@ -24,7 +24,7 @@ vi.mock('../../ui/achieve', () => ({ bindAchievements: () => {} }));
 vi.mock('../../ui/ui', () => ({ fanfare: () => Promise.resolve() }));
 vi.mock('../../ui/dare', async (real) => ({ ...(await real<typeof import('../../ui/dare')>()), askOneMore: () => Promise.resolve(false) }));
 vi.mock('../../ui/trade', async (real) => ({ ...(await real<typeof import('../../ui/trade')>()), chooseTalk: () => { chose.push('choice'); return Promise.resolve('bye'); } }));
-vi.mock('../../game/stops', () => ({ stopPoint: () => Promise.resolve() }));
+vi.mock('../../game/stops', () => ({ stopPoint: () => Promise.resolve(), grantNow: () => {} }));
 vi.mock('../../game/stage', () => ({ playScene: (_s: unknown, _n: string, f: () => Promise<void>) => f() }));
 
 addStrings(seasonStrings, false);

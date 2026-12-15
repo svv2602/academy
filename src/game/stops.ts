@@ -71,6 +71,9 @@ export function onPoint(fn: (g: StopHost) => void): () => void {
   return () => { const at = silent.indexOf(fn); if (at >= 0) silent.splice(at, 1); };
 }
 
+/** What is earned so far is granted now (the silent half of a point), with no scene: before a state that earns the next one is set. */
+export function grantNow(g: StopHost | null = host): void { if (g) for (const fn of silent) fn(g); }
+
 export async function stopPoint(where: StopWhere, g: StopHost | null = host): Promise<void> {
   if (!g) return;
   try {

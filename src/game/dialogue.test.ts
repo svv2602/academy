@@ -16,7 +16,7 @@ vi.mock('../ui/achieve', () => ({ bindAchievements: () => {} }));
 vi.mock('../ui/ui', () => ({ fanfare: () => Promise.resolve() }));
 // a game again comes on «Так!» of «А ще одну?» (item 1 of 2026-12-11): taken at once here; ./dialogue.tale.test.ts plays the card
 vi.mock('../ui/dare', async (real) => ({ ...(await real<typeof import('../ui/dare')>()), askOneMore: () => Promise.resolve(true) }));
-vi.mock('./stops', () => ({ stopPoint: () => Promise.resolve() }));
+vi.mock('./stops', () => ({ stopPoint: () => Promise.resolve(), grantNow: () => {} }));
 vi.mock('./stage', () => ({ playScene: (_s: unknown, _n: string, f: () => Promise<void>) => f() }));
 
 const QUEEN: CharacterDef = { id: 'queen', emoji: '🧜‍♀️', x: 0, z: 0, heading: 0, steps: ['compare', 'lock', 'nuts'], shard: '#fff' } as CharacterDef;
