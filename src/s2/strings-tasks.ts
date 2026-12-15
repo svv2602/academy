@@ -26,9 +26,8 @@ const uk = {
   h3_note_7: 'Сова не любить шуму. Підійди тихенько і подивися вгору.',
   h3_note_8: 'Білочка сховала горішки. Три — під кущем, один — на пеньку. Скільки всього?',
   // step 3, part A (docs/18-season-2-step3.md): the cat asks the new kinds of reading; rungs 2 and 3 of their hints are
-  // the recorded h2_note and h3_show - a text made for the day (a scroll, a recipe) has no clip of its own to read it
+  // the recorded h2_note and h3_show - a text made for the day (a scroll) has no clip of its own to read it
   q_tell: 'Піп не вміє читати українською. Прочитай і покажи йому картинку!',
-  q_recipe: 'Рецепт дня! Прочитай його і поклади все по черзі.',
   q_signpost: 'Прочитай вказівники. Яка доріжка веде туди, куди треба?',
   // the questions of the English kinds of step 3 in the bubble: never said - the voice of English asks them (`ScreenAsk`)
   q_en_give: 'Дай Піпу те, що він просить',
@@ -37,8 +36,6 @@ const uk = {
   q_en_word_which: 'Яке слово до картинки?',
   q_en_word_build: 'Склади слово з літер',
   q_en_talk: 'Що відповісти?',
-  // the button of the recipe of the day on the card of the cauldron (LEARN-39): a caption, never said
-  cauldron_recipe_day: 'Рецепт дня',
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -53,7 +50,7 @@ const spoken = {
   h3_note_6: 'warm',
   h3_note_7: 'warm',
   h3_note_8: 'warm',
-  q_tell: 'warm', q_recipe: 'warm', q_signpost: 'warm',
+  q_tell: 'warm', q_signpost: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 's2-tasks', table: { uk }, spoken } satisfies PartStrings;

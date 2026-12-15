@@ -27,7 +27,6 @@ import { buildTreeLook, loadTreeLook, treeShape, treeStage, type TreeLoads, type
 import { buildKeepsakes } from './keepsakes';
 import { CAULDRON, callGeometry, cauldronGeometry, paintCall } from './cauldron-look';
 import { openCauldron } from '../../ui/cauldron';
-import { runRecipeTask } from '../../game/recipe-day';
 import { brewable, shownRecipes } from '../../game/cauldron';
 import { wingsWish } from '../../game/potion-wish';
 import { SUPPLY_LOOK } from '../../ui/supplies';
@@ -298,9 +297,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // 2026-12-14): the sparkles lead to the cauldron first, before the arches, until she opens it in this visit
   let potSeen = false;
   const wingsCall = () => !potSeen && Object.keys(save.worlds).some((w) => wingsWish(save, w));
-  const openPot = () => { potSeen = true; return openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); },
-    // the recipe of the day (LEARN-39): its button on the card gives it as a task to read
-    recipe: (r) => { void runRecipeTask(g, r); } }); };
+  const openPot = () => { potSeen = true; return openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); },}); };
   // the magic board by the roots (src/game/trainer.ts, ./board-look.ts): drawn in the nests' call too; its card picks a
   // skill, the session plays as a scene of the hub (the controls held, the task panel over it)
   ground.block(BOARD.x, BOARD.z, BOARD.r);

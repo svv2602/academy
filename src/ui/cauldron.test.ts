@@ -7,8 +7,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
 import { wishPlace } from '../game/potion-wish';
-import type { RecipeDaySave } from '../game/recipe-day';
-import { dayKey } from '../game/playtime';
 import { addToStash } from '../game/stash';
 import { openCauldron, cauldronState } from './cauldron';
 import { addStrings } from './strings';
@@ -68,11 +66,5 @@ describe('the card of the cauldron and a potion she wants', () => {
     expect(bubble.style.display).toBe('none');
     document.getElementById('cauldronClose')!.dispatchEvent(new Event('click'));
     expect(bubble.style.display).toBe('');
-  });
-
-  it('the recipe of the day shown is the recipe of that day', () => {
-    const s = saveWith({ acorn: 2, feather: 1 });
-    open(s, true);
-    expect((s as RecipeDaySave).recipeShown).toEqual({ day: dayKey(new Date()), id: cauldronState.day });
   });
 });

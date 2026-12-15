@@ -13,7 +13,7 @@ import type { Key, SpokenKey } from '../../ui/strings';
 export type TaskType = 'count' | 'add' | 'sub' | 'compare' | 'pattern' | 'odd' | 'pairs' | 'order' | 'sort' | 'simon' | 'missing' | 'house'
   | 'neighbors' | 'signs' | 'diff' | 'puzzle' | 'en_tap' | 'en_count' | 'note'
   // the kinds of Season 2, step 3, part A (docs/18-season-2-step3.md): English and reading
-  | 'en_give' | 'tell' | 'en_letter' | 'en_word' | 'en_talk' | 'recipe'
+  | 'en_give' | 'tell' | 'en_letter' | 'en_word' | 'en_talk'
   // the tasks in breadth (LEARN-27, src/game/wide.ts): given on the top level of addition and take away
   | 'sum3' | 'gap' | 'chain' | 'exprs' | 'story'
   // Season 3: the funny word problems (LEARN-41, ./riddle.ts), the skill "Задачі"

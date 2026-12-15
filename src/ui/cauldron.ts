@@ -4,8 +4,6 @@
  * brewed; a kind of the stash touched puts one find in (the cauldron boils); one the recipe does not ask is refused
  * with a little shake and nothing is spent. When the recipe is full the potion is done: the finds go, the potion is in
  * the row of the potions. Closing half way spends nothing. The game stands while the card is open.
- * Once a day, when the stash can brew a recipe of the card, the button «Рецепт дня» (LEARN-39, src/game/recipe-day.ts)
- * closes the card and gives that recipe as a task to read: its caller hands the way to run it (`recipe`).
  * A potion she wants (PLAY-48, src/game/potion-wish.ts) has its recipe chosen as the card opens; its finds missing, the pot
  * shows «📋» and the finds the board pays for it. The cat's bubble is out of sight while the card is open (it lay half
  * under it), its lines going on: what they tell is on the card.
@@ -20,8 +18,6 @@ import { icon } from './icons';
 import { trainPays } from '../game/trainer';
 import { offerKinds } from '../game/board-finds';
 import { t } from './strings';
-import { recipeOfDay, recipeShown } from '../game/recipe-day';
-import { dayKey } from '../game/playtime';
 import { coverBubble } from './bubble-cover';
 import './cauldron.css';
 
@@ -33,8 +29,6 @@ export interface CauldronHooks {
   save: Save; persist(): void; pause(on: boolean): void;
   say?(key: 'cauldron_hi' | 'cauldron_more' | 'cauldron_board' | 'cauldron_done' | 'cauldron_three' | 'cauldron_dew', text?: string): void;
   done?(recipe: Recipe): void;
-  /** The recipe of the day as a task (src/game/recipe-day.ts `runRecipeTask`), once the card is closed; none - no button. */
-  recipe?(r: Recipe): void;
 }
 
 /**
@@ -50,7 +44,7 @@ export function boardHas(s: Save, r: Recipe): CollectKind[] {
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
 /** What the walkthrough reads of an open card (?debug). */
-export const cauldronState: { open: boolean; brew: Brew | null; page: 'plain' | 'strong'; day: string | null } = { open: false, brew: null, page: 'plain', day: null };
+export const cauldronState: { open: boolean; brew: Brew | null } = { open: false, brew: null };
 
 /** Opens the card; it closes by its cross. */
 export function openCauldron(h: CauldronHooks): void {
@@ -67,29 +61,14 @@ export function openCauldron(h: CauldronHooks): void {
   h.pause(true);
   // the cat's bubble out of sight under the card (it lay half under it: PLAY-48), its line going on; back as it closes
   coverBubble('cauldron', true);
-  cauldronState.open = true; cauldronState.page = 'plain'; cauldronState.day = null;
+  cauldronState.open = true;
   const shut = () => {
     root!.className = 'hidden'; root!.innerHTML = '';
-    cauldronState.open = false; cauldronState.brew = null; cauldronState.day = null;
+    cauldronState.open = false; cauldronState.brew = null;
     coverBubble('cauldron', false);
     h.pause(false);
   };
-  // the recipe of the day: the card closes, the task of reading it opens. In the row of the tabs (drawn below): a card
-  // with every world fills the height already, a row of its own would make it scroll
-  const dayNow = dayKey(new Date()), today = h.recipe ? recipeOfDay(h.save, dayNow) : null;
-  let day: HTMLElement | null = null;
-  if (today && h.recipe) {
-    // shown, it stays the recipe of this day: a wish told of later takes its place only the next day (PLAY-48)
-    recipeShown(h.save, today, dayNow); h.persist();
-    day = make('button', 'cd-day', t('cauldron_recipe_day'));
-    // not `data-recipe`: that names the recipes of the card, and a walk that presses one must never press this
-    day.dataset.day = today.id;
-    cauldronState.day = today.id;
-    day.addEventListener('pointerdown', (e) => { e.preventDefault(); shut(); h.recipe!(today); });
-  }
   let brew: Brew | null = null;
-  /** Which recipes the list shows (PLAY-41): the plain ones, or the strong ones on their own tab - all of them did not fit. */
-  let page: 'plain' | 'strong' = 'plain';
   /**
    * A recipe chosen (touched, or the one of a potion she wants as the card opens): the brew starts; finds missing - the
    * cat sends her to the board for those it offers (their pictures in the caption, those that have an emoji), else says
@@ -111,29 +90,13 @@ export function openCauldron(h: CauldronHooks): void {
   // the potion she wants (PLAY-48, src/game/potion-wish.ts: the cat told of its place) - chosen as the card opens, its
   // button pulsing: the one nearest step; its tab the page shown
   const wished = wishedRecipe(h.save);
-  if (wished) { page = wished.makes ? 'strong' : 'plain'; cauldronState.page = page; }
 
   const draw = () => {
     list.innerHTML = '';
     const all = shownRecipes(h.save);
-    if (all.some((r) => r.makes)) {
-      const tabs = make('div', 'cd-tabs');
-      for (const [id, html] of [['plain', '📜'], ['strong', '📜<sup class="x3">×3</sup>']] as const) {
-        const tb = make('button', 'cd-tab' + (page === id ? ' sel' : ''));
-        tb.innerHTML = html; tb.dataset.page = id;
-        tb.setAttribute('aria-label', id === 'strong' ? `${t('book_recipes_t')} ×3` : t('book_recipes_t'));
-        tb.addEventListener('pointerdown', (e) => { e.preventDefault(); page = id; cauldronState.page = id; draw(); });
-        tabs.appendChild(tb);
-      }
-      if (day) tabs.appendChild(day);
-      list.appendChild(tabs);
-    } else {
-      page = 'plain';
-      if (day) { const row = make('div', 'cd-tabs'); row.appendChild(day); list.appendChild(row); }
-    }
     const grid = make('div', 'cd-list');
     list.appendChild(grid);
-    for (const r of all.filter((x) => !!x.makes === (page === 'strong'))) {
+    for (const r of all) {
       const b = make('button', 'cd-recipe' + (brew?.recipe === r ? ' sel' : ''));
       b.dataset.recipe = r.id;
       for (const k of kindsOfRecipe(r)) {

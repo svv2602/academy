@@ -67,7 +67,6 @@ import { tellView } from './tell';
 import { enLetterView } from './en_letter';
 import { enWordView } from './en_word';
 import { enTalkView } from './en_talk';
-import { recipeView } from './recipe';
 import './hints.css';
 
 /**
@@ -82,7 +81,7 @@ export const SKILL: Record<TaskType, SkillId> = {
   en_tap: 'en_words', en_count: 'en_words', note: 'read',
   sum3: 'add', gap: 'sub', chain: 'add', exprs: 'add', story: 'sub',
   en_give: 'en_phrases', tell: 'read',
-  en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases', recipe: 'read',
+  en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases',
   riddle: 'problems',
   measure: 'measure',
   time: 'time',
@@ -216,7 +215,7 @@ const viewOf = <T extends TaskType>(type: T) => ({
   odd: oddView, pairs: pairsView, order: orderView, sort: sortView, simon: simonView, missing: missingView, house: houseView,
   neighbors: neighborsView, signs: signsView, diff: diffView, puzzle: puzzleView, en_tap: enTapView, en_count: enCountView, note: noteView,
   sum3: sum3View, gap: gapView, chain: chainView, exprs: exprsView, story: storyView, en_give: enGiveView, tell: tellView,
-  en_letter: enLetterView, en_word: enWordView, en_talk: enTalkView, recipe: recipeView, riddle: riddleView, measure: measureView, time: timeView,
+  en_letter: enLetterView, en_word: enWordView, en_talk: enTalkView, riddle: riddleView, measure: measureView, time: timeView,
 } satisfies Views as Views)[type] as PanelView<T> | undefined;
 
 /**

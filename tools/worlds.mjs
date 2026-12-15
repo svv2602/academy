@@ -1746,7 +1746,7 @@ async function hubScenarios({ url, shots, fail: report }) {
       fw.flags = { ...(fw.flags ?? {}), chest: true, glade: true, house: false };
       fw.found = [6, 7, 8, 9, 10, 11];   // the six acorns (src/worlds/fairy/collect.ts)
       fw.flags.pet = true; save.pets = ['fawn']; save.pet = 'fawn';   // the fawn chosen: it walks after her into the hub
-      save.stash = { acorn: 3, feather: 1, mushroom: 1 };   // the finds to brew with (PLAY-26)
+      save.stash = { cone: 3, butterfly: 1, mushroom: 1 };   // the finds to brew with (PLAY-26)
       save.worlds.hub = { quests: {}, final: false, starsTaken: [], flags: { toured: true, woke1: true }, pos: null };
       const p = await open('keepsakes', save);
       await p.page.goto(`${url}?debug&world=hub${q}`);
@@ -1834,31 +1834,30 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.g(() => __game.hub.feathers(null));
       }
       // the cauldron by the roots (PLAY-26): reached by walking up to it, its button "brew"; the recipes of the open
-      // worlds; a find the recipe does not ask is refused and nothing is spent; the jumping potion brewed by touches
-      // goes to the stock, the stash loses exactly the recipe; closed - the game goes on
+      // worlds; a find the recipe does not ask is refused and nothing is spent; the fireflies' potion brewed by touches
+      // goes to the stock, the stash loses exactly the recipe; closed - the game goes on. The forest opens for it (its
+      // recipe is seen once every world of its finds is open) and closes after.
       {
+        await p.g(() => { __game.save.worlds.forest ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; });
         const pot = await p.g(() => __game.hub.cauldron());
         await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [pot.x, pot.z]);
         await p.gameSeconds(1);
-        // the call (PLAY-37): finds enough for the jumping potion - the brew glows its colour
+        // the call (PLAY-37): finds enough for the fireflies' potion - the brew glows its colour
         if (!pot.calling) fail(`keepsakes: finds enough for a potion, the cauldron does not call (${JSON.stringify(pot)})`);
         await p.shot('hub-cauldron-call.png');
         await p.page.locator('#btnAct').waitFor({ state: 'visible', timeout: 10000 }).catch(() => fail('keepsakes: no action button by the cauldron'));
         await p.page.locator('#btnAct').click({ force: true });   // the action button pulses: never "stable"
         await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the cauldron did not open'));
         const shown = await p.g(() => [...document.querySelectorAll('#cauldron .cd-recipe')].map((b) => b.dataset.recipe));
-        // the plain recipes on the first tab; the strong ones (PLAY-41) on the tab «×3»
-        const strong = await p.g(() => __game.collect.recipes().filter((r) => r.makes > 1).map((r) => r.id));
-        const plain = pot.recipes.filter((id) => !strong.includes(id));
-        if (JSON.stringify(shown) !== JSON.stringify(plain)) fail(`keepsakes: the cauldron shows ${shown}, the open worlds give ${plain} (and ${strong} on the tab ×3)`);
-        const before = await p.g(() => ({ stash: { ...__game.save.stash }, jump: __game.save.supplies?.jump ?? 0 }));
+        if (JSON.stringify(shown) !== JSON.stringify(pot.recipes)) fail(`keepsakes: the cauldron shows ${shown}, the open worlds give ${pot.recipes}`);
+        const before = await p.g(() => ({ stash: { ...__game.save.stash }, firefly: __game.save.supplies?.firefly ?? 0 }));
         const press = (sel) => p.page.locator(sel).first().click({ force: true });
-        await press('#cauldron [data-recipe=jump]');
+        await press('#cauldron [data-recipe=firefly]');
         await press('#cauldron [data-kind=mushroom]');          // not in the recipe: refused, nothing spent
         await p.shot('hub-cauldron.png');
-        for (const k of ['acorn', 'acorn', 'feather']) await press(`#cauldron [data-kind=${k}]`);
-        const after = await p.g(() => ({ stash: { ...__game.save.stash }, jump: __game.save.supplies?.jump ?? 0 }));
-        if (after.jump !== before.jump + 1 || after.stash.acorn !== 1 || after.stash.feather !== undefined || after.stash.mushroom !== 1) fail(`keepsakes: brewing the jumping potion: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+        for (const k of ['cone', 'cone', 'cone', 'butterfly']) await press(`#cauldron [data-kind=${k}]`);
+        const after = await p.g(() => ({ stash: { ...__game.save.stash }, firefly: __game.save.supplies?.firefly ?? 0 }));
+        if (after.firefly !== before.firefly + 2 || after.stash.cone !== undefined || after.stash.butterfly !== undefined || after.stash.mushroom !== 1) fail(`keepsakes: brewing the fireflies' potion: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
         await p.shot('hub-cauldron-done.png');
         await press('#cauldronClose');
         if (await p.g(() => __game.paused === true || !document.getElementById('cauldron').classList.contains('hidden'))) fail('keepsakes: the cauldron closed, the game still stands');
@@ -1866,11 +1865,11 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.gameSeconds(1);
         const quiet = await p.g(() => __game.hub.cauldron().calling);
         if (quiet !== null) fail(`keepsakes: nothing more to brew, the cauldron still calls (${quiet})`);
-        told.push(`the cauldron by the roots: called (${pot.calling}) with finds enough, ${shown.length} recipes of the open worlds, a mushroom not asked refused, the jumping potion brewed by touches (the stash ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}), the call gone after`);
+        told.push(`the cauldron by the roots: called (${pot.calling}) with finds enough, ${shown.length} recipes of the open worlds, a mushroom not asked refused, the fireflies' potion brewed by touches (the stash ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}), the call gone after`);
+        await p.g(() => { delete __game.save.worlds.forest; });
       }
       // the cauldron with every world open (PLAY-41, the customer's save: the part opens the fairies and the hub alone, so
-      // its fifteen recipes were never measured) and every kind of find in the stash: in each of the four sizes, both tabs
-      // (the plain recipes, the strong ones «×3»), the card does not scroll and every button is whole in the window and
+      // its recipes were never measured) and every kind of find in the stash: in each of the four sizes, the card does not scroll and every button is whole in the window and
       // 44 px at least; the worlds, the stash and the size put back after
       {
         const failAll = (what) => fail(`the cauldron with every world: ${what}`);
@@ -1891,8 +1890,7 @@ async function hubScenarios({ url, shots, fail: report }) {
         try {
           for (const [name, view] of Object.entries(VIEWPORTS)) {
             await p.page.setViewportSize(view);
-            for (const tab of ['plain', 'strong']) {
-              await p.page.locator(`#cauldron .cd-tab[data-page=${tab}]`).click({ force: true }).catch(() => failAll(`${name}: no tab ${tab}`));
+            {
               await p.gameSeconds(0.3);
               // after the card's own animations (the pot's boil, a refused find's shake): by the page, not by the clock
               await p.page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.target?.closest?.('#cauldron')).map((a) => a.finished.catch(() => {}))));
@@ -1903,12 +1901,12 @@ async function hubScenarios({ url, shots, fail: report }) {
                   .map(({ b, r }) => `${b.dataset.recipe ?? b.dataset.kind ?? b.dataset.page ?? b.id ?? b.className} ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`);
                 return { recipes: document.querySelectorAll('#cauldron .cd-recipe').length, scroll: card.scrollHeight - card.clientHeight, sh: card.scrollHeight, ch: card.clientHeight, bad };
               });
-              const want = await p.g((t) => __game.collect.recipes().filter((r) => (r.makes > 1) === (t === 'strong')).length, tab);
-              if (m.recipes !== want) failAll(`${name} ${tab}: ${m.recipes} recipes, ${want} expected`);
-              if (m.scroll > 1) failAll(`${name} ${tab}: the card scrolls (${m.sh} px in ${m.ch})`);
-              if (m.bad.length) failAll(`${name} ${tab}: buttons out of the window or under 44 px: ${m.bad.join('; ')}`);
-              seen.push(`${name} ${tab} ${m.recipes} (${m.sh}/${m.ch})`);
-              await p.shot(`hub-cauldron-all-${name}-${tab}.png`);
+              const want = await p.g(() => __game.collect.recipes().length);
+              if (m.recipes !== want) failAll(`${name}: ${m.recipes} recipes, ${want} expected`);
+              if (m.scroll > 1) failAll(`${name}: the card scrolls (${m.sh} px in ${m.ch})`);
+              if (m.bad.length) failAll(`${name}: buttons out of the window or under 44 px: ${m.bad.join('; ')}`);
+              seen.push(`${name} ${m.recipes} (${m.sh}/${m.ch})`);
+              await p.shot(`hub-cauldron-all-${name}.png`);
             }
           }
         } finally {
@@ -1918,47 +1916,6 @@ async function hubScenarios({ url, shots, fail: report }) {
           await p.gameSeconds(0.5);
         }
         told.push(`the cauldron with every world and every find: no scrolling, every button whole - ${seen.join(', ')}`);
-      }
-      // the recipe of the day (LEARN-39, src/game/recipe-day.ts): finds for the jumping potion in the stash - the card offers
-      // it by its button; the button closes the card and gives the recipe as a task to read, asked by the cat; solved, it is
-      // brewed for real - the stash loses exactly the recipe, the stock gains the potion, 3 stars, the day marked - and the
-      // card has no button any more that day. The stash, the day and the stock put back after.
-      {
-        const failDay = (what) => fail(`the recipe of the day: ${what}`);
-        const was = await p.g(() => ({ stash: { ...(__game.save.stash ?? {}) }, day: __game.save.recipeDay ?? null, jump: __game.save.supplies?.jump ?? 0 }));
-        await p.g(() => { __game.save.stash = { acorn: 2, feather: 1 }; delete __game.save.recipeDay; if (__game.save.supplies) __game.save.supplies.jump = 0; });
-        try {
-          const pot = await p.g(() => __game.hub.cauldron());
-          await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [pot.x, pot.z]);
-          await p.gameSeconds(1);
-          await p.page.locator('#btnAct').click({ force: true });
-          await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => failDay('the cauldron did not open'));
-          const offered = await p.g(() => document.querySelector('#cauldron .cd-day')?.dataset.day ?? null);
-          if (offered !== 'jump') failDay(`the card offers ${offered}, not the jumping potion`);
-          await p.shot('hub-cauldron-day.png');
-          const before = await p.g(() => __game.save.stars);
-          await p.page.locator('#cauldron .cd-day').click({ force: true });
-          await p.page.locator('#task:not(.hidden) .recipe-card').waitFor({ timeout: 15000 }).catch(() => failDay('the task did not open'));
-          const lines = await p.g(() => [...document.querySelectorAll('#taskStage .recipe-line')].map((l) => l.textContent));
-          if (lines.length !== 2 || !lines.every((l) => /^(Спочатку|Потім) — /.test(l))) failDay(`the recipe reads ${JSON.stringify(lines)}`);
-          await p.shot('hub-recipe.png');
-          await p.g(() => __game.cheat());
-          await p.gameSeconds(3);
-          const after = await p.g(() => ({ stash: { ...(__game.save.stash ?? {}) }, jump: __game.save.supplies?.jump ?? 0, stars: __game.save.stars, day: __game.save.recipeDay ?? null,
-            open: !document.getElementById('task').classList.contains('hidden') }));
-          if (after.open) failDay('solved, the panel stays open');
-          if ((after.stash.acorn ?? 0) !== 0 || (after.stash.feather ?? 0) !== 0) failDay(`the stash after brewing ${JSON.stringify(after.stash)}`);
-          if (after.jump !== 1 || after.stars < before + 3 || !after.day) failDay(`brewed: ${JSON.stringify(after)}, stars ${before} before`);
-          await p.page.locator('#btnAct').click({ force: true });
-          await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => failDay('the cauldron did not open again'));
-          if (await p.g(() => !!document.querySelector('#cauldron .cd-day'))) failDay('brewed today, the card offers it again');
-          await p.page.locator('#cauldronClose').click({ force: true });
-          told.push(`the recipe of the day: offered (jump), read in two steps, solved - brewed for real (the stash spent, the potion in the stock, ${after.stars - before} stars), not offered again that day`);
-        } finally {
-          await p.page.locator('#cauldronClose').click({ force: true, timeout: 2000 }).catch(() => {});
-          await p.g((x) => { __game.save.stash = x.stash; if (x.day) __game.save.recipeDay = x.day; else delete __game.save.recipeDay; if (__game.save.supplies) __game.save.supplies.jump = x.jump; }, was);
-          await p.gameSeconds(0.5);
-        }
       }
       // the garden behind the Tree (part C3 of the cauldron, src/game/garden.ts): a ripe bed of the fairies with two fruits
       // left, picked by the action button into the stash; the last one sows it again that day

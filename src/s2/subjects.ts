@@ -22,7 +22,7 @@ export const SUBJECT_OF: Readonly<Record<TaskType, Subject>> = {
   sum3: 'math', gap: 'math', chain: 'math', exprs: 'math', story: 'math', riddle: 'math', measure: 'math', time: 'math',
   pattern: 'logic', pairs: 'logic', simon: 'logic', sort: 'logic', odd: 'logic', diff: 'logic', puzzle: 'logic',
   en_tap: 'en', en_count: 'en', en_give: 'en', en_letter: 'en', en_word: 'en', en_talk: 'en',
-  note: 'read', tell: 'read', recipe: 'read',
+  note: 'read', tell: 'read',
 };
 
 /**
@@ -30,7 +30,7 @@ export const SUBJECT_OF: Readonly<Record<TaskType, Subject>> = {
  * English or as reading): none before Pip is met - the words are his, and the notes are "Pip's notes"; English only
  * while the parent has it on. Step 3 (docs/18, LEARN-25): "give me what I ask" and reading English as well - the first
  * letter or a word under a picture by its level (`en_read`, a step of its skill), once that skill is open - and "read it
- * to the guest"; never "answer the guest" (a resident speaks Ukrainian), nor the recipe or a signpost (their places).
+ * to the guest"; never "answer the guest" (a resident speaks Ukrainian), nor a signpost (their places).
  */
 export function newSubjectKinds(save: Save): (TaskType | SkillStep)[] {
   if (!save.pip.met) return [];

@@ -37,10 +37,9 @@ export const SLOW_BOUND: Readonly<Record<string, number>> = {
   en_tap: SHORT, en_count: SHORT,
   order: LONG, house: LONG, note: LONG, sum3: LONG, gap: LONG, chain: LONG, exprs: LONG, story: LONG,
   // step 3 of Season 2: the first letter of a word heard (LEARN-35); several things to give by number and colour
-  // (LEARN-34), a sign to read (LEARN-38), a word to read or put together (LEARN-36), answers to hear and choose (LEARN-37), a recipe to read and
-  // follow (LEARN-39)
+  // (LEARN-34), a sign to read (LEARN-38), a word to read or put together (LEARN-36), answers to hear and choose (LEARN-37)
   en_letter: SHORT,
-  en_give: LONG, tell: LONG, en_word: LONG, en_talk: LONG, recipe: LONG,
+  en_give: LONG, tell: LONG, en_word: LONG, en_talk: LONG,
   // a story to read and work out (LEARN-41) - no data of hers yet: to be checked against save.answers
   riddle: LONG,
   // the measures of the school of the sea: a picture to count, one number - but a unit to think of: as a story

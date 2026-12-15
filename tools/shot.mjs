@@ -231,7 +231,7 @@ const QUESTIONS = {
   riddle: ['t_riddle'],
   // the kinds of Season 2, step 3, part A (docs/18): the English ones asked on the screen, the reading ones by the cat
   en_give: ['q_en_give'], en_letter: ['q_en_letter'], en_word: ['q_en_word_read', 'q_en_word_which', 'q_en_word_build'], en_talk: ['q_en_talk'],
-  tell: ['q_tell'], recipe: ['q_recipe'],
+  tell: ['q_tell'],
   // the logic tasks of the pack (LEARN-33): tools/shot-logic.mjs
   ...LOGIC_QUESTIONS,
 };
@@ -4243,6 +4243,8 @@ async (ids) => {
         // «Рецепти» (the second page of the tab of the collections): a recipe a tile, in colour once brewed (save.brewed), the
         // potion a silhouette until then, the line counting the brewed; then the collections again
         await tap('#bookTabs [data-tab=collect]');
+        // the first world alone has no recipe: no page for them, and nothing to read there
+        if (await g(() => !!document.querySelector('#collectPages [data-page=recipes]'))) {
         await tap('#collectPages [data-page=recipes]');
         await until(() => !document.querySelector('#recipes').classList.contains('hidden') && document.querySelector('#collect').classList.contains('hidden'), null, 'the page of the recipes does not open');
         const rc = await g(() => ({ tiles: [...document.querySelectorAll('#recipes .recipe')].map((d) => ({ id: d.dataset.recipe, got: d.classList.contains('got'), sil: d.classList.contains('sil') })),
@@ -4251,6 +4253,7 @@ async (ids) => {
         for (const x of rc.tiles) if (x.got !== rc.brewed.includes(x.id) || x.got === x.sil) fail(`the recipe ${x.id}: ${x.got ? 'in colour' : 'a silhouette'}, the save ${rc.brewed.includes(x.id) ? 'has' : 'has not'} it brewed`);
         if (!rc.line.includes(`${rc.tiles.filter((x) => x.got).length}`)) fail(`the line of the recipes "${rc.line}" does not count the brewed`);
         await shot(`30-book-${when}-recipes`);
+        }
         await bookAllWorlds(when, { tap, until });
         await tap('#collectPages [data-page=sets]');
         // the choice of a pet (R20): a pet is marked found for the check (the block does not walk to the fawn), chosen by a tap -
@@ -4283,12 +4286,12 @@ async (ids) => {
             const boxes = [...document.querySelectorAll('#recipes:not(.hidden) .recipe, #collect:not(.hidden) .crow')].map((d) => d.getBoundingClientRect());
             return boxes.length ? Math.round(Math.max(...boxes.map((r) => r.bottom)) - say.top) : null;
           });
-          for (const pg of ['recipes', 'strong']) {
+          {
+            const pg = 'recipes';
             await tap(`#collectPages [data-page=${pg}]`);
             await until((x) => document.querySelector(`#collectPages [data-page=${x}]`)?.classList.contains('sel') && !document.querySelector('#recipes').classList.contains('hidden'), pg, `the page ${pg} does not open with every world`);
-            const n = await g((x) => ({ tiles: document.querySelectorAll('#recipes .recipe').length, want: __game.collect.recipes().filter((r) => (r.makes > 1) === (x === 'strong')).length, x3: document.querySelectorAll('#recipes .recipe .x3').length }), pg);
+            const n = await g(() => ({ tiles: document.querySelectorAll('#recipes .recipe').length, want: __game.collect.recipes().length }));
             if (n.tiles !== n.want) fail(`the page ${pg} shows ${n.tiles} recipes, ${n.want} expected`);
-            if ((pg === 'strong') !== (n.x3 === n.tiles)) fail(`the page ${pg}: ${n.x3} of ${n.tiles} recipes marked ×3`);
             const over = await clash();
             if (over === null || over > 1) fail(`the page ${pg}: the recipes run ${over} px into the line under them`);
             await shot(`30-book-${when}-${pg}-all`);
@@ -7600,7 +7603,7 @@ async (ids) => {
       if (has('burrow')) {
         const fail = (what) => { throw new Error(`burrow: ${what}`); };
         const told = [];
-        const was = await g(() => { const s = __game.save; return JSON.stringify({ stash: s.stash ?? {}, supplies: s.supplies ?? {}, effects: s.effects ?? {}, flags: s.worlds.forest?.flags ?? {}, marks: s.worlds.forest?.marks ?? null, recipeShown: s.recipeShown ?? null, recipeDay: s.recipeDay ?? null }); });
+        const was = await g(() => { const s = __game.save; return JSON.stringify({ stash: s.stash ?? {}, supplies: s.supplies ?? {}, effects: s.effects ?? {}, flags: s.worlds.forest?.flags ?? {}, marks: s.worlds.forest?.marks ?? null }); });
         const enter = async (id) => {
           if ((await g((w) => __game.travel(w), id)) !== true) fail(`the change of world to "${id}" was refused`);
           const free = await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
@@ -7679,7 +7682,7 @@ async (ids) => {
           } finally {
             await g((w) => { const s = __game.save, o = JSON.parse(w); s.stash = o.stash; s.supplies = o.supplies; s.effects = o.effects; s.worlds.forest.flags = o.flags;
               if (o.marks) s.worlds.forest.marks = o.marks; else delete s.worlds.forest.marks;
-              if (o.recipeShown) s.recipeShown = o.recipeShown; else delete s.recipeShown; if (o.recipeDay) s.recipeDay = o.recipeDay; else delete s.recipeDay; __game.persist?.(); }, was).catch(() => {});
+              __game.persist?.(); }, was).catch(() => {});
           }
         });
         console.log(`burrow: ${told.join('; ')}`);
@@ -7719,12 +7722,8 @@ async (ids) => {
             if (!(await gameUntil(() => !!document.getElementById('btnAct') && !document.getElementById('btnAct').classList.contains('hidden'), null, 10))) fail('no action button by the cauldron');
             await act();
             await page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 20000 }).catch(() => fail('the cauldron did not open with every world'));
-            for (const pg of ['plain', 'strong']) {
-              await tapOn(`#cauldron .cd-tab[data-page=${pg}]`).catch((e) => fail(`the cauldron's page ${pg} cannot be pressed: ${why(e)}`));
-              if (!(await gameUntil((x) => document.querySelector(`#cauldron .cd-tab[data-page=${x}]`)?.classList.contains('sel') === true, pg, 5))) fail(`the cauldron's page ${pg} did not open`);
-              await calm();
-              await shot(`cauldron-all-${pg}`);
-            }
+            await calm();
+            await shot('cauldron-all');
             await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
             if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card with every world closed, the game still stands');
           } finally {

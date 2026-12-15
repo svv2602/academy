@@ -2,7 +2,7 @@
  * The potion she wants (PLAY-48, the episodes of the worlds; the customer's word of 2026-12-03 «по рекомендации»): a place
  * of a world's potion (./potion-place.ts) whose word the cat has said - «Тут допоможе чарівне зілля з котла», and the
  * forest's burrow «Світлячки б її освітили!» - is wished until it is taken. The cauldron's call (./cauldron.ts `brewable`),
- * the card of the cauldron, the recipe of the day (./recipe-day.ts) and the magic board (./board-finds.ts) then take the
+ * the card of the cauldron, and the magic board (./board-finds.ts) then take the
  * wished potion first: one nearest step from the place to the cauldron and back.
  * Its memory is a flag of the world's part of the save, `ws.flags.potion_<world>_wish` - no new version; a place taken
  * (`ws.flags.potion_<world>`) wishes nothing any more.

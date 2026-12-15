@@ -1384,11 +1384,6 @@
   "tp": -2.62,
   "sha256": "8531df67d033b9c75b26af9806121714e4fdf1e79bd6a8943bc14a37fe21989e"
  },
- "public/voice/q_recipe.mp3": {
-  "lufs": -18.17,
-  "tp": -2.72,
-  "sha256": "cda22f654e12c82487047c0b93b45ffbc0fc74e942416766abebd0fe4123250e"
- },
  "public/voice/q_signpost.mp3": {
   "lufs": -18.07,
   "tp": -1.66,

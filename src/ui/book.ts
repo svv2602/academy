@@ -541,7 +541,10 @@ function renderCollectPages(save: Save, persist: () => void) {
   const box = $('collectPages');
   box.innerHTML = '';
   type Page = typeof collectPage;
-  const pages: [Page, string, string][] = [['sets', '🦋', t('book_collect_t')], ['recipes', '📜', t('book_recipes_t')]];
+  // no page of recipes before there is a recipe to read (the first world alone has none: the fireflies ask the forest's cones)
+  const recipes = shownRecipes(save).length > 0 || promises(save).length > 0;
+  if (collectPage === 'recipes' && !recipes) collectPage = 'sets';
+  const pages: [Page, string, string][] = [['sets', '🦋', t('book_collect_t')], ...(recipes ? [['recipes', '📜', t('book_recipes_t')] as [Page, string, string]] : [])];
   for (const [id, icon, label] of pages) {
     const b = button(id === collectPage ? 'sel' : '', icon, () => { collectPage = id; renderProfile(save); });
     b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
