@@ -94,3 +94,14 @@ export function printAt(x: number, z: number): 'snow' | 'sand' | null {
   if (land !== 'polar') return null;
   return Math.abs(x - RINK.x) < RINK_HALF && Math.abs(z - RINK.z) < RINK_HALF ? null : 'snow';
 }
+
+/**
+ * The places of the mysterious stars (PLAY-24, src/game/mystery.ts: five of these each day): on open ground, off the paths,
+ * the sea, the yard, every place of a deed, secret, find and landmark, the arena of the run after the stork (./stork.ts) and
+ * the forest's trees (mystery.test.ts); apart from each other by 8 m. The whole of the reserve is open, so none is hidden.
+ */
+export const MYSTERY_SHOW_R = 22;
+export const MYSTERY_SPOTS: readonly Place[] = [
+  [2.5, 42.5], [10, 19.5], [-6.5, 43.5], [-32, -8.5], [-22, -30.5], [-9.5, 23.5], [-40, -6.5], [6.5, -33], [11, 32], [38.5, 18],
+  [-29.5, 15.5], [-8.5, -15.5], [-15, -37.5], [-22.5, 3], [-6, 32.5], [13, -12.5], [16, -40], [11, -23], [-8.5, 15.5], [-0.5, 23.5],
+].map(([x, z]) => ({ x, z }));

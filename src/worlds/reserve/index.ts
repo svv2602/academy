@@ -25,7 +25,7 @@ import { travel } from '../../game/travel';
 import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
-import { CLOCK, EASEL, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf, printAt } from './layout';
+import { CLOCK, EASEL, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, MYSTERY_SHOW_R, MYSTERY_SPOTS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf, printAt } from './layout';
 import { createCamera } from './camera';
 import { COLLECT, DAILY_PLACES, STEP_UP, SUPPORTS, support } from './collect';
 import { FEED_STEP, createFeeding } from './feeding';
@@ -539,6 +539,7 @@ export const reserve: WorldDef<Loaded, WorldSky> = {
   chest: CHEST_FLAG,
   collect: COLLECT,                  // pebbles, eggshells and the drops up high (PLAY-25, ./collect.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
+  mystery: { spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R },   // the mysterious stars (PLAY-24, ./layout.ts)
   easel: EASEL,                      // where she sets the pieces of the picture (./layout.ts)
   pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'reserve_pet_found', follow: 'reserve_pet_follow' },
 };
