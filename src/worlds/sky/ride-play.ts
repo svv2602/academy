@@ -19,7 +19,9 @@ import { ARCH_H, LABEL_GAP, LABEL_SIZE, RIDE_COURSE, RIDE_ROW, RIDE_TOP, VIEW } 
 export const RIDE_DAY_KEY = 'ride';
 const c = RIDE_COURSE;
 // «white» is kept under the bloom's threshold (a pure white blurs over its neighbours at q2: the numbers and the arches were lost in it)
-const WHITE = new THREE.Color('#f4f7fd'), SHADE = new THREE.Color('#e6edf9'), SKY_PUFF = new THREE.Color('#dde7f7'), BEADS = ['#ff8fb8', '#8fd0ff', '#ffe27a', '#b79bff', '#8fe3a6'].map((h) => new THREE.Color(h));
+const
+  // the arches: light with a pink-blue tint, under the bloom's threshold; the side clouds: bluish white with shadows, so that their shape is seen
+  ARCH_A = new THREE.Color('#f2b8da'), ARCH_B = new THREE.Color('#a8c8f0'), SIDE = new THREE.Color('#c3d1ea'), SIDE_SHADE = new THREE.Color('#a9b9db'), BEADS = ['#ff8fb8', '#8fd0ff', '#ffe27a', '#b79bff', '#8fe3a6'].map((h) => new THREE.Color(h));
 const LABEL_TINT = '#d6d0c0';
 const SWELL_FROM = 0.5, SWELL_GAP = 0.45, SWELL_S = 0.5, POP_S = 0.35;
 const STREAKS = 60, STREAK_LEN = 2.2;
@@ -37,9 +39,9 @@ const puff = (r: number, x: number, y: number, z: number, col: THREE.Color) => t
 /** The arch of cloud puffs: two stacks of puffs and a round of them over the opening, a few coloured beads on the front. */
 function archGeometry(): THREE.BufferGeometry {
   const R = c.open / 2 + 0.3, legH = Math.max(0.1, ARCH_H - 0.7 - R * 0.85), parts: THREE.BufferGeometry[] = [];
-  for (const sx of [-1, 1]) for (let k = 0; k <= 3; k++) parts.push(puff(0.48 - k * 0.02, sx * R, 0.35 + k * (legH / 3), 0, k % 2 ? WHITE : SHADE));
+  for (const sx of [-1, 1]) for (let k = 0; k <= 3; k++) parts.push(puff(0.48 - k * 0.02, sx * R, 0.35 + k * (legH / 3), 0, k % 2 ? ARCH_A : ARCH_B));
   const N = 14;
-  for (let k = 0; k <= N; k++) { const an = (k / N) * Math.PI; parts.push(puff(0.45 + 0.07 * Math.sin(k * 1.7), Math.cos(an) * R, legH + 0.35 + Math.sin(an) * R * 0.85, 0, k % 2 ? WHITE : SHADE)); }
+  for (let k = 0; k <= N; k++) { const an = (k / N) * Math.PI; parts.push(puff(0.45 + 0.07 * Math.sin(k * 1.7), Math.cos(an) * R, legH + 0.35 + Math.sin(an) * R * 0.85, 0, k % 2 ? ARCH_A : ARCH_B)); }
   BEADS.forEach((col, k) => { const an = ((k + 0.5) / BEADS.length) * Math.PI; parts.push(puff(0.24, Math.cos(an) * R, legH + 0.35 + Math.sin(an) * R * 0.85, -0.4, col)); });
   const merged = mergeGeometries(parts, false)!;
   parts.forEach((p) => p.dispose());
@@ -61,15 +63,15 @@ function cloudGeometry(): THREE.BufferGeometry {
   // the white edges: fat puffs along both sides, in two sizes by turns
   for (let k = 0; k < 14; k++) {
     const d = a + 0.6 + (k / 13) * (b - a - 1.2);
-    place(-w - 0.2, d, 0.85 + 0.3 * (k % 2), RIDE_TOP - 0.15, WHITE); place(w + 0.2, d, 0.85 + 0.3 * ((k + 1) % 2), RIDE_TOP - 0.15, WHITE);
+    place(-w - 0.2, d, 0.85 + 0.3 * (k % 2), RIDE_TOP - 0.15, k % 3 ? SIDE : SIDE_SHADE); place(w + 0.2, d, 0.85 + 0.3 * ((k + 1) % 2), RIDE_TOP - 0.15, k % 3 ? SIDE : SIDE_SHADE);
   }
-  for (let k = 0; k < 7; k++) { const aa = -w + (k / 6) * 2 * w; place(aa, a + 0.3, 0.9, RIDE_TOP - 0.2, WHITE); place(aa, b - 0.3, 0.9, RIDE_TOP - 0.2, WHITE); }
+  for (let k = 0; k < 7; k++) { const aa = -w + (k / 6) * 2 * w; place(aa, a + 0.3, 0.9, RIDE_TOP - 0.2, SIDE); place(aa, b - 0.3, 0.9, RIDE_TOP - 0.2, SIDE); }
   // under the road: big puffs, so that it rides on a bank of cloud
-  for (let k = 0; k < 7; k++) place(-w * 0.7 + k * (w * 1.4 / 6), (a + b) / 2 + Math.sin(k * 2.7) * 4, 1.5, RIDE_TOP - 1.4, SKY_PUFF);
+  for (let k = 0; k < 7; k++) place(-w * 0.7 + k * (w * 1.4 / 6), (a + b) / 2 + Math.sin(k * 2.7) * 4, 1.5, RIDE_TOP - 1.4, SIDE_SHADE);
   // far clouds to fly past: lumps of three puffs, on both sides and ahead, below the road and level with it
   for (let k = 0; k < 16; k++) {
     const side = k % 2 ? 1 : -1, off = 9 + ((k * 5) % 7) * 3, d = 6 + ((k * 7) % 11) * 3.2, y = RIDE_TOP - 3 - ((k * 3) % 5) * 1.6, r = 1.8 + ((k * 3) % 4) * 0.5;
-    for (let j = 0; j < 3; j++) place(side * off + (j - 1) * r * 0.9, d + (j % 2) * r * 0.4, r * (j === 1 ? 1.2 : 0.9), y + (j === 1 ? 0.5 : 0), k % 3 ? WHITE : SKY_PUFF);
+    for (let j = 0; j < 3; j++) place(side * off + (j - 1) * r * 0.9, d + (j % 2) * r * 0.4, r * (j === 1 ? 1.2 : 0.9), y + (j === 1 ? 0.5 : 0), k % 3 ? SIDE : SIDE_SHADE);
   }
   const merged = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)), false)!;
   parts.forEach((p) => p.dispose());
@@ -89,7 +91,7 @@ export function createRide({ g, ws }: RideHost, scope: WorldScope) {
     group = new THREE.Group();
     cloud = new THREE.Mesh(cloudGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
     cloud.position.set(c.x, 0, c.z); cloud.rotation.y = c.yaw;
-    arches = new THREE.InstancedMesh(archGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 3);
+    arches = new THREE.InstancedMesh(archGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 3);
     arches.frustumCulled = false; arches.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     labels = createLabels(g.camera, numbers, LABEL_SIZE, LABEL_TINT);
     group.add(cloud, arches, labels.mesh);
@@ -121,7 +123,7 @@ export function createRide({ g, ws }: RideHost, scope: WorldScope) {
         const at = archAt(i); at.y += 1.4;
         g.sparks.burst(at, '#ffffff', 36, 3.2); g.sparks.burst(at, '#cfe3ff', 24, 2.6);
       },
-      win: () => { st.shown = false; },
+      win: () => { st.shown = false; st.pop = 0; },
       dispose: () => { if (i === 0) { arches?.geometry.dispose(); (arches?.material as THREE.Material | undefined)?.dispose(); arches?.dispose(); cloud?.geometry.dispose(); (cloud?.material as THREE.Material | undefined)?.dispose(); labels?.dispose(); cloud = arches = null; labels = null; group = null; } },
     };
   }
@@ -136,7 +138,7 @@ export function createRide({ g, ws }: RideHost, scope: WorldScope) {
     win: (_ctx, right) => {
       sfx('chime');
       const at = archAt(right); at.y += 1.6;
-      g.sparks.burst(at, '#ffffff', 46, 3.5);
+      g.sparks.burst(at, '#ffd6ec', 24, 3.0);
       for (let k = 0; k < 4; k++) g.sparks.burst(at.clone().add(new THREE.Vector3((k - 1.5) * 0.7, (k % 2) * 0.6, 0)), k % 2 ? '#ff8fb8' : '#ffe27a', 14, 2.5);
     },
   };
