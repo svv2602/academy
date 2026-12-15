@@ -185,7 +185,7 @@ describe('how the screen shows a thing (R14, R17)', () => {
 
 describe('wearing (PLAY-05)', () => {
   it('a fresh save wears the petal wings and nothing else', () => {
-    expect(defaultSave().gear).toEqual({ head: null, wand: null, wings: 'wings_petals', trail: null, side: null });
+    expect(defaultSave().gear).toEqual({ head: null, wand: null, wings: 'wings_petals', trail: null });
   });
 
   it('a thing she does not have cannot be worn: refused, the gear left as it was', () => {

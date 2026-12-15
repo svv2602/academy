@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultSave, defaultWorld, type Save } from '../core/save';
 import { markSolved } from './mystery-stars';
 import PARTS from '../../tools/hero/parts.json';
-import { ALL_WORLDS_DRESS, BOW_FINDS, DRESSES, HAIRDOS, SHOES, WEAR_PRICE, WEAR_TRADE, WINGED_GOLD, WORLD_DRESS, dressWorld, isWorldDress, countGold, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, setShoeColor, wear, FACE_SLOTS, MAKEUP, faceOf, setFace, washFace } from './wardrobe';
+import { ALL_WORLDS_DRESS, BOW_FINDS, DRESSES, HAIRDOS, SHOES, WEAR_PRICE, WEAR_TRADE, WINGED_GOLD, WORLD_DRESS, dressWorld, isWorldDress, countGold, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, setShoeColor, wear } from './wardrobe';
 
 const fresh = (): Save => defaultSave();
 
@@ -146,36 +146,5 @@ describe('the wardrobe at home (step 1в): what her progress earns comes into it
     markSolved(s, ws, state, { id: 0, kind: 'gold' });
     expect(s.wardrobe!.gold).toBe(1);
     expect(state.solved).toEqual([0, 1]);
-  });
-});
-
-describe('the dressing table: make-up in `wardrobe.face` until she washes', () => {
-  it('a colour of the palette by slot and the powder; off one by one; nothing on - no field', () => {
-    const s = fresh();
-    expect(faceOf(s)).toEqual({ lips: null, shadow: null, blush: null, powder: false });
-    expect(setFace(s, 'lips', MAKEUP.lips[1])).toBe(true);
-    expect(setFace(s, 'powder', true)).toBe(true);
-    expect(faceOf(s)).toEqual({ lips: MAKEUP.lips[1], shadow: null, blush: null, powder: true });
-    setFace(s, 'lips', null);
-    setFace(s, 'powder', false);
-    expect(s.wardrobe).toEqual({ v: 1 });
-  });
-  it('a colour of no palette and a wardrobe of a later version are left alone', () => {
-    const s = fresh();
-    expect(setFace(s, 'blush', '#000000')).toBe(false);
-    expect(s.wardrobe).toBeUndefined();
-    s.wardrobe = { v: 2, face: { lips: MAKEUP.lips[0] } };
-    expect(setFace(s, 'lips', null)).toBe(false);
-    expect(washFace(s)).toBe(false);
-    expect(faceOf(s).lips).toBeNull();
-    expect(s.wardrobe).toEqual({ v: 2, face: { lips: MAKEUP.lips[0] } });
-  });
-  it('«Умитися» takes all off and keeps the rest of the wardrobe', () => {
-    const s = fresh();
-    s.wardrobe = { v: 1, closet: true };
-    for (const slot of FACE_SLOTS) setFace(s, slot, MAKEUP[slot][0]);
-    expect(washFace(s)).toBe(true);
-    expect(s.wardrobe).toEqual({ v: 1, closet: true });
-    expect(washFace(s)).toBe(false);
   });
 });

@@ -424,8 +424,6 @@ try {
     if (sessionStorage.getItem('e2e-gift')) return;
     sessionStorage.setItem('e2e-gift', '1');
     sessionStorage.setItem('amw-gift-hold', '1');
-    // the deal of the day too (src/game/deal.ts): its price depends on the date; only the block "deal" lets it go
-    sessionStorage.setItem('1');
     // the break too (PLAY-20): its minutes are real time, a slow machine would meet the card in another block; only the
     // block "break" lets it go
     sessionStorage.setItem('amw-break-hold', '1');
@@ -10972,49 +10970,6 @@ async (ids) => {
             }
             await g(() => { delete __game.save.wardrobe; __game.persist?.(); });   // the blocks after start without it
             told.push(`her wardrobe: ${dresses.length} dresses of the worlds quietly, «Переодягтися» opens the dress, the shoes and the hair`);
-          }
-          // ---- the dressing table (src/worlds/glade/closet.ts, src/ui/shop-face.ts): at it «Причепуритися» by a finger opens
-          // the shop's screen with the tab of make-up only; the lipstick goes to the save and stays when the screen is closed,
-          // a scent is on her, «Умитися» takes the make-up off and then is not offered ----
-          {
-            await g(() => { __game.build.open(); });
-            if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open for the dressing table');
-            const at = await g(() => [[1, 1], [6, 1], [1, 4], [6, 5], [2, 7]].find(([x, z]) => __game.build.put(x, z, 'vanity')) ?? null);
-            if (!at) fail('the dressing table not put on any free cell');
-            await g(() => { __game.build.close(); });
-            await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
-            if (at) {
-              await g((c) => { __game.teleport(c.x, c.z); }, { x: o.x + at[0] - 3.5, z: o.z + at[1] - 3.5 + 1.1 });
-              await calm();
-              if (!(await actionIs(['Причепуритися']))) fail(`no «Причепуритися» at the table: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
-              const vAt = await center('#btnAct');
-              await tapAt(vAt.x, vAt.y);
-              if (!(await gameUntil(() => !document.getElementById('shop').classList.contains('hidden'), null, 10))) fail('«Причепуритися» did not open the table');
-              await framesDrawn(3);
-              const tabs = await g(() => [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab));
-              if (JSON.stringify(tabs) !== '["face"]') fail(`the dressing table shows other tabs: ${JSON.stringify(tabs)}`);
-              const press = async (sel) => { await tapOn(sel).catch((e) => fail(`${sel} of the dressing table cannot be pressed: ${why(e)}`)); await framesDrawn(3); };
-              await press('#shopItems [data-face="lips"][data-n="0"]');
-              await press('#shopItems [data-face="powder"]');
-              await press('#shopItems [data-scent="sea"]');
-              const made = await g(() => __game.save.wardrobe?.face ?? null);
-              if (!made?.lips || !made.powder) fail(`the make-up did not go to the save: ${JSON.stringify(made)}`);
-              await shot('glade-vanity');
-              await press('#shopDone'); await calm();
-              if (!(await g(() => !!__game.save.wardrobe?.face?.lips))) fail('the make-up did not stay when the table was closed');
-              if (!(await actionIs(['Причепуритися']))) fail('no «Причепуритися» after the table was closed');
-              const again = await center('#btnAct');
-              await tapAt(again.x, again.y);
-              if (!(await gameUntil(() => !!document.getElementById('shopWash'), null, 10))) fail('no «Умитися» with the make-up on');
-              await framesDrawn(3);
-              await press('#shopWash');
-              const washed = await g(() => ({ face: __game.save.wardrobe?.face ?? null, button: !!document.getElementById('shopWash') }));
-              if (washed.face || washed.button) fail(`«Умитися» left the make-up or its button: ${JSON.stringify(washed)}`);
-              await press('#shopDone'); await calm();
-              if (!(await gameUntil(() => __game.save.worlds.glade.flags?.said_glade_vanity_hello === true, null, 30))) fail('the cat did not say the word of the dressing table the first time at it');
-            }
-            await g(() => { delete __game.save.wardrobe; __game.persist?.(); });
-            told.push('her dressing table: its tab only, lipstick and powder kept until «Умитися», a scent sprayed');
           }
           // ---- the gifts of tasks on the bar (PLAY-65; in groups, Б1): every kind given (src/game/gifts.ts GIFTS), two of each - the
           // fullest bar; each tab «Дім / Город / Двір» by a finger, the bar measured (whole, no scroll, its buttons 52 px); each

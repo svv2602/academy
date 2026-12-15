@@ -1120,7 +1120,7 @@ describe('the examples with mistakes (LEARN-11): a field of version 4 without a 
 });
 
 describe('the shop: worn things and purchases (PLAY-04, PLAY-05), no new version', () => {
-  const GEAR = { head: null, wand: null, wings: 'wings_petals', trail: null, side: null };
+  const GEAR = { head: null, wand: null, wings: 'wings_petals', trail: null };
   /** A version 3 save written before the shop: no gear at all. Written out by hand. */
   const beforeShop = () => ({
     v: 3, played: true, name: 'Зоряна', dress: '#00ff00', hair: '#112233', wings: false, stars: 31,

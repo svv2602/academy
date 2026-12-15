@@ -47,8 +47,6 @@ export async function enterWorld(g: Game, first: boolean, via: 'launch' | 'trave
 
 /** How many frames at rest with no card `sayLeft` waits for silence at most (about 20 s); then a tap on the cat says it. */
 export const LEFT_WAIT_FRAMES = 1200;
-/** The shot of her face at the dressing table: metres over her feet and from her (the shop's screen, its tab of make-up). */
-const FACE_UP = 1.22, FACE_DIST = 1.5;
 /** m: she has walked off on her own this far - the word comes too late, a tap on the cat still says it. */
 export const LEFT_GONE_M = 2;
 
@@ -143,11 +141,6 @@ export function initStartScreen(g: Game, o: {
       if (d === null) camera.clearViewOffset();
       else if (w > h * 1.25) camera.setViewOffset(w, h, w * 0.24, 0, w, h);
       else camera.setViewOffset(w, h, 0, h * 0.2, w, h);
-    },
-    // Her face, as at the mirror: from the side the camera already stands on (she is turned to it).
-    face: (on) => {
-      const p = g.hero.root.position;
-      g.camTask = on ? { target: p.clone().setY(p.y + FACE_UP * g.hero.root.scale.y), yaw: g.cam.yaw, pitch: 0.05, dist: FACE_DIST, catAt: g.cat.root.position.clone() } : null;
     },
   });
   // English switched off in the parents' section while Pip is about (PLAY-35, WORLD-26: then no Pip anywhere): as the

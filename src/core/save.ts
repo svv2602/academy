@@ -106,8 +106,8 @@ export interface WardrobeSave {
   closet?: boolean; gold?: number; news?: string[];
   /** The new heroine's season things taken off in the shop (src/game/wardrobe.ts seasonWear): ids; none - all worn. */
   off?: string[];
-  /** Her make-up from the dressing table (src/game/wardrobe.ts MAKEUP), kept until «Умитися»: the colours (`#rrggbb`) of
-   * the lips, the eyelids and the cheeks, and the powder. None of it - none put on. */
+  /** Her make-up of before it was taken out (2026-12-15): the colours (`#rrggbb`) of the lips, the eyelids and the cheeks, and
+   * the powder. Read and written back as it was; nothing paints it. */
   face?: { lips?: string; shadow?: string; blush?: string; powder?: boolean };
 }
 

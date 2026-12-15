@@ -65,10 +65,10 @@ export const DEFAULT_GEAR: Readonly<Record<GearSlot, GearId | null>> = { head: n
  * and sized otherwise (1.0 m, a smaller head): an item goes from the old bone to hers and is sized about it by FIT.
  */
 export const OLD_REST: Readonly<Record<string, readonly [number, number, number]>> = {
-  Head: [0.0052, 0.7413, 0.0108], hand_r: [-0.3443, 0.6414, 0.0129], spine_03: [0.0039, 0.6657, 0.0157], spine_01: [0.003, 0.5672, 0.0219],
+  Head: [0.0052, 0.7413, 0.0108], hand_r: [-0.3443, 0.6414, 0.0129], spine_03: [0.0039, 0.6657, 0.0157],
 };
 /** Her size by the old heroine's about each bone: the head by its height over the head bone, the rest by her height. */
-export const FIT: Readonly<Record<string, number>> = { Head: 0.71, hand_r: 0.83, spine_03: 0.83, spine_01: 0.83 };
+export const FIT: Readonly<Record<string, number>> = { Head: 0.71, hand_r: 0.83, spine_03: 0.83 };
 /** An item's own correction after FIT, found by its picture on her: m of her model space (y up, she faces +z), and size. */
 export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number, number, number]; size?: number; shown?: number }>>> = {
   // her ears are nearer her head's middle than the old heroine's under her wide bob: the pair drawn in to them

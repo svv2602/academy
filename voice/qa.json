@@ -8314,57 +8314,6 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "glade/glade_vanity_hello": {
-  "text": "А це столик із дзеркальцем! Спробуй щось гарненьке.",
-  "heard": "А це столик із дзеркальцем. Спробуй щось гарненьке.",
-  "score": 1.0,
-  "said": "А це сто́лик із дзе́ркальцем! Спро́буй щось гарне́ньке.",
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "glade/glade_scent_rose": {
-  "text": "Пшик! Пахне трояндою.",
-  "heard": "Cíík, páchne trojandrio!",
-  "score": 0.098,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "glade/glade_scent_berry": {
-  "text": "Пшик! Пахне ягідками.",
-  "heard": "Ψήκ, πάχνε γιάγιτκαμε?",
-  "score": 0.103,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "glade/glade_scent_sea": {
-  "text": "Пшик! Пахне морським вітерцем!",
-  "heard": "Пшик! Пахне морським вітерцем!",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "glade/glade_scent_candy": {
-  "text": "Пшик! Пахне цукерками.",
-  "heard": "Псих пахне цукерками.",
-  "score": 0.9,
-  "said": "Пшик! Па́хне цуке́рками.",
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "glade/glade_washed": {
-  "text": "Умилася — і знову як була.",
-  "heard": "Умилася, і знову як була.",
-  "score": 1.0,
-  "lead": "Так…",
-  "style": "calm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "wings_where": {
   "text": "Таке зілля варять у чарівному казані біля Великого Дерева. Рецепт є в книжці!",
   "heard": "Таке зілля варять у чарівному казані біля великого дерева. Рецепт є в книжці.",

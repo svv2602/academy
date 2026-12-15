@@ -354,8 +354,6 @@ const S = {
     gift_wings_caramel: 'Карамельні крила', gift_wings_cloud: 'Хмарні крила',
     brew_firefly: 'Зілля світлячків', brew_bubbles: 'Зілля бульбашок', brew_light: 'Зілля легкості', brew_cloud: 'Хмарне зілля',
     shop_parents_get: 'Подарунок мами й тата', shop_from_fairy: 'Феї', shop_from_forest: 'Ліс', shop_from_sea: 'Море', shop_from_sweet: 'Солодка', shop_from_sky: 'Небо', shop_from_all: 'Усі світи',
-    shop_lips: 'Помада', shop_shadow: 'Тіні', shop_blush: 'Рум’яна', shop_powder: 'Пудра', shop_wash: 'Умитися',
-    shop_scent_rose: 'Троянда', shop_scent_berry: 'Ягідки', shop_scent_sea: 'Море', shop_scent_candy: 'Цукерки',
     shop_world_all: 'Подарунок за всі п’ять світів', shop_dad_get: 'Подарунок тата',
     // PLAY-27: the pet's treat and its trick learnt; PLAY-26: the rainbow drunk
     pet_treat: 'Ням-ням! Як смачно!', pet_trick: 'Дивись, твій улюбленець навчився новому!', sup_rainbow: 'Ого, за тобою біжить веселка!',

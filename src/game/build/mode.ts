@@ -71,7 +71,7 @@ export function familyOf(kind: string): string {
   if (isSeasonShape(base)) return SEASON_OF[base];
   if (isReserveShape(base)) return RESERVE_FAMILY;
   if (base === 'scarecrow') return 'scarecrow';
-  if (base === 'vanity') return 'closet';   // her dressing table is in the wardrobe's button: one more would crowd the bar
+  if (base === 'vanity') return 'closet';   // her dressing table, now only furniture, sits in the wardrobe's button: one more would crowd the bar
   if ((YARD_SHAPES as readonly string[]).includes(base)) return 'farmyard';
   return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier', 'pen'] as string[]).includes(base) ? base : roleOf(kind);
 }

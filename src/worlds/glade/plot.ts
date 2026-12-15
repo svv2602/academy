@@ -108,8 +108,6 @@ export interface GladePlot {
   tables(): THREE.Vector3[];
   /** The wardrobes standing on the plot (src/worlds/glade/closet.ts): the middles of their cells. */
   closets(): THREE.Vector3[];
-  /** The dressing tables standing on the plot (closet.ts): the middles of their cells. */
-  vanities(): THREE.Vector3[];
   /** The first carrot growing quickly now: its cell and the step shown (null - none); the walkthrough's (?debug). */
   quick(): { key: string; shown: number } | null;
   /**
@@ -473,7 +471,6 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
     beds: () => ({ all: pieces(grid).filter((p) => isBed(p.piece.kind)).length, planted: Object.keys(beds()).length }),
     tables: () => tops('table'),
     closets: () => tops('closet'),
-    vanities: () => tops('vanity'),
     quick: () => (quick ? { key: quick.key, shown: quick.shown } : null),
     setBeds,
     domino: {

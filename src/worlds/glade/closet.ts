@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../../game/context';
 import type { Spot } from '../../game/player';
 import { grantEarned, putCloset, takeNews } from '../../game/wardrobe';
-import { openShop, openTable, type TableLines } from '../../ui/shop';
+import { openShop } from '../../ui/shop';
 import type { GladeWords } from './words';
 
 /**
@@ -19,24 +19,17 @@ import type { GladeWords } from './words';
 /** m: «Переодягтися» shows with her this near a wardrobe's middle. */
 export const CLOSET_REACH = 1.5;
 
-/** The cat's words at her dressing table (step 2 of the wardrobe; the lines the customer took 2026-12-14). */
-export const TABLE_LINES: TableLines = {
-  rose: 'glade_scent_rose', berry: 'glade_scent_berry', sea: 'glade_scent_sea', candy: 'glade_scent_candy', wash: 'glade_washed',
-};
-
 export interface Closet {
   readonly spot: Spot;
-  /** «Причепуритися» at her dressing table. */
-  readonly table: Spot;
   /** A piece put on a plot: the first wardrobe takes what was earned before it, quietly. */
   placed(kind: string): void;
   /** On the glade, at its start and after a crop: gives what is earned, tells the news. */
   tell(): void;
   /** The walkthrough's levers (`__game.closet`, ?debug only). */
-  readonly levers: { closets(): number[][]; open(): void; vanities(): number[][]; openTable(): void };
+  readonly levers: { closets(): number[][]; open(): void };
 }
 
-export function createCloset(g: Game, words: GladeWords, closets: () => THREE.Vector3[], vanities: () => THREE.Vector3[]): Closet {
+export function createCloset(g: Game, words: GladeWords, closets: () => THREE.Vector3[]): Closet {
   const spotAt = new THREE.Vector3();
   const tell = () => {
     if (grantEarned(g.save).length) g.persist();
@@ -63,10 +56,8 @@ export function createCloset(g: Game, words: GladeWords, closets: () => THREE.Ve
   });
   // the wardrobe: the first time she is at one, the cat's word
   const spot = spotBy(spotAt, closets, 'glade_closet', () => openShop(true), () => words.say('glade_closet_hello'));
-  // the dressing table: the cat's word the first time she is at one, as at the wardrobe
-  const table = spotBy(new THREE.Vector3(), vanities, 'glade_vanity', () => openTable(TABLE_LINES), () => words.say('glade_vanity_hello'));
   return {
-    spot, table,
+    spot,
     placed(kind) {
       if (kind.split('_')[0] !== 'closet' || !putCloset(g.save)) return;
       grantEarned(g.save, true);
@@ -75,7 +66,6 @@ export function createCloset(g: Game, words: GladeWords, closets: () => THREE.Ve
     tell,
     levers: {
       closets: () => closets().map((c) => [c.x, c.y, c.z]), open: () => openShop(true),
-      vanities: () => vanities().map((c) => [c.x, c.y, c.z]), openTable: () => openTable(TABLE_LINES),
     },
   };
 }
