@@ -137,6 +137,7 @@ export const UNHEARD_OK = {
   burmylo_tracks_ruler: 'the question of the ruler comes from the measures\' second level (src/worlds/reserve/tracks.ts ask); the pass plays the first',
   reserve_scales_hint_3: 'the third rung of help at the scales: the pass errs at them twice (src/worlds/reserve/words.test.ts holds the rungs)',
   reserve_cam_hint_1: 'a picture put to another kind\'s row: the pass lays every picture right (src/worlds/reserve/camera.test.ts «its words»)',
+  reserve_flyover: 'the cat says nothing over the tour that follows the world\'s first scene (src/game/start.ts, 0bdd7a33: it buried "run after the sparkles"); the line sounds only from the tour asked again (__game.flyover), which the grey pass of the reserve plays',
   reserve_cam_hint_2: 'a wrong answer of the trail camera: the pass answers right (src/worlds/reserve/camera.test.ts «its words»)',
 };
 /**
