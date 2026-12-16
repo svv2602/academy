@@ -99,8 +99,21 @@ const TYPES = {
 let serving = dist;
 /** How many times the server was asked for each address (path and query): a clip kept by the worker is asked for once. */
 const asked = new Map();
+/**
+ * Each request for a file asked with `?h=` as it came, printed when step 5 counts wrong (a red of a slow runner with no
+ * cause found, 2026-12-16): when, which of the step's asks was under way, the connection, what the browser says of the
+ * request, and whether the answer got through.
+ */
+const came = [];
+let asking = '';
 const server = createServer((req, res) => {
   asked.set(req.url, (asked.get(req.url) ?? 0) + 1);
+  if (req.url.includes('?h=')) {
+    const h = req.headers;
+    const c = { url: req.url, ms: Math.round(performance.now()), during: asking, port: req.socket.remotePort, mode: h['sec-fetch-mode'], dest: h['sec-fetch-dest'], sw: h['service-worker'], cacheControl: h['cache-control'], sent: false };
+    came.push(c);
+    res.on('finish', () => { c.sent = true; });
+  }
   let path;
   try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (path.endsWith('/')) path += 'index.html';
@@ -403,18 +416,27 @@ try {
     const ask = (u) => blank.evaluate(async (x) => { const r = await fetch(x); await r.arrayBuffer(); return r.ok; }, u);
     const keep = (u) => blank.waitForFunction(async (x) => !!(await caches.match(x)), u, { polling: 100, timeout: T(10000) }).then(() => true, () => false); /* clock: page-load */
     const was = asked.get(now) ?? 0;
+    const during = (what) => { asking = `${what} at ${Math.round(performance.now())}`; };
+    during('first ask of its revision');
     const ok = [await ask(now)];
+    during('wait till it is kept');
     const kept = [await keep(now)];
+    during('second ask of its revision');
     ok.push(await ask(now));
+    during('first ask of a new revision');
     ok.push(await ask(anew));
+    during('wait till the new one is kept');
     kept.push(await keep(anew));
+    during('second ask of a new revision');
     ok.push(await ask(anew));
+    during('after the asks');
     const down = [(asked.get(now) ?? 0) - was, asked.get(anew) ?? 0];
     console.log(`[update] build B: ${folder}/${name}${ext} at its revision asked 2 times, downloaded ${down[0]} (before: ${was}); at a new revision asked 2 times, downloaded ${down[1]}`);
     if (ok.includes(false)) fail(`build B: a file of ${folder}/ did not come: ${JSON.stringify(ok)}`);
     if (kept.includes(false)) fail(`build B: the worker did not keep ${[now, anew].filter((_, i) => !kept[i]).join(' and ')} in 10 s`);
     if (down[0] > 1 || (was === 0 && down[0] !== 1)) fail(`build B: ${now} was downloaded ${down[0]} times for two asks (before: ${was}) - the worker does not keep it`);
     if (down[1] !== 1) fail(`build B: a new revision of a file, ${anew}, was downloaded ${down[1]} times for two asks, not once`);
+    if (down[1] !== 1 || down[0] > 1) for (const c of came.filter((x) => x.url === now || x.url === anew)) console.log(`[update]   came: ${JSON.stringify(c)}`);
   }
 
   // ---- 6. the start screen of build B: build C is found and switched on with one reload ----
