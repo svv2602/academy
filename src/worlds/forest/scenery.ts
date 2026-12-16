@@ -97,9 +97,6 @@ export const arrivalSight = (): Place[] => {
  * (2026-11-21: at 60 the frame from the central glade had 807 thousand triangles, over the 650 of TECH-06).
  */
 export const TREE_AREA = 90;
-/** m: only the cells of trees whose middle is within this and their radius of her cast a shadow (the sun's shadow covers ±26 m round her). */
-export const TREE_SHADOW = 12;
-
 /** A placed thing: where, how big, turned how. */
 interface Put { x: number; z: number; s: number; rot?: number }
 
@@ -293,7 +290,8 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
   // the grove's trees are 1.35 times larger, near and far
   const at = (i: number) => { const t = trees[i]; return { x: t.x, z: t.z, s: grove(t) ? t.s * 1.35 : t.s, rot: t.rot ?? 0 }; };
   const all = trees.map((_, i) => i);
-  // the flat trees, by ground cells; `far[i]` - the cell and the slot of the i-th tree, to hide it while it is drawn near
+  // the flat trees, by ground cells, casting no shadow: all of them are past NEAR_R of her, where the shadow was some
+  // patches in the haze and cost a tenth of the frame; `far[i]` - the cell and the slot of the i-th tree, to hide it while it is drawn near
   const far: { mesh: THREE.InstancedMesh; slot: number }[] = [];
   // the spring and the autumn (WORLD-31) bloom and turn the leaves of the leafy trees, not the spruces' needles: the flat
   // spruces wear a copy of the trees' material (the same program, no draw call more), the leafy ones the marked one
@@ -302,10 +300,10 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
   const spruceMat = treeMat.clone();
   spruceMat.onBeforeCompile = treeMat.onBeforeCompile; spruceMat.customProgramCacheKey = treeMat.customProgramCacheKey;
   spruceMat.userData = {};
-  const flat = (geo: THREE.BufferGeometry, list: number[], name: string, material = treeMat) => instanced(scene, height, geo, material, list.map(at), true)
-    .map((c: Cell) => { c.mesh.name = name; c.idx.forEach((j, slot) => { far[list[j]] = { mesh: c.mesh, slot }; }); return c.mesh; });
-  const cells = flora.trees.flatMap((geo, k) => flat(geo, all.filter((i) => !grove(trees[i]) && (i % 3 === 0 ? 1 : 0) === k), `trees-${k}`, k === 1 ? spruceMat : treeMat));
-  cells.push(...flat(flora.grove, all.filter((i) => grove(trees[i])), 'trees-grove'));
+  const flat = (geo: THREE.BufferGeometry, list: number[], name: string, material = treeMat) => instanced(scene, height, geo, material, list.map(at), false)
+    .forEach((c: Cell) => { c.mesh.name = name; c.idx.forEach((j, slot) => { far[list[j]] = { mesh: c.mesh, slot }; }); });
+  flora.trees.forEach((geo, k) => flat(geo, all.filter((i) => !grove(trees[i]) && (i % 3 === 0 ? 1 : 0) === k), `trees-${k}`, k === 1 ? spruceMat : treeMat));
+  flat(flora.grove, all.filter((i) => grove(trees[i])), 'trees-grove');
   const near = nearPacks(scene, flora, trees.map((t, i) => ({ ...at(i), grove: grove(t) })), far);
   // the big mushrooms of Pip's command round the central glade (LEARN-23, ./en-places.ts): a mesh each, drawn only
   // while she is near it - the forest's frame is close to its budget of draw calls (TECH-06)
@@ -313,12 +311,11 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
   for (const m of mushrooms) { m.visible = false; scene.add(m); }
   for (const p of BIG_MUSHROOMS) colliders.push({ x: p.x, z: p.z, r: BIG_MUSHROOM_WALL });
   /**
-   * Every frame: a cell of trees casts its shadow only while its middle is within TREE_SHADOW m (and its own radius) of
-   * her, and none while she is `aloft` on the leaf (./leaf-flight-play.ts: the frame from up there is at its budget); each big mushroom is drawn, and casts its shadow, by where she is (./en-places.ts bigMushroomAt).
+   * Every frame: the near trees are chosen round her (they cast the trees' shadows); each big mushroom is drawn, and
+   * casts its shadow, by where she is (./en-places.ts bigMushroomAt).
    */
-  const shadows = (x: number, z: number, aloft = false) => {
+  const shadows = (x: number, z: number) => {
     near(x, z);
-    for (const m of cells) { const b = m.boundingSphere!; m.castShadow = !aloft && Math.hypot(b.center.x - x, b.center.z - z) < TREE_SHADOW + b.radius; }
     mushrooms.forEach((m, i) => { const near = bigMushroomAt(i, x, z); m.visible = near.shown; m.castShadow = near.shadow; });
   };
   instances(scene, 'rim', new THREE.ConeGeometry(2.4, 9, 6).translate(0, 4.2, 0), mat('#2c5a46'), rim, 0, false);

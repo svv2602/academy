@@ -94,8 +94,6 @@ export function createLeafFlight(host: StarFlightHost, scope: WorldScope) {
   let clock = 0;
   return {
     spots: flight.spots,
-    /** In the air on the leaf: the flat trees then cast no shadow (./scenery.ts). */
-    aloft: () => carrying,
     update(dt: number) {
       const p = g.hero.root.position, near = Math.hypot(p.x - STUMP.x, p.z - STUMP.z) < SEEN_R;
       stump.visible = near;

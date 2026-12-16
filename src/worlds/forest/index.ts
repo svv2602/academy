@@ -694,7 +694,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       }),
       animate: (dt, time) => { clouds.update(dt); flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
       focusDist: () => 6.5,
-      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z, leafFlight.aloft()); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); strawberries?.near(hp.x, hp.z, g.camera); if (dragonflies) dragonflies.mesh.visible = !worldTaskOf(g) && dragonflies.seen(hp.x, hp.z); },
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); strawberries?.near(hp.x, hp.z, g.camera); if (dragonflies) dragonflies.mesh.visible = !worldTaskOf(g) && dragonflies.seen(hp.x, hp.z); },
     },
     debug: {
       npcs,
