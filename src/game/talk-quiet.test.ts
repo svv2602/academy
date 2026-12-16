@@ -2,34 +2,36 @@ import { describe, expect, it } from 'vitest';
 import { QUIET_MAX_MS, createTalkQuiet } from './talk-quiet';
 
 describe('the talk button while the resident talked to is heard (src/game/talk-quiet.ts)', () => {
-  it('held back while a line sounds, back once it ends', () => {
+  it('held back while a line sounds once she is free, back once it ends', () => {
     const q = createTalkQuiet();
-    expect(q.hides(true, false, 0)).toBe(false);          // nothing sounds: the button is there
-    expect(q.hides(true, true, 100)).toBe(true);          // the hello sounds
-    expect(q.hides(true, true, 1500)).toBe(true);
-    expect(q.hides(true, false, 1600)).toBe(false);       // it ended
+    expect(q.hides(true, true, true, 0)).toBe(false);          // no talk was pressed: nothing is held
+    q.arm();
+    expect(q.hides(true, false, true, 10)).toBe(false);        // in the scene: the controls are taken anyway
+    expect(q.hides(true, true, true, 100)).toBe(true);         // free, the last words sound
+    expect(q.hides(true, true, true, 1500)).toBe(true);
+    expect(q.hides(true, true, false, 1600)).toBe(false);      // it ended
   });
-  it('not for a resident not talked to, and never longer than QUIET_MAX_MS after she was free in the line', () => {
-    const q = createTalkQuiet();
-    expect(q.hides(false, true, 0)).toBe(false);          // the speech is of someone else
-    expect(q.hides(true, true, 1000)).toBe(true);
-    expect(q.hides(true, true, 1000 + QUIET_MAX_MS - 1)).toBe(true);
-    expect(q.hides(true, true, 1000 + QUIET_MAX_MS)).toBe(false);   // a long speech: the button is back
-    expect(q.hides(true, true, 1000 + QUIET_MAX_MS + 5000)).toBe(false);
+  it('never longer than QUIET_MAX_MS from the first line heard free, gaps between lines included; then for good', () => {
+    const q = createTalkQuiet(); q.arm();
+    expect(q.hides(true, true, true, 1000)).toBe(true);
+    expect(q.hides(true, true, false, 2000)).toBe(false);      // a gap between two lines
+    expect(q.hides(true, true, true, 1000 + QUIET_MAX_MS - 1)).toBe(true);   // the next line: the same window
+    expect(q.hides(true, true, true, 1000 + QUIET_MAX_MS)).toBe(false);
+    expect(q.hides(true, true, true, 1000 + QUIET_MAX_MS + 10)).toBe(false); // closed: the button stays
   });
-  it('a new line has a new wait', () => {
-    const q = createTalkQuiet();
-    q.hides(true, true, 0); expect(q.hides(true, true, QUIET_MAX_MS)).toBe(false);
-    expect(q.hides(true, false, 5000)).toBe(false);
-    expect(q.hides(true, true, 6000)).toBe(true);
+  it('a task that ends gives the button at once and no later line takes it away; a new press opens a new window', () => {
+    const q = createTalkQuiet(); q.arm();
+    expect(q.hides(true, true, true, 0)).toBe(true);
+    q.release();                                               // ✕ or solved
+    expect(q.hides(true, true, true, 100)).toBe(false);
+    expect(q.hides(true, true, false, 200)).toBe(false);
+    expect(q.hides(true, true, true, 300)).toBe(false);        // the resident's words after the task
+    q.arm();
+    expect(q.hides(true, true, true, 400)).toBe(true);
   });
-  it('a task that ends gives the button at once, even while the resident is still heard; the next line holds it again', () => {
-    const q = createTalkQuiet();
-    expect(q.hides(true, true, 0)).toBe(true);
-    q.release();                                           // ✕ or solved
-    expect(q.hides(true, true, 100)).toBe(false);
-    expect(q.hides(true, true, 2000)).toBe(false);         // the speech goes on, the button stays
-    expect(q.hides(true, false, 2500)).toBe(false);        // it ended
-    expect(q.hides(true, true, 3000)).toBe(true);          // a new line: held anew
+  it('walking out of its reach closes the window', () => {
+    const q = createTalkQuiet(); q.arm();
+    expect(q.hides(false, true, true, 0)).toBe(false);
+    expect(q.hides(true, true, true, 10)).toBe(false);
   });
 });

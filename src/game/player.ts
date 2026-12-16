@@ -204,7 +204,7 @@ export function createPlayer(g: Game): Player {
   // the characters talked to and not walked away from yet (`talkByTap`, `rearmed`)
   const talked = new Set<Spot>();
   const quiet = talkQuiet;   // their button stays away while their line is heard (./talk-quiet.ts)
-  const run = (s: Spot) => { if (s.talker) talked.add(s); s.run(); };
+  const run = (s: Spot) => { if (s.talker) talked.add(s); if (s.label === 'talk') quiet.arm(); s.run(); };
   // she waves before she walks away from a goodbye (./parting.ts)
   let waved = false;
   const leave = (canMove: boolean) => {
@@ -377,7 +377,7 @@ export function createPlayer(g: Game): Player {
       const apart = parting.any ? reach.filter((s) => s.label !== 'talk' || !parting.waits(s.pos, s.r, hp.x, hp.z)) : reach;
       // the resident talked to is still heard: its button is not there (./talk-quiet.ts)
       const held = (s: Spot) => s.label === 'talk' && talked.has(s);
-      const offered = quiet.hides(canMove && apart.some(held), g.speech?.heard?.() ?? false, performance.now()) ? apart.filter((s) => !held(s)) : apart;
+      const offered = quiet.hides(apart.some(held), canMove, g.speech?.heard?.() ?? false, performance.now()) ? apart.filter((s) => !held(s)) : apart;
       const near = canMove && !sitting ? spotInReach(offered, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
