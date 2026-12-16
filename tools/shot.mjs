@@ -5339,12 +5339,16 @@ async (ids) => {
           await shot('doze-easel');
           await act();
           await until(() => __game.easel.card.open === true, null, 'the easel\'s card did not open');
+          const pictureSaid = () => g(() => __game.later.said.filter((id) => id === 'explore_picture').length);
+          const before = await pictureSaid();
           await g(() => __game.easel.setAll());
           await until(() => !!document.querySelector('#pictureAlive:not(.hidden)'), null, 'the picture did not come alive');
           await g(() => document.querySelector('#pictureAlive').click());
           // the portal woken: the word, the picture gone, the sparkles to the way to the Tree
           await until(() => __game.line === 'explore_woke', null, 'the cat did not say "explore_woke" with the picture set', 40);
           await until(() => !document.querySelector('#picleft:not(.hidden)'), null, 'the picture stays under the counters once set');
+          // the word of the picture left undone is not said once it is set, nor waits to be
+          if ((await pictureSaid()) !== before || (await g(() => __game.waiting.includes('explore_picture')))) fail('"explore_picture" is said or waits with the picture set');
           if (!(await hinted('the picture set')).lead && !(await g(() => __game.guide.goal()))) fail('nothing leads to the arch with the picture set');
           await go('hub');
           await until(() => __game.save.worlds.hub?.flags?.woke1 === true, null, 'the forest\'s arch did not wake', 60);

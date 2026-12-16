@@ -102,7 +102,8 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     setPictureChip(left, () => guideState.ask());
   };
   // marked told only when it really starts: the guard (./offers.ts) may hold it, a line the planner turns away is asked again
-  const say = (key: SpokenKey, told: () => void) => g.speech.later(key, 6000, { life: Infinity, offer: 'word', then: (said) => { if (said) told(); } });
+  // `still`: a word waiting for its moment is dropped once it is no longer true (the picture set meanwhile)
+  const say = (key: SpokenKey, told: () => void, still?: () => boolean) => g.speech.later(key, 6000, { life: Infinity, still, offer: 'word', then: (said) => { if (said) told(); } });
   const mark = (flag: string) => () => { g.ws.flags[flag] = true; g.persist(); };
   const near = new THREE.Vector3();
   /** To `p`, by the world's way to it where no straight one leads. */
@@ -137,8 +138,9 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       }
       if (fullyExplored(now) && f[EXPLORE_WORDS.full] !== true) { say(EXPLORE_WORDS.full, mark(EXPLORE_WORDS.full)); return; }
       const state = archState(g.save, w);
-      if (state === 'picture' && hubSeen && toldIn !== w.id) say(EXPLORE_WORDS.picture, () => { toldIn = w.id; });
-      else if (state === 'woke' && f[EXPLORE_WORDS.woke] !== true) say(EXPLORE_WORDS.woke, mark(EXPLORE_WORDS.woke));
+      const holds = () => archState(g.save, w) === state;
+      if (state === 'picture' && hubSeen && toldIn !== w.id) say(EXPLORE_WORDS.picture, () => { toldIn = w.id; }, holds);
+      else if (state === 'woke' && f[EXPLORE_WORDS.woke] !== true) say(EXPLORE_WORDS.woke, mark(EXPLORE_WORDS.woke), holds);
     },
     leading() {
       // after the cat's reminder, to the resident until it has asked (./potion-ask.ts)

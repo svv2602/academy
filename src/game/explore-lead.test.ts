@@ -65,6 +65,21 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
     expect(pictureNow.key).toBeNull();
   });
 
+  it('the word of the picture still waiting when the picture is set is not said; the portal woken waits the same way', () => {
+    const h = game('a'); h.ws.final = true;
+    const waiting: { key: string; still?: () => boolean }[] = [];
+    h.g.speech.later = ((key: string, _hold?: number, o?: { still?: () => boolean }) => { waiting.push({ key, still: o?.still }); }) as typeof h.g.speech.later;
+    const goes = (key: string) => waiting.find((w) => w.key === key)!.still?.() ?? true;   // as the queue asks it (core/voice.ts)
+    h.tick();
+    expect(goes(EXPLORE_WORDS.picture)).toBe(true);
+    h.ws.flags.easel = true;                                 // set while the line waits for a quiet moment
+    expect(goes(EXPLORE_WORDS.picture)).toBe(false);
+    h.tick();
+    expect(goes(EXPLORE_WORDS.woke)).toBe(true);
+    worldState(h.save, 'b');                                 // the next world is entered: nothing to wake any more
+    expect(goes(EXPLORE_WORDS.woke)).toBe(false);
+  });
+
   it('she comes into the world again: the word again', () => {
     const h = game('a'); h.ws.final = true; h.tick();
     h.g.worldId = 'hub'; h.tick();
