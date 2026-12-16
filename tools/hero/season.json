@@ -12,7 +12,7 @@
   { "id": "jacket", "part": 54, "file": "model-coat-1-kst5up816B.glb", "kind": "coat", "k": 1.06, "dz": 0.01, "sleeve_x": 0.15, "sleeve_low": 0.2, "sleeve_spread": 20, "tris": 2200, "cell": [0, 1024, 1024] },
   { "id": "raincoat", "part": 55, "file": "model-raincoat-2-iGLNJgV3uK.glb", "kind": "coat", "k": 1.06, "dz": 0.01, "sleeve_x": 0.15, "sleeve_low": 0.2, "sleeve_spread": 20, "tris": 1800, "cell": [1024, 1024, 1024] },
   { "id": "wellies", "part": 56, "file": "model-rainboots-2-s7Cj5Hbl8e.glb", "kind": "feet", "turn": 0, "k": 1.5, "kw": 1.5, "dy": -0.018, "mirror": "left", "boot_turn": -30, "tris": 2400, "cell": [0, 0, 512] },
-  { "id": "umbrella", "part": 57, "file": "model-umbrella-2-0e4W2ZJTfW.glb", "kind": "hand", "width": 0.6, "grip": 0.06, "lift": 0.2, "canopy": 0.55, "tris": 1200, "cell": [512, 0, 512] }
+  { "id": "umbrella", "part": 57, "file": "model-umbrella-2-0e4W2ZJTfW.glb", "kind": "hand", "width": 0.56, "grip": 0.06, "lift": 0.40, "canopy": 0.55, "tris": 1200, "cell": [512, 0, 512] }
  ],
  "amulet": { "part": 58, "cell": [1024, 0, 256], "diameter": 0.07, "below_neck": 0.09, "gap": 0.006, "thick": 0.008, "rim": 0.004, "ring": 0.58, "stone": 0.009, "stone_at": [0, 90, 180, 270], "cord": 0.0018, "cord_down": -0.042, "over_cord_parts": [68, 69], "neck_x": 0.09, "over_x": 0.13, "cell_m": 0.035,
   "swatches": { "gold": "#e8b84a", "middle": "#f6e3b0", "cord": "#b8862e", "winter-dim": "#7f8c96", "spring-dim": "#838f7c", "summer-dim": "#a39b80", "autumn-dim": "#a08a80", "winter": "#38b6ff", "spring": "#4fc93a", "summer": "#ffc400", "autumn": "#ff7a1f" } },
