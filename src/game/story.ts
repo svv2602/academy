@@ -80,6 +80,8 @@ export const PARALLAX_MAX = 0.1;
 /** Seconds from the start of the move to the start of the line; the pass lasts the line + AFTER_LINE at least. */
 export const LINE_DELAY = 0.3;
 export const AFTER_LINE = 1;
+/** ms: how long a frame waits for the length of its line before it starts (a clip that does not answer: the pass is its own). */
+const LENGTH_WAIT_MS = 1500;
 /** Seconds of the cross-fade from one frame to the next. */
 export const FADE = 0.6;
 /**
@@ -525,11 +527,14 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
     const story = active!, shot = story.shots[i], mine = ++token;
     stopVoice();
     sub.classList.add('hidden'); sub.textContent = '';
-    const frame = await load(shot);
+    // the length of the line is asked with the picture: the pass is known when the frame starts, so its move runs over the
+    // whole pass without a jump when the length comes late (a pass may be short now, 2026-12-16: it is the line's, not 7 s)
+    const lenP = clipSeconds(shot.line, shot.speaker ?? '🐱');
+    const [frame, secs] = await Promise.all([load(shot), Promise.race([lenP, new Promise<null>((r) => setTimeout(() => r(null), LENGTH_WAIT_MS))])]);
     if (mine !== token || !active) return;
-    const shown: ShownFrame = { story: story.id, index: i, image: shot.image, mode: frame.bitmap ? (isFlat(frame) ? 'flat' : '25d') : 'none', pass: passSeconds(shot, null), lineAt: null, lineEnd: null };
+    const shown: ShownFrame = { story: story.id, index: i, image: shot.image, mode: frame.bitmap ? (isFlat(frame) ? 'flat' : '25d') : 'none', pass: passSeconds(shot, secs), lineAt: null, lineEnd: null };
     log.push(shown);
-    void clipSeconds(shot.line, shot.speaker ?? '🐱').then((s) => { if (s !== null) shown.pass = Math.max(shown.pass, passSeconds(shot, s)); });
+    void lenP.then((s) => { if (s !== null) shown.pass = Math.max(shown.pass, passSeconds(shot, s)); });   // a length that came after the wait
     prev = cur; cur = { shot, frame, shown, elapsed: 0 };
     index = i; elapsed = 0; pass = shown.pass; fade = 0; held = null;
     // the next frame loads while this one plays

@@ -7,7 +7,7 @@ import type { StoryDef } from '../game/story';
  * same way; the scene ends pulling out. Where she and the cat stand low in the frame, the subtitle goes to the top.
  * Accepted by the customer on 2026-12-12 («1-ок», «пролог ок»; CREDITS.md).
  */
-const S = 7;   // seconds of a pass at least; a longer line makes it longer (src/game/story.ts passSeconds)
+const S = 4.5;   // seconds of a pass at least; a longer line makes it longer: its length at the voice's speed + a second (src/game/story.ts passSeconds). 2026-12-16: was 7, a short line (prologue_7, _9) left the picture standing silent
 const F = 'story/prologue/prologue_';
 /** The storyteller (src/worlds/fairy/voices.ts): the speaker of a line the cat does not say. */
 export const TELLER = '📜';
