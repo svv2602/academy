@@ -28,6 +28,7 @@ import { heroPrintsOf } from './hero-prints';
 import { giftsOf, giftsState } from './gift-card';
 import { jobsOf, jobsState } from './job-offer';
 import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
+import { catRaceState } from './cat-race';
 import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
 import { artPending, bankSource, setArtSource } from '../ui/book-art';
@@ -161,6 +162,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   handHint.on = false;   // and the hand that shows how to walk (src/game/hand-hint.ts)
   idleLead.on = false;   // the nudge after a stand-still is off under ?debug too (src/game/idle-lead.ts)
   offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
+  catRaceState.held = true;   // the ball of yarn and the cat's card of the catch-up: `__game.catRaceLever.release()`
   riddleDayState.held = true;
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
   giftsState.held = true; giftsState.setLet = false;
@@ -308,6 +310,13 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       take: (kind: OfferKind) => offers.took(kind),
       may: (kind: OfferKind) => offers.may(kind),
       state: () => offers.state(),
+    },
+    catRaceLever: {
+      hold() { catRaceState.held = true; },
+      release() { catRaceState.held = false; },
+      day(key: string | null) { catRaceState.day = key; },
+      /** The seconds of a calm screen before the card (null: the game's own). */
+      wait(s: number | null) { catRaceState.wait = s; },
     },
     riddleDay: {
       get held() { return riddleDayState.held; },

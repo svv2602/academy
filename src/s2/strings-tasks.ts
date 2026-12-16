@@ -30,6 +30,14 @@ const uk = {
   q_tell: 'Піп не вміє читати українською. Прочитай і покажи йому картинку!',
   q_signpost: 'Прочитай вказівники. Яка доріжка веде туди, куди треба?',
   cat_boost: 'Хочеш швидше? Тримай блискавку!',
+  // the catch-up with the cat (src/worlds/fairy/cat-race-play.ts): five lines of the cat, the button and the card's answer
+  cat_race_ask: 'Пограємо в доганялки? Тікай, а я за тобою!',
+  cat_race_go: 'Три-чотири! Біжи!',
+  cat_race_catch: 'Тиць! Упіймав!',
+  cat_race_far: 'Ой, яка ти швидка!',
+  cat_race_end: 'Уф, не наздожену! Ти найшвидша!',
+  cat_race_button: '🧶 Доганялки',
+  cat_race_yes: 'Тікаю!',
   // the questions of the English kinds of step 3 in the bubble: never said - the voice of English asks them (`ScreenAsk`)
   q_en_give: 'Дай Піпу те, що він просить',
   q_en_letter: 'Яка перша літера?',
@@ -52,6 +60,7 @@ const spoken = {
   h3_note_7: 'warm',
   h3_note_8: 'warm',
   q_tell: 'warm', q_signpost: 'warm', cat_boost: 'joy',
+  cat_race_ask: 'joy', cat_race_go: 'joy', cat_race_catch: 'joy', cat_race_far: 'joy', cat_race_end: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 's2-tasks', table: { uk }, spoken } satisfies PartStrings;

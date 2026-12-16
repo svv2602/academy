@@ -351,6 +351,11 @@ export interface Save {
    */
   riddleDay?: RiddleDayMark;
   /**
+   * The catch-up with the cat (src/game/cat-race.ts): the day it asked by itself, the day of the stars, played to its end
+   * once. An optional field, no new version; what is damaged is dropped.
+   */
+  catRace?: CatRaceMark;
+  /**
    * The schools of the worlds (src/game/school.ts; the customer's «школу пробуем на море» of 2026-12-11): by world id,
    * the days a lesson there was played to its end (the seals of the report card, the last SEAL_DAYS_KEPT), the lessons
    * played to their end, the cards of the world's nature given, in their order. Absent until the first lesson. An optional
@@ -479,6 +484,8 @@ export interface SkillAnswer { t: string; ok: 0 | 1; ms?: number; d: string; p?:
 export interface RiddleNote { id: string; d: string; w: number; ms?: number; x?: 1 }
 /** The school of a world (Save.school): the days sealed, the lessons played, the cards given. */
 export interface SchoolMark { days: string[]; lessons: number; cards: string[] }
+/** The catch-up with the cat (Save.catRace). */
+export interface CatRaceMark { asked?: string; paid?: string; played?: true }
 /** The problem of the day (Save.riddleDay): its day, its story, solved or put off. */
 export interface RiddleDayMark { day: string; id: string; end?: 'solved' | 'later' }
 /** The answers of a skill on one day (Save.skillDays): how many, right at the first try, the ms of the `k` timed ones. */
@@ -965,6 +972,14 @@ function fromStored(s: Stored, d: Save): Save | null {
     if (typeof m.day === 'string' && DAY.test(m.day) && typeof m.id === 'string' && /^[a-z][a-z0-9_]*$/.test(m.id) && (m.end === undefined || m.end === 'solved' || m.end === 'later')) {
       out.riddleDay = { day: m.day, id: m.id, ...(m.end ? { end: m.end } : {}) };
     } else delete out.riddleDay;
+  }
+  // The catch-up with the cat: sound days and the mark of a run played.
+  if (s.catRace !== undefined) {
+    const m = isObject(s.catRace) ? s.catRace : {};
+    const day = (v: unknown) => (typeof v === 'string' && DAY.test(v) ? v : undefined);
+    const asked = day(m.asked), paid = day(m.paid);
+    const kept: CatRaceMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}) };
+    if (Object.keys(kept).length) out.catRace = kept; else delete out.catRace;
   }
   // The schools of the worlds: each world's mark mended - only sound days (each once, in order, the last 30) and ids
   if (s.school !== undefined) {

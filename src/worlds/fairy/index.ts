@@ -58,6 +58,7 @@ import { moveAll } from '../../game/chains';
 import { TRADES } from './trade';
 import { createChestStars } from './chest-stars';
 import { createStarLanes } from '../../game/star-lanes';
+import { createCatRace } from './cat-race-play';
 import { LANES } from './lanes';
 import { createCreatures } from './creatures';
 import { createPond } from './pond';
@@ -339,6 +340,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   wicket.name = 'glade-wicket'; wicket.position.y = gladeWicket.y - 0.05;
   // «своё» before the glade (./early-bed.ts): after the unicorn the cat's seed and a garden bed by the wicket
   const earlyBed = createEarlyBed(g, scope);
+  const catRace = createCatRace(g, starGeo, scope);   // the catch-up with the cat (./cat-race-play.ts)
 
   const spots: Spot[] = [
     { pos: gladeWicket, r: 1.8, label: 'open', on: () => ws.final, run: () => { void travel(GLADE_WICKET.world); } },
@@ -365,6 +367,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     ...niche.spots,
     ...stones.spots,
     ...lanterns.spots,
+    catRace.spot,
   ];
 
   // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
@@ -427,6 +430,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       notes.update(dt, time, canMove);
       chestStars.update(time, canMove);
       starLanes.update(dt, time, canMove);
+      catRace.update(dt, time, canMove);
       secrets.update(dt, time, canMove);
       reach();
       parts.update(dt, time, canMove);
@@ -486,7 +490,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
     // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the first rock of the waterfall glade's
     // ring; the walkthrough's block perch (tools/shot.mjs) puts her there
-    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, starFlower: starFlower.debug, gates: gates.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
+    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, catRace: catRace.debug, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, starFlower: starFlower.debug, gates: gates.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),

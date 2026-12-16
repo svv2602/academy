@@ -15,6 +15,7 @@ import { CARRY_NAMES, SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
 import { GROUND, pace, speedometer } from './stride';
 import { createBoost, tellBoost } from './boost';
+import { catRaceOf } from './cat-race';
 import type { Key } from '../ui/strings';
 import type { Game } from './context';
 import type { WorldFrame } from './loop';
@@ -289,7 +290,7 @@ export function createPlayer(g: Game): Player {
       } else g.auto = null;
 
       // boosted: only in the open and only while she goes - a task, a talk, a scene, the water or standing still pay nothing
-      const boosted = boost.step(dt, input.boostHeld && canMove && !sitting && mag > 0.08 && !swimming(g), g.save, () => { g.sparks.burst(g.above(hp, 0.2), '#ffe066', 10, 2); g.refreshHud(); g.persist(); });
+      const boosted = boost.step(dt, input.boostHeld && canMove && !sitting && mag > 0.08 && !swimming(g), g.save, () => { g.sparks.burst(g.above(hp, 0.2), '#ffe066', 10, 2); g.refreshHud(); g.persist(); }, catRaceOf(g)?.free());
       tellBoost(g, canMove);
       const speed = tuning.speed * Math.min(1, mag) * (boosted ? BOOST.speed : 1);
       if (mag > 0.08) {
@@ -383,7 +384,7 @@ export function createPlayer(g: Game): Player {
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !canMove);
       el.btnBoost?.classList.toggle('hidden', !canMove);
-      el.btnBoost?.classList.toggle('dim', g.save.stars < 1);
+      el.btnBoost?.classList.toggle('dim', g.save.stars < 1 && !catRaceOf(g)?.free());
       // the button down beside it only high in the water (the customer's «да» of 2026-12-08)
       el.btnDown?.classList.toggle('hidden', !(canMove && aloft));
       if (input.act && near) run(near);

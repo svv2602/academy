@@ -15,7 +15,7 @@ export function takeBoost(s: Save): boolean {
 /** The boost of a game: how many seconds of what was paid are left. */
 export interface Boost {
   /** One frame: whether she runs boosted now. `wants` - the key is held and she goes in the open; `paid` - a star was just paid (the HUD). */
-  step(dt: number, wants: boolean, s: Save, paid: () => void): boolean;
+  step(dt: number, wants: boolean, s: Save, paid: () => void, free?: boolean): boolean;
   /** Paid seconds left. */
   readonly left: number;
 }
@@ -24,8 +24,9 @@ export function createBoost(): Boost {
   let left = 0;
   return {
     get left() { return left; },
-    step(dt, wants, s, paid) {
+    step(dt, wants, s, paid, free = false) {
       if (!wants) return false;
+      if (free) return true;               // the catch-up with the cat (./cat-race.ts): what was paid for waits
       if (left <= 0) {
         if (!takeBoost(s)) return false;     // no star: she runs as always, nothing is said
         left = BOOST.secPerStar; paid();

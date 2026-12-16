@@ -442,6 +442,16 @@ describe('loadSave', () => {
     }
   });
 
+  it('the catch-up with the cat keeps its marks through a load; what is damaged is dropped', () => {
+    const before = defaultSave(), m = { asked: '2026-12-16', paid: '2026-12-16', played: true };
+    storage.setItem(KEY, JSON.stringify({ ...before, catRace: m }));
+    expect(loadSave().catRace).toEqual(m);
+    for (const bad of ['x', { asked: 'soon', paid: 3, played: 'yes' }]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, catRace: bad }));
+      expect(loadSave(), JSON.stringify(bad)).not.toHaveProperty('catRace');
+    }
+  });
+
   it('the schools of the worlds (src/game/school.ts) are an optional field: absent in an old save, kept through a load and a store, a damaged mark mended', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));
