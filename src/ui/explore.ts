@@ -25,6 +25,7 @@ export function setExploreRow(e: Explored | null): void {
     if (!hud) return;
     row = document.createElement('div');
     row.id = 'explore';
+    row.className = 'hidden';
     hud.appendChild(row);
   }
   const html = e && e.of > 0 ? exploreDots(e) : '';

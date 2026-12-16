@@ -212,6 +212,8 @@ h3 { margin: 2px 0 14px; font-size: clamp(16px, 2.6vw, 24px); color: #b07ad6; fo
   /* seven colours of a dress in the 390 px of a phone held upright (2026-12-08) */
   .swatches { gap: 6px; } .swatches button { width: 44px; height: 44px; }
   #bubble { left: 12px; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 56px); max-width: min(620px, 92vw); }
+  /* the picture left undone stands under the counters: her line comes below it */
+  body:not(.touring):has(#picleft:not(.hidden)) #bubble { top: calc(max(10px, env(safe-area-inset-top)) + 106px); }
 }
 
 /* ---------- task panel ---------- */
