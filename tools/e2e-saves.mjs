@@ -390,12 +390,14 @@ export const GROUPS = {
   // places, and on 2026-12-09 one lay by the post: the word came over the question on its second rung (desktop, silent).
   'pip-board': {
     save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), pos: [32, 3.2], regrow: { day: todayKey(), taken: [], told: true } }; return s; },
-    friends: [], blocks: ['signpost', 'board'],
+    // the carrot plays between them: she is in the forest after the signpost, so it costs no change of world (in pip2 it
+    // cost two, and that piece stood at 1346 s of its 1800 on the runner without it, CI 49875939024)
+    friends: [], blocks: ['signpost', 'carrot', 'board'],
   },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks the finds of its world and the one before it: shown once the forest is open). The blocks of the forest go there themselves (`toForest`,
   // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
-  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['flights', 'carrot', 'burrow', 'pip3', 'farewell'] },
+  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['flights', 'burrow', 'pip3', 'farewell'] },
   // The screens grown full (PLAY-67, 2026-12-06): what a child's game fills and a piece's save leaves thin - a page of the
   // book under a whole session's head lay over its buttons, the parents' tables over theirs. pip2's save (the hub open: the
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
