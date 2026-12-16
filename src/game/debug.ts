@@ -246,6 +246,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     /** The planner of spoken lines: is a task open for it, and the line a tap on the bubble or the cat would repeat. */
     get inTask() { return inTask(); },
     get line() { return g.speech.shown?.key ?? null; },
+    /** The bubble's line is a condition shown silently (src/game/speech.ts `silent`): read, never said. */
+    get lineSilent() { return g.speech.shown?.silent === true; },
     get finale() { return g.finale; },
     /**
      * The achievements (PLAY-08): `scene` - the one whose card is on screen, else null; `shown` - scenes ended since the

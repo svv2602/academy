@@ -2716,7 +2716,8 @@ async (ids) => {
         const mark = await g((id) => new Promise((res) => {
           const t0 = performance.now(), captions = window.__captions = [];
           const watch = () => {            // every line the bubble shows from now on
-            const key = document.querySelector('#bubble').classList.contains('hidden') ? null : __game.line;
+            // a condition shown silently is read, never said (src/game/speech.ts `silent`): not a line that must be spoken
+            const key = document.querySelector('#bubble').classList.contains('hidden') || __game.lineSilent ? null : __game.line;
             if (key && captions.at(-1) !== key) captions.push(key);
             if (window.__captions === captions) requestAnimationFrame(watch);
           };
