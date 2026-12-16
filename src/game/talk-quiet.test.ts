@@ -23,4 +23,13 @@ describe('the talk button while the resident talked to is heard (src/game/talk-q
     expect(q.hides(true, false, 5000)).toBe(false);
     expect(q.hides(true, true, 6000)).toBe(true);
   });
+  it('a task that ends gives the button at once, even while the resident is still heard; the next line holds it again', () => {
+    const q = createTalkQuiet();
+    expect(q.hides(true, true, 0)).toBe(true);
+    q.release();                                           // ✕ or solved
+    expect(q.hides(true, true, 100)).toBe(false);
+    expect(q.hides(true, true, 2000)).toBe(false);         // the speech goes on, the button stays
+    expect(q.hides(true, false, 2500)).toBe(false);        // it ended
+    expect(q.hides(true, true, 3000)).toBe(true);          // a new line: held anew
+  });
 });

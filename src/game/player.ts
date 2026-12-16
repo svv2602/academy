@@ -9,7 +9,7 @@ import { swimRise, swimY } from './swim';
 import { EDGE_DROP, EDGE_IN, LEDGE_DROP, PERCH_CAM, PERCH_MIN, SEAT, UP_SPEED, edgeOf, onLedge, perched, perchedSwim, sinkOf } from './perch';
 import { createHeroActs, heroActs } from './hero-acts';
 import { parting } from './parting';
-import { createTalkQuiet } from './talk-quiet';
+import { talkQuiet } from './talk-quiet';
 import { CAT_TAP_Y } from './companion';
 import { CARRY_NAMES, SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
@@ -203,7 +203,7 @@ export function createPlayer(g: Game): Player {
   const ripple = createRipple(g.scene);
   // the characters talked to and not walked away from yet (`talkByTap`, `rearmed`)
   const talked = new Set<Spot>();
-  const quiet = createTalkQuiet();   // their button stays away while their line is heard (./talk-quiet.ts)
+  const quiet = talkQuiet;   // their button stays away while their line is heard (./talk-quiet.ts)
   const run = (s: Spot) => { if (s.talker) talked.add(s); s.run(); };
   // she waves before she walks away from a goodbye (./parting.ts)
   let waved = false;

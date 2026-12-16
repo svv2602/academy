@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { introWaits } from './intro-wait';
 import { tint } from '../core/assets';
 import { beginTask, endTask, say, sfx } from '../core/audio';
+import { talkQuiet } from './talk-quiet';
 import { tuning } from '../core/tuning';
 import { storeSave, worldState, type Save, type WorldState } from '../core/save';
 import type { Rng } from '../core/rng';
@@ -279,7 +280,7 @@ export function createGame(o: {
     // Under the panel she stands and waits, whatever brought it up (a star run up to, a talk with its Talk): the frame
     // gives her no clip while the controls are taken (src/game/player.ts), so it is put on her here.
     hero.play('Idle', 0.25);
-    beginTask(); try { return await open(); } finally { if (live(mine)) endTask(); }
+    beginTask(); try { return await open(); } finally { talkQuiet.release(); if (live(mine)) endTask(); }
   };
   const refreshHud = () => { setCounter('stars', String(save.stars)); setCounterIcon('crystals', part.world.crystalsIcon?.() ?? '💎'); setCounter('crystals', part.crystals()); };
   // The one writer of the stars (src/game/no-penalties.test.ts reads this line): it only ever adds.

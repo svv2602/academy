@@ -10,16 +10,22 @@
 export const QUIET_MAX_MS = 4000;
 
 export function createTalkQuiet() {
-  let since: number | null = null;
+  let since: number | null = null, released = false;
   return {
+    /** A task of the resident closed (✕ or solved): there is nothing more to wait for, the button is there at once, whatever still sounds. */
+    release() { released = true; since = null; },
     /**
      * Whether the talk buttons of the residents talked to are held back now: one is within reach (`talkedNear`), a line is
      * heard (`speaking`) and the wait has not passed. A call each frame.
      */
     hides(talkedNear: boolean, speaking: boolean, now: number): boolean {
-      if (!talkedNear || !speaking) { since = null; return false; }
+      if (!speaking) released = false;
+      if (!talkedNear || !speaking || released) { since = null; return false; }
       since ??= now;
       return now - since < QUIET_MAX_MS;
     },
   };
 }
+
+/** The one of the game: the player reads it, a task that ends lets it go (src/game/context.ts). */
+export const talkQuiet = createTalkQuiet();
