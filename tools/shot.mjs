@@ -5483,7 +5483,7 @@ async (ids) => {
             await has([[50, true], [51, false]]).catch(async () => fail(`the scarf put back on is drawn under the helmet: ${await drawn()}`));
             if ((await stored()).wardrobe?.off) fail('the scarf put back on is still stored as off');
             // what she chose herself is the more: the crown takes the hat off her; a tap on the hat's tile puts the hat on and the crown off
-            await g(() => { if (!__game.save.owned.includes('crown')) __game.save.owned.push('crown'); });
+            const lent = await g(() => !__game.save.owned.includes('crown') && __game.save.owned.push('crown') > 0);   // given back below: the blocks after count her things
             await tab('head'); await tap('#shopItems [data-id=crown]'); await calm();
             await has([[50, false], [53, true]]).catch(async () => fail(`the crown worn and the hat is still drawn: ${await drawn()}`));
             if ((await stored()).gear?.head !== 'crown') fail('the crown is not stored as worn');
@@ -5492,6 +5492,7 @@ async (ids) => {
             await has([[50, true]]).catch(async () => fail(`a tap on the hat's tile does not put the hat on: ${await drawn()}`));
             if ((await stored()).gear?.head) fail(`the hat put on left the crown on her: ${(await stored()).gear?.head}`);
             if ((await stored()).wardrobe?.off?.includes('season-hat')) fail('the hat put on is stored as off');
+            if (lent) await g(() => { __game.save.owned.splice(__game.save.owned.indexOf('crown'), 1); });
             await tap('#shopItems [data-season=season-wellies]'); await calm();
             await has([[56, true], [50, false]]).catch(async () => fail(`the rubber boots tried on draw ${await drawn()}`));
             if (await visible('#shopBuy')) fail('the rubber boots, the gift of her father, have a "buy"');
