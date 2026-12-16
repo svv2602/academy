@@ -534,7 +534,10 @@ try {
   // walks, the bubble must not hang over the world), and a slow machine takes the picture later than that. The game
   // still remembers the question then - that is what is checked; without the voice no timer hides it (see below).
   /** The bubble holds a question of the type: its own line, or the general line of who gave a task read. */
-  const isQuestion = (type, key) => QUESTIONS[type].includes(key) || (readType(type) && TASK_GO.includes(key));
+  // Since the customer's «сократить количество фраз» (2026-12-16, src/game/invited.ts) a task a resident opens by a talk has no general line:
+  // the resident's own words before it (npc_again, <id>_again_N, <id>_hi) are the one line, and the bubble keeps them over the task.
+  const OWN_WORDS = /^(npc_again|[a-z]+_again(_\d+)?|[a-z]+_hi)$/;
+  const isQuestion = (type, key) => QUESTIONS[type].includes(key) || (readType(type) && TASK_GO.includes(key)) || OWN_WORDS.test(key ?? '');
   /** The condition written on the panel of the task, or null: no panel up (a task in the world) or none written. */
   const condNow = () => g(() => {
     const panel = document.querySelector('#task'), c = document.querySelector('#taskCond');
