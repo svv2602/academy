@@ -534,10 +534,7 @@ try {
   // walks, the bubble must not hang over the world), and a slow machine takes the picture later than that. The game
   // still remembers the question then - that is what is checked; without the voice no timer hides it (see below).
   /** The bubble holds a question of the type: its own line, or the general line of who gave a task read. */
-  // Since the customer's «сократить количество фраз» (2026-12-16, src/game/invited.ts) a task a resident opens by a talk has no general line:
-  // the resident's own words before it (npc_again, <id>_again_N, <id>_hi) are the one line, and the bubble keeps them over the task.
-  const OWN_WORDS = /^(npc_again|[a-z]+_again(_\d+)?|[a-z]+_hi)$/;
-  const isQuestion = (type, key) => QUESTIONS[type].includes(key) || (readType(type) && TASK_GO.includes(key)) || OWN_WORDS.test(key ?? '');
+  const isQuestion = (type, key) => QUESTIONS[type].includes(key) || (readType(type) && TASK_GO.includes(key));
   /** The condition written on the panel of the task, or null: no panel up (a task in the world) or none written. */
   const condNow = () => g(() => {
     const panel = document.querySelector('#task'), c = document.querySelector('#taskCond');
@@ -2727,27 +2724,28 @@ async (ids) => {
         }), other.id);
         if (mark < 0) fail('the search did not end on the fifth star');
         await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20).catch(() => fail(`the task of "${other.id}" did not open`));
-        // The task is given by a general line of who gives it (src/game/speech.ts `task`, its condition read on the panel):
-        // it is waited for until it sounds - the bubble's key tells which - with a margin; nothing sounding by then fails below.
-        // The question is waited for by its start (a clip of the bubble's line started since the star), not caught sounding:
-        // on the slow runner one frame took 5.5 s (2026-12-08, run 48099582226) and the unicorn's question, 1.4-1.9 s, began
-        // and ended inside it - a wait polled once a frame never saw it sound. Polled by the clock, not by the frames.
-        const asked = await page.waitForFunction((from) => {
-          const key = __game.line;
-          return !!key && window.__started.some((a) => a.__n > from && window.__clip(a) === key) && key;
+        // The resident's own words are the one line before the task (src/game/invited.ts, 2026-12-16): the last clip started since
+        // the star is its greeting (here the unicorn's `npc_again`); the task opened over it says no general line, the bubble
+        // over the open task shows its condition silently. The greeting is waited for by its start, polled by the clock, not by
+        // the frames (on the slow runner one frame took 5.5 s, 2026-12-08, run 48099582226: a clip began and ended inside it).
+        const greeting = await page.waitForFunction((from) => {
+          const last = window.__started.filter((a) => a.__n > from).at(-1);
+          return last ? window.__clip(last) : false;
         }, mark, { timeout: T(6000), polling: 100 }).then((h) => h.jsonValue(), () => null); /* clock: audio */
-        const askedBy = !asked ? "nothing" : `the line "${asked}"`;
+        if (!greeting) fail('no greeting of the resident sounded before its task');
+        const askedBy = `the resident's own words (${greeting})`;
         const before = await saved();
-        const probe = await g((from) => {
-          const key = __game.line, n = window.__starts[key] ?? 0;
+        const probe = await g(([from, greet]) => {
+          const key = greet, n = window.__starts[key] ?? 0;
           const mine = window.__started.filter((a) => a.__n > from && window.__clip(a) === key);
           const live = window.__started.filter((a) => !a.paused && !a.ended).map(window.__clip);
           const sounding = mine.some((a) => !a.paused && !a.ended), over = !sounding && mine.some((a) => a.ended);
           if (sounding) document.querySelector('#bubble').click();
-          return { key, live, sounding, over, again: (window.__starts[key] ?? 0) - n, inTask: __game.inTask };
-        }, mark);
+          const b = document.querySelector('#bubble');
+          return { key, live, sounding, over, again: (window.__starts[key] ?? 0) - n, inTask: __game.inTask, bubbleKey: __game.line, bubbleText: b && !b.classList.contains('hidden') ? b.textContent.trim() : '' };
+        }, [mark, greeting]);
         if (!probe.inTask) fail(noPlan);
-        if (!probe.sounding && !probe.over) fail(`the question "${probe.key}" did not sound when its task opened (sounding: ${probe.live.join(' ') || 'nothing'})`);
+        if (!probe.sounding && !probe.over) fail(`the greeting "${probe.key}" did not sound when its task opened (sounding: ${probe.live.join(' ') || 'nothing'})`);
         // Over already: it was heard to the end (checked below); the tap while it sounds cannot be tried in this run.
         if (probe.over) {
           const f = await g((from) => __game.frames.since(from), frame0);
@@ -2773,11 +2771,15 @@ async (ids) => {
         const mute = heard.captions.filter((k) => !names.includes(k));
         if (mute.length) fail(`the bubble showed a line that was not spoken: ${mute.join(' ')}`);
         if (heard.clips.some((c) => c.id === 't_stars_back')) fail('"t_stars_back" was said: the deer\'s shard has come after the search, nothing goes back to it');
-        const n = await g((k) => window.__starts[k] ?? 0, probe.key);
+        // the bubble over the open task: its condition, shown silently (a general line's key with the condition's text, never the greeting)
+        const bub = await g(() => { const b = document.querySelector('#bubble'); return { key: __game.line, text: b && !b.classList.contains('hidden') ? b.textContent.trim() : '' }; });
+        if (!TASK_GO.includes(bub.key) || !bub.text) fail(`over the open task the bubble shows "${bub.key}" (${bub.text || 'no text'}), not its condition`);
         if (cutByTap) await page.waitForTimeout(1400); /* clock: audio */
+        // a tap on it says nothing: the condition is read, there is no line to say again (a task's question is never repeated aloud)
+        const startsAll = await g(() => window.__started.length);
         await tapOn('#bubble').catch((e) => fail(`the bubble cannot be tapped: ${why(e)}`));
-        await page.waitForFunction(([k, was]) => (window.__starts[k] ?? 0) === was + 1, [probe.key, n], { timeout: T(5000) }) /* clock: audio */
-          .catch(() => fail(`a tap on the bubble did not start "${probe.key}" again once it was over`));
+        await page.waitForTimeout(1500); /* clock: audio */
+        if ((await g(() => window.__started.length)) !== startsAll) fail('a tap on the bubble over the open task started a clip: the condition is read, never said');
         await tapOn('#taskClose').catch((e) => fail(`the task cannot be closed: ${why(e)}`));
         await gameFor(() => !__game.busy, null, 10).catch(() => fail('the closed task did not give the controls back'));
         const left = [];
@@ -2788,7 +2790,7 @@ async (ids) => {
         if (after !== before) left.push(`the save changed: ${before} -> ${after}`);
         if (left.length) fail(left.join('; '));
         console.log(`a talk right after the fifth star (${other.id}): asked by ${askedBy}; ${names.join(', ')} heard to the end, no "t_stars_back"; `
-          + `${probe.over ? 'the tap while it sounded NOT TRIED (over before it)' : 'a tap while it sounded cut it short, not started it anew'}; a tap on the bubble repeated "${probe.key}" once it was over; the closed task recorded nothing`);
+          + `${probe.over ? 'the tap while it sounded NOT TRIED (over before it)' : 'a tap while it sounded cut it short, not started it anew'}; a tap on the bubble over the open task said nothing, the bubble showing its condition; the closed task recorded nothing`);
         hurried = true;
       };
       // ---- the fifth star in silence: its number "five" is heard to the end, and only then the praise ----

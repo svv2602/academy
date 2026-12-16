@@ -161,7 +161,7 @@ describe('a word of an event (VOICE-17): `later`', () => {
 });
 
 describe('a task given after the resident has invited her (2026-12-16)', () => {
-  it('says its general line when nobody has invited her; says none, and shows the condition in the world, once the resident has', async () => {
+  it('says its general line when nobody has invited her; once the resident has, says none and shows the condition silently', async () => {
     const sp = createSpeech();
     await sp.task('Скільки?', 'task', '🦊', true);
     expect(said).toEqual(['task_go_2']);
@@ -169,10 +169,20 @@ describe('a task given after the resident has invited her (2026-12-16)', () => {
     invited.said = true;
     try {
       await sp.task('Скільки?', 'task', '🦊', true);
-      expect(said).toEqual([]);                      // on the panel: the condition is read there, nothing to show
+      expect(said).toEqual([]);
+      expect(texts).toEqual(['Скільки?']);           // on the panel too: the bubble shows the condition, not the greeting before it
       await sp.task('Скільки?', 'task', '🦊', false);
       expect(said).toEqual([]);
-      expect(texts).toEqual(['Скільки?']);           // in the world: the bubble shows the condition itself
+      expect(texts).toEqual(['Скільки?', 'Скільки?']);
+      // a tap on that bubble says no line: the condition is read, there is nothing to say again
+      sp.repeat();
+      expect(said).toEqual([]);
+      // a funny word problem: its story stays on the panel, the bubble keeps its «Прочитай задачку…» (read, not said)
+      texts.length = 0;
+      await sp.task('Довга історія…', 'task', '🦊', true, true);
+      expect(said).toEqual([]);
+      expect(bubbles.at(-1)).toBe('t_riddle');
+      expect(texts).toEqual([undefined]);
     } finally { invited.said = false; }
   });
 });

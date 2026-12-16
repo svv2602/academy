@@ -11,7 +11,11 @@ import { enSounding } from '../core/voice-en';
 import type { ScreenAsk } from './tasks/types';
 
 /** What the bubble says: the line, its priority and time, who says it and, when given, the text shown in its place. */
-export interface Line { key: Key; pri: Priority; hold: number; speaker: string; text?: string }
+export interface Line {
+  key: Key; pri: Priority; hold: number; speaker: string; text?: string;
+  /** Shown, never said: the condition of a task the resident has invited her to (a tap on the bubble does not say a line again). */
+  silent?: boolean;
+}
 
 /**
  * The general lines of who gives a task (the customer's «тексты ок, убирай «Ось тобі завдання!»» of 2026-12-11): a
@@ -94,8 +98,11 @@ export function createSpeech(): Speech {
   let goTurn = 0;
   const task = (cond: string, pri: Priority, speaker = '🐱', onPanel = false, riddle = false) => {
     // the resident has just invited her in its own words: no general line over them, the condition is read (./invited.ts)
+    // The bubble over the open task is not the greeting that came before it (it would read as a question again): it shows the
+    // condition itself, silently - on the panel too, as for a task in the world; a funny word problem's long story stays on
+    // the panel and the bubble shows its «Прочитай задачку і порахуй!».
     if (invited.said) {
-      if (!onPanel && willSay(pri)) caption({ key: CAT_GO, pri, hold: 0, speaker, text: cond });
+      if (willSay(pri)) caption(riddle ? { key: 't_riddle', pri, hold: 0, speaker } : { key: CAT_GO, pri, hold: 0, speaker, text: cond, silent: true });
       return Promise.resolve() as Spoken;
     }
     const key: SpokenKey = ownVoice(speaker) ? TASK_GO[goTurn++ % TASK_GO.length] : riddle ? 't_riddle' : CAT_GO;
@@ -128,7 +135,7 @@ export function createSpeech(): Speech {
   };
   const repeat = () => {
     // a question of a task shown in the bubble is read, never said (./tasks/condition.ts)
-    if (!shown || speaking() || isQuestion(shown.key) || performance.now() - skippedAt < SKIP_CALM_MS) return;
+    if (!shown || shown.silent || speaking() || isQuestion(shown.key) || performance.now() - skippedAt < SKIP_CALM_MS) return;
     void line(shown.key as SpokenKey, shown.pri, shown.hold, shown.speaker, shown.text);
   };
   // `shown` is read through a getter: a copy taken here would stay at null for good (__game.line reads it too).
