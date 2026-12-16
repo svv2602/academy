@@ -11,7 +11,7 @@ import type { Save } from '../core/save';
 import { RARE_SHAPES, type RareShape } from './build/pieces';
 import { give } from './gifts';
 import { WEAK_SHARE, recentShare } from './planner';
-import type { SkillId } from './skills';
+import { LEVELS, levelFor, type SkillId } from './skills';
 import { trainDays, trainSkills } from './trainer';
 
 /** The days in a row that bring the rare pieces, in their order (the customer 2026-12-11: «3, 5 и 7 дней»). */
@@ -25,6 +25,15 @@ const ago = (save: Save, skill: SkillId) => {
   return i < 0 ? Infinity : ring.length - 1 - i;
 };
 
+/** How far up its ladder the child is in `skill`, 0 (the lowest level) to 1 (the top one). */
+const climbed = (save: Save, skill: SkillId): number => { const [lo, hi] = LEVELS[skill]; return hi > lo ? (levelFor(save, skill) - lo) / (hi - lo) : 0; };
+/** From this far up the ladder a skill is easy for her: a session of it is no homework (the customer 2026-12-16: counting advised with adding and taking away well in hand). */
+export const AHEAD = 0.5;
+/** The skills each skill is the easy first step of: counting is the way to adding and taking away. */
+const STEP_TO: Readonly<Partial<Record<SkillId, readonly SkillId[]>>> = { count: ['add', 'sub'] };
+/** Whether a session of `skill` is easy for her now: she is well up its own ladder, or up the ladder of a skill it leads to. */
+export const easyForHer = (save: Save, skill: SkillId): boolean => climbed(save, skill) >= AHEAD || (STEP_TO[skill] ?? []).some((k) => climbed(save, k) >= AHEAD);
+
 /**
  * The skill the cat advises on `day`: the one advised earlier that day, while the board still has it; else the weakest by
  * its last answers (below WEAK_SHARE, the lowest share), else the one played longest ago; of skills alike, the first in
@@ -37,7 +46,9 @@ export function adviceOf(save: Save, day: string): SkillId | null {
   if (kept?.day === day && (skills as string[]).includes(kept.skill)) return kept.skill as SkillId;
   const weak = skills.filter((k) => { const v = recentShare(save, k); return v !== null && v < WEAK_SHARE; });
   const low = Math.min(...weak.map((k) => recentShare(save, k)!));
-  const pool = weak.length ? weak.filter((k) => recentShare(save, k) === low) : skills;
+  // with none weak: the skills that are not easy for her yet (all of them, if all are)
+  const room = skills.filter((k) => !easyForHer(save, k));
+  const pool = weak.length ? weak.filter((k) => recentShare(save, k) === low) : room.length ? room : skills;
   const far = Math.max(...pool.map((k) => ago(save, k)));
   const skill = pool.find((k) => ago(save, k) === far)!;
   save.homework = { ...save.homework, advice: { day, skill } };

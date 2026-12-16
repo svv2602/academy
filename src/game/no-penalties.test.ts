@@ -124,7 +124,8 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
   it('every call of addStars gives a positive number of stars', () => {
     const calls = find(/\baddStars\(([^,()]*(?:\([^()]*\)[^,()]*)*),/g);
     expect(calls.length, 'no call of addStars was found: the check reads nothing').toBeGreaterThanOrEqual(3);
-    const positive = (s: string) => /^\d+$/.test(s.trim()) && Number(s) > 0;
+    // `worth`: the board's price (src/game/trainer.ts sessionPay), every number of its table is positive (src/game/trainer.test.ts)
+    const positive = (s: string) => (/^\d+$/.test(s.trim()) && Number(s) > 0) || s.trim() === 'worth';
     const bad = calls.filter((c) => {
       const arg = c.text.slice('addStars('.length, -1).trim();
       const alt = /^[^?]+\?\s*([^:]+):\s*(.+)$/.exec(arg);       // cond ? a : b - both branches must be positive

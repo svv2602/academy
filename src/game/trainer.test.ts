@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { TRAIN_PAID, TRAIN_TASKS, runTraining, sessionPay, trainDays, trainPays, trainReward, trainSkills, trainType, type TrainHost } from './trainer';
+import { BOARD_PAY, SKILL_PAY, TRAIN_PAID, TRAIN_TASKS, runTraining, sessionPay, skillPrice, trainDays, trainPays, trainReward, trainSkills, trainType, type TrainHost } from './trainer';
 import { dayKey } from './playtime';
 import { BOARD_GIVES, STROKES } from './board-finds';
 import type { CollectKind } from './collections';
@@ -112,7 +112,7 @@ describe('a session', () => {
     expect(await runTraining(h.g, 'add')).toBe('done');
     expect(h.asked).toHaveLength(TRAIN_TASKS);
     expect(h.save.skills.add.tasks).toBe(TRAIN_TASKS);
-    expect(h.stars).toEqual([15]);
+    expect(h.stars).toEqual([25]);
     expect(h.praised).toBe(1);
     expect(h.save.train?.paid).toBe(1);
   });
@@ -124,7 +124,7 @@ describe('a session', () => {
     expect(h.asked.map((a) => a.type)).toEqual(Array(TRAIN_TASKS).fill('riddle'));
     expect(h.asked[0].level).toBe(2);
     expect(h.save.skills.problems.tasks).toBe(1 + TRAIN_TASKS);
-    expect(h.stars).toEqual([15]);
+    expect(h.stars).toEqual([25]);
   });
 
   it('every task at the level the skill has then: two clean solves step it up once its fast climb is over', async () => {
@@ -164,13 +164,13 @@ describe('a session', () => {
   it('mistakes take nothing: a session of wrong answers pays as a clean one', async () => {
     const h = host(Array.from({ length: TRAIN_TASKS }, () => ({ solved: true, wrong: 3 })));
     await runTraining(h.g, 'count');
-    expect(h.stars).toEqual([15]);
+    expect(h.stars).toEqual([10]);
   });
 
   it('past the paid sessions of the day: no star, the praise still', async () => {
     const h = host([]);
     for (let i = 0; i < TRAIN_PAID + 1; i++) await runTraining(h.g, 'count');
-    expect(h.stars).toEqual([15, ...Array(TRAIN_PAID - 1).fill(1)]);
+    expect(h.stars).toEqual([10, ...Array(TRAIN_PAID - 1).fill(1)]);
     expect(h.praised).toBe(TRAIN_PAID + 1);
   });
 });
@@ -196,7 +196,7 @@ describe('what a paid session pays besides its star (LEARN-32)', () => {
     expect(h.save.train?.drawn).toBe(1);
     expect(drawn).toEqual([false]);
     expect(said).toEqual([]);
-    expect(h.stars).toEqual([15]);
+    expect(h.stars).toEqual([25]);
   });
 
   it('a day going on from yesterday: its word, then the choice', async () => {
@@ -255,20 +255,41 @@ describe('what a paid session pays besides its star (LEARN-32)', () => {
   });
 });
 
-describe('the table of the board (the customer 2026-12-15): 30 for the cat\'s advice, 15 for the first other session of a day, then 1', () => {
-  it('the advised skill pays 30 once a day, whatever came before; another first session pays 15; the rest 1', async () => {
+describe('the table of the board (the customer 2026-12-16: «цены на доске подходят, делай»): the price of the skill by its difficulty, +5 for the cat\'s advice, then 1', () => {
+  it('the advised skill pays its price + 5 once a day, whatever came before; another first session pays its price; the rest 1', async () => {
     const day = dayKey(new Date());
     const h = host([]);
     h.save.homework = { advice: { day, skill: 'add' } };
     expect(sessionPay(h.save, 'add', day)).toBe(30);
-    expect(sessionPay(h.save, 'sub', day)).toBe(15);
-    await runTraining(h.g, 'sub');                       // another skill first: 15
+    expect(sessionPay(h.save, 'sub', day)).toBe(25);
+    expect(sessionPay(h.save, 'count', day)).toBe(10);
+    await runTraining(h.g, 'sub');                       // another skill first: its price
     expect(sessionPay(h.save, 'sub', day)).toBe(1);
     expect(sessionPay(h.save, 'add', day)).toBe(30);     // the advice still waits
     await runTraining(h.g, 'add');
     h.save.homework = { ...h.save.homework, done: day };
     expect(sessionPay(h.save, 'add', day)).toBe(1);      // once done, the advised skill pays as any
-    expect(h.stars).toEqual([15, 30]);
+    expect(h.stars).toEqual([25, 30]);
+  });
+
+  it('the prices: counting 10; comparing, rows, patterns, memory, sorting 15; adding, taking away, composing 25; the cat adds 5', () => {
+    const day = '2026-12-16';
+    for (const [k, v] of [['count', 10], ['compare', 15], ['series', 15], ['pattern', 15], ['memory', 15], ['classify', 15], ['add', 25], ['sub', 25], ['compose', 25]] as const) {
+      expect(sessionPay({}, k, day), k).toBe(v);
+      expect(sessionPay({ homework: { advice: { day, skill: k } } }, k, day), `${k} advised`).toBe(v + 5);
+      expect(sessionPay({ train: { days: 1, last: day, paid: 1 } }, k, day), `${k} again`).toBe(1);
+    }
+  });
+
+  it('a harder skill never costs less than an easier one, advised or not', () => {
+    const day = '2026-12-16', EASY_TO_HARD = [['count'], ['compare', 'series', 'pattern', 'memory', 'classify'], ['add', 'sub', 'compose']] as const;
+    for (const advised of [false, true]) for (let i = 0; i < EASY_TO_HARD.length - 1; i++) for (const easy of EASY_TO_HARD[i]) for (const hard of EASY_TO_HARD[i + 1]) {
+      const pay = (k: string) => sessionPay({ homework: advised ? { advice: { day, skill: k } } : undefined }, k, day);
+      expect(pay(hard), `${hard} vs ${easy}${advised ? ', advised' : ''}`).toBeGreaterThanOrEqual(pay(easy));
+    }
+    // an easy skill advised is not above a hard one not advised
+    expect(sessionPay({ homework: { advice: { day, skill: 'count' } } }, 'count', day)).toBeLessThanOrEqual(sessionPay({}, 'add', day));
+    for (const k of Object.keys(SKILL_PAY)) expect(skillPrice(k), k).toBeGreaterThan(BOARD_PAY.usual);
   });
 
   it('the number does not depend on mistakes', async () => {

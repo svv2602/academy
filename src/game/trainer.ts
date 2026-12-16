@@ -61,15 +61,28 @@ export function trainDays(s: Pick<Save, 'train'>, today = dayKey(new Date())): n
 }
 
 /**
- * The stars a session of `skill` pays now (the customer's table of 2026-12-15: «ок, доску делай по этой таблице»): the
- * skill the cat advises today, 30 once a day; any other skill, 15 for the first session of the day; later ones the usual
- * 1. The number stands on the skill's button. It does not depend on the answers: trying is what counts.
+ * The stars a session of `skill` pays now (the customer's table of 2026-12-16: «цены на доске подходят, делай»): the price
+ * of the skill by its difficulty (`SKILL_PAY`) for the first session of the day and for the one the cat advises today (once
+ * a day, the cat's word adds `BOARD_PAY.advice` to the price); later ones the usual 1. The number stands on the skill's
+ * button. It does not depend on the answers: trying is what counts.
  */
-export const BOARD_PAY = { advice: 30, first: 15, usual: 1 } as const;
-export function sessionPay(s: Pick<Save, 'train' | 'homework'>, skill: string, today = dayKey(new Date())): number {
+export const BOARD_PAY = { advice: 5, usual: 1, other: 15 } as const;
+/** The price of a session of each skill by how hard the skill is (counting 10; comparing, rows, patterns, memory, sorting 15; adding, taking away, composing 25). */
+export const SKILL_PAY: Readonly<Partial<Record<SkillId, number>>> = {
+  count: 10,
+  compare: 15, series: 15, pattern: 15, memory: 15, classify: 15,
+  add: 25, sub: 25, compose: 25, problems: 25,
+};
+/** The price of `skill` (a skill not in the table: the middle one). */
+export const skillPrice = (skill: string): number => SKILL_PAY[skill as SkillId] ?? BOARD_PAY.other;
+/** Whether `skill` is the cat's advice of `today` and the homework is not yet done. */
+export function isAdvice(s: Pick<Save, 'homework'>, skill: string, today = dayKey(new Date())): boolean {
   const a = s.homework?.advice;
-  if (a && a.day === today && a.skill === skill && s.homework?.done !== today) return BOARD_PAY.advice;
-  if (!s.train || s.train.last !== today) return BOARD_PAY.first;
+  return !!a && a.day === today && a.skill === skill && s.homework?.done !== today;
+}
+export function sessionPay(s: Pick<Save, 'train' | 'homework'>, skill: string, today = dayKey(new Date())): number {
+  if (isAdvice(s, skill, today)) return skillPrice(skill) + BOARD_PAY.advice;
+  if (!s.train || s.train.last !== today) return skillPrice(skill);
   return BOARD_PAY.usual;
 }
 
@@ -132,10 +145,8 @@ export async function runTraining(g: TrainHost, skill: SkillId, h: TrainSay = {}
   h.progress?.(TRAIN_TASKS, TRAIN_TASKS);
   const today = dayKey(new Date()), worth = sessionPay(g.save, skill, today);
   const r = trainReward(g.save);
-  // the reward does not depend on mistakes (src/game/no-penalties.test.ts reads the literals); the table is BOARD_PAY
-  if (worth === BOARD_PAY.advice) g.addStars(30, g.above(g.hero.root.position, 1.4));
-  else if (r.pay > 0 && worth === BOARD_PAY.first) g.addStars(15, g.above(g.hero.root.position, 1.4));
-  else if (r.pay > 0) g.addStars(1, g.above(g.hero.root.position, 1.4));
+  // the reward does not depend on mistakes (src/game/no-penalties.test.ts reads the call); the table is SKILL_PAY and BOARD_PAY
+  if (isAdvice(g.save, skill, today) || r.pay > 0) g.addStars(worth, g.above(g.hero.root.position, 1.4));
   else g.persist();
   const offer = h.offer ?? [];
   if (r.pay > 0 && offer.length > 0 && h.pick) {

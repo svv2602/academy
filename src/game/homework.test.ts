@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave, homeworkOf, type Save, type SkillAnswer } from '../core/save';
-import { STREAK_PIECES, STREAK_STEPS, adviceOf, homeworkDone, markHomework, piecesGiven, streakPiece } from './homework';
+import { LEVELS } from './skills';
+import { STREAK_PIECES, STREAK_STEPS, adviceOf, easyForHer, homeworkDone, markHomework, piecesGiven, streakPiece } from './homework';
 import { partsOf } from './gifts';
 import { trainSkills } from './trainer';
 
@@ -29,6 +30,23 @@ describe('the cat\'s advice at the board (src/game/homework.ts)', () => {
     const far = adviceOf(t, DAY)!;
     expect(far).not.toBe('count');
     expect(far).not.toBe('add');
+  });
+
+  it('with none weak, counting is not advised once adding or taking away is well in hand (the customer 2026-12-16); another easy skill is passed over too', () => {
+    const s = defaultSave();
+    expect(adviceOf(s, DAY)).toBe('count');                   // a fresh save: the first of the board
+    const t = defaultSave();
+    t.skills.add = { ...t.skills.add!, level: LEVELS.add[1] };
+    expect(easyForHer(t, 'count')).toBe(true);
+    expect(adviceOf(t, DAY)).not.toBe('count');
+    expect(adviceOf(t, DAY)).not.toBe('add');
+    const u = defaultSave();
+    u.skills.compare = { ...u.skills.compare!, level: LEVELS.compare[1] };
+    expect(adviceOf(u, DAY)).not.toBe('compare');
+    // every skill easy: the whole board again
+    const v = defaultSave();
+    for (const k of trainSkills(v)) v.skills[k] = { ...(v.skills[k] ?? { level: 1, streak: 0, tasks: 0, errors: 0 } as never), level: LEVELS[k][1] } as never;
+    expect(trainSkills(v)).toContain(adviceOf(v, DAY)!);
   });
 
   it('a session of the advised skill to its end is the homework done, once a day; another skill is not', () => {

@@ -1982,8 +1982,8 @@ async function hubScenarios({ url, shots, fail: report }) {
           return { before, after };
         };
         const take = earn.offer[0];
-        // the pay of a first session of the day is the board's table (BOARD_PAY, src/game/trainer.ts): the cat's advice 30, any other skill 15
-        const pay = (() => { const m = /BOARD_PAY = \{ advice: (\d+), first: (\d+), usual: (\d+) \}/.exec(readFileSync('src/game/trainer.ts', 'utf8')); if (!m) fail('keepsakes: BOARD_PAY not found in src/game/trainer.ts'); return { advice: +m[1], first: +m[2] }; })();
+        // the pay of a first session of the day is the board's table (SKILL_PAY and BOARD_PAY, src/game/trainer.ts): the price of addition, the cat's advice adds its 5
+        const pay = (() => { const src = readFileSync('src/game/trainer.ts', 'utf8'), m = /BOARD_PAY = \{ advice: (\d+),/.exec(src), k = /SKILL_PAY[^=]*= \{[^}]*\badd: (\d+)/.exec(src); if (!m || !k) fail('keepsakes: the table of the board not found in src/game/trainer.ts'); return { advice: +k[1] + +m[1], first: +k[1] }; })();
         const advised = await p.g(() => __game.hub.board().card.advice);
         const { before, after } = await session(take, 'the first');
         if (after.tasks !== before.tasks + 4 || after.answers !== Math.min(20, before.answers + 4) || after.stars !== before.stars + (advised === 'add' ? pay.advice : pay.first) || after.train?.paid !== 1 || after.train?.days !== 1)
