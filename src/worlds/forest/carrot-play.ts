@@ -98,8 +98,9 @@ export function createCarrot({ g, ground, hidden }: CarrotHost, scope: WorldScop
 
   function update(dt: number) {
     const p = g.hero.root.position, far = Math.hypot(p.x - at.x, p.z - at.z);
-    if (age !== null && (far > RESET_D || g.busy)) reset();
-    if (age !== null) {
+    if (age !== null && far > RESET_D) reset();
+    // a card or a scene that holds the game holds the carrot and the rabbit too: they go on after it
+    if (age !== null && !g.busy) {
       if (age < POSE_S && age + dt >= POSE_S && heroActs.now?.acting) heroActs.now.stop();
       age += dt;
       const s = Math.min(2, Math.floor(age / GROW_S)) as Stage;
