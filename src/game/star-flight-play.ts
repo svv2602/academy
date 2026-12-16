@@ -104,6 +104,8 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
   const unshow = () => { if (closeOn) { closeOn = false; hideAnswers(); } };
   const showGain = (n: number) => {
     if (n <= 0 || gone) return;
+    // only the last one is held for the dispose below: one still up from the flight before would outlive the world
+    gain?.remove();
     gain = document.createElement('div');
     gain.textContent = `+${n} ⭐`;
     gain.style.cssText = 'position:fixed;left:50%;top:38%;transform:translate(-50%,0);z-index:30;font-weight:800;font-size:54px;line-height:1;font-family:inherit;color:#ffe066;text-shadow:0 3px 0 #b8860b,0 0 18px #ffb300;pointer-events:none;transition:opacity .8s,transform 1.6s;opacity:1;';
