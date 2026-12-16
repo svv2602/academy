@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CLIPS from './clips.json';
 import type { SpokenKey } from '../ui/strings';
 import type { say as Say } from './voice';
+import { VOICE_RATE, clipTime } from './tuning';
 
 // Recorded ids come from the real list; the unrecorded ones are names no clip will ever get. `say` takes only keys of
 // the list of spoken lines (VOICE-07): these test ids are made keys by a cast, on purpose and only here.
@@ -27,6 +28,7 @@ class FakeAudio {
   error: { code: number } | null = null;
   paused = false;
   plays = 0;
+  playbackRate = 1; defaultPlaybackRate = 1; preservesPitch = false;
   constructor(public src: string) { FakeAudio.made.push(this); }
   play(): Promise<void> {
     if (FakeAudio.blocked) return Promise.reject(new Error('NotAllowedError'));
@@ -308,6 +310,25 @@ describe('say: finding the Ukrainian voice (VOICE-01)', () => {
     expect(a.done).toBe(false);
     await tick(1);
     expect(a.done).toBe(true);
+  });
+});
+
+describe('say: the speed of the clips (the customer\'s word of 2026-12-16)', () => {
+  it('a recorded clip plays at VOICE_RATE with its pitch kept; the synthesizer is left alone', async () => {
+    const synth = fakeSynth([UK]);
+    const { say } = await load(synth);
+    track(say(CLIP_A, 'один', 'task'));
+    expect(VOICE_RATE).toBe(1.15);
+    expect(FakeAudio.made[0].playbackRate).toBe(VOICE_RATE);
+    expect(FakeAudio.made[0].defaultPlaybackRate).toBe(VOICE_RATE);
+    expect(FakeAudio.made[0].preservesPitch).toBe(true);
+    FakeAudio.made[0].end();
+    await tick(0);
+    track(say(NO_CLIP_A, TEXT, 'task'));
+    expect(synth.spoken[0].rate).toBe(0.9);
+  });
+  it('the real time of a clip is its recorded length over the rate', () => {
+    expect(clipTime(11.5)).toBeCloseTo(10);
   });
 });
 

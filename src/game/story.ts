@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clipFor, say, stopVoice } from '../core/audio';
+import { clipTime } from '../core/tuning';
 import { t, voiceText, type Key, type SpokenKey } from '../ui/strings';
 import { el, setAct } from '../ui/ui';
 import type { Game } from './context';
@@ -230,7 +231,7 @@ function clipSeconds(line: SpokenKey, speaker?: string): Promise<number | null> 
     const a = new Audio();
     const done = (v: number | null) => { a.onloadedmetadata = null; a.onerror = null; resolve(v); };
     a.preload = 'metadata';
-    a.onloadedmetadata = () => done(Number.isFinite(a.duration) ? a.duration : null);
+    a.onloadedmetadata = () => done(Number.isFinite(a.duration) ? clipTime(a.duration) : null);   // real time: the clip sounds at VOICE_RATE
     a.onerror = () => done(null);
     a.src = `${base}voice/${clip}.mp3`;
   });

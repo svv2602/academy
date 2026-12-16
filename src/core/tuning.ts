@@ -21,6 +21,16 @@ export const TUNING_DEFAULTS = {
   talkAgain: 6,     // m: after a talk, a tap near the same character (not on it) walks past it till she has gone this far from it
 } as const;
 
+/**
+ * The speed of the Ukrainian clips (the customer's word of 2026-12-16: «скорость 1.15», after samples): every clip of the cat,
+ * the residents and the story plays at this rate with its pitch kept (src/core/voice.ts `playClip`). The English clips
+ * (src/core/voice-en.ts) stay at 1: the child learns them by ear. The files are as recorded; whatever counts the time of
+ * a line (a story frame's pass, a safety timer) counts it by `clipTime`.
+ */
+export const VOICE_RATE = 1.15;
+/** s of real time a Ukrainian clip of `seconds` (its recorded length) sounds. */
+export const clipTime = (seconds: number): number => seconds / VOICE_RATE;
+
 /** m/s²: what pulls her down in a jump - not tuned: with `jump`, how high she jumps (src/game/collections.ts `jumpApex`). */
 export const GRAVITY = 17;
 
