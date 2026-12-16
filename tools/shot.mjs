@@ -5316,7 +5316,8 @@ async (ids) => {
             await g((q) => __game.teleport(q.x, q.z), p);
             if (p.way === 'jump' && !(await gameUntil((id) => (__game.save.worlds.fairy.found ?? []).includes(id), p.id, 1))) {
               await until(() => !document.querySelector('#btnJump').classList.contains('hidden'), null, 'no jump button under a piece');
-              await tapOn('#btnJump');
+              // the computer's size shows no round buttons: there she jumps by the keyboard
+              if (touch) await tapOn('#btnJump'); else await page.keyboard.press('Space');
             }
             await until((id) => (__game.save.worlds.fairy.found ?? []).includes(id), p.id, `the piece ${p.id} (${p.way}) is not taken`);
             await until((k) => document.querySelector('#picleft')?.dataset.found === String(k), n, `the picture under the counters does not count ${n}`);
