@@ -963,11 +963,37 @@ try {
       return !(t instanceof Element && t.contains(e) && a.playState === 'running' && Number.isFinite(a.effect.getComputedTiming().endTime));
     });
   }, sel, { timeout: T(20000) }).catch(() => {}); /* clock: dom-anim */
+  // A task's cross lies over the heaviest frames of the game, and a press waits for two still frames and then for the page to
+  // take the event: CI 49906578460 ran twice as slow as the green run of the same job (there the count task's opening to its
+  // closing took 18 s), and the cross was not pressed in 15 s.
+  const CROSSES = ['#taskClose', '#answersClose'];
+  const pressMs = (sel) => T(CROSSES.includes(sel) ? 60000 : 15000); /* clock: input-event */
+  // What a cross that was not pressed looked like: how many frames the page drew in 5 s and whether the button moved -
+  // a slow machine and a button that never stands still give the same words of Playwright.
+  const crossSeen = (sel) => g((s) => new Promise((done) => {
+    const boxes = new Set();
+    let frames = 0, on = true;
+    const look = () => {
+      if (!on) return;
+      const r = document.querySelector(s)?.getBoundingClientRect();
+      frames++; boxes.add(r ? [r.x, r.y, r.width, r.height].map(Math.round).join(' ') : 'gone');
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    setTimeout(() => { on = false; done(`- in 5 s after it: ${frames} frames drawn, the button at ${[...boxes].slice(0, 4).join(' / ') || '?'}`); }, 5000); /* clock: log-time */
+  }), sel);
   const tapOn = async (sel) => {
     await settled(sel);
     // Playwright waits for two still frames before a click; on the CI runner (2-20 frames a second, slower in the desktop
     // sizes) 5 s was not always enough for the tuning button.
-    return touch ? page.tap(sel, { timeout: T(15000) }) : page.click(sel, { timeout: T(15000) }); /* clock: input-event */
+    const press = touch ? page.tap(sel, { timeout: pressMs(sel) }) : page.click(sel, { timeout: pressMs(sel) }); /* clock: input-event */
+    if (!CROSSES.includes(sel)) return press;
+    return press.catch(async (e) => {
+      // a page that answers nothing must not hold the failure back: an evaluate has no limit of its own
+      const silent = '- the page did not answer';
+      const seen = await Promise.race([crossSeen(sel).catch(() => silent), page.waitForTimeout(T(20000)).then(() => silent)]); /* clock: stuck-guard */
+      throw new Error(`${e.message}\n${seen}`);
+    });
   };
   // A kind of the shop (the window has five bookmarks, the kinds of one bookmark in a small row, 2026-12-15): its own button if
   // it is on show, else its bookmark first (`data-kinds` names the kinds a bookmark holds).
@@ -2713,10 +2739,10 @@ async (ids) => {
           // without pressing; the spoken line is looked at only after it, right before the real press, so a line that
           // ended while the button was awaited is not counted as one the close had to stop.
           const press = (opts) => (touch ? page.tap('#answersClose', opts) : page.click('#answersClose', opts));
-          await press({ trial: true, timeout: T(15000) }) /* clock: input-event */
+          await press({ trial: true, timeout: pressMs('#answersClose') }) /* clock: input-event */
             .catch((e) => fail(`the close button cannot be pressed: ${why(e)}`));
           if (await sounding()) cutOff++;
-          await press({ timeout: T(15000) }) /* clock: input-event */
+          await press({ timeout: pressMs('#answersClose') }) /* clock: input-event */
             .catch((e) => fail(`the close button cannot be pressed: ${why(e)}`));
         }
         for (const pause of [0.1, 0.2]) {             // a moment of game time later, and a while later (0.3 s in all)
