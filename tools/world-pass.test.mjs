@@ -931,6 +931,9 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     expect(insideProblems([{ name: 'landmark-owl', lines: 1 }, { name: 'trees (copies)', lines: 2 }])).toEqual([
       'landmark-owl (1 mesh) stands on the place of the task', 'trees (copies) (2 meshes) stands on the place of the task',
     ]);
+    // a living thing flying by is no thing of the world on the task; what stands there still is
+    expect(insideProblems([{ name: 'butterflies (copies)', lines: 1 }, { name: 'sky-bird (copies)', lines: 2 }, { name: 'boulders (copies)', lines: 1 }]))
+      .toEqual(['boulders (copies) (1 mesh) stands on the place of the task']);
     for (const [name, why] of Object.entries(ON_THE_PLACE)) expect(why.length, name).toBeGreaterThan(30);
   });
 

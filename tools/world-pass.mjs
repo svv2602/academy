@@ -170,6 +170,15 @@ export const ON_THE_PLACE = {
   'water-motes (copies)': 'an effect: the motes drifting in the water of the sea, too small to hide a thing',
   'hero-prints (copies)': 'the prints of the heroine and the cat: dents flat on the ground, hiding nothing (src/game/hero-prints.ts)',
   'Root_Scene (extra/mushking)': 'the mushroom king who asks for the stones: he stands at the far end of the crossing, out of the frame (src/worlds/fairy/index.ts STONES_AT)',
+  // the living things of the air: where one is depends on the moment of the look - one flew over the unicorn's glade in the
+  // published run of 9241342b and not in its gates (desktop world1u, 2026-12-16). No thing of the world: it flies on.
+  'butterflies (copies)': 'a living butterfly of a meadow, flying by: it hides nothing for long (src/game/butterflies.ts)',
+  'forest-summer-dragonflies (copies)': 'the summer dragonflies darting over the stream (src/worlds/forest/summer-things.ts)',
+  'sweet-butterfly (copies)': 'a living butterfly of the Sweet Land, flying by (src/worlds/sweet/creatures.ts)',
+  'sweet-bird (copies)': 'a living bird of the Sweet Land, flying by (src/worlds/sweet/creatures.ts)',
+  'sky-bird (copies)': 'a living bird of the sky islands, circling (src/worlds/sky/creatures.ts)',
+  'reserve-creatures:gull (copies)': 'a living gull of the reserve, flying by (src/worlds/reserve/creatures.ts)',
+  'reserve-creatures:lark (copies)': 'a living lark of the reserve, flying by (src/worlds/reserve/creatures.ts)',
 };
 
 /** The things of the world on the place of a task (`list` - [{ name, lines }] of insideOf), named; null - nothing to say. */
