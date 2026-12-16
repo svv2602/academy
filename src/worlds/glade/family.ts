@@ -26,6 +26,8 @@ import { voices } from './voices';
 
 /** m: from the house's middle she is at home, and past it she has left. */
 export const HOME_NEAR = 5.5, HOME_LEFT = 9;
+/** In the yard: m from a parent she is beside them, and s she stands there to be praised (on her way to the door she does not). */
+export const PARENT_NEAR = 1.4, STAND_S = 1.5;
 
 export interface Family {
   update(dt: number): void;
@@ -141,7 +143,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
   };
 
   let turn = new Date().getDate(), near = false, met = false, wait = 0;
-  /** The lines of a scene in the room, said one after another. */
+  /** The lines of a scene (in the room, or a praise in the yard), said one after another. */
   const queue: FamilyKey[] = [];
   /** Who waits for them to have had their say (`met`). */
   let waiters: (() => void)[] = [];
@@ -161,6 +163,30 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     if (!key || !tell(key)) return false;
     mark.board = true; g.persist();
     return true;
+  };
+
+  /**
+   * Beside a parent in the yard (the lead's decision of 2026-12-16: an evening spent outside hears the praise too): the
+   * one at her side praises; a great deed is spoken of by both - both are there. False: nothing new.
+   */
+  const praiseInYard = (w: Who): boolean => {
+    noteGreat(g.save);
+    const great = g.save.familyLog?.due;
+    const praise = great || !g.save.family ? null : praiseOf(deedsOf(g.save, today()), w, !g.save.family.praised);
+    if (!great && !praise) return false;
+    queue.push(...(great ? greatLines(great) : [praise!]));
+    notePraised(g.save, today());
+    if (praise && g.save.familyLog) g.save.familyLog.last = w;
+    g.persist();
+    wait = 0; met = true;
+    return true;
+  };
+  let stood = 0;
+  /** The parent at her side in the yard, the nearer of the two; none - null. */
+  const beside = (h: THREE.Vector3): Who | null => {
+    const at = (w: Who) => Math.hypot(h.x - parents[w].object.position.x, h.z - parents[w].object.position.z);
+    const w = at('mom') <= at('dad') ? 'mom' : 'dad';
+    return at(w) < PARENT_NEAR ? w : null;
   };
 
   /** She has come into the room: what this is, and what will be said. Nothing here holds her: she may walk on. */
@@ -194,8 +220,8 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     wait = 0.8; near = true; met = true;
   };
 
-  /** A line of the room's scene is said. A great deed is praised once both have had their say. */
-  const saidInRoom = (key: FamilyKey) => {
+  /** A line of the queue is said. A great deed is praised once both have had their say. */
+  const saidOfQueue = (key: FamilyKey) => {
     const log = g.save.familyLog;
     if (!log || !key.startsWith('dad_great_')) return;
     delete log.due; log.last = 'dad'; g.persist();
@@ -204,6 +230,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
   /** A tap: the board once a day, then in turns where to go, what they do (by the house), a greeting. */
   const talk = (w: Who) => {
     if (queue.length) return null;
+    if (mode === 'yard' && praiseInYard(w)) { turn++; return queue[0]; }
     const before = said.length;
     if (!(mode === 'yard' && owed() && tell('mom_supper_sit')) && !board()) {
       const hello = HELLO.filter((k) => whoOf(k) === w);
@@ -244,7 +271,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
       if (waiters.length && !queue.length && !speaking()) release();
       if (inside) {
         wait -= dt;
-        if (queue.length && wait <= 0 && !speaking() && tell(queue[0])) { saidInRoom(queue.shift()!); wait = 0.6; }
+        if (queue.length && wait <= 0 && !speaking() && tell(queue[0])) { saidOfQueue(queue.shift()!); wait = 0.6; }
         return;
       }
       const d = Math.hypot(h.x - FAMILY_HOUSE.x, h.z - FAMILY_HOUSE.z);
@@ -256,8 +283,15 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
         near = true; met = true; turn++;
       } else if (near && d > HOME_LEFT) {
         near = false;
+        // (what was not said as she left stays due)
+        queue.length = 0;
         if (met) { tell(BYE[turn % BYE.length]); met = false; }
       }
+      wait -= dt;
+      const at = beside(h);
+      stood = at ? stood + dt : 0;
+      if (at && stood >= STAND_S && !queue.length && !speaking() && !waitingLines().length) praiseInYard(at);
+      if (queue.length && wait <= 0 && !speaking() && tell(queue[0])) { saidOfQueue(queue.shift()!); wait = 0.6; }
     },
     met: () => new Promise<void>((done) => { waiters.push(done); }),
     tap(screenDist) {

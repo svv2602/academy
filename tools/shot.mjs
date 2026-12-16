@@ -11139,7 +11139,12 @@ async (ids) => {
           await again(() => {}, '', 'a coming home with nothing new');
           await again(() => { __game.save.worlds.sea.final = true; }, 'mom_great_world dad_great_world', 'the sea passed');
           if (await g(() => __game.save.familyLog.due)) fail('the great deed stays due after both have spoken');
-          told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars, dad's "again", nothing for nothing, both for the sea passed`;
+          // in the yard: a new deed, and she stands beside dad - he praises it there
+          await g(() => { __game.teleport(0, 6); });
+          await gameFor(() => __game.family.state().mode === 'yard', null, 20).catch(async () => fail(`she is not in the yard again: ${JSON.stringify(await home())}`));
+          await g(() => { __game.save.family.star -= 5; const [x, z] = __game.family.state().at.dad; __game.teleport(x + 0.7, z + 0.7); });
+          if (!(await gameUntil(() => __game.family.state().said.filter((k) => k === 'dad_praise_again').length === 2, null, 60))) fail(`no praise beside dad in the yard: ${JSON.stringify(await home())}`);
+          told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars, dad's "again", nothing for nothing, both for the sea passed, dad's praise in the yard`;
         } finally {
           await g((w) => {
             const s = __game.save, o = JSON.parse(w);
