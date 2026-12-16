@@ -7440,7 +7440,7 @@ async (ids) => {
           await g(() => { const b = __game.catRace.state().ball; __game.teleport(b.x + 0.3, b.z + 0.9); });
           await gameFor(() => !document.getElementById('btnAct').classList.contains('hidden') && document.getElementById('btnAct').textContent.includes('Доганялки'), null, 20)
             .catch(async () => fail(`${what}: no button «Доганялки» at the ball: ${JSON.stringify(await st())}`));
-          await tapOn('#btnAct').catch((e) => fail(`${what}: the button cannot be pressed: ${why(e)}`));
+          await act();   // the button pulses: a tap would wait for it to stand still
           await gameFor(() => __game.catRace.state().phase !== null, null, 10).catch(() => fail(`${what}: the button began no run`));
         };
         const was = await g(() => ({ mark: __game.save.catRace ?? null, world: __game.world }));
