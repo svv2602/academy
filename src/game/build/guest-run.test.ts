@@ -34,10 +34,20 @@ describe('a guest\'s visit', () => {
     expect(said).toEqual(['arrived', 'eaten', 'glad', 'gone']);
     expect(took.come).toBeGreaterThan(3.8);
     expect(took.come).toBeLessThan(4.3);
-    expect(took.come + took.eat + took.round + took.joy + took.leave).toBeLessThan(16);
+    expect(took.come + took.eat + took.round + (took.back ?? 0) + took.joy + took.leave).toBeLessThan(17);
     expect(Math.max(...round)).toBeLessThan(2);
     expect(v.phase).toBe('gone');
     expect(guest.root.visible).toBe(false);
+  });
+
+  it('turns to what it eats, and is glad where it ate, whatever its ring', () => {
+    const guest = makeGuest('rabbit'), v = createGuestVisit(guest, { ...plan, look: { x: 5, z: 0 } }), friend = { x: 1, z: 1 };
+    v.start();
+    for (let i = 0; i < 200 && v.phase !== 'eat'; i++) v.update(0.05, friend);
+    v.update(0.05, friend);
+    expect(guest.root.rotation.y).toBeCloseTo(Math.PI / 2, 1);
+    for (let i = 0; i < 400 && v.phase !== 'joy'; i++) v.update(0.05, friend);
+    expect(Math.hypot(guest.root.position.x, guest.root.position.z)).toBeLessThan(0.06);
   });
 
   it('hops round the meal\'s place when she has walked away', () => {

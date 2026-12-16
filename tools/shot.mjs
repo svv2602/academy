@@ -1491,7 +1491,7 @@ try {
       // brought in the background once "Play" is pressed - after the network is off here). A child who played online has
       // both in the cache by then: the forest by the game's own download, Pip's files by the service worker's route
       // (a plain request for them is kept in the cache "pip-<revision>", vite.config.ts) - the same cache the game fills.
-      if (['pip', 'signpost', 'burrow', 'flights'].some(listed)) {
+      if (['pip', 'signpost', 'burrow', 'flights', 'carrot'].some(listed)) {
         await cacheWorld('forest');
         const pip = await g(async () => {
           // his folder whole: the loader brings every file of it (src/game/pip-load.ts PIP_FILES - his grandpa and the airship too)
@@ -8130,6 +8130,52 @@ async (ids) => {
         await enter(started);
         await watchStars(); starDrops = 0; starUnsaved = 0;
         console.log(`flights: ${told.join('; ')}`);
+      }
+      // ---- the forest's carrot (src/worlds/forest/carrot*.ts): by the patch its button; sown, it grows ripe, the rabbit
+      // comes, eats it beside her - not behind her on the screen - and goes, and the button is there again. Her controls
+      // stay hers all the way. The seconds are passed by the lever (a slow machine would draw each of them for minutes).
+      if (has('carrot')) {
+        const fail = (what) => { throw new Error(`carrot: ${what}`); };
+        const started = await g(() => __game.world);
+        await toForest(fail);
+        await holdAchDuring(async () => {
+          await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+          await g(() => { const a = __game.carrot.at; __game.carrot.skip(60); __game.teleport(a.x + 1.7, a.z - 0.3); const yaw = Math.PI / 2; __game.cam.yaw = yaw; __game.hero.heading = yaw + Math.PI; __game.hero.root.rotation.y = yaw + Math.PI; });
+          await framesDrawn(2); await cameraRests(10);
+          const button = async () => {
+            if (!(await gameUntil(() => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && b.textContent.trim() === '🥕 Посадити'; }, null, 20))) fail(`no button by the patch: ${JSON.stringify(await g(() => __game.carrot.state()))}`);
+          };
+          /** Game time passed by the lever until the rabbit does `phase`, `after` s more; what the patch and the rabbit are then. */
+          const until = (phase, after = 0) => g(([phase, after]) => {
+            for (let i = 0; i < 400 && __game.carrot.state().rabbit !== phase; i++) __game.carrot.skip(0.1);
+            __game.carrot.skip(after);
+            return { ...__game.carrot.state(), busy: __game.busy };
+          }, [phase, after]);
+          await button();
+          await shot('carrot-button');
+          await act();
+          if (!(await gameUntil(() => __game.carrot.state().age !== null, null, 10))) fail('the button sowed nothing');
+          const coming = await until('come', 0.5);
+          if (coming.stage !== 2 || coming.rabbit !== 'come' || coming.busy) fail(`no ripe carrot with the rabbit on its way, her free: ${JSON.stringify(coming)}`);
+          const eating = await until('eat', 1);
+          if (eating.rabbit !== 'eat' || eating.busy || !eating.shown) fail(`the rabbit does not eat, her free: ${JSON.stringify(eating)}`);
+          await framesDrawn(2);
+          await shot('carrot-eating');
+          const apart = await g(() => {
+            const x = (o) => { const v = o.position.clone(); v.y += 0.4; v.project(__game.camera); return (v.x * innerWidth) / 2; };
+            return Math.abs(x(__game.scene.getObjectByName('guest-rabbit')) - x(__game.hero.root));
+          });
+          if (apart < 30) fail(`the rabbit eats behind her: ${Math.round(apart)} px apart on the screen`);
+          const gone = await until('gone');
+          if (gone.age !== null || gone.stage !== null) fail(`the patch is not empty once the rabbit is gone: ${JSON.stringify(gone)}`);
+          await button();
+          console.log(`carrot: sown, ripe, the rabbit ate ${Math.round(apart)} px beside her and left, the button again`);
+        });
+        if (started !== 'forest') {
+          if ((await g((w) => __game.travel(w), started)) !== true) fail(`the way back to "${started}" was refused`);
+          if (!(await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip(); return x.world === w && !x.transitioning && !x.busy; }, started, 120))) fail(`not back in "${started}" after 120 s of game time`);
+        }
+        await watchStars(); starDrops = 0; starUnsaved = 0;
       }
       // ---- the burrow, the cauldron and back (PLAY-48, src/worlds/forest/burrow.ts, src/game/potion-wish.ts): in the forest,
       // the burrow by Mudrena's tree dark. From a ring past its foot its eyes look out and the cat wonders at them once -

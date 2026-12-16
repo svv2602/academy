@@ -13,11 +13,10 @@ import type { Game } from '../../game/context';
 import { heroActs, perform } from '../../game/hero-acts';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
-import { CARROT_AT, CARROT_FROM, CARROT_R, COME_AFTER, GROW_S, RESET_D, SEEN_D } from './carrot';
+import { CARROT_AT, CARROT_FROM, CARROT_R, CARROT_SIZE, COME_AFTER, GROW_S, RABBIT_SIZE, RESET_D, SEEN_D, openSide } from './carrot';
 
 /** m: the rabbit's speed, its ring round her and the s of it; its ring is kept while she is within NEAR of the patch. */
 const SPEED = 2, RING = 1.1, ROUND_S = 2.4, NEAR = 6;
-const PLANT_SIZE = 1.5;
 /** s she plants at most: the pose never holds her longer. */
 const POSE_S = 1;
 
@@ -61,24 +60,23 @@ export function createCarrot({ g, ground, hidden }: CarrotHost, scope: WorldScop
   const greens = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   const plant = new THREE.Mesh(shapes[0], greens);
   plant.name = 'forest-carrot'; plant.position.copy(at); plant.visible = false;
-  // a half larger than a bed's of the glade: seen from the camera over one patch alone
-  plant.scale.setScalar(PLANT_SIZE); plant.position.y -= 0.1 * (PLANT_SIZE - 1);
+  // larger than a bed's of the glade (./carrot.ts)
+  plant.scale.setScalar(CARROT_SIZE); plant.position.y -= 0.1 * (CARROT_SIZE - 1);
   const rabbit = makeGuest('rabbit');
+  rabbit.root.scale.setScalar(RABBIT_SIZE);
   for (const o of [patch, plant]) o.userData.snowK = 0;
   rabbit.root.traverse((o) => { o.userData.snowK = 0; });
   g.scene.add(patch, plant, rabbit.root);
 
   /** null - the patch is empty; else s since she planted. */
   let age: number | null = null, stage: Stage | null = null;
-  // where the rabbit stops: its nose over the patch, set as it sets off (`beside`)
-  const eat = { x: at.x, z: at.z }, back = MOUTH.rabbit[2] + 0.35;
-  /** To the side of the line from her to the patch, the side it comes from: she never hides it from the camera behind her. */
+  // where the rabbit stops: beside the patch, on the side the camera sees past her, set as it sets off (`beside`)
+  const eat = { x: at.x, z: at.z }, back = MOUTH.rabbit[2] * RABBIT_SIZE + 0.4;
   const beside = (p: { x: number; z: number }) => {
-    const hx = p.x - at.x, hz = p.z - at.z, d = Math.hypot(hx, hz) || 1;
-    const s = -hz * (CARROT_FROM.x - at.x) + hx * (CARROT_FROM.z - at.z) < 0 ? -1 : 1;
-    eat.x = at.x - (hz / d) * back * s; eat.z = at.z + (hx / d) * back * s;
+    const side = openSide(g.camera.position, at, p);
+    eat.x = at.x + side.x * back; eat.z = at.z + side.z * back;
   };
-  const visit = createGuestVisit(rabbit, { from: CARROT_FROM, at: eat, ground, speed: SPEED, ring: RING, roundS: ROUND_S, near: NEAR }, {
+  const visit = createGuestVisit(rabbit, { from: CARROT_FROM, at: eat, look: at, ground, speed: SPEED, ring: RING, roundS: ROUND_S, near: NEAR }, {
     eaten: () => { plant.visible = false; stage = null; sfx('pop'); g.sparks.burst(at.clone().setY(at.y + 0.3), '#ffb35c', 14, 1.4); },
     glad: () => { sfx('good'); g.sparks.burst(rabbit.root.position.clone().setY(rabbit.root.position.y + 0.5), '#ffd1ec', 22, 2.2); },
     gone: () => { age = null; },

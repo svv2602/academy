@@ -15,6 +15,18 @@ export const CARROT_CLEAR = 2.6;
 /** m: the reach of the button by the patch; m the rabbit comes from, and the way it comes (radians, +z is 0). */
 export const CARROT_R = 1.9, FROM_D = 8, FROM_A = Math.PI * -0.55;
 export const CARROT_FROM: Place = { x: CARROT_AT.x + Math.sin(FROM_A) * FROM_D, z: CARROT_AT.z + Math.cos(FROM_A) * FROM_D };
+/** How much larger than a bed's carrot and the glade's rabbit these are: one patch alone, seen from the game's camera. */
+export const CARROT_SIZE = 1.5, RABBIT_SIZE = 1.5;
+/**
+ * The side of the patch the camera sees past her (a unit vector across the line from the camera to the patch, towards
+ * the side of the screen she is not on; her in the middle - the left): the rabbit eats and is glad there.
+ */
+export function openSide(camera: Place, patch: Place, friend: Place): Place {
+  const fx = patch.x - camera.x, fz = patch.z - camera.z, d = Math.hypot(fx, fz) || 1;
+  const rx = -fz / d, rz = fx / d;                                  // the screen's right on the ground
+  const s = (friend.x - patch.x) * rx + (friend.z - patch.z) * rz < -0.05 ? 1 : -1;
+  return { x: rx * s, z: rz * s };
+}
 /** s a step of the carrot's growth (sprout, bush, ripe); s after ripe the rabbit sets off. */
 export const GROW_S = 2.5, COME_AFTER = 1;
 /** m: the patch is drawn only this near her; further than RESET_D with a carrot growing, it is empty again. */

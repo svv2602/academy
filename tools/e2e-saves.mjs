@@ -76,6 +76,7 @@ export const BLOCKS = [
   'pip',            // Pip (Season 2, G): met in the hub, his request of the fairies whole, note 2 and its bookmark, by the forest's arch, gone with English off, his model missing
   'signpost',       // the signpost in the forest (LEARN-40): its card, three rungs at a wrong place, solved at the right one with read recorded; closed with the cross
   'flights',        // the flights through rings of stars, the flower's and the leaf's: the button, steered to every ring, the price, the cross, no stars for it; stars, marks and world put back
+  'carrot',         // the forest's carrot: its button, ripe as she watches, the rabbit beside her not behind her, eats, goes, the button again; her controls kept
   'burrow',         // the burrow, the cauldron and back (PLAY-48): in the forest the eyes in the dark burrow, the cat wonders - wished; the hub's cauldron calls to the fireflies, its card opens with them chosen, brewed; back - the cat sends her, drunk at its foot - lit
   'grown',          // the screens grown full (PLAY-67): the book under its tallest head with every world, every tab and page in both languages; the counters of 9999 stars; the cauldron with every world
   'pip3',           // Pip in the worlds 3-5 (WORLD-27/28): his request of each world, its piece, his grandpa met in the sea's scene of the piece, beside him in all three, his question; the map whole (online only)
@@ -394,7 +395,7 @@ export const GROUPS = {
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks the finds of its world and the one before it: shown once the forest is open). The blocks of the forest go there themselves (`toForest`,
   // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
-  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['flights', 'burrow', 'pip3', 'farewell'] },
+  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['flights', 'carrot', 'burrow', 'pip3', 'farewell'] },
   // The screens grown full (PLAY-67, 2026-12-06): what a child's game fills and a piece's save leaves thin - a page of the
   // book under a whole session's head lay over its buttons, the parents' tables over theirs. pip2's save (the hub open: the
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale

@@ -1,7 +1,7 @@
 /**
  * A little guest on its way (./guests.ts has the figures): the step towards a place and the length of a meal - shared by
  * the guests of «Моя галявина» (src/worlds/glade/visitors.ts) and the forest's carrot (src/worlds/forest/carrot-play.ts),
- * and the forest's short visit: it comes, eats, hops round, is glad and leaves. Game time only, nothing saved.
+ * and the forest's short visit: it comes, eats, hops round, is glad where it ate and leaves. Game time only, nothing saved.
  */
 import type * as THREE from 'three';
 import { JOY_S, type Guest } from './guests';
@@ -19,10 +19,12 @@ export function stepTowards(pos: THREE.Vector3, to: { x: number; z: number }, sp
   return Math.atan2(dx, dz);
 }
 
-export type VisitPhase = 'gone' | 'come' | 'eat' | 'round' | 'joy' | 'leave';
+export type VisitPhase = 'gone' | 'come' | 'eat' | 'round' | 'back' | 'joy' | 'leave';
 export interface VisitPlan {
   /** Where it comes from (and goes back to), where it eats. */
   from: { x: number; z: number }; at: { x: number; z: number };
+  /** What it eats: it turns to it at the meal (without - it stays as it came). */
+  look?: { x: number; z: number };
   ground(x: number, z: number): number;
   speed: number;
   /** m round its friend it hops; s of the hops; s of the joy after them. */
@@ -53,7 +55,7 @@ export function createGuestVisit(guest: Guest, plan: VisitPlan, hooks: VisitHook
       if (phase === 'come' || phase === 'leave') {
         const h = stepTowards(pos, phase === 'come' ? plan.at : plan.from, plan.speed, dt, plan.ground);
         if (h !== null) heading = h;
-        else if (phase === 'come') { go('eat'); hooks.arrived?.(); }
+        else if (phase === 'come') { if (plan.look) face(plan.look); go('eat'); hooks.arrived?.(); }
         else { guest.root.visible = false; go('gone'); hooks.gone?.(); return; }
       } else if (phase === 'eat') {
         if (t >= EAT_S) { hooks.eaten?.(); angle = Math.atan2(pos.z - (close ? friend.z : plan.at.z), pos.x - (close ? friend.x : plan.at.x)); go('round'); }
@@ -62,7 +64,12 @@ export function createGuestVisit(guest: Guest, plan: VisitPlan, hooks: VisitHook
         angle += (dt * Math.PI * 2) / plan.roundS;
         round.x = c.x + Math.cos(angle) * plan.ring; round.z = c.z + Math.sin(angle) * plan.ring;
         heading = stepTowards(pos, round, plan.speed * 1.6, dt, plan.ground) ?? heading;
-        if (t >= plan.roundS) { face(friend); go('joy'); hooks.glad?.(); }
+        if (t >= plan.roundS) go('back');
+      } else if (phase === 'back') {
+        // glad where it ate, not where its ring happened to end
+        const h = stepTowards(pos, plan.at, plan.speed * 1.6, dt, plan.ground);
+        if (h !== null) heading = h;
+        else { face(friend); go('joy'); hooks.glad?.(); }
       } else if (phase === 'joy') {
         face(friend);
         if (t >= JOY_S * 2) go('leave');
