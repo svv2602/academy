@@ -66,6 +66,7 @@ import { voices } from './voices';
 import { arriveFrom, createHubWay } from './hub-way';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGES, CLOUD_GAP, CLOCK, EASEL, GANGWAY, HALF, ISLANDS, LANDING, LANDMARKS, MILLS, MYSTERY_SPOTS, PATHS, RAIL, BRIDGE_W, RAY_ISLET, ROUTE, SCALE, SHRINE, SPAWN, ZONES } from './layout';
+import { skyWay } from './way';
 import { paintedAt } from './landmarks';
 import { buildScenery } from './scenery';
 import { SUN_OFFSET } from './cloud-sea';
@@ -520,6 +521,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     buildSkySpringPack(scene, { groundY, house: save.year?.stickers?.[SPRING_KEY] === true ? { x: veterok.x, z: veterok.z, heading: veterok.heading } : null });
   }
 
+  const wayPoint = new THREE.Vector3();
   return {
     frame: {
       spots: [
@@ -713,6 +715,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     gear,
     items: () => own,
     glimmer: () => secrets.glimmer(),
+    way: (from, to) => { const p = skyWay(from, to); return p && wayPoint.set(p.x, groundY(p.x, p.z), p.z); },
   };
 }
 

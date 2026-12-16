@@ -6,7 +6,6 @@
  */
 import type { Game } from './context';
 import { calmScreen } from './say-later';
-import { exploreLeadOf } from './explore-lead';
 import { guideState } from './guide-rule';
 
 /** Off under ?debug (src/game/debug.ts, as the guard of the offers): a walkthrough stands still on purpose; `__game.idle.on()` turns it on. */
@@ -34,7 +33,7 @@ export function idleStep(s: IdleState, dt: number, calm: boolean, moved: boolean
 
 /**
  * The nudge in the game's frame (./loop.ts): `to` is where the sparkles lead now (null - nowhere, nothing to say). The
- * word is the one of the goal she was led to - the explorer's pick, else the cat's «go on» - said at the next calm moment,
+ * word is the cat's «go on», said at the next calm moment,
  * and the sparkles show the whole way for a while (the same as a tap on the cat).
  */
 export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: unknown) => void {
@@ -48,7 +47,7 @@ export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: unkn
     if (!idleStep(s, dt, calm, moved)) return;
     // «go on to a new friend» only while a friend is left to meet; with every shard back and no other goal: nothing
     const friendLeft = (g.world.characters ?? []).some((c) => (g.ws.quests[c.id] ?? 0) < c.steps.length);
-    const key = exploreLeadOf(g)?.goalLine() ?? (friendLeft ? 'go_next' : null);
+    const key = friendLeft ? 'go_next' : null;
     if (!key) return;
     g.speech.later(key, 0, { life: 8, then: (said) => { if (said) guideState.ask(); } });
   };

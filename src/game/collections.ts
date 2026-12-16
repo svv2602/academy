@@ -101,7 +101,8 @@ export interface CollectItem {
  * The kinds of a world's finds in their order, all its sets and its keepsakes are counted by (src/worlds/hub/keepsakes.ts):
  * what the registry knows of a world before its code is loaded (src/worlds/<id>/meta.ts). A CollectDef is one.
  */
-export interface CollectKinds { readonly items: readonly { readonly kind: CollectKind }[] }
+/** `picture` - the hub shows it while its arch dozes (src/game/explore-lead.ts). */
+export interface CollectKinds { readonly items: readonly { readonly kind: CollectKind }[]; readonly picture?: Picture }
 
 /** What a world lays out: every kind it names has exactly SET_SIZE finds. */
 export interface CollectDef {

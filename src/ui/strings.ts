@@ -287,13 +287,11 @@ const S = {
     gift_star_2: 'Мур! Зірочка для тебе — просто так!',
     // the mysterious stars (src/game/mystery-stars.ts)
     mystery_found: 'Загадкова зірка! Розвʼяжи — і вона твоя.', mystery_won: 'Зірка твоя! Молодчинка!',
-    // the explorer's key (src/game/explore-lead.ts, PLAY-36): after the final, too little explored; the half; every point
-    explore_more: 'Тут ще є таємниці! Дослідимо половину — і прокинеться нова арка.',
-    explore_half: 'Половину досліджено! Нова арка прокидається.',
+    // after the final (src/game/explore-lead.ts): the picture still to set, the portal it woke; every point of the key
+    explore_picture: 'Лишилася незакінчена справа: склади картину — і прокинеться новий портал!',
+    explore_woke: 'Картину складено! Портал прокинувся!',
+    picture_left: '{n} з {of}',
     explore_full: 'Ти дослідила весь світ! На Дереві засяє золота рамка.',
-    // the two goals after the final while the next arch dozes (src/game/explore-goals.ts; EXPLORE_GOALS off till recorded)
-    explore_where: 'Куди підемо далі?', explore_closer: 'Арка стала ближче!',
-    goal_secret: 'Знайдімо таємне місце!', goal_piece: 'Знайдімо шматочок картини!', goal_find: 'Пошукаймо ще одну знахідку!', goal_star: 'Пошукаймо загадкову зірку!',
     collect_first: 'Ой, знахідка для колекції! Шукай таких ще.', collect_set: 'Колекцію зібрано! Ще пʼять зірочок!',
     // PLAY-26: the cauldron by the Great Tree and the find of the day of a world
     cauldron_hi: 'Це чарівний казан! Поклади в нього знахідки за рецептом.', board_hi: 'Це чарівна дошка! Обери, що потренуємо.', board_advice: 'Сьогодні я б порадив ось це. Спробуєш?', board_homework: 'Домашку зроблено! Я тобою пишаюся.', board_streak: 'Ти займаєшся вже кілька днів поспіль! Це тобі для дому на галявині.', board_gift: 'Подарунок для дому', board_gift_text: '{part} — тепер у твоїх деталях на галявині.', board_done: 'Чудове тренування! Так тримати!', board_again: 'Ти знову тут! Тренуємося щодня — це сила!', board_pick: 'Молодець! Обери знахідку собі!', board_picture: 'Малюнок на дошці готовий! Ось тобі зоряний пил!', cauldron_board: 'Бракує знахідки? На чарівній дошці можна її заробити!', cauldron_more: 'Ще трішки знахідок — і вийде зілля.',
@@ -501,8 +499,7 @@ const SPOKEN = {
   cat_night_yawn: 'calm', cat_good_morning: 'joy', break_1: 'warm', break_2: 'calm', break_3: 'warm', break_4: 'calm', break_5: 'warm', break_more_1: 'warm', break_more_2: 'joy', break_more_3: 'joy', break_bye_1: 'warm', break_bye_2: 'warm',
   hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
-  mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
-  explore_where: 'warm', explore_closer: 'joy', goal_secret: 'warm', goal_piece: 'joy', goal_find: 'joy', goal_star: 'joy',
+  mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_picture: 'warm', explore_woke: 'joy', explore_full: 'joy',
   collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_advice: 'warm', board_homework: 'joy', board_streak: 'joy', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', wings_where: 'warm', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', npc_rare: 'joy', trade_hi: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',
   h1_count: 'warm', h1_ten: 'warm', h2_ten: 'warm', h1_add: 'warm', h1_add_cross: 'warm', h2_add_cross: 'warm', h1_sub: 'warm',

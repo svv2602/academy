@@ -10,5 +10,6 @@ export const SWEET_INFO: WorldInfo = {
   folk: { pastila: 1, imbir: 2, tyanuchka: 1, kakao: 2, polosatik: 1 },
   id: 'sweet', shelf: 3, secrets: ['candy_box', 'cotton_cloud', 'lemonade', 'bubble_gum', 'choco_cave', 'ginger_room'],   // ./secrets.ts SWEET_SECRETS
   // ./collect.ts COLLECT: its kinds and how many (src/worlds/meta.test.ts holds them equal)
-  collect: { items: [...Array(6).fill({ kind: 'lollipop' }), ...Array(6).fill({ kind: 'marmalade' }), ...Array(9).fill({ kind: 'piece' })] },
+  collect: { items: [...Array(6).fill({ kind: 'lollipop' }), ...Array(6).fill({ kind: 'marmalade' }), ...Array(9).fill({ kind: 'piece' })],
+    picture: { image: 'story/sweet/w4_intro_1', cols: 3, rows: 3 } },
 };

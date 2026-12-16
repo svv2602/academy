@@ -3,32 +3,27 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import { WORLDS, loadWorlds } from '../worlds';
 import type { ArtifactWorld } from './artifacts';
-import { EXPLORE_SHARE, STAR_STEPS, exploreOf, fillExplore, fullyExplored, gatesArch, halfExplored, hasEasel, mysteryTotalOf, countMystery } from './explore';
+import { STAR_STEPS, exploreOf, fillExplore, fullyExplored, gatesArch, hasEasel, mysteryTotalOf, countMystery } from './explore';
 
 // the worlds' code draws its sparkles on a canvas the page of the tests has not
 vi.mock('./fx', () => ({ glowTex: null, Sparks: class {} }));
 
 /**
  * The explorer's key (PLAY-36, ./explore.ts): the points of a world - its secrets, its whole sets, its easel, four
- * steps of the mysterious stars solved over the days - and the half that wakes the next arch.
+ * steps of the mysterious stars solved over the days. They wake no arch (./arch.ts): the gold frame and «Дослідниця».
  */
 const shelf = WORLDS.filter((w) => w.shelf !== undefined);
 const W: ArtifactWorld = { id: 'w', shelf: 0, secrets: ['a', 'b'], collect: { items: [...Array(6).fill({ kind: 'cone' }), ...Array(6).fill({ kind: 'berry' }), ...Array(4).fill({ kind: 'piece' })] } };
 
 describe('the points of a world', () => {
-  it('every world of the shelf: its points, the half, and the half reachable without the stars of a next day', () => {
+  it('every world of the shelf: its points', () => {
     // the plan of 2026-11-28 (idea/proposal/explorer-key-2026-11-28/plan-B.md): secrets + sets + easel + 4 steps
-    // + the potion asked and the place of the world's potion (part C2 of the cauldron, of the whole only: the half as it was)
-    const want: Record<string, [number, number]> = { fairy: [12, 6], forest: [15, 7], sea: [14, 6], sweet: [15, 7], sky: [13, 6] };
+    // + the potion asked and the place of the world's potion (part C2 of the cauldron)
+    const want: Record<string, number> = { fairy: 12, forest: 15, sea: 14, sweet: 15, sky: 13 };
     expect(shelf.map((w) => w.id).sort()).toEqual(Object.keys(want).sort());
     for (const w of shelf) {
       const e = exploreOf(defaultSave(), w);
-      expect([e.of, e.need], w.id).toEqual(want[w.id]);
-      expect(e.got, w.id).toBe(0);
-      // in the first visit: every secret, set and the easel, and the ten stars of one day (two steps)
-      expect(e.secrets.of + e.sets.of + e.easel.of + 2, w.id).toBeGreaterThanOrEqual(e.need);
-      // without a single star too (the stars of the day may be few where she walks)
-      expect(e.secrets.of + e.sets.of + e.easel.of, w.id).toBeGreaterThanOrEqual(e.need);
+      expect([e.of, e.got], w.id).toEqual([want[w.id], 0]);
     }
   });
 
@@ -43,7 +38,7 @@ describe('the points of a world', () => {
 
   it('counts each kind from the world\'s part of the save, and reads a world not played without creating it', () => {
     const s = defaultSave();
-    expect(exploreOf(s, W)).toMatchObject({ got: 0, of: 2 + 2 + 1 + 4, need: Math.ceil(9 * EXPLORE_SHARE) });
+    expect(exploreOf(s, W)).toMatchObject({ got: 0, of: 2 + 2 + 1 + 4 });
     expect(s.worlds.w).toBeUndefined();
     const ws = worldState(s, 'w');
     ws.flags.a = true; ws.flags.zz = true;
@@ -53,7 +48,6 @@ describe('the points of a world', () => {
     const e = exploreOf(s, W);
     expect([e.secrets, e.sets, e.easel, e.mystery]).toEqual([{ got: 1, of: 2 }, { got: 1, of: 2 }, { got: 1, of: 1 }, { got: 2, of: 4 }]);
     expect(e.got).toBe(5);
-    expect(halfExplored(e)).toBe(true);
     expect(fullyExplored(e)).toBe(false);
   });
 
@@ -63,12 +57,11 @@ describe('the points of a world', () => {
     for (const [n, got] of [[2, 0], [3, 1], [7, 2], [9, 3], [10, 4], [99, 4]]) { ws.mysteryTotal = n; expect(exploreOf(s, W).mystery.got, String(n)).toBe(got); }
   });
 
-  it('a world without points: none to get, the half is got, never "explored whole"', () => {
+  it('a world without points: none to get, never "explored whole"', () => {
     const none: ArtifactWorld = { id: 'n', shelf: 0 };
     const e = exploreOf(defaultSave(), { ...none });
     expect(e.of).toBe(STAR_STEPS.length);   // the stars count everywhere
-    const bare = { ...e, of: 0, need: 0, got: 0 };
-    expect(halfExplored(bare)).toBe(true);
+    const bare = { ...e, of: 0, got: 0 };
     expect(fullyExplored(bare)).toBe(false);
   });
 });

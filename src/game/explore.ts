@@ -15,8 +15,8 @@ import { WORLD_OF_POTION } from './shop';
  * - the potion its resident asked given (src/game/potion-ask.ts, part C2 of the cauldron): of the whole only - the half
  *   that wakes the next arch is counted without it (the lead's word of 2026-11-28),
  * - the place of the world's potion taken (`ws.flags.potion_<world>`, src/game/potion-place.ts): of the whole only too.
- * The next world's arch wakes once the world is done and EXPLORE_SHARE of its points are got (src/worlds/hub/portals.ts);
- * every point there is is the gold frame by its nest on the Great Tree and the achievement «Дослідниця».
+ * Every point there is is the gold frame by its nest on the Great Tree and the achievement «Дослідниця». The points are
+ * hers to look for or not: the next arch wakes by the world's picture alone (./arch.ts, the customer's word of 2026-12-16).
  *
  * Read from the world's part of the save alone, as the keepsakes are (src/worlds/hub/keepsakes.ts): the hub counts a
  * world whose code is not loaded from what the registry knows of it (ArtifactWorld). Nothing stored of its own but the
@@ -25,13 +25,10 @@ import { WORLD_OF_POTION } from './shop';
 
 /** The solved mysterious stars of a world that make its points: 10 take two days at least (5 a day, ./mystery.ts; A5a, was 5/10/15/20 at 10 a day). */
 export const STAR_STEPS = [3, 5, 8, 10] as const;
-/** The share of the points that wakes the next arch: reachable in the first visit, without the next day's stars. */
-export const EXPLORE_SHARE = 0.5;
-
-/** A world's points: got and of each kind (`mystery` - the steps of the stars), their sums, and how many wake the next arch. */
+/** A world's points: got and of each kind (`mystery` - the steps of the stars) and their sums. */
 export interface Explored {
   readonly secrets: Part; readonly sets: Part; readonly easel: Part; readonly mystery: Part; readonly ask: Part; readonly potion: Part;
-  readonly got: number; readonly of: number; readonly need: number;
+  readonly got: number; readonly of: number;
 }
 interface Part { readonly got: number; readonly of: number }
 
@@ -65,11 +62,9 @@ export function exploreOf(save: Save, w: ArtifactWorld): Explored {
   const placed = WORLD_POTIONS.on && Object.values(WORLD_OF_POTION).includes(w.id);
   const potion = placed ? { got: flags[`potion_${w.id}`] === true ? 1 : 0, of: 1 } : { got: 0, of: 0 };
   const got = secrets.got + sets.got + easel.got + mystery.got + ask.got + potion.got, of = secrets.of + sets.of + easel.of + mystery.of + ask.of + potion.of;
-  return { secrets, sets, easel, mystery, ask, potion, got, of, need: Math.ceil((of - ask.of - potion.of) * EXPLORE_SHARE) };
+  return { secrets, sets, easel, mystery, ask, potion, got, of };
 }
 
-/** Whether the world is explored enough to wake the next arch (with no points at all - a world with nothing - it is). */
-export const halfExplored = (e: Explored): boolean => e.got >= e.need;
 /** Whether every point of the world is got. */
 export const fullyExplored = (e: Explored): boolean => e.of > 0 && e.got >= e.of;
 

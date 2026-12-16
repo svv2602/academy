@@ -1,6 +1,6 @@
 /**
- * A card of a choice the game offers by itself, outside a conversation (the cat's two goals after the final, PLAY-36 -
- * ./explore-choice.ts; Imbir's sign, PLAY-46 - src/worlds/sweet/sign.ts): who asks, a button for each choice - its sign
+ * A card of a choice the game offers by itself, outside a conversation (
+ * Imbir's sign, PLAY-46 - src/worlds/sweet/sign.ts): who asks, a button for each choice - its sign
  * and its words - and ✕. Drawn as the dare's card (./dare.ts, ./trade.css: the same place on the screen, the bottom);
  * each button is 48 px high, ✕ a round 44 px one at its right edge.
  *

@@ -294,30 +294,20 @@
   "tp": -3.81,
   "sha256": "09176acf64ca84427c25d95b93291ac9d6daaa55e02de451ec1c3440d8dca642"
  },
- "public/voice/explore_closer.mp3": {
-  "lufs": -17.97,
-  "tp": -3.86,
-  "sha256": "6e422ada401e5850ddc9a7639b1e8b23fcad894367d2cc1c600247fc2a43f801"
- },
  "public/voice/explore_full.mp3": {
   "lufs": -18.11,
   "tp": -2.25,
   "sha256": "f3fd2ed43838e7732dcda366fef072c40ad4660cf74901f770817f7c38f6ec21"
  },
- "public/voice/explore_half.mp3": {
+ "public/voice/explore_picture.mp3": {
+  "lufs": -17.95,
+  "tp": -1.71,
+  "sha256": "3c86c3877debd40ec23e8f02037c5cc174716858cfe5c13e589b9709e98f1776"
+ },
+ "public/voice/explore_woke.mp3": {
   "lufs": -17.98,
-  "tp": -3.54,
-  "sha256": "c864baeeab61617bb85b6b09f4ab16f4e76aa713d2817fdfac74a7edc749dde0"
- },
- "public/voice/explore_more.mp3": {
-  "lufs": -18.04,
-  "tp": -2.57,
-  "sha256": "7d9a54175293e465440256a29153b6ec559465f34b405182b87232ad0698524b"
- },
- "public/voice/explore_where.mp3": {
-  "lufs": -18.0,
-  "tp": -3.78,
-  "sha256": "988942f4f399443c998d4b30cc0a8da2ce08305ac7655ba8608cfff23f82e6e3"
+  "tp": -4.36,
+  "sha256": "efb519af727d1117a1ebab5e84b5fab4e8d49b17113a6970cf074121330b7b93"
  },
  "public/voice/fairy_bed_rabbit.mp3": {
   "lufs": -17.9,
@@ -413,26 +403,6 @@
   "lufs": -17.96,
   "tp": -5.86,
   "sha256": "07b2deded9df752c66b9c32b86df71d2422f1b7f98ccc574e9be9bc4f1c7d494"
- },
- "public/voice/goal_find.mp3": {
-  "lufs": -18.06,
-  "tp": -3.21,
-  "sha256": "853b523978724d1c6e8ab6c6848aa7bfc4e9e3139b31c14389f277f4613f6416"
- },
- "public/voice/goal_piece.mp3": {
-  "lufs": -18.05,
-  "tp": -2.68,
-  "sha256": "22c85fb426a01cd497fad29692acc849994023b4cf6c54e6558cfec9e377ba2c"
- },
- "public/voice/goal_secret.mp3": {
-  "lufs": -18.03,
-  "tp": -2.34,
-  "sha256": "0a0601a2a50483fd8329b0e6a070ac4421b3cb2df5f6116c8564a234e43073ed"
- },
- "public/voice/goal_star.mp3": {
-  "lufs": -18.05,
-  "tp": -2.96,
-  "sha256": "4284ec59749cec2de89c82b293d64fc75e42892dd95673ceebfa38bf76a5dde5"
  },
  "public/voice/h1_add.mp3": {
   "lufs": -18.04,
@@ -814,26 +784,6 @@
   "tp": -1.69,
   "sha256": "711d91e294a1fc5888c1c40e9730798febda1a43527aa9a0219c0d542234b669"
  },
- "public/voice/hub/hub_doze_fairy.mp3": {
-  "lufs": -18.07,
-  "tp": -2.29,
-  "sha256": "fd5968307f1228184d6c0ae6ab64ce27e949873e398f92926ce2ed59ae66c3ec"
- },
- "public/voice/hub/hub_doze_forest.mp3": {
-  "lufs": -18.18,
-  "tp": -1.8,
-  "sha256": "e5f0c1246c2e12fa351f91c7d9e7235a703d980fcb6be6ffeb3b0489d27a2be8"
- },
- "public/voice/hub/hub_doze_sea.mp3": {
-  "lufs": -18.16,
-  "tp": -3.38,
-  "sha256": "b3240422f59b553a629e7414b9b337876208454ed39dce9add41cb30079e4b80"
- },
- "public/voice/hub/hub_doze_sweet.mp3": {
-  "lufs": -17.99,
-  "tp": -2.45,
-  "sha256": "69d1f9e6e44f0e769e09e1511e57c9d814e75d5a0c5dc9d05531a2cead829cb8"
- },
  "public/voice/hub/hub_feather.mp3": {
   "lufs": -18.1,
   "tp": -3.55,
@@ -898,6 +848,11 @@
   "lufs": -17.95,
   "tp": -2.77,
   "sha256": "b1a27c1f6206a404372b15dedc80c8450d43ed7af27a641f9eab23ccb0e5c318"
+ },
+ "public/voice/hub/hub_picture.mp3": {
+  "lufs": -18.13,
+  "tp": -2.0,
+  "sha256": "50907ada793690fd6531bfc2f7db8ea2398d75fc90c843893ed0dc155fd8fe30"
  },
  "public/voice/hub/hub_queen_thanks@Sulafat.mp3": {
   "lufs": -18.02,

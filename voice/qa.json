@@ -4219,22 +4219,6 @@
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "explore_more": {
-  "text": "Тут ще є таємниці! Дослідимо половину — і прокинеться нова арка.",
-  "heard": "Тут ще є таємниці. Дослідимо половину, і прокинеться нова арка.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "explore_half": {
-  "text": "Половину досліджено! Нова арка прокидається.",
-  "heard": "Половину досліджено. Нова арка прокидається.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "explore_full": {
   "text": "Ти дослідила весь світ! На Дереві засяє золота рамка.",
   "heard": "Ти дослідила весь світ, на дереві засяє золота рамка!",
@@ -4248,42 +4232,6 @@
   "heard": "Цілий світ досліджено, ти справжня дослідниця!",
   "score": 1.0,
   "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "hub/hub_doze_fairy": {
-  "text": "Арка ще дрімає — давай ще трохи дослідимо Королівство фей!",
-  "heard": "Арка ще дрімає, давай ще трохи дослідимо королівство фей.",
-  "score": 1.0,
-  "said": "А́рка ще дрімає — давай ще трохи дослідимо Королівство фей!",
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "hub/hub_doze_forest": {
-  "text": "Арка ще дрімає — давай ще трохи дослідимо Зачарований ліс!",
-  "heard": "Арка ще дрімає. Давай ще трохи дослідимо зачарований ліс.",
-  "score": 1.0,
-  "said": "А́рка ще дрімає — давай ще трохи дослідимо Зачарований ліс!",
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "hub/hub_doze_sea": {
-  "text": "Арка ще дрімає — давай ще трохи дослідимо Підводне королівство!",
-  "heard": "Арка ще дрімає. Давай ще трохи дослідимо підводне королівство.",
-  "score": 1.0,
-  "said": "А́рка ще дрімає — давай ще трохи дослідимо Підводне королівство!",
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "hub/hub_doze_sweet": {
-  "text": "Арка ще дрімає — давай ще трохи дослідимо Солодку країну!",
-  "heard": "Арка ще дрімає, давай ще трохи дослідимо солодку країну.",
-  "score": 1.0,
-  "said": "А́рка ще дрімає — давай ще трохи дослідимо Солодку країну!",
-  "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
@@ -4743,54 +4691,6 @@
   "heard": "Прочитай вказівники. Яка доріжка веде туди, куди треба?",
   "score": 1.0,
   "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "explore_where": {
-  "text": "Куди підемо далі?",
-  "heard": "Куди підемо далі?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "explore_closer": {
-  "text": "Арка стала ближче!",
-  "heard": "Арка стала ближе.",
-  "score": 0.97,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "goal_secret": {
-  "text": "Знайдімо таємне місце!",
-  "heard": "Знайдімо таємне місце.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "goal_piece": {
-  "text": "Знайдімо шматочок картини!",
-  "heard": "Знайдімо шматочок картини!",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "goal_find": {
-  "text": "Пошукаймо ще одну знахідку!",
-  "heard": "Пошукаємо ще одну знахідку.",
-  "score": 0.962,
-  "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "goal_star": {
-  "text": "Пошукаймо загадкову зірку!",
-  "heard": "Пошукаймо загадкову зірку!",
-  "score": 1.0,
-  "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
@@ -8080,6 +7980,30 @@
   "heard": "Хочеш швидше? Тримай блискавку!",
   "score": 1.0,
   "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "explore_picture": {
+  "text": "Лишилася незакінчена справа: склади картину — і прокинеться новий портал!",
+  "heard": "Лишилася незакінчена справа. Склади картину, і прокинеться новий портал.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "explore_woke": {
+  "text": "Картину складено! Портал прокинувся!",
+  "heard": "Картину складено. Портал прокинувся.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_picture": {
+  "text": "Портал ще дрімає: нас чекає незакінчена картина!",
+  "heard": "Портал щедрімає, нас чекає незакінчена картина.",
+  "score": 0.989,
+  "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  }

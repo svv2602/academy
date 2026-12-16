@@ -1,26 +1,29 @@
 import * as THREE from 'three';
 import { speaking } from '../core/audio';
+import type { Save } from '../core/save';
 import type { Game } from './context';
-import { knownWorlds } from './artifacts';
-import { STAR_STEPS, exploreOf, fullyExplored, gatesArch, halfExplored, mysteryTotalOf, type Explored } from './explore';
-import { setKindsOf } from './collections';
-import { twoGoals, type Goal, type GoalPlaces } from './explore-goals';
-import { exploreRowShows, setExploreRow } from '../ui/explore';
-import { actionShown, actionsNow, cardsBusy, chooseGoal, goalKey, goalNow, withdrawGoal } from '../ui/explore-choice';
-import { cardsHeld } from '../ui/choice-card';
-import { calmScreen } from './say-later';
-import { offers } from './offers';
+import { knownWorlds, type ArtifactWorld } from './artifacts';
+import { archKept, nextOf, pictureLeft } from './arch';
+import { exploreOf, fullyExplored, hasEasel, type Explored } from './explore';
+import { itemsOf, type Picture } from './collections';
+import { guideState } from './guide-rule';
+import { exploreRowShows, setExploreRow, setPictureChip } from '../ui/explore';
+import { pictureNow } from '../ui/explore-word';
 import { askOf, askStage, remindDue, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 import { wingsNow } from './world-wings';
 import { wingsLead } from './wings-lead';
 
 /**
- * The explorer's key in the world played (PLAY-36, ./explore.ts): once its final is played and too little of it is
- * explored for the next arch, the cat says so once (`explore_more` - she may never go back to the hub to see the arch
- * doze) and its sparkles lead to the nearest thing not found (a secret, a find, a mysterious star); the half got after
- * that word - `explore_half`; every point - `explore_full`. Each word once, marked by its flag in the world's part of
- * the save. With the parents' free pass, or in the last world (no arch after it), only the last.
+ * The cat after the final, and the key's row under the counters.
+ *
+ * The next arch wakes by the world's picture (./arch.ts, the customer's word of 2026-12-16): once the final is played and
+ * the picture is not set, one thing is left, and it is shown without reading - the picture itself under the counters,
+ * the pieces found on their cells and «3 з 6» (../ui/explore.ts; a tap on it shows the way as a tap on the cat does). The
+ * cat says so once every time she comes into the world, and again when tapped; its sparkles lead to the nearest piece
+ * not found, then to the easel. The hub with such an arch dozing shows the same picture (the cat's word there is the
+ * hub's own, src/worlds/hub). The picture set - `explore_woke` once, and the sparkles lead to the way to the Tree.
+ * Every point of the key (./explore.ts) - `explore_full`, once; the points are hers to look for or not.
  *
  * A resident's ask of a potion (./potion-ask.ts): as she comes into its world once the potion can be brewed, after a
  * hint, the cat reminds her (`remember_<who>`, once) and the sparkles lead to the resident until it has asked.
@@ -31,40 +34,51 @@ import { wingsLead } from './wings-lead';
  * (./wings-lead.ts); the potion in her stock, they lead back to the resident with the wings.
  */
 
-/** The flags of the three words (the world's own part of the save) - also the keys of the lines. */
-export const EXPLORE_WORDS = { more: 'explore_more', half: 'explore_half', full: 'explore_full' } as const;
+/** The cat's words (keys of its lines); `woke` and `full` are also the flags that mark them said, in the world's part of the save. */
+export const EXPLORE_WORDS = { picture: 'explore_picture', woke: 'explore_woke', full: 'explore_full' } as const;
 /** s between two counts of the points (read from the save, nothing pushed). */
 const EVERY = 0.5;
+
 /**
- * The two goals after the final while the next arch dozes (./explore-goals.ts, the recommendation of 2026-12-02 taken by
- * the customer): after `explore_more` the cat offers two, the sparkles lead to the one picked, a tap on her says it
- * again, and a goal got that brought a point says `explore_closer`. Her six lines recorded 2026-12-02 (the customer's
- * word «по двум вопросам - да»); off - the cat as before.
+ * The arch after the world `w` whose final is played, still shut before this visit to the hub: 'picture' - its picture is
+ * not set yet, 'woke' - it is, the arch wakes as she comes to the hub; null - nothing to say of it.
  */
-export const EXPLORE_GOALS = { on: true };
-/** s after a goal is got before the next card. */
-const NEXT_OFFER = 3;
+export function archState(save: Save, w: ArtifactWorld): 'picture' | 'woke' | null {
+  const next = nextOf(w), ws = save.worlds[w.id] as { final?: boolean } | undefined;
+  if (!next || ws?.final !== true || save.freeArches === true || !hasEasel(w) || archKept(save, next.shelf!, next.id)) return null;
+  return pictureLeft(save, w) ? 'picture' : 'woke';
+}
+
+/** The picture still to set, as the screen shows it: whose, its cells found, and whether all are (time for the easel). */
+export interface Waiting { world: string; picture: Picture; found: readonly number[]; of: number; ready: boolean }
+
+/** The picture of the world `w` as it is left: the cells of its pieces found (set or lying by the easel). */
+export function waitingOf(save: Save, w: ArtifactWorld): Waiting | null {
+  if (!w.collect?.picture || archState(save, w) !== 'picture') return null;
+  const ids = itemsOf(w.collect, 'piece'), taken = (save.worlds[w.id] as { found?: number[] } | undefined)?.found ?? [];
+  const found = ids.flatMap((id, cell) => (taken.includes(id) ? [cell] : []));
+  return { world: w.id, picture: w.collect.picture, found, of: ids.length, ready: found.length === ids.length };
+}
 
 export interface ExploreLead {
-  /** The count of the points and the cat's word of them, once she is free to move. */
+  /** The count of the points and the cat's words, once she is free to move. */
   update(dt: number, canMove: boolean): void;
-  /** Where the sparkles lead: the nearest thing not found while the next arch dozes after the final; null else. */
+  /** Where the sparkles lead after the final (and to a resident with an ask, or for the wings); null - nowhere of its own. */
   leading(): THREE.Vector3 | null;
   /** The world played explored (null: a world off the shelf - the hub). */
   explored(): Explored | null;
-  /** The cat's words of the goal picked, while the arch dozes (a tap on her says them again); null: none picked. */
-  goalLine(): SpokenKey | null;
-  /** The goals (?debug): the card up, the goal picked, ✕ until the next point. */
-  readonly goals: { open: boolean; goal: Goal<THREE.Vector3> | null; declined: boolean };
+  /** The picture shown under the counters now (the world's, or in the hub the one its dozing arch waits for). */
+  waiting(): Waiting | null;
 }
 
-/** What the world gives that the game does not hold: where its secrets not found yet are (BuiltWorld.glimmer). */
+/** What the world gives that the game does not hold. */
 export interface ExploreWorld {
-  glimmer(): readonly THREE.Vector3[];
   /** The world's characters where they stand (BuiltWorld.npcs): the sparkles lead to a resident with an ask. */
   npcs?(): readonly { def: { id: string }; pos: THREE.Vector3 }[];
   /** Where the way back to the Great Tree is (its arch's spot, `*to_tree`); null - the world has none. */
   treeWay?(): THREE.Vector3 | null;
+  /** The point to walk to on the way from `from` to `to` where no straight way leads (BuiltWorld.way); null - straight. */
+  way?(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 | null;
 }
 
 const installed = new WeakMap<Game, ExploreLead>();
@@ -72,71 +86,42 @@ const installed = new WeakMap<Game, ExploreLead>();
 export const exploreLeadOf = (g: Game): ExploreLead | undefined => installed.get(g);
 
 export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
-  let since = EVERY, now: Explored | null = null, of: string | null = null;
-  const meta = () => knownWorlds().find((w) => w.id === g.worldId && w.shelf !== undefined) ?? null;
+  let since = EVERY, now: Explored | null = null, left: Waiting | null = null, of: string | null = null;
+  /** The world whose entry has had the word of its picture (once by itself each time she comes). */
+  let toldIn: string | null = null;
+  const shelf = () => knownWorlds().filter((w) => w.shelf !== undefined).sort((a, b) => a.shelf! - b.shelf!);
+  const meta = () => shelf().find((w) => w.id === g.worldId) ?? null;
   const count = () => {
     const w = meta();
+    if (of !== g.worldId) toldIn = null;
     now = w ? exploreOf(g.save, w) : null; of = g.worldId;
-    // the row under the counters: the half marked while it wakes an arch (not with the free pass)
-    setExploreRow(exploreRowShows(now, g.ws.final === true) ? now : null, !!w && gatesArch(w) && g.save.freeArches !== true);   // hidden until the first point is got
-  };
-  // the arch after this world dozes on its points: the final played, the free pass off, an arch after it
-  const dozing = () => {
-    const w = meta();
-    return !!w && !!now && g.ws.final && g.save.freeArches !== true && gatesArch(w) && !halfExplored(now);
+    left = null;
+    for (const o of g.worldId === 'hub' ? shelf() : w ? [w] : []) if ((left = waitingOf(g.save, o))) break;
+    // the picture takes the place of the row of the points while it is the one thing left
+    setExploreRow(!left && exploreRowShows(now, g.ws.final === true) ? now : null);   // the row hidden until the first point is got
+    setPictureChip(left, () => guideState.ask());
   };
   // marked told only when it really starts: the guard (./offers.ts) may hold it, a line the planner turns away is asked again
-  const say = (key: (typeof EXPLORE_WORDS)[keyof typeof EXPLORE_WORDS]) => g.speech.later(key, 6000, { life: Infinity, offer: 'word', then: (said) => { if (said) { g.ws.flags[key] = true; g.persist(); } } });
+  const say = (key: SpokenKey, told: () => void) => g.speech.later(key, 6000, { life: Infinity, offer: 'word', then: (said) => { if (said) told(); } });
+  const mark = (flag: string) => () => { g.ws.flags[flag] = true; g.persist(); };
   const near = new THREE.Vector3();
-  // ---- the two goals (EXPLORE_GOALS) ----
-  const goals: ExploreLead['goals'] = { open: false, goal: null, declined: false };
-  let gotAt = 0, declinedAt = -1, wait = 0, actionsAt = '';
-  /** What there is to go to in the world played now. */
-  const places = (): GoalPlaces<THREE.Vector3> => {
-    const out = g.collect.unfound(), w = meta(), total = mysteryTotalOf(g.ws);
-    return {
-      secrets: world.glimmer(),
-      finds: (g.collect.items ?? []).filter((i) => !i.taken && out.includes(i.pos)).map((i) => ({ kind: i.kind, pos: i.pos })),
-      setKinds: w?.collect ? setKindsOf(w.collect) : [],
-      mysteries: g.mystery.unsolved(),
-      starStep: (STAR_STEPS as readonly number[]).includes(total + 1),
-    };
-  };
-  const stillThere = (p: THREE.Vector3) => { const at = places(); return at.secrets.includes(p) || at.finds.some((f) => f.pos === p) || at.mysteries.includes(p); };
-  const goalStep = (dt: number, calm: boolean) => {
-    if (!now) return;
-    if (goals.goal) {
-      if (stillThere(goals.goal.pos)) return;
-      // got: the arch nearer if it brought a point (the half says its own word, `explore_half`)
-      const grew = now.got > gotAt;
-      goals.goal = null; wait = NEXT_OFFER;
-      if (grew && !halfExplored(now)) void g.speech.line('explore_closer', 'hint', 6000);
-      return;
+  /** To `p`, by the world's way to it where no straight one leads. */
+  const toward = (p: THREE.Vector3) => near.copy(world.way?.(g.hero.root.position, p) ?? p);
+  /** The nearest piece of the picture not found; all found - the easel. */
+  const piece = (): THREE.Vector3 | null => {
+    const hp = g.hero.root.position;
+    let best: THREE.Vector3 | null = null, d = Infinity;
+    for (const i of g.collect.items) {
+      if (i.kind !== 'piece' || i.taken) continue;
+      const k = Math.hypot(i.pos.x - hp.x, i.pos.z - hp.z);
+      if (k < d) { d = k; best = i.pos; }
     }
-    if (goals.open || (wait -= dt) > 0) return;
-    // a calm moment, the place of the cards free (a trade or the dare is not covered)
-    if (!calm || cardsBusy() || cardsHeld() || actionShown() || !offers.may('card')) return;
-    if (goals.declined && now.got <= declinedAt) return;
-    const two = twoGoals(g.hero.root.position, places());
-    if (!two.length) return;
-    goals.open = true; goals.declined = false; actionsAt = actionsNow(); offers.took('card');
-    void g.speech.line('explore_where', 'hint', 6000);
-    void chooseGoal(two.map((x) => x.kind)).then((i) => {
-      goals.open = false;
-      if (i === -2) { wait = NEXT_OFFER; return; }   // withdrawn: offered again once the screen is calm
-      if (i < 0) { goals.declined = true; declinedAt = now?.got ?? 0; return; }
-      goals.goal = two[i]; gotAt = now?.got ?? 0;
-      void g.speech.line(goalKey(two[i].kind), 'hint', 6000);
-    });
+    return best ?? g.easel.goal();
   };
   const api: ExploreLead = {
     update(dt, canMove) {
       if (of !== g.worldId || (since += dt) >= EVERY) { since = 0; count(); }
-      goalNow.key = api.goalLine();
-      // the card of the goals only on a screen that is the heroine's: a book, a shop, a task or a scene opened over it
-      // (or the arch woken) takes it away with nothing picked - it comes again at the next calm moment
-      // another card due here (Imbir's sign by his house, PLAY-46) goes first: the goals give way and wait
-      if (goals.open && (!calmScreen(g, canMove) || !dozing() || actionsNow() !== actionsAt || cardsHeld())) withdrawGoal();
+      pictureNow.key = left && left.world === g.worldId ? EXPLORE_WORDS.picture : null;
       const w = meta();
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;
@@ -147,42 +132,35 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
         g.speech.later(`remember_${a.who}` as SpokenKey, 6000, { life: Infinity, offer: 'word', then: (said) => { if (said) { remindNow(g.save, g.ws, a); g.persist(); } } });
         return;
       }
-      if (fullyExplored(now)) { if (f[EXPLORE_WORDS.full] !== true) say(EXPLORE_WORDS.full); return; }
-      if (g.save.freeArches === true || !gatesArch(w) || !g.ws.final) return;
-      if (!halfExplored(now)) {
-        if (f[EXPLORE_WORDS.more] !== true) say(EXPLORE_WORDS.more);
-        else if (EXPLORE_GOALS.on) goalStep(dt, calmScreen(g, canMove));
-      }
-      // the half reached after the word that asked for it (reached before the final, the arch just wakes)
-      else if (f[EXPLORE_WORDS.more] === true && f[EXPLORE_WORDS.half] !== true) say(EXPLORE_WORDS.half);
+      if (fullyExplored(now) && f[EXPLORE_WORDS.full] !== true) { say(EXPLORE_WORDS.full, mark(EXPLORE_WORDS.full)); return; }
+      const state = archState(g.save, w);
+      if (state === 'picture' && toldIn !== w.id) say(EXPLORE_WORDS.picture, () => { toldIn = w.id; });
+      else if (state === 'woke' && f[EXPLORE_WORDS.woke] !== true) say(EXPLORE_WORDS.woke, mark(EXPLORE_WORDS.woke));
     },
     leading() {
       // after the cat's reminder, to the resident until it has asked (./potion-ask.ts)
       const a = askOf(g.worldId), f = g.ws.flags;
       if (a && f[`potion_told_${a.who}`] === true && f[`potion_asked_${a.who}`] !== true && askStage(g.save, a) === 'ask') {
         const n = world.npcs?.().find((x) => x.def.id === a.who);
-        if (n) return near.copy(n.pos);
+        if (n) return toward(n.pos);
       }
+      // the picture, or the arch it woke: the one thing left, before any other wish
+      const w = meta(), state = w ? archState(g.save, w) : null;
+      const goal = state === 'picture' ? piece() : state === 'woke' ? world.treeWay?.() ?? null : null;
+      if (goal) return toward(goal);
       // the wings short of their potion (./wings-lead.ts): a find of the recipe, the way to the Tree, or
       // the potion got - back to the resident with the wings
       const o = wingsNow.offer;
-      const w = o && wingsLead(g.save, g.worldId, o, {
-        hero: g.hero.root.position, finds: places().finds, tree: world.treeWay?.() ?? null,
-        resident: world.npcs?.().find((x) => x.def.id === o.who)?.pos ?? null,
+      if (!o) return null;
+      const out = g.collect.unfound();
+      const p = wingsLead(g.save, g.worldId, o, {
+        hero: g.hero.root.position, finds: g.collect.items.filter((i) => !i.taken && out.includes(i.pos)).map((i) => ({ kind: i.kind, pos: i.pos })),
+        tree: world.treeWay?.() ?? null, resident: world.npcs?.().find((x) => x.def.id === o.who)?.pos ?? null,
       });
-      if (w) return near.copy(w);
-      if (!dozing()) return null;
-      if (goals.goal) return near.copy(goals.goal.pos);
-      const hp = g.hero.root.position;
-      let best: THREE.Vector3 | null = null, d = Infinity;
-      for (const list of [world.glimmer(), g.collect.unfound(), g.mystery.unsolved()]) {
-        for (const p of list) { const k = Math.hypot(p.x - hp.x, p.z - hp.z); if (k < d) { d = k; best = p; } }
-      }
-      return best ? near.copy(best) : null;
+      return p ? toward(p) : null;
     },
     explored: () => { if (of !== g.worldId) count(); return now; },
-    goalLine: () => (goals.goal && dozing() ? goalKey(goals.goal.kind) : null),
-    goals,
+    waiting: () => { if (of !== g.worldId) count(); return left; },
   };
   installed.set(g, api);
   return api;

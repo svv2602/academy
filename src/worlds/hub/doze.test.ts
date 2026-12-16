@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 /**
- * The explorer's key in the hub (PLAY-36, ./index.ts readyIn/keptIn/archesIn, ./portals.ts openArches/dozingArches,
- * ./gold-frame.ts): the next arch wakes with the artifact and half the world explored, or the artifact alone with the
- * parents' free pass; an arch once open never closes; an arch dozing has the cat's word of its world; a world
- * explored whole has a gold frame by its nest.
+ * The arches of the hub (./index.ts readyIn/keptIn/archesIn, ./portals.ts openArches/dozingArches) and the gold frames
+ * (./gold-frame.ts): the next arch wakes with the artifact and the world's picture set (../../game/arch.ts), or the
+ * artifact alone with the parents' free pass or a world with no picture; an arch once open never closes; an arch dozing
+ * has the cat's word of the picture; a world explored whole has a gold frame by its nest.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../../core/save';
 import { knowWorlds, knownWorlds, type ArtifactWorld } from '../../game/artifacts';
 import { fillExplore } from '../../game/explore';
-import { archesIn, dozeKey, hubLeft, keptIn, readyIn } from './index';
+import { DOZE_LINE, archesIn, hubLeft, keptIn, readyIn } from './index';
 import { dozingArches, openArches } from './portals';
 import { FRAME, GOLD_GLOW, goldFrames, goldShelves } from './gold-frame';
 import { strings } from './strings';
@@ -17,7 +17,7 @@ import { strings } from './strings';
 const before = knownWorlds();
 afterEach(() => knowWorlds(before));
 const final = (s: Save, id: string) => { (s.worlds as Record<string, unknown>)[id] = { quests: {}, final: true, starsTaken: [], flags: {}, pos: null }; };
-const cones = { items: Array(6).fill({ kind: 'cone' }) };
+const cones = { items: [...Array(6).fill({ kind: 'cone' }), ...Array(6).fill({ kind: 'piece' })] };
 const WORLDS: ArtifactWorld[] = [
   { id: 'fairy', shelf: 0, secrets: ['f1', 'f2'], collect: cones }, { id: 'forest', shelf: 1, secrets: ['g1'], collect: cones },
   { id: 'sea', shelf: 2, secrets: ['s1'] }, { id: 'hub' },
@@ -41,15 +41,13 @@ describe('openArches and dozingArches (pure)', () => {
 });
 
 describe('the arches of a save (./index.ts)', () => {
-  it('the fairies done, little explored: the forest\'s arch dozes, the cat speaks of the fairies; half explored - open', () => {
+  it('the fairies done, their picture not set: the forest\'s arch dozes, the cat speaks of the picture; set - open', () => {
     knowWorlds(WORLDS);
     const s = defaultSave(); final(s, 'fairy');
     expect(archesIn(s)).toEqual({ open: ['fairy', null, null, null, null], dozing: [{ shelf: 1, before: 'fairy' }] });
-    expect(hubLeft(s, 'tap')).toBe('hub_doze_fairy');
-    expect(hubLeft(s, 'entry', false)).toBe('hub_doze_fairy');
-    fillExplore(s, WORLDS[0], 0.3);   // 3 of 7 (2 secrets, a set, 4 steps of the stars): the half is 4
-    expect(readyIn(s)('fairy')).toBe(false);
-    fillExplore(s, WORLDS[0], 0.5);
+    expect(hubLeft(s, 'tap')).toBe(DOZE_LINE);
+    expect(hubLeft(s, 'entry', false)).toBe(DOZE_LINE);
+    s.worlds.fairy!.flags.easel = true;
     expect(readyIn(s)('fairy')).toBe(true);
     expect(archesIn(s)).toEqual({ open: ['fairy', 'forest', null, null, null], dozing: [] });
     expect(hubLeft(s, 'tap')).toBeNull();                  // the forest not done: the shared words
@@ -83,14 +81,9 @@ describe('the arches of a save (./index.ts)', () => {
     expect(keptIn(s)(2, 'sea')).toBe(false);
   });
 
-  it('the lines of the dozing arches: one for each world before an arch, warm, in both languages', () => {
-    for (const w of ['fairy', 'forest', 'sea', 'sweet']) {
-      const k = `hub_doze_${w}` as keyof typeof strings.table.uk;
-      expect(dozeKey(w)).toBe(k);
-      expect(strings.table.uk[k]).toMatch(/^Арка ще дрімає — давай ще трохи дослідимо .+!$/);
-      expect(strings.spoken[k as keyof typeof strings.spoken]).toBe('warm');
-    }
-    expect(dozeKey('sky')).toBeNull();                      // nothing after the sky
+  it('the line of a dozing arch is spoken, warm', () => {
+    expect(strings.table.uk[DOZE_LINE as 'hub_picture']).toBe('Портал ще дрімає: нас чекає незакінчена картина!');
+    expect(strings.spoken[DOZE_LINE as 'hub_picture']).toBe('warm');
   });
 });
 

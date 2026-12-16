@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exploreRowShows } from './explore';
 
-const e = (got: number, of = 12) => ({ got, of, need: 6 }) as Parameters<typeof exploreRowShows>[0];
+const e = (got: number, of = 12) => ({ got, of }) as Parameters<typeof exploreRowShows>[0];
 
 describe('the row of the explorer\'s points', () => {
   it('is hidden before the first point, shown with one, shown for a world already played', () => {

@@ -1,3 +1,5 @@
+import { woke } from '../../game/arch';
+
 /**
  * Which world each arch of the hub leads to (docs/worlds/hub.md, WORLD-01, R32): the world of the registry with that
  * place on the shelf (WorldDef.shelf). A test world (the probe world, TECH-15) has no place: it stands behind the first
@@ -74,8 +76,7 @@ export function dozingArches(leadsTo: readonly (string | null)[], open: readonly
   return out;
 }
 
-/** The flag of the hub's part of the save that marks the arch of a place of the shelf awake (./index.ts, `wakingArches`). */
-export const woke = (shelf: number) => `woke${shelf}`;
+export { woke };
 
 /**
  * The arches that wake as she comes into the hub (docs/worlds/hub.md «Сценарий первого входа», step 4): open

@@ -8,7 +8,7 @@ import { defaultSave, type Save } from '../core/save';
 import { WORLD_POTIONS } from './cauldron';
 import { POTION_ASKS, askBy, askOf, askStage, canGive, givePotion, markHint, promises, remindDue, remindNow } from './potion-ask';
 import { WORLD_OF_POTION } from './shop';
-import { exploreOf, halfExplored } from './explore';
+import { exploreOf } from './explore';
 import type { ArtifactWorld } from './artifacts';
 import { strings as forestStrings } from '../worlds/forest/strings';
 import { strings as seaStrings } from '../worlds/sea/strings';
@@ -99,14 +99,12 @@ describe('the hint, the promise, the reminder, the ask', () => {
 });
 
 describe('the point of the ask (the explorer\'s key)', () => {
-  it('of the whole only: the half that wakes the next arch is counted without it', () => {
+  it('one of the points of the whole', () => {
     const s = open('fairy', 'hub', 'forest', 'sea'), w = { id: 'forest', shelf: 1, secrets: ['a', 'b', 'c', 'd'] } as ArtifactWorld;
     const before = exploreOf(s, w);
     expect(before.ask).toEqual({ got: 0, of: 1 });
     expect(before.of).toBe(4 + 4 + 1 + 1);               // the secrets, the steps of the stars, the ask, the potion's place
-    expect(before.need).toBe(4);                         // half of the 8 without the ask and the place
     s.worlds.forest.flags.a = true; s.worlds.forest.flags.b = true; s.worlds.forest.flags.c = true; s.worlds.forest.flags.d = true;
-    expect(halfExplored(exploreOf(s, w))).toBe(true);
     s.supplies = { bubbles: 1 };
     givePotion(s, s.worlds.forest, askBy('mudrena')!);
     expect(exploreOf(s, w).ask).toEqual({ got: 1, of: 1 });

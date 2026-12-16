@@ -295,7 +295,8 @@ async function boot() {
 
   // ---------- the explorer's key in the world (src/game/explore-lead.ts): the cat's word and lead after the final ----------
   // nothing in the scene: not made inside shared() (src/game/scope.test.ts counts those)
-  installExploreLead(g, { glimmer: () => travel.built?.glimmer?.() ?? [], 
+  installExploreLead(g, {
+    way: (from, to) => travel.built?.way?.(from, to) ?? null,
     // the characters where they stand (each world gives them to window.__game as `debug.npcs`, def.id and pos)
     npcs: () => (travel.built?.debug.npcs as readonly { def: { id: string }; pos: import("three").Vector3 }[] | undefined) ?? [],
     // the arch back to the Great Tree: its spot's label ends `to_tree` (src/worlds/*/hub-way.ts, the fairies' tree-way)

@@ -30,6 +30,7 @@ import { BRIDGE_STEP, createBridge } from './bridge';
 import { arriveFrom, createHubWay } from './hub-way';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGE, CAVE, EASEL, HALF, HOUSE_DOOR, LANDMARKS, MILLSTONE, MYSTERY_SPOTS, PATHS, RIVER, ROUTE, SCALE, SHRINE, SPAWN, ZONES } from './layout';
+import { sweetWay } from './way';
 import { buildScenery } from './scenery';
 import { dressSweetWinter } from './winter-look';
 import { buildSweetWinterPack } from './winter-pack';
@@ -537,6 +538,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     dressSweetAutumn(scene, sky.sun);
     buildSweetAutumnPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[AUTUMN_KEY] === true });
   }
+  const wayPoint = new THREE.Vector3();
   return {
     frame: {
       spots: [
@@ -699,6 +701,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     gear,
     items: () => own,
     glimmer: () => secrets.glimmer(),
+    way: (from, to) => { const p = sweetWay(from, to); return p && wayPoint.set(p.x, groundY(p.x, p.z), p.z); },
   };
 }
 

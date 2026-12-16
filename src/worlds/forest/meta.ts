@@ -11,5 +11,6 @@ export const FOREST_INFO: WorldInfo = {
   folk: { borovik: 1, mudrena: 2, shustrik: 1, yasen: 1, kolyuchka: 2 },
   id: 'forest', shelf: 1, secrets: ['cave', 'bounce', 'fireflies', 'ring', 'roots', 'hollow'],   // ./secrets.ts FOREST_SECRETS (src/worlds/meta.test.ts holds them equal)
   // the kinds of the finds of ./collect.ts COLLECT, in its order (src/worlds/meta.test.ts holds them equal)
-  collect: { items: [...Array(6).fill({ kind: 'cone' }), ...Array(6).fill({ kind: 'berry' }), ...Array(9).fill({ kind: 'piece' })] },
+  collect: { items: [...Array(6).fill({ kind: 'cone' }), ...Array(6).fill({ kind: 'berry' }), ...Array(9).fill({ kind: 'piece' })],
+    picture: { image: 'story/forest/w2_intro_3', cols: 3, rows: 3 } },
 };

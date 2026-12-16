@@ -204,6 +204,11 @@ export interface BuiltWorld {
    * glows (the glow potion, src/game/supplyfx.ts). Asked twice a second while it acts: no new objects each time.
    */
   glimmer?(): readonly THREE.Vector3[];
+  /**
+   * The point to walk to on the way from `from` to `to` where no straight way leads (a bridge to take): the cat's
+   * sparkles go by it (./explore-lead.ts). Null - straight; absent - the world is open ground.
+   */
+  way?(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 | null;
 }
 
 /** A place to appear at: `facing` is the heading (absent - the heading of every entry, facing -z). */

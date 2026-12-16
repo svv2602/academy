@@ -19,7 +19,7 @@ import { PORTALS, RADIUS, WICKET, WICKET_ARRIVAL, arrivalAt } from './layout';
 import { NEST_SEAT } from './nest-seat';
 import { buildWicket } from '../../game/meadow/wicket';
 import { dozingArches, openArches, portalWorlds, sleepingToSpeakOf, somethingNew, wakingArches, woke } from './portals';
-import { exploreOf, halfExplored } from '../../game/explore';
+import { HEARD_WAKE, archKept, pictureLeft } from '../../game/arch';
 import { goldFrames, goldShelves } from './gold-frame';
 import CLIPS from './clips.json';
 import { strings } from './strings';
@@ -112,9 +112,8 @@ const doneIn = (save: Save) => (id: string) => (save.worlds[id] as { final?: boo
 export function hubLeft(save: Save, why: 'tap' | 'entry', leadHome = LEAD_HOME): SpokenKey | null {
   const { open, dozing } = archesIn(save);
   if (somethingNew(open, doneIn(save))) return null;
-  // an arch dozing: the world before it to explore more (the explorer's key), on a tap and as she comes in
-  const doze = dozing.length > 0 ? dozeKey(dozing[0].before) : null;
-  if (doze) return doze;
+  // an arch dozing: the picture of the world before it waits, on a tap and as she comes in
+  if (dozing.length > 0) return DOZE_LINE;
   // the cauldron calls (finds enough for a potion): after a new world, Pip's meeting (he is new too: he speaks first)
   // and a dozing arch - the way first
   if (meetsPip(save, doneIn(save)('fairy'))) return why === 'tap' || leadHome ? 'hub_asleep' : null;
@@ -126,8 +125,8 @@ export function hubLeft(save: Save, why: 'tap' | 'entry', leadHome = LEAD_HOME):
   return why === 'tap' || leadHome ? 'hub_asleep' : null;
 }
 /**
- * A world ready for its next arch (the explorer's key, PLAY-36): its final reached and half of it explored
- * (src/game/explore.ts), or its final alone with the parents' free pass (`Save.freeArches`).
+ * A world ready for its next arch (../../game/arch.ts): its final reached and the picture of its easel set, or its final
+ * alone with the parents' free pass (`Save.freeArches`).
  */
 export const readyIn = (save: Save) => {
   const done = doneIn(save);
@@ -135,24 +134,18 @@ export const readyIn = (save: Save) => {
     if (!done(id)) return false;
     if (save.freeArches === true) return true;
     const w = knownWorlds().find((k) => k.id === id);
-    return !w || halfExplored(exploreOf(save, w));
+    return !w || !pictureLeft(save, w);
   };
 };
-/**
- * An arch kept open - none closes (the key came after saves that went on by the artifact alone): it woke before (the
- * hub's woke<shelf>, or its world's own word of waking, `HEARD_WAKE`), or its world was played (its part of the save).
- */
-export const keptIn = (save: Save) => {
-  const f = ((save.worlds.hub as Partial<WorldState> | undefined)?.flags ?? {}) as Record<string, unknown>;
-  return (shelf: number, id: string): boolean => f[woke(shelf)] === true || (id in HEARD_WAKE && f[HEARD_WAKE[id]] === true) || save.worlds[id] !== undefined;
-};
+/** An arch kept open - none closes (../../game/arch.ts `archKept`). */
+export const keptIn = (save: Save) => (shelf: number, id: string): boolean => archKept(save, shelf, id);
 /** The hub's arches for a save: where each open one leads (null: asleep or dozing) and the dozing ones. */
 export function archesIn(save: Save): { open: (string | null)[]; dozing: { shelf: number; before: string }[] } {
   const leadsTo = portalWorlds(knownWorlds()), open = openArches(leadsTo, readyIn(save), keptIn(save));
   return { open, dozing: dozingArches(leadsTo, open, doneIn(save)) };
 }
-/** The cat's word by an arch dozing on the world `before` (hub_doze_<world> of the hub's strings); null - it has none. */
-export const dozeKey = (before: string): SpokenKey | null => (`hub_doze_${before}` in strings.spoken ? `hub_doze_${before}` as SpokenKey : null);
+/** The cat's word by a dozing arch and in a hub with one: a picture waits to be set. */
+export const DOZE_LINE: SpokenKey = 'hub_picture';
 /**
  * The flag of the hub's part of the save that the sea's word of waking set before the arches woke (`HEARD_WAKE`); its
  * words of coming home have the flags every world's have (`worldWord`): sea_home, sea_after.
@@ -184,11 +177,7 @@ export function worldWord(ws: WorldState, save: Save, worlds: readonly (string |
   }
   return null;
 }
-/**
- * A world's own flag that already marks its arch awake (its word of waking said before the arches woke): the sea's
- * SEA_WORDS.wake. Set with the hub's woke<shelf> as the arch wakes, so either answers for the other.
- */
-export const HEARD_WAKE: Readonly<Record<string, string>> = { sea: SEA_WORDS.wake };
+export { HEARD_WAKE };
 /** The flag of the hub's part of the save that marks the tour done (the id of its item). */
 export const TOUR = 'toured';
 
@@ -493,7 +482,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const sleeping = portals.filter((p) => p.world === null), heard = new Set<number>();
   const home = portals[0];   // the arch of the first world: the fairies' (R9)
   // The cat leads to the next open arch whose world is not done yet (R10); none - back to the fairies' (LEAD_HOME).
-  // With an arch dozing (the explorer's key) - to the arch of the world to explore more, before going home.
+  // With an arch dozing - first of all to the arch of the world with the picture to set: that is the one thing left.
   const dozeGoal = dozing.length > 0 ? open.find((p) => p.world === dozing[0].before)?.at ?? null : null;
   // ... then, while the cauldron calls, to it
   // ... then to a ripe bed of the garden, then, while the cauldron calls, to it (the order of the cat's word, hubLeft)
@@ -507,7 +496,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     // its spring and autumn (not made yet: its summer shown) only the Tree's green crown
     buildHubSummer(scene, ground.block);
   }
-  const frameGoal = () => (wingsCall() ? cauldronAt : null) ?? open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
+  const frameGoal = () => dozeGoal ?? (wingsCall() ? cauldronAt : null) ?? open.find((p) => !done(p.world!))?.at ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
   return {
     frame: {
       spots: [...open.map((p): Spot => ({ pos: p.at, r: PORTAL_SPOT, label: 'open', on: () => true, run: () => { void travel(p.world!); } })),
@@ -563,8 +552,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         }
         if (!canMove || g.busy) return;
         const at = g.hero.root.position, shelf = sleepingToSpeakOf(at.x, at.z, sleeping, heard);
-        // a dozing arch (the world before it done, not explored enough): to explore that world more
-        if (shelf !== null) void g.speech.line(dozeKey(dozing.find((d) => d.shelf === shelf)?.before ?? '') ?? 'hub_sleeping', 'hint', 5000);
+        // a dozing arch (the world before it done, its picture not set)
+        if (shelf !== null) void g.speech.line(dozing.some((d) => d.shelf === shelf) ? DOZE_LINE : 'hub_sleeping', 'hint', 5000);
       },
       goal: frameGoal,
       animate: (_dt, time) => {

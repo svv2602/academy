@@ -20,11 +20,8 @@ const uk = { subtitle: 'Велике Дерево', hub_title: 'Велике Д�
   hub_garden_ripe: 'У саду щось достигло! Ходімо зберемо.', hub_garden_planted: 'Посадили! Завтра проросте.', hub_garden_all: 'Усе зібрала! Грядка посіється знову сама.',
   // the cat by a sleeping arch (./index.ts, portals.ts sleepingToSpeakOf)
   hub_sleeping: 'Цей світ ще спить. Він прокинеться згодом!',
-  // the cat by a dozing arch (the explorer's key, PLAY-36): the world before it done, not half explored (./index.ts dozeKey)
-  hub_doze_fairy: 'Арка ще дрімає — давай ще трохи дослідимо Королівство фей!',
-  hub_doze_forest: 'Арка ще дрімає — давай ще трохи дослідимо Зачарований ліс!',
-  hub_doze_sea: 'Арка ще дрімає — давай ще трохи дослідимо Підводне королівство!',
-  hub_doze_sweet: 'Арка ще дрімає — давай ще трохи дослідимо Солодку країну!',
+  // the cat by a dozing arch and in the hub with one: the picture of a world done waits (./index.ts DOZE_LINE)
+  hub_picture: 'Портал ще дрімає: нас чекає незакінчена картина!',
   // the cat as she takes a feather of the Great Tree's bird, the hub's find of the day (R38)
   hub_feather: 'Це перо птаха з Великого Дерева! Завтра тут знайдеться ще одне.',
   hub_tour: 'Це Велике Дерево! Світло Кристала вже тут. Але дивись: ще чотири гнізда порожні. Їхні світи поки сплять.',
@@ -63,7 +60,7 @@ const uk = { subtitle: 'Велике Дерево', hub_title: 'Велике Д�
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
 
-export const strings = { id: 'hub', table: { uk }, spoken: { hub_tour: 'joy', hub_feather: 'joy', hub_asleep: 'warm', hub_cauldron_call: 'joy', hub_garden_ripe: 'joy', hub_garden_planted: 'warm', hub_garden_all: 'joy', hub_sleeping: 'warm', hub_doze_fairy: 'warm', hub_doze_forest: 'warm', hub_doze_sea: 'warm', hub_doze_sweet: 'warm', hub_forest_wake: 'joy', hub_forest_home: 'joy', hub_forest_after: 'warm', hub_sea_wake: 'joy', hub_sea_home: 'joy', hub_sea_after: 'warm', hub_sweet_wake: 'joy', hub_sweet_home: 'joy', hub_sweet_after: 'warm', hub_pet_dance: 'joy', hub_sky_wake: 'joy', hub_sky_home: 'joy',
+export const strings = { id: 'hub', table: { uk }, spoken: { hub_tour: 'joy', hub_feather: 'joy', hub_asleep: 'warm', hub_cauldron_call: 'joy', hub_garden_ripe: 'joy', hub_garden_planted: 'warm', hub_garden_all: 'joy', hub_sleeping: 'warm', hub_picture: 'warm', hub_forest_wake: 'joy', hub_forest_home: 'joy', hub_forest_after: 'warm', hub_sea_wake: 'joy', hub_sea_home: 'joy', hub_sea_after: 'warm', hub_sweet_wake: 'joy', hub_sweet_home: 'joy', hub_sweet_after: 'warm', hub_pet_dance: 'joy', hub_sky_wake: 'joy', hub_sky_home: 'joy',
   hub_final_gather: 'joy', hub_final_bloom: 'joy', hub_queen_thanks: 'joy', hub_mudrena_thanks: 'joy', hub_bulk_thanks: 'joy', hub_tyanuchka_thanks: 'joy', hub_lazur_thanks: 'joy', hub_final_free: 'warm' } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

@@ -53,7 +53,6 @@ describe('a place of a world\'s potion', () => {
     expect(g.persist).toHaveBeenCalled();
     const e = exploreOf(save, { id: 'forest', shelf: 1, secrets: ['a', 'b'] } as ArtifactWorld);
     expect(e.potion).toEqual({ got: 1, of: 1 });
-    expect(e.need).toBe(Math.ceil((2 + 4) * 0.5));      // without the place and the ask
   });
 
   it('the cat\'s word waits for a quiet moment as long as she is at the place: asked once while it waits, told only when said, asked again when it left unsaid', () => {

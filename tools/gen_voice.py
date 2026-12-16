@@ -125,11 +125,6 @@ MOOD = {'warm': ' Тепло і лагідно.', 'joy': ' Радісно і з�
 SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?',
           # «надку́сані», not «ненакусані» (the customer's ear, 2026-12-07): the stress mark on its third syllable
           'sweet_fence_try': 'Спробуй скласти надку\u0301сані планки разом.',
-          # «А́рка», not «аркА» (the customer's ear, 2026-11-28): the stress mark on its first syllable
-          'hub_doze_fairy': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Королівство фей!',
-          'hub_doze_forest': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Зачарований ліс!',
-          'hub_doze_sea': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Підводне королівство!',
-          'hub_doze_sweet': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Солодку країну!',
           # «Ось підказка. Прочитай її.» (LEARN-33): read as two sentences it had long pauses between its words (the
           # customer's ear, 2026-12-01: 0.8 s between the sentences, 4.3 s in all) - a comma keeps the two in one breath
           'lh_read': 'Ось підказка, прочитай її.',

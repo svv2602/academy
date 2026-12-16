@@ -10,5 +10,6 @@ export const SKY_INFO: WorldInfo = {
   folk: { lazur: 1, gromykhalo: 1, mertsal: 2, veterok: 2, chirika: 1 },
   id: 'sky', shelf: 4, secrets: ['sky_chest', 'rainbow_slide', 'cloud_shapes', 'dragon_nest'],   // ./secrets.ts SKY_SECRETS
   // ./collect.ts COLLECT: its kinds and how many (src/worlds/meta.test.ts holds them equal)
-  collect: { items: [...Array(6).fill({ kind: 'cloudlet' }), ...Array(6).fill({ kind: 'balloon' }), ...Array(6).fill({ kind: 'piece' })] },
+  collect: { items: [...Array(6).fill({ kind: 'cloudlet' }), ...Array(6).fill({ kind: 'balloon' }), ...Array(6).fill({ kind: 'piece' })],
+    picture: { image: 'story/sky/w5_intro_3', cols: 3, rows: 2 } },
 };

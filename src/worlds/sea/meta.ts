@@ -11,5 +11,6 @@ export const SEA_INFO: WorldInfo = {
   folk: { khvylia: 1, bulk: 2, pantsyr: 2, kleshnya: 1, iskorka: 1 },
   id: 'sea', shelf: 2, secrets: ['ship_chest', 'bubble_lift', 'echo_shells', 'whale', 'sea_grotto'],   // ./secrets.ts SEA_SECRETS (src/worlds/meta.test.ts holds them equal)
   // the kinds of the finds of ./collect.ts COLLECT, in its order (src/worlds/meta.test.ts holds them equal)
-  collect: { items: [...Array(6).fill({ kind: 'shell' }), ...Array(6).fill({ kind: 'coral' }), ...Array(9).fill({ kind: 'piece' })] },
+  collect: { items: [...Array(6).fill({ kind: 'shell' }), ...Array(6).fill({ kind: 'coral' }), ...Array(9).fill({ kind: 'piece' })],
+    picture: { image: 'story/sea/w3_intro_3', cols: 3, rows: 3 } },
 };

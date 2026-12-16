@@ -10,7 +10,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../../core/save';
 import { knowWorlds, knownWorlds, type ArtifactWorld } from '../../game/artifacts';
-import { fillExplore } from '../../game/explore';
 import { addToStash } from '../../game/stash';
 import { hubLeft } from './index';
 import { CALL, callGeometry, paintCall } from './cauldron-look';
@@ -19,7 +18,7 @@ import { strings } from './strings';
 const before = knownWorlds();
 afterEach(() => knowWorlds(before));
 const part = (final: boolean) => ({ quests: {}, final, starsTaken: [], flags: {}, pos: null });
-const cones = { items: Array(6).fill({ kind: 'cone' }) };
+const cones = { items: [...Array(6).fill({ kind: 'cone' }), ...Array(6).fill({ kind: 'piece' })] };
 const WORLDS: ArtifactWorld[] = [{ id: 'fairy', shelf: 0, secrets: ['f1', 'f2'], collect: cones }, { id: 'forest', shelf: 1, secrets: ['g1'] }, { id: 'hub' }];
 const jumpFinds = (s: Save) => { addToStash(s, 'cone', 3); addToStash(s, 'butterfly', 1); };
 
@@ -29,8 +28,8 @@ describe('the cat\'s word as she comes in to the hub (hubLeft)', () => {
     const s = defaultSave(); s.worlds.fairy = part(false) as never; jumpFinds(s); s.pip.met = true;
     expect(hubLeft(s, 'entry')).toBeNull();                 // the fairies not done: something new - the shared words
     s.worlds.fairy = part(true) as never;
-    expect(hubLeft(s, 'entry')).toBe('hub_doze_fairy');     // the forest's arch dozing: the way first
-    fillExplore(s, WORLDS[0], 0.5); s.worlds.forest = part(true) as never;
+    expect(hubLeft(s, 'entry')).toBe('hub_picture');     // the forest's arch dozing: the way first
+    s.worlds.fairy!.flags.easel = true; s.worlds.forest = part(true) as never;
     expect(hubLeft(s, 'entry')).toBe('hub_cauldron_call');
     expect(hubLeft(s, 'tap')).toBe('hub_cauldron_call');
     s.english = true; s.pip.met = false;                    // Pip to meet: he is new, the cauldron waits
