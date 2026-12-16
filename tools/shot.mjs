@@ -3461,7 +3461,7 @@ async (ids) => {
       }
       if (CHAIN_VOICE !== 1) {      // the voice at its own speed again: every clip played in the chains is back at the game's speed (1.15 and 1)
         const back = await g(() => window.__chainVoice?.() ?? []);
-        if (!back.length) errors.push('the chains of the block heroine played no clip: the speed of the voice went unchecked');
+        if (!back.length) { if (quests.some((x) => plays(x.id))) errors.push('the chains of the block heroine played no clip: the speed of the voice went unchecked'); }   // a piece without chains (--only heroine, shop) has none to check
         else if (back.some(([d, r]) => r !== (d || 1))) errors.push(`the voice after the chains is not at the game's speed: ${JSON.stringify(back.filter(([d, r]) => r !== (d || 1)).slice(0, 3))}`);
         else if (!back.some(([d]) => d > 1)) errors.push('no clip of the chains had the speed of the game (VOICE_RATE): the check of the voice speed after them went unchecked');
       }
