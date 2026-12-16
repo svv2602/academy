@@ -76,6 +76,32 @@ export function run(c: Course, p: Spot, v: { a: number; d: number }, dt: number)
   return { to: { a, d }, through };
 }
 
+/**
+ * The target a press stands for: `xs` are the screen columns (px) of the three targets, `x` where she pressed. The nearest
+ * column wins, generously - anywhere within 0.6 of the spacing of two targets, so a thumb that is a little off the arch still
+ * means the arch; a press far out to the side (further than that) means no target, only a stick.
+ */
+export function pickTarget(xs: readonly number[], x: number): number {
+  let gap = Infinity;
+  for (let i = 1; i < xs.length; i++) gap = Math.min(gap, Math.abs(xs[i] - xs[i - 1]));
+  if (!Number.isFinite(gap) || gap < 40) gap = 40;
+  let best = -1, bd = Infinity;
+  xs.forEach((cx, i) => { const d = Math.abs(cx - x); if (d < bd) { bd = d; best = i; } });
+  return bd <= gap * 0.6 ? best : -1;
+}
+
+/**
+ * Her own way to the target `i` she was shown by a press (no finger moves her): a run goes diagonally to the opening and
+ * through the row (the row's hold slides her in); a drift or a hop only steers across - the flow, or the dwell, does the rest.
+ * m/s in arena axes, never more than the step to the middle (she does not overshoot and shake).
+ */
+export function goalVelocity(c: Course, p: Spot, i: number, dt: number): { a: number; d: number } {
+  const mid = centres(c)[i], da = mid - p.a, step = Math.max(dt, 1e-6);
+  if (c.way !== 'run') return { a: Math.max(-c.speed, Math.min(c.speed, da / step)), d: 0 };
+  const dd = c.rowD + 0.4 - p.d, len = Math.hypot(da, dd), k = len < 1e-6 ? 0 : Math.min(c.speed, len / step) / len;
+  return { a: da * k, d: dd * k };
+}
+
 /** The state of a drift between steps: the target she has stayed in, for how long, and the one she is carried through. */
 export interface Drift { at: number; held: number; chosen: number; hopT: number; fromA: number }
 export const freshDrift = (): Drift => ({ at: -1, held: 0, chosen: -1, hopT: 0, fromA: 0 });

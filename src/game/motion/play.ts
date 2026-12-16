@@ -25,7 +25,7 @@ import { hintOf } from '../taskviews/flow';
 import type { TaskResult } from '../taskviews/panel';
 import { taskCore, type TaskCore } from '../worldtasks/core';
 import { el, hideAnswers, showClose } from '../../ui/ui';
-import { centres, drift, holdsHeroAfterEnd, hop, freshDrift, run, subSteps, toArena, toWorld, type Course, type Spot } from './course';
+import { centres, drift, goalVelocity, holdsHeroAfterEnd, hop, freshDrift, pickTarget, run, subSteps, toArena, toWorld, type Course, type Spot } from './course';
 import { slipOf, targetNumbers } from './numbers';
 
 /** One target of the row, as the world draws it. */
@@ -75,7 +75,7 @@ export interface MotionCtx { g: Game; scope: WorldScope; course: Course; pos(): 
 
 export interface MotionHost { readonly g: Game; readonly ws: WorldState }
 
-export interface MotionState { phase: string; wrong: number; numbers: number[]; right: number; tried: boolean[]; at: Spot; lit: boolean; rung: number; keys: string[]; spring: number; chosen?: number; held?: number }
+export interface MotionState { phase: string; wrong: number; numbers: number[]; right: number; tried: boolean[]; at: Spot; lit: boolean; rung: number; keys: string[]; spring: number; chosen?: number; held?: number; goal?: number }
 
 const KEYS: Record<string, [number, number]> = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 const IDLE_S = 6;
@@ -115,6 +115,8 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
 
     let lit = false, t = 0, standStill = 0, spring = -1, from: Spot = { a: 0, d: 0 }, pos: Spot = { a: c.startA ?? 0, d: c.startD }, hintAt = -1, closed = false;
     let sr = 0, sf = 0, x0: number | null = null, y0 = 0;
+    /** The target she was sent to by a press on it (-1: none); a finger that leads, a key or a wrong target takes it back. */
+    let goal = -1;
     const flow = freshDrift();
     const keys = new Set<string>();
     const core: TaskCore = taskCore(scope, hooks, hintOf(spec.hint, () => { lit = true; }, {}), (solved) => finish(solved));
@@ -154,17 +156,22 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     const stick = (e: PointerEvent) => {
       if (x0 === null) return;
       sr = Math.max(-1, Math.min(1, (e.clientX - x0) / 55)); sf = Math.max(-1, Math.min(1, -(e.clientY - y0) / 55));
+      if (goal >= 0 && Math.hypot(e.clientX - x0, e.clientY - y0) > 14) goal = -1;     // she leads with the finger: the stick, as before
     };
+    /** Where the targets stand on the screen across (px): a press near one means it. */
+    const columns = () => centres(c).map((a) => { return (at({ a, d: c.rowD }).project(g.camera).x + 1) / 2 * window.innerWidth; });
     const onDown = (e: PointerEvent) => {
       const tg = e.target as HTMLElement | null;
       if (tg?.closest?.(`#${card.id}`) || tg?.closest?.('#answersClose')) return;
       e.preventDefault(); e.stopPropagation(); x0 = e.clientX; y0 = e.clientY; sr = sf = 0;
+      const i = pickTarget(columns(), e.clientX);
+      goal = i >= 0 && !tried[i] ? i : -1;
     };
     const onUp = () => { x0 = null; sr = sf = 0; };
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') { if (e.type === 'keydown') { e.preventDefault(); e.stopPropagation(); core.close(); } return; }
       if (!KEYS[e.code]) return;
-      if (e.type === 'keydown') keys.add(e.code); else keys.delete(e.code);
+      if (e.type === 'keydown') { keys.add(e.code); goal = -1; } else keys.delete(e.code);
       e.preventDefault(); e.stopPropagation();
     };
     stops.push(
@@ -188,7 +195,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
     const wrongTarget = (i: number) => {
       if (tried[i]) return;
       tried[i] = true; targets[i].wrong(); lastWrong = i;
-      spring = 0; from = { ...pos };
+      spring = 0; from = { ...pos }; goal = -1;
       flow.at = -1; flow.held = 0; flow.chosen = -1; flow.hopT = 0;
       void core.mistake();
     };
@@ -210,7 +217,8 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
         if (u >= 1) { spring = -1; arc = null; }
         view.pose(g, { moving: false, springing: true, waiting: false, hopping: !!c.hop });
       } else {
-        const v = velocity();
+        if (goal >= 0 && tried[goal]) goal = -1;
+        const v = goal >= 0 ? goalVelocity(c, pos, goal, dt) : velocity();
         let s: { to: Spot; through: number };
         if (c.way === 'drift') {
           s = drift(c, pos, Math.max(-1, Math.min(1, v.a / c.speed)), dt, flow, tried);
@@ -267,7 +275,7 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
 
     live = {
       update: step,
-      state: () => ({ phase: core.phase, wrong: core.wrongs, numbers: [...numbers], right, tried: [...tried], at: { ...pos }, lit, rung: core.rung, keys: [...keys], spring, chosen: flow.chosen, held: flow.held }),
+      state: () => ({ phase: core.phase, wrong: core.wrongs, numbers: [...numbers], right, tried: [...tried], at: { ...pos }, lit, rung: core.rung, keys: [...keys], spring, chosen: flow.chosen, held: flow.held, goal }),
       solve: () => solved(),
       wrong: () => { const i = [0, 1, 2].find((k) => k !== right && !tried[k]); if (i === undefined) return false; wrongTarget(i); return true; },
       close: () => core.close(),
@@ -291,6 +299,8 @@ export function createMotion({ g, ws }: MotionHost, scope: WorldScope, view: Mot
       centre: (i: number) => centres(c)[i],
       /** How she moves in this game: `run` (forward and across), `drift` or `hop` (across only). */
       way: c.way,
+      /** Where target `i` stands on the screen (px, across): a touch of the walkthrough lands there. */
+      screen: (i: number) => { const w = at({ a: centres(c)[i], d: c.rowD }); const p = w.clone().setY(w.y + 1).project(g.camera); return { x: (p.x + 1) / 2 * window.innerWidth, y: (1 - p.y) / 2 * window.innerHeight }; },
       here: () => { const p = g.hero.root.position; return toArena(c, p.x, p.z); },
     },
   };

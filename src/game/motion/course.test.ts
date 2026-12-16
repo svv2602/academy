@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_STEP, centres, drift, freshDrift, hop, run, subSteps, targetOf, toArena, toWorld, type Course } from './course';
+import { MAX_STEP, centres, drift, freshDrift, goalVelocity, hop, pickTarget, run, subSteps, targetOf, toArena, toWorld, type Course } from './course';
 
 const base: Course = { x: 10, z: -4, yaw: 0, way: 'drift', rowD: 12, gap: 3.4, open: 2.4, startD: 0, boundA: 6, backD: -1, fwdD: 14, speed: 3, hold: 0.3, springTo: 7, springS: 0.6, flow: 2.4, waitD: 2.4, dwellS: 0.8 };
 
@@ -132,5 +132,36 @@ describe('a frame of a slow phone (1.5 to 8 s) cut into steps', () => {
       for (const f of frames(dt, Math.ceil(12 / dt))) for (const h of subSteps(f)) { if (through >= 0) break; const r = hop(hopC, p, 0, h, st); p = r.to; through = r.through; }
       expect(through, `dt ${dt}`).toBe(1);
     }
+  });
+});
+
+describe('a press on a target sends her there by herself', () => {
+  it('picks the nearest column, generously, and nothing for a press far out to the side', () => {
+    const xs = [200, 400, 600];
+    expect(pickTarget(xs, 410)).toBe(1);
+    expect(pickTarget(xs, 520)).toBe(2);          // between two: the nearer
+    expect(pickTarget(xs, 130)).toBe(0);          // a thumb off the outer one
+    expect(pickTarget(xs, 20)).toBe(-1);
+    expect(pickTarget(xs, 790)).toBe(-1);
+  });
+
+  for (const way of ['run', 'drift', 'hop'] as const) {
+    for (const i of [0, 1, 2]) {
+      it(`${way}: with no stick at all she gets through target ${i}`, () => {
+        const c: Course = { ...base, way, hop: { s: 0.7, h: 1 }, startA: way === 'run' ? 0 : 1.2 };
+        let p = { a: c.startA ?? 0, d: c.startD }; const st = freshDrift(); let through = -1;
+        for (let k = 0; k < 4000 && through < 0; k++) {
+          const v = goalVelocity(c, p, i, 0.05);
+          const s = way === 'run' ? run(c, p, v, 0.05) : way === 'drift' ? drift(c, p, v.a / c.speed, 0.05, st) : hop(c, p, v.a / c.speed, 0.05, st);
+          p = s.to; through = s.through;
+        }
+        expect(through).toBe(i);
+      });
+    }
+  }
+
+  it('she does not overshoot the middle and shake: the last step is the distance left', () => {
+    const v = goalVelocity({ ...base, way: 'drift' }, { a: 0.01, d: 0 }, 1, 0.05);
+    expect(Math.abs(v.a * 0.05)).toBeLessThanOrEqual(0.01 + 1e-9);
   });
 });

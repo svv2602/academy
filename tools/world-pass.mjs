@@ -2974,6 +2974,12 @@ export async function playWorld(h, o = {}) {
           };
           await startGame('to leave');
           const way = await g((k) => window.__game[k].way, lever);
+          // the keys still lead her (a run goes ahead with the up arrow, a drift or a hop across with the side arrows)
+          const at0 = await g((k) => ({ ...window.__game[k].state().at }), lever);
+          const keyToMove = way === 'run' ? 'ArrowUp' : 'ArrowLeft';
+          await page.keyboard.down(keyToMove); await gameSeconds(0.6); await page.keyboard.up(keyToMove);
+          const at1 = await g((k) => ({ ...window.__game[k].state().at }), lever);
+          if (Math.hypot(at1.a - at0.a, at1.d - at0.d) < 0.3) fail(`the game of motion (${lever}, ${way}): the key ${keyToMove} did not move her: ${JSON.stringify(at0)} -> ${JSON.stringify(at1)}`);
           await page.keyboard.press('Escape');
           if (!(await gameUntil((k) => window.__game[k].state() === null && !window.__game.busy, lever, REACTS * 3))) fail('the game of motion: the cross did not close the game');
           const left = await g(([w, id]) => ({ stars: window.__game.save.stars, solved: (window.__game.save.worlds[w].mystery?.solved ?? []).includes(id) }), [worldId, gs.id]);
@@ -2981,21 +2987,24 @@ export async function playWorld(h, o = {}) {
           await startGame('to win');
           let won = false;
           const gameFrom = await g(() => window.__game?.frames?.count() ?? null).catch(() => null);
-          if (way === 'run') await page.keyboard.down('ArrowUp');
+          // a press on the right target sends her there by herself, as a child's thumb does (no stick, no keys): the touch is held to the end
+          const spot = await g(([k]) => { const st = window.__game[k].state(); return st ? window.__game[k].screen(st.right) : null; }, [lever]);
+          if (!spot) fail(`the game of motion (${lever}): the game was gone before the touch`);
+          await page.mouse.move(spot.x, spot.y); await page.mouse.down();
           try {
+            const goal = await g((k) => window.__game[k].state()?.goal, lever);
+            const right = await g((k) => window.__game[k].state()?.right, lever);
+            if (goal !== right) fail(`the game of motion (${lever}, ${way}): a press on the right target did not send her to it (goal ${goal}, right ${right})`);
             for (let i = 0; i < 240 && !won; i++) {
-              const t = await g((k) => { const st = window.__game[k].state(); return st ? { a: st.at.a, goal: window.__game[k].centre(st.right) } : null; }, lever);
-              if (!t) { won = true; break; }
-              const dir = Math.abs(t.a - t.goal) < 0.25 ? null : t.a < t.goal ? 'ArrowLeft' : 'ArrowRight';
-              if (dir) { await page.keyboard.down(dir); await gameSeconds(0.12); await page.keyboard.up(dir); } else await gameSeconds(0.12);
+              if (!(await g((k) => window.__game[k].state() !== null, lever))) won = true; else await gameSeconds(0.25);
             }
-          } finally { if (way === 'run') await page.keyboard.up('ArrowUp'); }
-          if (!won) fail(`the game of motion (${lever}, ${way}): she played 240 steps with the keys and it did not end`);
+          } finally { await page.mouse.up(); }
+          if (!won) fail(`the game of motion (${lever}, ${way}): the press on the target ran 60 s of the game and it did not end`);
           if (!(await gameUntil(([w, id]) => (window.__game.save.worlds[w].mystery?.solved ?? []).includes(id) && !window.__game.busy, [worldId, gs.id], REACTS * 4))) fail('the game of motion: the won star is not kept and the controls are not back');
           if (gameFrom !== null) { const st = await g((f) => window.__game.frames.since(f), gameFrom).catch(() => null); if (st?.n) console.log(`jank in the game "${lever}" of the green star: ${st.over} of ${st.n} frames over 60 ms, longest ${st.longest} ms, median ${st.median} ms`); }
           const gain = (await g(() => window.__game.save.stars)) - had;
           if (gain < 10) fail(`the game of motion: a green star won paid ${gain} stars, 10 expected`);
-          played = `game "${lever}" (${way}): the cross gave her back, the star stayed; played with the keys to the end, +${gain}`;
+          played = `game "${lever}" (${way}): the cross gave her back, the star stayed; a press on the right target took her there by herself, +${gain}`;
         }
         await g(() => window.__game.mystery.day('2030-01-02'));
         if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.day === '2030-01-02' && window.__game.mystery.unsolved().length === 5, worldId, REACTS))) fail('the mysterious stars: the next day did not bring its stars');
