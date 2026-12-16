@@ -10,6 +10,7 @@ export const BYE = ['mom_bye_supper', 'dad_bye_trip', 'mom_bye_care', 'dad_bye_w
 export type FamilyKey =
   | (typeof HELLO)[number] | (typeof BYE)[number]
   | 'mom_praise_help' | 'mom_praise_find' | 'mom_praise_stars' | 'dad_praise_crop' | 'dad_praise_task' | 'dad_praise_tried' | 'mom_praise_mistake'
+  | 'mom_praise_again' | 'dad_praise_again' | 'mom_great_world' | 'dad_great_world' | 'mom_great_picture' | 'dad_great_picture'
   | 'mom_board_wait' | 'dad_board_done' | 'mom_board_play'
   | 'dad_go_fairy' | 'dad_go_forest' | 'mom_go_sea' | 'mom_go_sweet' | 'dad_go_sky' | 'mom_go_cat'
   | 'dad_water' | 'mom_tea' | 'dad_fence'
@@ -22,20 +23,28 @@ export type Who = 'mom' | 'dad';
 export const FRIENDS = [{ id: 'mom', emoji: '👩' }, { id: 'dad', emoji: '👨' }] as const;
 export const whoOf = (key: FamilyKey): Who => (key.startsWith('mom_') ? 'mom' : 'dad');
 
+/** The praises of a deed, the rarer the deed the sooner it is named; a task not got at once is praised for the trying. */
+const PRAISE: readonly [keyof FamilyDeeds, FamilyKey][] = [
+  ['help', 'mom_praise_help'], ['find', 'mom_praise_find'], ['crop', 'dad_praise_crop'], ['many', 'mom_praise_stars'],
+  ['mistake', 'mom_praise_mistake'], ['busy', 'dad_praise_tried'], ['task', 'dad_praise_task'],
+];
+
+/** Mum and dad take turns: the one who did not praise last. */
+export const praiser = (last: Who | undefined): Who => (last === 'mom' ? 'dad' : 'mom');
+
 /**
- * The praise of the day's first coming home: one deed, never a count and never a comparison. The rarer the deed, the
- * sooner it is named; a task not got at once is praised for the trying. Null - nothing done yet today.
+ * One praise as she comes home - never a count and never a comparison. The first of the day names a deed `who` has a
+ * line for; with none of theirs, and at every later coming with something new, they ask for the news. Null - nothing new.
  */
-export function praiseOf(d: FamilyDeeds): FamilyKey | null {
-  if (d.help) return 'mom_praise_help';
-  if (d.find) return 'mom_praise_find';
-  if (d.crop) return 'dad_praise_crop';
-  if (d.many) return 'mom_praise_stars';
-  if (d.mistake) return 'mom_praise_mistake';
-  if (d.busy) return 'dad_praise_tried';
-  if (d.task) return 'dad_praise_task';
-  return null;
+export function praiseOf(d: FamilyDeeds, who: Who, first: boolean): FamilyKey | null {
+  const done = PRAISE.filter(([deed]) => d[deed]);
+  if (!done.length) return null;
+  return (first ? done.find(([, key]) => whoOf(key) === who)?.[1] : undefined) ?? `${who}_praise_again`;
 }
+
+/** A world passed or a picture put together (src/game/family-day.ts `greatDeeds`): both speak of it, mum first. */
+export const greatLines = (id: string): FamilyKey[] =>
+  (id.startsWith('world:') ? ['mom_great_world', 'dad_great_world'] : ['mom_great_picture', 'dad_great_picture']);
 
 /** The board's homework: a reminder while it waits, praise once it is done; none while the board has nothing to give. */
 export function boardLine(board: 'none' | 'waits' | 'done', turn: number): FamilyKey | null {

@@ -12,7 +12,7 @@ import type { Save } from '../core/save';
 import { check, hasScene, markShown, noteDay, unshown, type AchContext, type AchievementId, type WorldFacts } from './achievements';
 import type { WorldEntry } from './context';
 import { breakStop } from './session';
-import { markFamilyDay } from './family-day';
+import { markFamilyDay, noteGreat } from './family-day';
 import { dayKey } from './playtime';
 import type { SkillId } from './skills';
 import type { WorldDef } from './world';
@@ -92,7 +92,8 @@ export async function atPlay(g: StopHost | null = host): Promise<void> {
   if (!g) return;
   const newDay = noteDay(g.save);
   // the counts the day begins with: what she does from here on is praised at home (./family-day.ts)
-  if (markFamilyDay(g.save, dayKey(new Date())) || newDay) g.persist();
+  const marked = markFamilyDay(g.save, dayKey(new Date())), great = noteGreat(g.save);
+  if (marked || great || newDay) g.persist();
   try { await stopPoint('play', g); } finally { played.n++; }
 }
 /** The stop points of "Play" over (a scene shown or not): the walkthrough waits for it before it taps (__game.ach.plays). */

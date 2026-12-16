@@ -2249,6 +2249,16 @@
   "tp": -1.54,
   "sha256": "fcf2d0caad8d3b8c81238e2e688946bf34b2dd4a54b61cdf9919c7215d5a167d"
  },
+ "worlds-data/glade/voice/glade/dad_great_picture@Umbriel.mp3": {
+  "lufs": -17.99,
+  "tp": -2.45,
+  "sha256": "283287148896ac37c88bd094a7af2fbb7f3f4fb47b9603fb29585cfe188d5ffc"
+ },
+ "worlds-data/glade/voice/glade/dad_great_world@Umbriel.mp3": {
+  "lufs": -17.99,
+  "tp": -2.82,
+  "sha256": "d5f43efd54b07792e923830de6ef1370c0b6e76bc4b4347074c6d405b592dc0b"
+ },
  "worlds-data/glade/voice/glade/dad_hello_1@Umbriel.mp3": {
   "lufs": -17.97,
   "tp": -5.08,
@@ -2258,6 +2268,11 @@
   "lufs": -17.95,
   "tp": -4.1,
   "sha256": "002a9b89a519048f377a74a7386274e8111d5601d833885f2fc7d836ff0948ff"
+ },
+ "worlds-data/glade/voice/glade/dad_praise_again@Umbriel.mp3": {
+  "lufs": -18.28,
+  "tp": -3.77,
+  "sha256": "c91eaf7c92ed2e9bc8834a4862d4c7133c5c116a0e3446ba5f8695b33b765be0"
  },
  "worlds-data/glade/voice/glade/dad_praise_crop@Umbriel.mp3": {
   "lufs": -17.84,
@@ -2519,6 +2534,16 @@
   "tp": -3.22,
   "sha256": "f4d3b6fddbac2b841c20fad4b07ee8de82d07b39f7b126a57bc1ea2c774f70e5"
  },
+ "worlds-data/glade/voice/glade/mom_great_picture@Callirrhoe.mp3": {
+  "lufs": -17.98,
+  "tp": -3.23,
+  "sha256": "a1334312633547ea7449bffae615043a601e25b1c2d166dba7deadea636cf65e"
+ },
+ "worlds-data/glade/voice/glade/mom_great_world@Callirrhoe.mp3": {
+  "lufs": -17.93,
+  "tp": -2.03,
+  "sha256": "4e8a5e46116e9dcda3b399f151b8c7529818fb7502046adbf30b0d8d3494d876"
+ },
  "worlds-data/glade/voice/glade/mom_hello_1@Callirrhoe.mp3": {
   "lufs": -18.01,
   "tp": -4.31,
@@ -2528,6 +2553,11 @@
   "lufs": -17.96,
   "tp": -2.77,
   "sha256": "6587b6be26e93cb2ad31e3d4be0d00101945fa3a1576d419b2a61d4a798b0946"
+ },
+ "worlds-data/glade/voice/glade/mom_praise_again@Callirrhoe.mp3": {
+  "lufs": -17.98,
+  "tp": -4.32,
+  "sha256": "1e6df18911c0cd28e14fd4ec93a680977a714a67baa3fcc91df6d2be3f16d21a"
  },
  "worlds-data/glade/voice/glade/mom_praise_find@Callirrhoe.mp3": {
   "lufs": -18.0,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { noteGreat } from './family-day';
 import { introWaits } from './intro-wait';
 import { tint } from '../core/assets';
 import { beginTask, endTask, say, sfx } from '../core/audio';
@@ -271,7 +272,7 @@ export function createGame(o: {
   const cam: Cam = { yaw: 0, pitch: 0.36, dist: tuning.camDist, target: new THREE.Vector3(), focus: null };
   cam.target.copy(hero.root.position);
 
-  const persist = () => { part.ws.pos = [hero.root.position.x, hero.root.position.z]; storeSave(save); };
+  const persist = () => { part.ws.pos = [hero.root.position.x, hero.root.position.z]; noteGreat(save); storeSave(save); };
   // A task of the entry `mine`. Once its world is left it opens nothing, and one that was open at that moment does
   // not end the silence the change of world keeps (src/game/travel.ts).
   const live = (mine: number) => !between && mine === visit;

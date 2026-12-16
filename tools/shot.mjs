@@ -11087,7 +11087,7 @@ async (ids) => {
             const s = __game.save;
             s.played = true; s.lastWorld = 'sea';
             s.worlds.sea = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
-            delete s.home; delete s.family; s.gift = '2000-01-01';
+            delete s.home; delete s.family; delete s.familyLog; s.gift = '2000-01-01';
             localStorage.setItem('amw-save', JSON.stringify(s));
           });
           await page.goto(morning); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
@@ -11123,7 +11123,23 @@ async (ids) => {
           if (supper.join(' ') !== 'dad_supper_how mom_praise_stars') fail(`supper said ${JSON.stringify(supper)}`);
           if (!(await g(() => JSON.parse(localStorage.getItem('amw-save') ?? '{}').family?.praised))) fail('the praise given is not stored');
           await calm(); await shot('family-supper');
-          told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars`;
+          // out and in again with a new deed: dad's turn, no supper a second time; then a world passed - both speak, mum first
+          const again = async (deed, lines, what) => {
+            await g(() => { __game.teleport(0, 6); });
+            await gameFor(() => __game.family.state().mode === 'yard', null, 20).catch(async () => fail(`${what}: she is not in the yard: ${JSON.stringify(await home())}`));
+            const n = (await home()).said.filter((k) => !/_(hello|bye)_|_supper_/.test(k)).length;
+            await g(deed);
+            await g(() => { __game.teleport(0, -147.5); });
+            await gameFor(() => __game.family.state().mode !== 'yard', null, 20).catch(async () => fail(`${what}: she is not in the room: ${JSON.stringify(await home())}`));
+            if (!(await gameUntil(() => __game.family.state().waiting.length === 0 && !__game.speaking, null, 90))) fail(`${what}: the lines were not all said: ${JSON.stringify(await home())}`);
+            const at = await home(), got = at.said.filter((k) => !/_(hello|bye)_|_supper_/.test(k)).slice(n);
+            if (got.join(' ') !== lines || at.mode !== 'rest') fail(`${what}: said ${JSON.stringify(got)} in "${at.mode}", "${lines}" in "rest" expected`);
+          };
+          await again(() => { __game.save.family.star -= 5; }, 'dad_praise_again', 'a second coming home with a new deed');
+          await again(() => {}, '', 'a coming home with nothing new');
+          await again(() => { __game.save.worlds.sea.final = true; }, 'mom_great_world dad_great_world', 'the sea passed');
+          if (await g(() => __game.save.familyLog.due)) fail('the great deed stays due after both have spoken');
+          told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars, dad's "again", nothing for nothing, both for the sea passed`;
         } finally {
           await g((w) => {
             const s = __game.save, o = JSON.parse(w);

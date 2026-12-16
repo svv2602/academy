@@ -7983,6 +7983,54 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
+ "glade/mom_praise_again@Callirrhoe": {
+  "text": "Знову з гарними новинами? Розповідай!",
+  "heard": "Знову з гарними новинами? Розповідай!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_praise_again@Umbriel": {
+  "text": "Ого, ти й ще щось встигла! Молодчинка!",
+  "heard": "Ого, ти іще щось встигла! Молодчинка!",
+  "score": 0.957,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_great_world@Callirrhoe": {
+  "text": "Ти допомогла всім у цьому світі! Яке в тебе добре серце.",
+  "heard": "Ти допомогла всім у цьому світі! Яке в тебе добре серце!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_great_world@Umbriel": {
+  "text": "Цілий світ врятувала! Оце так мандрівниця!",
+  "heard": "Цілий світ врятувала, оце так мандрівниця!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/mom_great_picture@Callirrhoe": {
+  "text": "Яка краса! Ти зібрала всю картину до останнього шматочка.",
+  "heard": "Яка краса! Ти зібрала всю картину до останнього шматочка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Callirrhoe",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/dad_great_picture@Umbriel": {
+  "text": "Картину складено! Я б і сам так не зміг.",
+  "heard": "Картину складено. Я б і сам так не зміг.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Umbriel",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
  "explore_picture": {
   "text": "Лишилася незакінчена справа: склади картину — і прокинеться новий портал!",
   "heard": "Лишилася незакінчена справа. Склади картину, і прокинеться новий портал.",

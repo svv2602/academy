@@ -241,7 +241,13 @@ export interface Save {
    * The home of her family on the glade (src/game/family-day.ts): the counts as the day began, to praise what she did
    * since, and what was said that day. Absent until the first day with it; a damaged one is dropped (no new version).
    */
-  family?: { day: string; star: number; crops: number; finds: number; steps: number; praised?: true; board?: true };
+  family?: { day: string; star: number; crops: number; finds: number; steps: number; n?: number; ok?: number; praised?: true; board?: true };
+  /**
+   * What mum and dad remember beyond a day (src/game/family-day.ts): the great deeds already counted (`seen`: a world
+   * passed, a picture put together), the newest of them not yet praised (`due`) and who praised last. Absent until the
+   * first day with it - what was done before is then counted and never praised; a damaged one is dropped (no new version).
+   */
+  familyLog?: { seen: string[]; due?: string; last?: 'mom' | 'dad' };
   /**
    * The last day that began at home (src/game/home-day.ts): the journey to go on in from the door, whether mum and dad
    * have greeted her that morning, and whether it was the first day of the game. Optional, no new version.
@@ -988,6 +994,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.amulet !== undefined) { if (s.amulet === true) out.amulet = true; else delete out.amulet; }
   if (s.homework !== undefined) out.homework = homeworkOf(s.homework);
   if (s.family !== undefined) { const f = familyOf(s.family); if (f) out.family = f; else delete out.family; }
+  if (s.familyLog !== undefined) { const f = familyLogOf(s.familyLog); if (f) out.familyLog = f; else delete out.familyLog; }
   if (s.home !== undefined) { const h = homeOf(s.home); if (h) out.home = h; else delete out.home; }
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
@@ -1043,8 +1050,19 @@ export function familyOf(v: unknown): Save['family'] {
   if (!isObject(v) || typeof v.day !== 'string' || !DAY.test(v.day)) return undefined;
   const n = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
   const out: NonNullable<Save['family']> = { day: v.day, star: n(v.star), crops: n(v.crops), finds: n(v.finds), steps: n(v.steps) };
+  if (v.n !== undefined) out.n = n(v.n);
+  if (v.ok !== undefined) out.ok = n(v.ok);
   if (v.praised === true) out.praised = true;
   if (v.board === true) out.board = true;
+  return out;
+}
+
+/** The home's memory beyond a day (`familyLog`), as read: ids of great deeds, the one due, who praised last. */
+export function familyLogOf(v: unknown): Save['familyLog'] {
+  if (!isObject(v) || !Array.isArray(v.seen)) return undefined;
+  const out: NonNullable<Save['familyLog']> = { seen: [...new Set(v.seen.filter((x): x is string => typeof x === 'string'))] };
+  if (typeof v.due === 'string' && out.seen.includes(v.due)) out.due = v.due;
+  if (v.last === 'mom' || v.last === 'dad') out.last = v.last;
   return out;
 }
 

@@ -1,16 +1,11 @@
 /**
  * What she has done today, for the praise at home (the parents' plan of 2026-12-14; src/worlds/glade/family.ts): the
  * counts of the game as the day began (`save.family`, marked at the day's first "Play", ./stops.ts) against those of
- * now. The tasks solved need no mark: the answers of a day are kept by day (`save.skillDays`). Pure.
+ * now - and, once she has been praised, against those of that moment. The answers of a day are kept by day
+ * (`save.skillDays`). The great deeds - a world passed, a picture put together - are counted beyond a day. Pure.
  */
 import type { Save } from '../core/save';
-
-/** The day's mark: the counts as it began, and what mum and dad have said on it. */
-export interface FamilyMark {
-  day: string; star: number; crops: number; finds: number; steps: number;
-  /** A deed of the day was praised; the board's homework was spoken of. */
-  praised?: true; board?: true;
-}
+import { JOURNEY } from './home-day';
 
 export interface FamilyDeeds {
   /** A resident was helped, a find taken, stars gathered, a crop picked, a task solved, a task not got at once, many tasks. */
@@ -36,10 +31,12 @@ export function markFamilyDay(save: Save, day: string): boolean {
   return true;
 }
 
+const answersOf = (save: Save, day: string) => Object.values(save.skillDays?.[day] ?? {}).reduce((s, a) => ({ n: s.n + a.n, ok: s.ok + a.ok }), { n: 0, ok: 0 });
+
+/** What was done since the day began, or since she was last praised on it. */
 export function deedsOf(save: Save, day: string): FamilyDeeds {
   const mark = save.family?.day === day ? save.family : null, now = familyCounts(save);
-  const answers = Object.values(save.skillDays?.[day] ?? {});
-  const n = answers.reduce((s, a) => s + a.n, 0), ok = answers.reduce((s, a) => s + a.ok, 0);
+  const all = answersOf(save, day), n = all.n - (mark?.n ?? 0), ok = all.ok - (mark?.ok ?? 0);
   return {
     help: !!mark && now.steps > mark.steps,
     find: !!mark && now.finds > mark.finds,
@@ -49,4 +46,33 @@ export function deedsOf(save: Save, day: string): FamilyDeeds {
     mistake: n > ok,
     busy: n >= 5,
   };
+}
+
+/** She is praised: what was done up to now is not praised again. */
+export function notePraised(save: Save, day: string): void {
+  if (!save.family) return;
+  save.family = { ...save.family, day, ...familyCounts(save), ...answersOf(save, day), praised: true };
+}
+
+/** The great deeds the save holds: `world:<id>` - a world of the way passed; `picture:<id>` - its picture put together. */
+export function greatDeeds(save: Save): string[] {
+  const worlds = save.worlds ?? {};
+  return [
+    ...JOURNEY.filter((w) => worlds[w]?.final).map((w) => `world:${w}`),
+    ...Object.keys(worlds).filter((w) => worlds[w]?.flags?.easel === true).map((w) => `picture:${w}`),
+  ];
+}
+
+/**
+ * Counts the great deeds new since the last look; the newest is due for praise, any other is taken as praised. A save
+ * with no memory of them yet: all it holds were done long ago and none is due. True: the save has changed.
+ */
+export function noteGreat(save: Save): boolean {
+  const now = greatDeeds(save), log = save.familyLog;
+  if (!log) { save.familyLog = { seen: now }; return true; }
+  const fresh = now.filter((id) => !log.seen.includes(id));
+  if (!fresh.length) return false;
+  log.seen.push(...fresh);
+  log.due = fresh[fresh.length - 1];
+  return true;
 }

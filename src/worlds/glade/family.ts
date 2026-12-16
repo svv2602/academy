@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { speaking, waitingLines, willSay } from '../../core/audio';
 import { mat, PALETTE } from '../../core/style';
-import { deedsOf, markFamilyDay } from '../../game/family-day';
+import { deedsOf, markFamilyDay, noteGreat, notePraised } from '../../game/family-day';
 import { homeworkDone } from '../../game/homework';
 import type { JourneyWorld } from '../../game/home-day';
 import { dayKey } from '../../game/playtime';
@@ -19,7 +19,7 @@ import { t, type Key, type SpokenKey } from '../../ui/strings';
 import { el } from '../../ui/ui';
 import { HOUSE_SPOTS, FENCE, houseAt } from './family-house';
 import { ARMCHAIR_STEP, PARENT_PLACES, atRoomDoor, inFamilyRoom, type FamilyRoom } from './family-room';
-import { BYE, HELLO, boardLine, doingOf, goLine, lifeLine, morningLines, praiseOf, whoOf, type Doing, type FamilyKey, type Who } from './family-rules';
+import { BYE, HELLO, boardLine, doingOf, goLine, greatLines, lifeLine, morningLines, praiseOf, praiser, whoOf, type Doing, type FamilyKey, type Who } from './family-rules';
 import { FAMILY_HOUSE } from './layout';
 import type { Parent, ParentClip } from './parents';
 import { voices } from './voices';
@@ -80,7 +80,8 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
   const today = () => dayKey(new Date());
   const emoji = (who: Who) => voices.cast[who].emoji;
   // the day may have turned since "Play": its mark is made here then, from now on
-  if (markFamilyDay(g.save, today())) g.persist();
+  const marked = markFamilyDay(g.save, today());
+  if (noteGreat(g.save) || marked) g.persist();
   const doing = doingOf(new Date().getDate());
   const who: Who[] = ['mom', 'dad'];
   const held = {} as Record<Who, THREE.Object3D>;
@@ -132,7 +133,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     // sitting in the armchair he does not stand up in it: he steps forward, says it there and sits down again
     const sat = seat[w], o2 = parents[w].object;
     if (sat) o2.position.set(sat.x + ARMCHAIR_STEP.x, 0, sat.z + ARMCHAIR_STEP.z);
-    void parents[w].play(key.includes('_praise_') ? 'yes' : 'talk', { once: true }).then(() => {
+    void parents[w].play(/_(praise|great)_/.test(key) ? 'yes' : 'talk', { once: true }).then(() => {
       if (sat && seat[w] === sat) o2.position.set(sat.x, 0, sat.z);
       return parents[w].play(clipOf[w]);
     });
@@ -146,8 +147,10 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
   let waiters: (() => void)[] = [];
   const release = () => { const now = waiters; waiters = []; for (const done of now) done(); };
   o.scope.own(release);
-  /** A deed of the day not praised yet: supper is due. */
-  const owed = () => (g.save.family && !g.save.family.praised ? praiseOf(deedsOf(g.save, today())) : null);
+  /** Something new to praise: one line for it, or null. */
+  const praiseNow = () => (g.save.family ? praiseOf(deedsOf(g.save, today()), praiser(g.save.familyLog?.last), !g.save.family.praised) : null);
+  /** Not praised yet today and there is something to praise: supper is due. */
+  const owed = () => !!g.save.family && !g.save.family.praised && (!!g.save.familyLog?.due || !!praiseNow());
   // the first day of the game: the board is not spoken of - she has not seen it yet (the audit of 2026-12-15)
   const firstDay = () => !!g.save.home?.first && g.save.home.day === today();
   const boardWaits = () => !firstDay() && !!trainSkills(g.save).length && !homeworkDone(g.save, today());
@@ -160,24 +163,42 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     return true;
   };
 
-  /** She has come into the room: what this is, and what will be said. */
+  /** She has come into the room: what this is, and what will be said. Nothing here holds her: she may walk on. */
   const comeIn = () => {
-    const home = g.save.home, praise = owed();
+    noteGreat(g.save);
+    const home = g.save.home, great = g.save.familyLog?.due, morning = home?.day === today() && !home.greeted;
+    const praise = great ? null : praiseNow(), supper = owed();
     queue.length = 0;
-    if (praise) {
-      arrange('supper');
-      queue.push('dad_supper_how', praise);
-      g.save.family!.praised = true; g.persist();
-    } else if (home?.day === today() && !home.greeted) {
+    if (morning && !praise) {
       arrange('morning');
       const waits = boardWaits();
       queue.push(...morningLines(new Date().getDate(), home.onward, waits));
       home.greeted = true;
       if (waits && g.save.family) g.save.family.board = true;
+      // (a great deed waits for no other day: after the greeting)
+      if (great) queue.push(...greatLines(great));
+      g.persist();
+    } else if (great) {
+      arrange(supper ? 'supper' : 'rest');
+      queue.push(...greatLines(great));
+      notePraised(g.save, today()); g.persist();
+    } else if (praise) {
+      arrange(supper ? 'supper' : 'rest');
+      if (supper) queue.push('dad_supper_how');
+      queue.push(praise);
+      notePraised(g.save, today());
+      if (g.save.familyLog) g.save.familyLog.last = whoOf(praise);
       g.persist();
     } else arrange('rest');
     // a beat for the room to be seen; walking away afterwards is a goodbye
     wait = 0.8; near = true; met = true;
+  };
+
+  /** A line of the room's scene is said. A great deed is praised once both have had their say. */
+  const saidInRoom = (key: FamilyKey) => {
+    const log = g.save.familyLog;
+    if (!log || !key.startsWith('dad_great_')) return;
+    delete log.due; log.last = 'dad'; g.persist();
   };
 
   /** A tap: the board once a day, then in turns where to go, what they do (by the house), a greeting. */
@@ -223,7 +244,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
       if (waiters.length && !queue.length && !speaking()) release();
       if (inside) {
         wait -= dt;
-        if (queue.length && wait <= 0 && !speaking() && tell(queue[0])) { queue.shift(); wait = 0.6; }
+        if (queue.length && wait <= 0 && !speaking() && tell(queue[0])) { saidInRoom(queue.shift()!); wait = 0.6; }
         return;
       }
       const d = Math.hypot(h.x - FAMILY_HOUSE.x, h.z - FAMILY_HOUSE.z);
