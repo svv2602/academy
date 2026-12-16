@@ -7421,6 +7421,73 @@ async (ids) => {
         }
         console.log(said);
       }
+      // ---- the catch-up with the cat (src/game/cat-race.ts, the customer's word of
+      // 2026-12-16): the cat's card once, ✕ and no second that day; the ball's button; ⚡ free while the run lasts; caught, she is
+      // not moved and the lights stay; six lights - 3 ⭐ the first run of a day, none the second; off the way the run ends.
+      // Held under ?debug: let go here, held again after, the save as it was.
+      if (has('cat-race')) {
+        const fail = (what) => { throw new Error(`the catch-up with the cat: ${what}`); };
+        const st = () => g(() => __game.catRace.state());
+        const cardUp = () => !!document.querySelector('#trade:not(.hidden) #catRaceCard');
+        const stars = () => g(() => __game.save.stars);
+        const her = () => g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
+        const toLight = async (i) => {
+          await g((i) => { const l = __game.catRace.state().lights[i]; __game.teleport(l.x, l.z); }, i);
+          await gameFor((i) => { const r = __game.catRace.state(); return r.light > i || r.phase === 'cheer' || r.phase === null; }, i, 20)
+            .catch(async () => fail(`light ${i + 1} not passed: ${JSON.stringify(await st())}`));
+        };
+        const byButton = async (what) => {
+          await g(() => { const b = __game.catRace.state().ball; __game.teleport(b.x + 0.3, b.z + 0.9); });
+          await gameFor(() => !document.getElementById('btnAct').classList.contains('hidden') && document.getElementById('btnAct').textContent.includes('Доганялки'), null, 20)
+            .catch(async () => fail(`${what}: no button «Доганялки» at the ball: ${JSON.stringify(await st())}`));
+          await tapOn('#btnAct').catch((e) => fail(`${what}: the button cannot be pressed: ${why(e)}`));
+          await gameFor(() => __game.catRace.state().phase !== null, null, 10).catch(() => fail(`${what}: the button began no run`));
+        };
+        const was = await g(() => ({ mark: __game.save.catRace ?? null, world: __game.world }));
+        if (was.world !== 'fairy') fail(`the block plays in the first world, not in "${was.world}"`);
+        await g(() => { __game.teleport(2.5, 12.5); delete __game.save.catRace; __game.catRaceLever.day('2026-12-07'); __game.catRaceLever.wait(1); __game.catRaceLever.release(); });
+        try {
+          if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time: ${JSON.stringify(await st())}`);
+          await calm(); await shot('cat-race-card');
+          await tapOn('#catRaceNo').catch((e) => fail(`its ✕ cannot be pressed: ${why(e)}`));
+          if (await gameUntil(cardUp, null, 3)) fail('after ✕ the card came again the same day');
+          await byButton('the first run');
+          if (!(await st()).free) fail('the boost is not free in a run');
+          await gameFor(() => __game.catRace.state().phase === 'run', null, 20).catch(async () => fail(`the cat never ran: ${JSON.stringify(await st())}`));
+          await toLight(0);
+          // standing still: the cat comes and touches her; she is where she was, the light stays passed
+          const stood = await her();
+          await gameFor(() => __game.catRace.state().caught > 0, null, 30).catch(async () => fail(`standing, the cat never touched her: ${JSON.stringify(await st())}`));
+          await shot('cat-race-caught');
+          const after = await her();
+          if (Math.hypot(after[0] - stood[0], after[1] - stood[1]) > 0.05) fail(`touched, she moved from ${stood} to ${after}`);
+          if ((await st()).light !== 1) fail(`touched, the light passed is lost: ${JSON.stringify(await st())}`);
+          const stars0 = await stars();
+          for (let i = 1; i < 6; i++) await toLight(i);
+          await gameFor(() => __game.catRace.state().finished === 1, null, 10).catch(async () => fail(`six lights and no end: ${JSON.stringify(await st())}`));
+          await shot('cat-race-finish');
+          if ((await stars()) - stars0 !== 3) fail(`the first run of the day gave ${(await stars()) - stars0} stars, 3 expected`);
+          await gameFor(() => __game.catRace.state().phase === null, null, 20).catch(() => fail('the gladness at the end does not end'));
+          if ((await st()).free) fail('the boost is still free after the run');
+          // again the same day: for the fun of it, and the cat does not ask by itself any more
+          const stars1 = await stars();
+          await byButton('the second run');
+          for (let i = 0; i < 6; i++) await toLight(i);
+          await gameFor(() => __game.catRace.state().finished === 2 && __game.catRace.state().phase === null, null, 30).catch(async () => fail(`the second run: ${JSON.stringify(await st())}`));
+          if ((await stars()) !== stars1) fail(`the second run of a day changed the stars: ${stars1} -> ${await stars()}`);
+          await g(() => { __game.catRaceLever.day('2026-12-08'); __game.teleport(2.5, 12.5); });
+          if (await gameUntil(cardUp, null, 3)) fail('she has played it, and the cat asks again');
+          // off the way: the run ends quietly, the boost is paid for again
+          await byButton('the run left');
+          await g(() => __game.teleport(24, 14));
+          await gameFor(() => __game.catRace.state().phase === null, null, 10).catch(async () => fail(`far off the way the run goes on: ${JSON.stringify(await st())}`));
+          const left = await st();
+          if (left.quits !== 1 || left.free) fail(`left: ${JSON.stringify(left)}`);
+          console.log('cat-race: the card once and put off, the run by the ball\'s button, touched by the cat and not moved, six lights and 3 ⭐, the second run for nothing, no card after, left off the way with the boost paid again');
+        } finally {
+          await g((w) => { __game.catRaceLever.hold(); __game.catRaceLever.day(null); __game.catRaceLever.wait(null); if (w.mark) __game.save.catRace = w.mark; else delete __game.save.catRace; }, was);
+        }
+      }
       // ---- numbers to 100 (LEARN-44) and the answer typed in digits (LEARN-29): levels 6-8 drawn as strips of ten and dots
       // of one, the answer typed on the panel of digits. The widest picture of each kind (its level and seed: found over 400
       // seeds a level by the width of its strips and dots), opened by `__game.task`, measured with the panel; in the three

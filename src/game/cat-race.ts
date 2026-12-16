@@ -15,19 +15,23 @@ export const CAT_RACE = {
   speed: 6,
   /** m/s of the cat coming round to dance at the end: it may be far behind a boosted run. */
   gladSpeed: 11,
-  /** s the cat waits at the start and after it has touched her. */
+  /** s the cat sits at the start and after it has touched her - and then until she is `headM` m away. */
   readyS: 1.2,
   restS: 2,
   /** s the two of them are glad at the end. */
   cheerS: 4,
   /** m: the cat touches her; a light is passed. */
   catchM: 0.9,
-  lightM: 1.6,
+  headM: 3,
+  lightM: 1.5,
   /** m: the cat this far behind calls after her, once a run. */
   farM: 9,
   /** m off the way of the lights: the run is left, quietly. */
   leaveM: 11,
   reward: 3,
+  /** The camera of a run: so far and so steep that the cat running behind her is in the frame (m, rad). */
+  camM: 11,
+  camPitch: 0.75,
 } as const;
 
 export interface XZ { readonly x: number; readonly z: number }
@@ -77,7 +81,8 @@ export function createRun(lights: readonly XZ[], way: readonly XZ[]): CatRun {
       }
       const gap = Math.hypot(her.x - cat.x, her.z - cat.z);
       if (phase === 'ready' || phase === 'rest') {
-        if (t >= (phase === 'ready' ? CAT_RACE.readyS : CAT_RACE.restS)) { if (phase === 'ready') out.push('go'); phase = 'run'; t = 0; }
+        // the cat sits and looks on until she runs: standing, she is never touched
+        if (t >= (phase === 'ready' ? CAT_RACE.readyS : CAT_RACE.restS) && gap > CAT_RACE.headM) { if (phase === 'ready') out.push('go'); phase = 'run'; t = 0; }
       } else if (gap < CAT_RACE.catchM) {
         phase = 'rest'; t = 0; out.push('catch');
       } else if (!called && gap > CAT_RACE.farM) {

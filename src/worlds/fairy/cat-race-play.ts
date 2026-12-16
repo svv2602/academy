@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sfx } from '../../core/audio';
 import { speaking } from '../../core/voice';
-import { catRaceState, createRun, raceAsks, raceReward, setCatRace, type CatRun, type RaceEvent } from '../../game/cat-race';
+import { CAT_RACE, catRaceState, createRun, raceAsks, raceReward, setCatRace, type CatRun, type RaceEvent } from '../../game/cat-race';
 import type { Game } from '../../game/context';
+import { camDistance } from '../../core/tuning';
 import { offers } from '../../game/offers';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
@@ -31,7 +32,11 @@ export const raceLights = (): { x: number; z: number }[] => laneSpots(RACE_WAY, 
 export const ASK_WAIT_S = 6;
 const CARD = { id: 'catRaceCard', who: '🐱', cls: 'cat-race-card', closeId: 'catRaceNo' } as const;
 /** m: the ball is drawn this near; m over the ground a light hangs. */
-const BALL_SHOW = 30, FLOAT = 0.9;
+const BALL_SHOW = 30;
+/** The ring she runs through, across the path, its bottom at the grass. As the rings of the flight (src/game/star-flight-play.ts
+ *  ringGeometry, not in this branch's base yet) - another colour. */
+const RING_R = 1.15;
+const ringGeometry = (): THREE.BufferGeometry => new THREE.TorusGeometry(RING_R, 0.13, 6, 20);
 
 function ballGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [new THREE.SphereGeometry(0.28, 14, 10).toNonIndexed()];
@@ -44,7 +49,7 @@ function ballGeometry(): THREE.BufferGeometry {
   return mergeGeometries(parts, false)!;
 }
 
-export function createCatRace(g: Game, starGeo: THREE.BufferGeometry, scope: WorldScope) {
+export function createCatRace(g: Game, scope: WorldScope) {
   const lights = raceLights(), way = RACE_WAY.map(([x, z]) => ({ x, z }));
   const ballPos = new THREE.Vector3(BALL.x, g.groundY(BALL.x, BALL.z), BALL.z);
   const ballGeo = ballGeometry(), ballMat = new THREE.MeshStandardMaterial({ color: '#e2557b', roughness: 0.9 });
@@ -52,17 +57,28 @@ export function createCatRace(g: Game, starGeo: THREE.BufferGeometry, scope: Wor
   ball.name = 'yarn-ball';
   ball.position.set(BALL.x, ballPos.y + 0.28, BALL.z);
   const lightMat = new THREE.MeshStandardMaterial({ color: '#8ff0ff', emissive: '#27c8e8', emissiveIntensity: 0.9, roughness: 0.3 });
-  const light = new THREE.Mesh(starGeo, lightMat);
-  light.name = 'race-light';
-  light.scale.setScalar(2.4);
+  const ringGeo = ringGeometry();
+  const light = new THREE.Mesh(ringGeo, lightMat);
+  light.name = 'race-ring';
+  /** The ring's turn at each light: across the way from the light before to the light after. */
+  const turns = lights.map((_, i) => {
+    const a = i ? lights[i - 1] : way[0], b = lights[i + 1] ?? way[way.length - 1];
+    return Math.atan2(b.x - a.x, b.z - a.z);
+  });
   ball.visible = light.visible = false;
   g.scene.add(ball, light);
+  let camMine = false;
+  /** The camera stands back while a run lasts; any end of it gives it back. */
+  const camera = (on: boolean) => {
+    if (on) { camMine = true; g.camOverride = Math.max(CAT_RACE.camM, camDistance(g.camera.aspect)); g.camPitchMin = CAT_RACE.camPitch; }
+    else if (camMine) { camMine = false; g.camOverride = null; g.camPitchMin = null; }
+  };
   let run: CatRun | null = null, caught = 0, finished = 0, quits = 0, calm = 0, open = false, actionsAt = '';
   setCatRace(g, {
     free: () => run !== null,   // the gladness at the end is the run's too: ⚡ still held there takes none of the stars just won
     cat: () => (!run ? null : run.phase === 'run' ? 'chase' : run.phase === 'cheer' ? 'glad' : 'sit'),
   });
-  scope.own(() => { run = null; setCatRace(g, null); g.scene.remove(ball, light); ballGeo.dispose(); ballMat.dispose(); lightMat.dispose(); });
+  scope.own(() => { run = null; camera(false); setCatRace(g, null); g.scene.remove(ball, light); ringGeo.dispose(); ballGeo.dispose(); ballMat.dispose(); lightMat.dispose(); });
 
   const today = () => catRaceState.day ?? dayKey(new Date());
   /** Not in the first minutes of a new game: once a request of a resident is done. */
@@ -113,11 +129,13 @@ export function createCatRace(g: Game, starGeo: THREE.BufferGeometry, scope: Wor
         for (const e of run.step(dt, hp, g.cat.root.position, g.busy)) on(e);
         if (run.phase === 'over') run = null;
       }
+      camera(run !== null);
       light.visible = run !== null && run.phase !== 'cheer';
       if (run && light.visible) {
         const l = lights[run.light];
-        light.position.set(l.x, g.groundY(l.x, l.z) + FLOAT + 0.1 * Math.sin(time * 3), l.z);
-        light.rotation.y = time * 2.2;
+        light.position.set(l.x, g.groundY(l.x, l.z) + RING_R, l.z);
+        light.rotation.y = turns[run.light];
+        light.scale.setScalar(1 + 0.05 * Math.sin(time * 4));
       }
       if (open) {
         if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(CARD.id)) withdrawCard(CARD.id);

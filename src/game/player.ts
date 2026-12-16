@@ -373,7 +373,8 @@ export function createPlayer(g: Game): Player {
       const here = perch && !sitting && rising <= 0
         ? [...spots.filter((s) => pets.includes(s)), { pos: hp, r: 1, label: 'perch_sit' as const, on: () => true, run: sit, air: true }, ...spots.filter((s) => !pets.includes(s))]
         : spots;
-      const reach = high ? here.filter((s) => s.air) : here;
+      // no button in a run with the cat (./cat-race.ts): it lay over the cat running behind her
+      const reach = catRaceOf(g)?.free() ? [] : high ? here.filter((s) => s.air) : here;
       // a resident said goodbye to has no button until she has left it (./parting.ts)
       const apart = parting.any ? reach.filter((s) => s.label !== 'talk' || !parting.waits(s.pos, s.r, hp.x, hp.z)) : reach;
       // the resident talked to is still heard: its button is not there (./talk-quiet.ts)

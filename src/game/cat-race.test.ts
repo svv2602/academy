@@ -8,11 +8,11 @@ const WAY: XZ[] = [{ x: 0, z: 0 }, { x: 60, z: 0 }];
 const LIGHTS: XZ[] = [1, 2, 3, 4, 5, 6].map((i) => ({ x: i * 7, z: 0 }));
 
 /** A run played: she goes along x at `her` m/s, the cat follows as its mood says. */
-function play(her: (t: number) => number, seconds = 60) {
+function play(her: (t: number, events: readonly RaceEvent[]) => number, seconds = 60) {
   const run = createRun(LIGHTS, WAY), she = { x: 0, z: 0 }, cat = { x: -0.9, z: 0 }, events: RaceEvent[] = [], moved: number[] = [];
   const dt = 0.05;
   for (let t = 0; t < seconds && run.phase !== 'over'; t += dt) {
-    she.x += her(t) * dt;
+    she.x += her(t, events) * dt;
     if (run.phase === 'run') cat.x += Math.sign(she.x - cat.x) * Math.min(CAT_RACE.speed * dt, Math.abs(she.x - cat.x));
     const before = she.x;
     events.push(...run.step(dt, she, cat, false));
@@ -42,6 +42,17 @@ describe('the catch-up with the cat', () => {
     expect(events.filter((e) => e === 'light')).toHaveLength(6);
     expect(events).toContain('finish');
     expect(moved.every((m) => m === 0)).toBe(true);
+  });
+
+  it('standing she is never touched: the cat sits and looks on until she is some way off', () => {
+    const { events, cat } = play(() => 0, 20);
+    expect(events).toEqual([]);
+    expect(cat.x).toBe(-0.9);
+  });
+
+  it('touched and standing, the cat says it once and waits', () => {
+    const { events } = play((_, so) => (so.includes('catch') ? 0 : 2), 30);
+    expect(events.filter((e) => e === 'catch')).toHaveLength(1);
   });
 
   it('standing still loses nothing: no timer ends the run', () => {

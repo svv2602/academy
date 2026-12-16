@@ -70,6 +70,7 @@ export const BLOCKS = [
   'worst',          // the worst task of each kind (tools/worst-tasks.json): the most things of each band of levels at each step, the longest line in both languages, measured
   'riddles',        // the funny word problems (LEARN-41): a story of each level and a catch closed, asked, read off and worked out again, three mistakes on their rungs, solved
   'riddle-day',     // the problem of the day (PLAY-63): the cat's card in the first world, ✕ to tomorrow, the next day solved, none again, none with the clock back
+  'cat-race',       // the catch-up with the cat: its card once, the ball's button, caught and still finished, 3 ⭐ a day, left off the way
   'tens',           // numbers to 100 (LEARN-44) and the answer typed in digits (LEARN-29): the widest strips of each kind with the panel; three mistakes and their rungs where the second changes the picture; typed by taps once; one in Russian
   'en-tasks',       // the English tasks (Season 2, D1): closed, asked on the screen, three mistakes on their rungs, solved
   'pip',            // Pip (Season 2, G): met in the hub, his request of the fairies whole, note 2 and its bookmark, by the forest's arch, gone with English off, his model missing
@@ -367,7 +368,7 @@ export const GROUPS = {
   // that is its block.
   'day-problem': {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['no-debug', 'juice', 'riddle-day'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['no-debug', 'juice', 'riddle-day', 'cat-race'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
@@ -501,7 +502,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'cat-race', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The mark of the prologue seen (src/game/prologue.ts PROLOGUE_WORLD, PROLOGUE_ID; the unit test compares): a game

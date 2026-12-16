@@ -340,7 +340,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   wicket.name = 'glade-wicket'; wicket.position.y = gladeWicket.y - 0.05;
   // «своё» before the glade (./early-bed.ts): after the unicorn the cat's seed and a garden bed by the wicket
   const earlyBed = createEarlyBed(g, scope);
-  const catRace = createCatRace(g, starGeo, scope);   // the catch-up with the cat (./cat-race-play.ts)
+  const catRace = createCatRace(g, scope);   // the catch-up with the cat (./cat-race-play.ts)
 
   const spots: Spot[] = [
     { pos: gladeWicket, r: 1.8, label: 'open', on: () => ws.final, run: () => { void travel(GLADE_WICKET.world); } },
