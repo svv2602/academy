@@ -55,14 +55,6 @@
   "model": "gemini-2.5-flash-preview-tts",
   "voice": "Puck"
  },
- "t_stars_back": {
-  "text": "Усі зірочки знайдено! Повертаймося до оленя.",
-  "heard": "Усі зірочки знайдено! Повертаємося до оленя!",
-  "score": 0.976,
-  "style": "joy",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Puck"
- },
  "h_count": {
   "text": "Порахуймо разом!",
   "heard": "Порахуймо разом.",
@@ -1422,14 +1414,6 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "h_diff": {
-  "text": "Чим ці картинки різняться?",
-  "heard": "Чим ці картинки різняться?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "h1_diff": {
   "text": "Подивись уважно на цю половинку.",
   "heard": "Подивись уважно на цю половинку.",
@@ -1643,14 +1627,6 @@
   "heard": "Картинку складено, дивись, вона ожила!",
   "score": 1.0,
   "style": "joy",
-  "voice": "Puck",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "h_puzzle": {
-  "text": "Куди піде цей шматочок?",
-  "heard": "Куди піде цей шматочок?",
-  "score": 1.0,
-  "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },

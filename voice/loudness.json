@@ -744,11 +744,6 @@
   "tp": -2.15,
   "sha256": "db97c6f3c5cebb13b89755ef482d3c0e58c1d61d837c2bba35b7c6fb4f557df3"
  },
- "public/voice/h_diff.mp3": {
-  "lufs": -18.1,
-  "tp": -2.36,
-  "sha256": "0d193b77aaf832f3356ad39a97c96bf57c1897ab82b9ffcc1b43fb8e27857fea"
- },
  "public/voice/h_left.mp3": {
   "lufs": -18.41,
   "tp": -3.77,
@@ -768,11 +763,6 @@
   "lufs": -18.03,
   "tp": -2.59,
   "sha256": "881fa58e68b9771da36c468166092c1c2216253b014f5a715894fdd99f723c6b"
- },
- "public/voice/h_puzzle.mp3": {
-  "lufs": -17.96,
-  "tp": -2.33,
-  "sha256": "24e7b72b666d4505b78d90ba3c683df3c639ac79e7b72fa8b2e8c0a4a545de71"
  },
  "public/voice/h_simon.mp3": {
   "lufs": -18.26,
@@ -1538,11 +1528,6 @@
   "lufs": -18.01,
   "tp": -2.97,
   "sha256": "45c28c3177a06be60c12af5bda4e5801b9424a9d12dbb4c5713edd2668f8018f"
- },
- "public/voice/t_stars_back.mp3": {
-  "lufs": -18.0,
-  "tp": -2.74,
-  "sha256": "d4ec1f5cbea010dc50b5b26e6065ffd44c7b8740ef52427d7a0912c18c94c433"
  },
  "public/voice/tap_1.mp3": {
   "lufs": -18.0,

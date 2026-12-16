@@ -67,7 +67,7 @@ const uk = {
   queen_trade_far: 'Кажуть, перо Великого Дерева світиться золотом. Принесеш мені одне?',
   queen_trade_thanks: 'Дякую, моя люба! Цей подарунок — для тебе.',
   npc_done: 'Дякую тобі! Тримай уламок Кристала світла!',
-  t_stars: 'Знайди пʼять зірочок, що сховалися поруч!', t_stars_back: 'Усі зірочки знайдено! Повертаймося до оленя.',
+  t_stars: 'Знайди пʼять зірочок, що сховалися поруч!',
   shard_title: 'Уламок кристала!', shard_text: '{n} з 5', all_shards: 'Усі уламки в нас! Віднесімо їх до альтанки біля ставка.',
   final_title: 'Кристал світла сяє!', final_text: 'Ти повернула магію Королівству фей!',
   // --- the cut-scenes (WORLD-13, ./story.ts): the cat's line of each frame; the names of the scenes in the book (not spoken)
@@ -124,7 +124,7 @@ const spoken = {
   unicorn_trade_ask: 'warm', unicorn_trade_far: 'joy', unicorn_trade_thanks: 'joy', fox_trade_ask: 'warm', fox_trade_far: 'joy', fox_trade_thanks: 'joy',
   mushking_trade_ask: 'warm', mushking_trade_far: 'warm', mushking_trade_thanks: 'joy', deer_trade_ask: 'warm', deer_trade_far: 'warm', deer_trade_thanks: 'warm',
   queen_trade_ask: 'warm', queen_trade_far: 'warm', queen_trade_thanks: 'joy',
-  npc_done: 'joy', t_stars: 'warm', t_stars_back: 'joy', all_shards: 'joy', final_text: 'joy',
+  npc_done: 'joy', t_stars: 'warm', all_shards: 'joy', final_text: 'joy',
   story_intro_1: 'warm', story_intro_2: 'calm', story_intro_3: 'warm', story_intro_4: 'joy', story_intro_5: 'joy',
   story_crystal_1: 'warm', story_crystal_2: 'joy', story_crystal_3: 'joy',
   unicorn_cat_hi: 'warm', unicorn_cat_where: 'joy', unicorn_cat_branch: 'warm', unicorn_cocoon: 'calm', unicorn_butterfly: 'joy', unicorn_again_butterfly: 'warm',

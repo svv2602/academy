@@ -177,7 +177,7 @@ describe('the speaker and the voice of every line (VOICE-10)', () => {
         expect(Object.hasOwn(file, `${k}@${voice}`), `${k}@${voice}`).toBe(true);
       }
     }
-    expect(Object.keys(file).filter((k) => k.endsWith('@Puck') || k.startsWith('t_stars_back@'))).toEqual([]);
+    expect(Object.keys(file).filter((k) => k.endsWith('@Puck'))).toEqual([]);
   });
 });
 

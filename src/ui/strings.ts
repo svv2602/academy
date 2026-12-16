@@ -18,9 +18,9 @@ const S = {
     t_count: 'Скільки їх тут? Торкайся і рахуй.', t_add: 'Скільки буде разом?', t_sub: 'Дехто втік. Скільки залишилось?',
     t_compare_more: 'Де більше?', t_compare_less: 'Де менше?', t_pattern: 'Що буде далі?', t_odd: 'Що тут зайве?',
     // LEARN-18, find the differences: the task, its short repeat, its hints (half, then a quarter of a picture glows)
-    t_diff: 'Знайди відмінності!', h_diff: 'Чим ці картинки різняться?', h1_diff: 'Подивись уважно на цю половинку.', h2_diff: 'Одна сховалася ось у цьому куточку!',
+    t_diff: 'Знайди відмінності!', h1_diff: 'Подивись уважно на цю половинку.', h2_diff: 'Одна сховалася ось у цьому куточку!',
     // LEARN-19, the puzzle: the task, its short repeat, its hint by time (the place of one piece glows)
-    t_puzzle: 'Давай складемо картинку!', h_puzzle: 'Куди піде цей шматочок?', h1_puzzle: 'Подивись, ось його місце!',
+    t_puzzle: 'Давай складемо картинку!', h1_puzzle: 'Подивись, ось його місце!',
     t_pairs: 'Знайди однакові картки.', t_order: 'Натискай числа від найменшого.', t_sort: 'Поклади кристал у кошик такого ж кольору.',
     t_simon_watch: 'Дивись і запамʼятовуй!', t_simon_repeat: 'Тепер повтори!',
     h_count: 'Порахуймо разом!', h_left: 'Порахуймо тих, хто залишився.', h_compare: 'Порахуй тут і тут.', h_pattern: 'Подивись, що повторюється.',
@@ -511,7 +511,7 @@ const SPOKEN = {
   h1_tens: 'warm', h2_tens: 'warm', h1_add_tens: 'warm', h1_sub_tens: 'warm', h2_signs_tens: 'warm',
   h2_missing: 'warm', h1_house: 'warm', h2_house: 'warm', h2_pattern: 'warm', h1_pattern_grow: 'warm', h2_pattern_grow: 'warm',
   h1_pattern_two: 'warm', h2_pattern_two: 'warm', h1_simon: 'warm', h1_simon_long: 'warm', h1_odd_shape: 'warm', h1_odd_two: 'warm',
-  h2_odd: 'warm', h_diff: 'warm', h1_diff: 'warm', h2_diff: 'warm', h_puzzle: 'warm', h1_puzzle: 'warm', h2_sort: 'warm', h1_sort_two: 'warm', h2_sort_two: 'warm', h3_show: 'warm',
+  h2_odd: 'warm', h1_diff: 'warm', h2_diff: 'warm', h1_puzzle: 'warm', h2_sort: 'warm', h1_sort_two: 'warm', h2_sort_two: 'warm', h3_show: 'warm',
   // LEARN-41, PLAY-63: the funny word problems
   t_riddle: 'warm', riddle_offer: 'joy',
   // who gives a task says one of these; its condition is read on the panel (the questions t_* are no longer said)

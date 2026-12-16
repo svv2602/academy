@@ -78,7 +78,8 @@ export function problemOfDay(s: Save, day: string) {
   return riddleExample(levelFor(s, 'problems'), storyOfDay(s, day), createRng(`riddle-${day}`), capsOf(s));
 }
 
-/** Those told of a problem of the day solved, with its level (the glade's reward, PLAY-64, is theirs): `off` lets go. */
+/** Those told of a problem of the day solved, with its level: `off` lets go. The game has none: the day's reward is
+ *  its 3 stars, given below. */
 const solvedHooks = new Set<(level: number) => void>();
 export function onRiddleSolved(fn: (level: number) => void): () => void {
   solvedHooks.add(fn);

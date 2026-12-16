@@ -18,7 +18,9 @@ function codeFiles(dir: string): string[] {
     return /\.ts$/.test(f) && !/\.test\.ts$/.test(f) && f !== 'strings.ts' ? [p] : [];
   });
 }
-const code = codeFiles(SRC).map((f) => readFileSync(f, 'utf8')).join('\n');
+/** Comments name keys without saying them (that is how `t_stars_back` stayed recorded after its speaker was gone). */
+const uncommented = (ts: string) => ts.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+const code = codeFiles(SRC).map((f) => uncommented(readFileSync(f, 'utf8'))).join('\n');
 const literal = (key: string) => new RegExp(`['"\`]${key}['"\`]`).test(code);
 /** The templates of the code that build a key: each ${...} any word, the rest as written; only those with a word of their own. */
 const templates = [...code.matchAll(/`([^`]*\$\{[^`]*)`/g)].map((m) => m[1].split(/\$\{[^}]*\}/))
@@ -46,5 +48,37 @@ describe('every recorded line of a world is said by the code', () => {
     expect(said('hub_sky_home')).toBe(true);
     expect(said('hub_sweet_after')).toBe(true);
     expect(said('no_such_line_at_all')).toBe(false);
+  });
+});
+
+/** Every key of the list to record (core and worlds; `key@Voice` is the same line in another voice). */
+const recorded = [...new Set(Object.keys(JSON.parse(readFileSync(join(SRC, '..', 'voice', 'phrases.json'), 'utf8')) as object)
+  .map((k) => k.split('@')[0]))];
+
+/**
+ * The keys no literal and no template shows: the family, the file that says it and the words of that file that do
+ * (checked too, so an entry does not outlive its speaker). The praise, "try again" and the numbers are tables of
+ * src/ui/strings.ts, a file the search above leaves out; `h3_` is no word of a template's own; the lines the cat says
+ * in place of a text to read are a pack's table (`read`, src/game/pack.ts).
+ */
+const BUILT: readonly [RegExp, string, string][] = [
+  [/^praise_\d$/, 'game/context.ts', 'pick(PRAISE)'],
+  [/^try_\d$/, 'game/context.ts', 'TRY[randInt('],
+  [/^tap_\d+$/, 'game/context.ts', 'tapKey(n)'],
+  [/^h3_note_\d$/, 'game/tasks/note.ts', '`h3_${id}`'],
+  [/^(lq_read|lh_read|lh_watch)$/, 'logic/index.ts', 'read: READ'],
+];
+
+describe('every recorded key has a speaker', () => {
+  it('core and worlds', () => {
+    const unsaid = recorded.filter((k) => !said(k) && !BUILT.some(([family]) => family.test(k)));
+    expect(unsaid, `recorded, never said: ${unsaid.join(', ')}`).toEqual([]);
+  });
+
+  it('each family of the table is recorded, and its file still says it', () => {
+    for (const [family, file, words] of BUILT) {
+      expect(recorded.some((k) => family.test(k)), `${family}: no such key is recorded`).toBe(true);
+      expect(uncommented(readFileSync(join(SRC, file), 'utf8')), `${file} no longer says ${family}`).toContain(words);
+    }
   });
 });

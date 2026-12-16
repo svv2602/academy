@@ -8,7 +8,7 @@ import { t, tf, type Key } from '../../ui/strings';
 import type { Cond } from './types';
 
 /**
- * A question of a task (`t_*`): read, never said. The star search (`t_stars`, `t_stars_back`) is no question of a
+ * A question of a task (`t_*`): read, never said. The star search (`t_stars`) is no question of a
  * task but a line of the search, said as ever.
  */
 export const isQuestion = (key: string): boolean => key.startsWith('t_') && !key.startsWith('t_stars');

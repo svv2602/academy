@@ -49,7 +49,7 @@ import { stumpAt } from './tree-look';
 import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
 import { t, tf, type SpokenKey } from '../../ui/strings';
-import { HUB_HEMI, buildHubWinter, dressHubWinter } from './winter-look';
+import { HUB_HEMI, buildHubWinter, dressHubWinter, hubPrint } from './winter-look';
 import { carolersOf, createCustoms, customsDue } from './carols';
 import { seasonsHere } from '../../game/season-pack';
 /** The key of the cat's word of the hub's winter in `save.year.said` (src/game/year-map.ts keys). */
@@ -220,6 +220,7 @@ const ground: WorldGround = {
     return true;
   },
   block: (x, z, r) => { colliders.push({ x, z, r }); },
+  print: hubPrint,   // her footprints in the winter's snow (./winter-look.ts)
 };
 
 /** A clear morning: the far plan goes into a fog of the colour of the sky (WORLD-10). */

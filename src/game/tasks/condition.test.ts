@@ -64,7 +64,7 @@ describe('the condition of the example', () => {
 describe('what is read and what is said', () => {
   it('a question of a task is read; the star search and every other line are said', () => {
     expect(['t_add', 't_count', 't_riddle', 't_simon_repeat'].map(isQuestion)).toEqual([true, true, true, true]);
-    expect(['t_stars', 't_stars_back', 'q_note', 'task_go_1', 'npc_next'].map(isQuestion)).toEqual([false, false, false, false, false]);
+    expect(['t_stars', 'q_note', 'task_go_1', 'npc_next'].map(isQuestion)).toEqual([false, false, false, false]);
     expect(NO_CONDITION).toEqual(['riddle']);
   });
 

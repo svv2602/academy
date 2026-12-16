@@ -29,7 +29,7 @@ export const voices = {
    * says. Such a line is recorded once in every voice of a character, as `<key>@<voice>`; the narrator's clip `<key>`
    * stays as it is. The customer's answer of 2026-11-16 (R40): everything a character says - the greetings, the three
    * shared lines of a conversation and the questions of the tasks (src/game/dialogue.ts, `hooksFor` in
-   * src/game/context.ts). `t_stars_back` is the cat's hint after the star search (star-search.ts), not the deer's.
+   * src/game/context.ts).
    */
   // the general lines a character says giving a task (`task_go_*`, the customer's «делаем, старые удаляем» of 2026-12-11):
   // its condition is read on the panel, the questions `t_*` are no longer said - of them only the deer's star search
