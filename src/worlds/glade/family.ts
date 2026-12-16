@@ -65,7 +65,7 @@ const PLACE: Record<string, { x: number; z: number; turn: number; clip: ParentCl
   sit: { x: HOUSE_SPOTS.bench.x, z: HOUSE_SPOTS.bench.z, turn: 0, clip: 'sit' },
   tea: { x: HOUSE_SPOTS.bench.x - 0.55, z: HOUSE_SPOTS.bench.z + 0.75, turn: 0.2, clip: 'tea' },
   water: { x: HOUSE_SPOTS.bed.x, z: HOUSE_SPOTS.bed.z + 0.75, turn: Math.PI, clip: 'water' },
-  fix: { x: FENCE.x - 0.55, z: FENCE.z, turn: Math.PI / 2, clip: 'fix' },
+  fix: { x: FENCE.x, z: FENCE.z + 1.15, turn: Math.PI, clip: 'fix' },
 };
 
 export interface FamilyWorld {
