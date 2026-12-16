@@ -24,6 +24,8 @@ import { FLIGHT_S, LAND_S, LIFT_S, PRICE, RING_R, STEER, caught, follow, landed,
 /** The ring: a torus across the heading, lying in x-y with its hole along z. */
 export const ringGeometry = (): THREE.BufferGeometry => new THREE.TorusGeometry(RING_R, 0.13, 6, 20);
 
+/** m: the camera's distance behind her in the air. */
+const CAM = 8;
 /** s: the white fade over a landing from afar, out and back. */
 const FADE_S = 0.3;
 
@@ -44,6 +46,8 @@ export interface StarFlightPlan {
   labels: readonly [go: Key, paid: Key, short: Key];
   /** m: a cross pressed farther than this from where she lands takes her there under a short white fade, not through what stands between. Without it she glides there. */
   fadeBeyond?: number;
+  /** m: how far behind her the camera stays in the air; CAM m without it. */
+  cam?: number;
   /** The thing that carries her, if one does: every frame in the air with her place and heading, null once she has landed. */
   carry?: (at: THREE.Vector3 | null, heading: number) => void;
 }
@@ -116,7 +120,7 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     g.busy = true; g.auto = null; setAct(null);
     hide.forEach((e, i) => { was[i] = e.classList.contains('hidden'); e.classList.add('hidden'); });
     listen(true); overlay();
-    g.camOverride = 8; g.camPitchMin = 0.3;
+    g.camOverride = plan.cam ?? CAM; g.camPitchMin = 0.3;
     from.copy(g.hero.root.position);
     phase = 'lift'; t = 0; u = 0; o = 0; caughtN = 0; stick = 0; keyAxis = 0; keys.clear(); lean = 0;
     judged.fill(null); shown.fill(1); past.fill(0);

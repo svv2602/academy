@@ -9,7 +9,7 @@
  */
 import type { VoiceStyle, WorldStrings } from '../../ui/strings';
 
-const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Дерева', forest_listen: 'Послухати', forest_hollow: 'Дупло', forest_out: 'Вийти', forest_story_title_intro: 'Початок історії лісу', forest_story_title_emerald: 'Смарагд мудрості повернувся', forest_part: 'Листочок-смарагд!', forest_count: '{n} з 5', forest_nuts: 'Шукай горішки за слідами! 🌰 {n} з {of}', forest_maze: 'Йди стежкою, де візерунок триває! 🦔 {n} з {of}',
+const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Дерева', forest_listen: 'Послухати', forest_hollow: 'Дупло', forest_out: 'Вийти', forest_leaf_go: '🍁 Летіти', forest_leaf_go_paid: '🍁 Летіти · 5 ⭐', forest_leaf_short: 'Треба 5 ⭐', forest_story_title_intro: 'Початок історії лісу', forest_story_title_emerald: 'Смарагд мудрості повернувся', forest_part: 'Листочок-смарагд!', forest_count: '{n} з 5', forest_nuts: 'Шукай горішки за слідами! 🌰 {n} з {of}', forest_maze: 'Йди стежкою, де візерунок триває! 🦔 {n} з {of}',
   // the cat's lines heard only in this world, in its voice (moved out of the core's voice 2026-12-04): the reminder of
   // the potion its resident spoke of (src/game/explore-lead.ts) and Pip's command of its place (src/game/pip-world.ts)
   remember_mudrena: 'Пам\'ятаєш, Мудрена казала про зілля бульбашок? Тепер можна зварити!',

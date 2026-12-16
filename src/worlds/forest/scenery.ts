@@ -314,11 +314,11 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
   for (const p of BIG_MUSHROOMS) colliders.push({ x: p.x, z: p.z, r: BIG_MUSHROOM_WALL });
   /**
    * Every frame: a cell of trees casts its shadow only while its middle is within TREE_SHADOW m (and its own radius) of
-   * her; each big mushroom is drawn, and casts its shadow, by where she is (./en-places.ts bigMushroomAt).
+   * her, and none while she is `aloft` on the leaf (./leaf-flight-play.ts: the frame from up there is at its budget); each big mushroom is drawn, and casts its shadow, by where she is (./en-places.ts bigMushroomAt).
    */
-  const shadows = (x: number, z: number) => {
+  const shadows = (x: number, z: number, aloft = false) => {
     near(x, z);
-    for (const m of cells) { const b = m.boundingSphere!; m.castShadow = Math.hypot(b.center.x - x, b.center.z - z) < TREE_SHADOW + b.radius; }
+    for (const m of cells) { const b = m.boundingSphere!; m.castShadow = !aloft && Math.hypot(b.center.x - x, b.center.z - z) < TREE_SHADOW + b.radius; }
     mushrooms.forEach((m, i) => { const near = bigMushroomAt(i, x, z); m.visible = near.shown; m.castShadow = near.shadow; });
   };
   instances(scene, 'rim', new THREE.ConeGeometry(2.4, 9, 6).translate(0, 4.2, 0), mat('#2c5a46'), rim, 0, false);

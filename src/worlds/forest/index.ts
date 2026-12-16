@@ -43,6 +43,8 @@ import { playScene } from '../../game/stage';
 import { playStory, setStories } from '../../game/story';
 import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { FOREST_FLYOVER } from './flyover-path';
+import { STUMP } from './leaf-flight';
+import { createLeafFlight } from './leaf-flight-play';
 import { ALTAR, CAVE, EASEL, FAIRY_RING, HALF, HOLLOW, LANDMARKS, MYSTERY_ROCKS, MYSTERY_SHOW_R, MYSTERY_SPOTS, ROOTS, SONG_TREE, TREE_ROOM, MAZE_END, MAZE_IN, OWL_TREE, PATHS, ROUTE, SCALE, SPAWN, ZONES, type ZoneId } from './layout';
 import { MAZE, createMaze } from './maze';
 import { bridges, buildScenery, leafyTrees, loadFlora, type Flora } from './scenery';
@@ -277,11 +279,13 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const scenery = buildScenery(scene, L.flora);
   // the arch back to the Great Tree on the central glade (./hub-way.ts): she comes out of it from the hub
   const hubWay = createHubWay(g);
+  // the leaf on the stump by the way to the stream: a flight through rings of stars (./leaf-flight-play.ts)
+  const leafFlight = createLeafFlight({ g, ws }, scope);
   buildDecor(scene, L.decor, bridges());
   // no plant inside a boulder of the mysterious stars, nor on Pip's notes; the boulders' walls after the plants are
   // placed, so every plant stays where it grew
   // the kerb of the paths (./kerb.ts): pebbles, mushrooms, leaves, clover and flowers baked into the same cells, after the plants
-  const clearOf = [...FRIEND_CLEAR(), { x: ROOTS.x, z: ROOTS.z, r: ROOTS_R + 1.5 }, ...NOTE_CLEAR(), ...MYSTERY_ROCKS.map((p) => ({ ...p, r: ROCK_WALL + 0.4 }))];
+  const clearOf = [...FRIEND_CLEAR(), { x: STUMP.x, z: STUMP.z, r: STUMP.r + 1.5 }, { x: ROOTS.x, z: ROOTS.z, r: ROOTS_R + 1.5 }, ...NOTE_CLEAR(), ...MYSTERY_ROCKS.map((p) => ({ ...p, r: ROCK_WALL + 0.4 }))];
   // in the winter (WORLD-31 step 4) the flowers, the berries, the leaves and the clover are under the snow: taken out after
   // everything is placed, so every bush and stone stays where it grew
   // in the spring (step 5) the berries of the bushes are not ripe yet: taken out the same way - their triangles are the
@@ -619,6 +623,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         ...sprouts.spots,
         { pos: altar, r: ALTAR_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
+        ...leafFlight.spots,
         pip.spot(),
         ...secrets.spots,
         ...notes.spots,
@@ -629,6 +634,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       update: (dt, time, canMove) => {
         pip.update(dt, time, canMove);
         starLanes.update(dt, time, canMove);
+        leafFlight.update(dt);
         burrowUpdate(dt, time, canMove);
         notes.update(dt, time, canMove);
         const hp = hero.root.position;
@@ -688,7 +694,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       }),
       animate: (dt, time) => { clouds.update(dt); flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
       focusDist: () => 6.5,
-      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); strawberries?.near(hp.x, hp.z, g.camera); if (dragonflies) dragonflies.mesh.visible = !worldTaskOf(g) && dragonflies.seen(hp.x, hp.z); },
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z, leafFlight.aloft()); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); strawberries?.near(hp.x, hp.z, g.camera); if (dragonflies) dragonflies.mesh.visible = !worldTaskOf(g) && dragonflies.seen(hp.x, hp.z); },
     },
     debug: {
       npcs,
@@ -696,7 +702,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
       // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60)
-      more: { hop: hop.debug, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, rootPrints: rootPrints.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { hop: hop.debug, leafFlight: leafFlight.debug, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, rootPrints: rootPrints.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // the winter's step of the pass (tools/world-pass.mjs 5c): Shustrik's request in two talks - the nuts by the prints
