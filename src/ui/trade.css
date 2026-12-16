@@ -24,7 +24,7 @@ body #trade .tr-card.tr-has-x { padding-right: 62px; }
 /* the card of a gift of a season has one button: room for its words beside the picture */
 .season-gift .tr-row button.big { max-width: 300px; }
 /* her parents' first set (src/game/gift-card.ts SET_CARD): the pictures of the things in a row, over their words */
-.season-set .tr-row button.big { flex-direction: column; max-width: 320px; }
+.season-set .tr-row button.big { flex-direction: column; max-width: 320px; text-align: center; }
 .season-set .tr-row button.big .ic { display: flex; flex-direction: row; justify-content: center; gap: 4px; }
 .season-set .tr-row button.big .ic img { width: 56px; height: 56px; object-fit: contain; }
 .tr-row button.big.tr-x { position: absolute; top: 50%; right: 10px; transform: translateY(calc(-50% - 2.5px)); width: 44px; height: 44px; min-height: 44px;
