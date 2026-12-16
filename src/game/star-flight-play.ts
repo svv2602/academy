@@ -254,8 +254,8 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
       start, land,
       state: () => ({ phase, u, o, caught: caughtN, mood: mood() }),
       steer: (v: number) => { stick = Math.max(-1, Math.min(1, v)); },
-      /** The rings she has, and where. */
-      rings: () => all.map((r) => ({ x: r.x, y: r.y, z: r.z })),
+      /** The rings she has: where, at what share of the arc, how far across it. */
+      rings: () => all.map((r, i) => ({ x: r.x, y: r.y, z: r.z, u: r.u, off: plan.ringOff[i] })),
       max: STEER,
       flight: FLIGHT_S,
     },

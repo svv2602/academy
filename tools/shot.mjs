@@ -1491,7 +1491,7 @@ try {
       // brought in the background once "Play" is pressed - after the network is off here). A child who played online has
       // both in the cache by then: the forest by the game's own download, Pip's files by the service worker's route
       // (a plain request for them is kept in the cache "pip-<revision>", vite.config.ts) - the same cache the game fills.
-      if (['pip', 'signpost', 'burrow'].some(listed)) {
+      if (['pip', 'signpost', 'burrow', 'flights'].some(listed)) {
         await cacheWorld('forest');
         const pip = await g(async () => {
           // his folder whole: the loader brings every file of it (src/game/pip-load.ts PIP_FILES - his grandpa and the airship too)
@@ -2650,6 +2650,7 @@ async (ids) => {
       const watchStars = () => g(() => {
         const w = window.__stars = { last: __game.save.stars, drops: [], unsaved: [], frames: 0, buy: null, bought: [] };
         const look = () => {
+          if (window.__stars !== w) return;   // a watch begun anew: this one is over
           const n = __game.save.stars;
           // The one way down: a purchase the walkthrough announced (window.__stars.buy), exactly its price, the thing in
           // the save's purchases (a potion: its stock as announced; a find, PLAY-40: the stash as announced), stored at once
@@ -7958,6 +7959,110 @@ async (ids) => {
           told.push(`level 3: two boards with pictures (${s3.boards.join(', ')}), closed with the cross: unsolved, nothing recorded`);
         });
         console.log(`signpost: ${told.join('; ')}`);
+      }
+      // ---- the flights through rings of stars (shared src/game/star-flight*.ts): the flower of the first world
+      // (src/worlds/fairy/star-flower*.ts), then the leaf of the forest (src/worlds/forest/leaf-flight*.ts). Each: its button
+      // by the thing; the free flight, steered through the lever to every ring, gives exactly what was caught and puts her
+      // down by the thing with her controls back; the next button takes exactly 5 and the cross far out puts her down there
+      // with what was caught kept; with 3 stars the button says so and takes nothing. The frames are stepped 0.25 s of game
+      // time each (a flight is some 17 s: 330 frames of 0.05 s were minutes on the runner). Stars, marks and world put back.
+      if (has('flights')) {
+        const fail = (what) => { throw new Error(`flights: ${what}`); };
+        const told = [];
+        const started = await g(() => __game.world);
+        const enter = async (id) => {
+          if ((await g(() => __game.world)) === id) return;
+          if ((await g((w) => __game.travel(w), id)) !== true) fail(`the change of world to "${id}" was refused`);
+          const free = await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+            if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
+            return x.world === w && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, id, 120);
+          if (!free) fail(`not in "${id}", free, after 120 s of game time`);
+        };
+        const was = await g(() => { const s = __game.save; return JSON.stringify({ stars: s.stars, flower: s.worlds.fairy?.marks?.flower ?? null, leaf: s.worlds.forest?.marks?.leaf ?? null }); });
+        const FLIGHTS = [
+          { world: 'fairy', name: 'the flower', lever: 'starFlower', mark: 'flower', thing: { x: 7.8, z: 1.2 }, from: { x: 7.8, z: 4 }, go: '🌸 Летіти', paid: '🌸 Летіти · 5 ⭐' },
+          { world: 'forest', name: 'the leaf', lever: 'leafFlight', mark: 'leaf', thing: { x: 30, z: 15 }, from: { x: 30, z: 12.6 }, go: '🍁 Летіти', paid: '🍁 Летіти · 5 ⭐' },
+        ];
+        // the stars are set and spent here: the watch of the stars up to now is read, and begun anew once they are put back
+        await starsKept('before the flights');
+        await holdAchDuring(async () => {
+          try {
+            for (const f of FLIGHTS) {
+              const bad = (what) => fail(`${f.name}: ${what}`);
+              await enter(f.world);
+              const state = () => g((l) => __game[l].state(), f.lever);
+              const stars = () => g(() => __game.save.stars);
+              const button = async (label) => {
+                const is = await gameUntil((t) => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && b.textContent.trim() === t; }, label, 20);
+                if (!is) bad(`no button "${label}" by it: "${await g(() => { const b = document.getElementById('btnAct'); return !b || b.classList.contains('hidden') ? '' : b.textContent.trim(); })}"`);
+              };
+              const stand = async () => {
+                await g(([a, b]) => { __game.teleport(a.x, a.z); const yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); __game.cam.yaw = yaw; __game.hero.heading = yaw + Math.PI; __game.hero.root.rotation.y = yaw + Math.PI; }, [f.from, f.thing]);
+                await framesDrawn(2);
+              };
+              /** Up from its button, the stick held to the next ring until the share `until` of the arc (2: to the end). */
+              const takeOff = async (until) => {
+                await act();
+                if (!(await gameUntil((l) => __game[l].state().phase !== 'idle', f.lever, 10))) bad('the button did not take her up');
+                await g(([l, until]) => {
+                  __game.stepFrames(0.25);
+                  const steer = () => {
+                    const lever = __game[l], s = lever.state();
+                    if (s.phase === 'idle' || s.u >= until) return;
+                    const next = lever.rings().find((r) => r.u > s.u);
+                    lever.steer(next ? next.off / lever.max : 0);
+                    requestAnimationFrame(steer);
+                  };
+                  steer();
+                }, [f.lever, until]);
+              };
+              /** Landed: by the thing, her controls back, the rings gone, the day's mark `flown`. */
+              const down = async () => {
+                if (!(await gameUntil((l) => __game[l].state().phase === 'idle', f.lever, 40))) bad(`she never came down: ${JSON.stringify(await state())}`);
+                await g(() => __game.stepFrames(null));
+                const at = await g(([mark, b]) => { const hp = __game.hero.root.position; return { far: Math.hypot(hp.x - b.x, hp.z - b.z), busy: __game.busy, cross: !document.getElementById('answersClose').classList.contains('hidden'), rings: __game.scene.getObjectByName('star-rings')?.visible, mark: __game.save.worlds[__game.world].marks?.[mark]?.v }; }, [f.mark, f.thing]);
+                if (at.far > 3.4 || at.busy || at.cross || at.rings || at.mark !== 'flown') bad(`after the landing: ${JSON.stringify(at)}, not by the thing, free, the cross and the rings gone, "flown"`);
+                if (f.lever === 'leafFlight') {
+                  const leaf = await g(() => __game.scene.getObjectByName('forest-leaf').position.toArray());
+                  if (Math.hypot(leaf[0] - f.thing.x, leaf[2] - f.thing.z) > 0.1) bad(`the leaf is not back on its stump: ${leaf}`);
+                }
+              };
+              await g(([mark]) => { delete __game.save.worlds[__game.world].marks?.[mark]; __game.save.stars = 20; __game.persist?.(); }, [f.mark]);
+              await stand();
+              await button(f.go);
+              await shot(`flights-${f.mark}-button`);
+              await takeOff(2);
+              if (!(await gameUntil((l) => __game[l].state().u >= 0.6, f.lever, 30))) bad('she did not get along the arc');
+              await shot(`flights-${f.mark}-air`);
+              await down();
+              const rings = await g((l) => __game[l].rings().length, f.lever), free = await state(), got = await stars();
+              if (free.caught !== rings || got !== 20 + free.caught) bad(`the free flight: ${free.caught} of ${rings} rings, ${got} stars from 20`);
+              await stand();
+              await button(f.paid);
+              await takeOff(0.5);
+              if ((await stars()) < 15) bad(`the paid flight took more than 5: ${await stars()} of ${got}`);
+              if (!(await gameUntil((l) => __game[l].state().u >= 0.5, f.lever, 30))) bad('the paid flight did not get to the middle');
+              await tapOn('#answersClose').catch((e) => bad(`its cross cannot be pressed: ${why(e)}`));
+              await down();
+              const paid = await state(), left = await stars();
+              if (!(paid.caught > 0) || left !== got - 5 + paid.caught) bad(`the paid flight cut by the cross: ${got} -> ${left} with ${paid.caught} caught, not 5 taken and the catch kept`);
+              await g(() => { __game.save.stars = 3; });
+              await stand();
+              await button('Треба 5 ⭐');
+              await act();
+              await framesDrawn(3);
+              if ((await stars()) !== 3 || (await state()).phase !== 'idle') bad(`with 3 stars the button did something: ${await stars()} stars, ${JSON.stringify(await state())}`);
+              told.push(`${f.name}: free, ${free.caught} of ${rings} rings; paid 5, cut by the cross with ${paid.caught} kept; with 3 stars nothing`);
+            }
+          } finally {
+            await g((w) => { __game.stepFrames(null); const x = JSON.parse(w), s = __game.save; s.stars = x.stars;
+              for (const [id, mark] of [['fairy', 'flower'], ['forest', 'leaf']]) { const ws = s.worlds[id]; if (!ws?.marks) continue; if (x[mark]) ws.marks[mark] = x[mark]; else delete ws.marks[mark]; }
+              __game.persist?.(); }, was);
+          }
+        });
+        await enter(started);
+        await watchStars(); starDrops = 0; starUnsaved = 0;
+        console.log(`flights: ${told.join('; ')}`);
       }
       // ---- the burrow, the cauldron and back (PLAY-48, src/worlds/forest/burrow.ts, src/game/potion-wish.ts): in the forest,
       // the burrow by Mudrena's tree dark. From a ring past its foot its eyes look out and the cat wonders at them once -
