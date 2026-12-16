@@ -332,6 +332,20 @@ describe('her parents\' first set (the customer 2026-12-11: «да, зима и 
     expect(h.card()).not.toBeNull();
   });
 
+  it('a story, a task or a screen in front of her: she is not dressed in its middle, however long', async () => {
+    await wearPlaceSeason('winter');
+    for (const front of ['busy', 'paused'] as const) {
+      const h = house({ seen: true });
+      h.g[front] = true;
+      h.tick(SET_PATIENCE_S * 3, false);
+      expect(h.save.wardrobe?.owned ?? [], front).toEqual([]);
+      h.g[front] = false;
+      h.tick(Math.ceil(GIFT_WAIT_S) + 1);
+      expect(hasWear(h.save, 'season-hat'), front).toBe(true);
+      document.body.innerHTML = '';
+    }
+  });
+
   it('held under the walkthrough (setLet false) it is neither given nor shown', async () => {
     await wearPlaceSeason('winter');
     giftsState.setLet = false;

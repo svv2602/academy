@@ -111,7 +111,7 @@ export function installGifts(g: Game): Gifts {
   if (payDominoStart(g.save)) g.persist();
   // her parents' first set of the winter or the autumn: given at the first calm moment of her first place of that
   // season, once the prologue is told (a new game shows no things at home or in its middle), put on her at once and
-  // shown on one card - the things and the card come together; a screen that is never calm gives the things after SET_PATIENCE_S
+  // shown on one card - the things and the card come together; a screen that is never calm (not for a story, a task or a screen in front of her) gives the things after SET_PATIENCE_S
   let setIds: SeasonWearId[] | null = null, setAge = 0, setCalm = 0, openCard: string = GIFT_CARD.id;
   const setOpen = () => prologueAtHome(g.save) && !prologueSeen(g.save);
   const giveSet = () => {
@@ -176,7 +176,9 @@ export function installGifts(g: Game): Gifts {
       }
       const quiet = calmScreen(g, canMove) && !cardsBusy() && !cardsHeld() && !actionShown() && !speaking();
       if (giftsState.setLet && g.started() && !setOpen() && !setIds && firstSetLeft(g.save, placeSeasonNow()).length) {
-        setAge += dt; setCalm = quiet ? setCalm + dt : 0;
+        // (the wait runs only while nothing is in front of her: a story, a task or a screen - she is not dressed in its middle)
+        if (!g.busy && !g.paused) setAge += dt;
+        setCalm = quiet ? setCalm + dt : 0;
         const wait = giftsState.wait ?? GIFT_WAIT_S;
         if (setCalm >= wait || setAge >= SET_PATIENCE_S) { const asked = setCalm >= wait; giveSet(); setAge = 0; setCalm = 0; if (asked) calm = wait; }
       } else { setAge = 0; setCalm = 0; }

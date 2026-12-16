@@ -2352,6 +2352,46 @@ async (ids) => {
           }
           await g(() => __game.wardrobe.season([]));
           console.log(`her season wear (the new heroine): ${SETS.length} sets glued on and drawn`);
+          // ---- her parents' first set (src/game/gift-card.ts): held under ?debug, so only this piece plays it. In a winter place,
+          // at the first calm moment of the game, the hat, the scarf and the boots become hers and are on her (the scarf not drawn
+          // under the hat), with one card of three pictures «Подарунок мами й тата»; the pictures are pressed away. Then a head
+          // thing she chose herself (the crown) takes the hat off her, and with it off the hat is drawn again. The season is
+          // told here, not the month's ----
+          {
+            const seen = () => g(() => {
+              const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), p = m.geometry.getAttribute('_part'), ix = m.geometry.index.array, out = new Set();
+              for (let i = 0; i < ix.length; i++) out.add(Math.round(p.getX(ix[i])));
+              return [...out].filter((n) => n >= 50 && n < 70).sort((a, b) => a - b).join(',');
+            });
+            const owned0 = await g(() => (__game.save.wardrobe?.owned ?? []).filter((id) => /^season-/.test(id)).join(','));
+            if (owned0) wardrobeFail(`the heroine's save holds season things before the gift: ${owned0}`);
+            await g(() => { __game.wardrobe.season([]); __game.gifts.release(); __game.gifts.wait(1); __game.gifts.letSet(true); return __game.wardrobe.place('winter'); });
+            if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #seasonSetCard'), null, 30))) wardrobeFail(`the card of her parents' first set did not come: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
+            const set = await g(() => ({ owned: (__game.save.wardrobe?.owned ?? []).filter((id) => /^season-/.test(id)).join(','), imgs: document.querySelectorAll('#seasonSetCard button img[src*="season-"]').length, text: document.querySelector('#seasonSetCard')?.textContent ?? '' }));
+            if (set.owned !== 'season-hat,season-scarf,season-boots' || set.imgs !== 3 || !/Подарунок мами й тата/.test(set.text)) wardrobeFail(`the first set: she owns ${set.owned}, ${set.imgs} pictures, «${set.text}»`);
+            await page.waitForFunction(() => {
+              const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), p = m.geometry.getAttribute('_part'), ix = m.geometry.index.array, out = new Set();
+              for (let i = 0; i < ix.length; i++) out.add(Math.round(p.getX(ix[i])));
+              return out.has(50) && out.has(53) && !out.has(51);
+            }, null, { timeout: T(30000) }) /* clock: ceiling */.catch(async () => wardrobeFail(`the first set given is not on her with the card: parts ${await seen()}`));
+            if (sheets) await shot('hero-first-set-card');
+            await g(() => document.querySelector('#seasonSetCard button[data-gift]')?.click()); await calm();
+            if (await g(() => !!document.querySelector('#seasonSetCard'))) wardrobeFail('the card of the first set stays after its button');
+            await g(() => { __game.save.owned.includes('crown') || __game.save.owned.push('crown'); __game.gear.set('head', 'crown'); __game.save.gear.head = 'crown'; return __game.wardrobe.place('winter'); });
+            await page.waitForFunction(() => {
+              const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), p = m.geometry.getAttribute('_part'), ix = m.geometry.index.array, out = new Set();
+              for (let i = 0; i < ix.length; i++) out.add(Math.round(p.getX(ix[i])));
+              return !out.has(50) && out.has(53);
+            }, null, { timeout: T(30000) }) /* clock: ceiling */.catch(async () => wardrobeFail(`the crown she chose is under the hat: parts ${await seen()}`));
+            await g(() => { __game.gear.set('head', null); __game.save.gear.head = null; return __game.wardrobe.place('winter'); });
+            await page.waitForFunction(() => {
+              const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), p = m.geometry.getAttribute('_part'), ix = m.geometry.index.array, out = new Set();
+              for (let i = 0; i < ix.length; i++) out.add(Math.round(p.getX(ix[i])));
+              return out.has(50);
+            }, null, { timeout: T(30000) }) /* clock: ceiling */.catch(async () => wardrobeFail(`the hat does not come back when the crown is off: parts ${await seen()}`));
+            await g(() => { __game.gifts.hold(); __game.gifts.letSet(false); __game.gifts.wait(null); __game.wardrobe.season([]); return __game.wardrobe.place(null); });
+            console.log("her parents' first set: given at the first calm moment with its card; the crown she chose takes the hat off, the hat comes back");
+          }
           // ---- the medallion of the Wheel of the Year (WORLD-31; src/game/hero-season.ts amuletParts): dim, every stone lit,
           // its copy hung over a scarf, over the helmet's winter set (the scarf not shown: the medallion as without it) and
           // over a coat - its parts drawn and no draw call of its own; near pictures from the front and ¾, the helmet's sets
@@ -5442,6 +5482,16 @@ async (ids) => {
             await tap('#shopItems [data-season=season-scarf]'); await calm();
             await has([[50, true], [51, false]]).catch(async () => fail(`the scarf put back on is drawn under the helmet: ${await drawn()}`));
             if ((await stored()).wardrobe?.off) fail('the scarf put back on is still stored as off');
+            // what she chose herself is the more: the crown takes the hat off her; a tap on the hat's tile puts the hat on and the crown off
+            await g(() => { if (!__game.save.owned.includes('crown')) __game.save.owned.push('crown'); });
+            await tab('head'); await tap('#shopItems [data-id=crown]'); await calm();
+            await has([[50, false], [53, true]]).catch(async () => fail(`the crown worn and the hat is still drawn: ${await drawn()}`));
+            if ((await stored()).gear?.head !== 'crown') fail('the crown is not stored as worn');
+            await tab('season');
+            await tap('#shopItems [data-season=season-hat]'); await calm();
+            await has([[50, true]]).catch(async () => fail(`a tap on the hat's tile does not put the hat on: ${await drawn()}`));
+            if ((await stored()).gear?.head) fail(`the hat put on left the crown on her: ${(await stored()).gear?.head}`);
+            if ((await stored()).wardrobe?.off?.includes('season-hat')) fail('the hat put on is stored as off');
             await tap('#shopItems [data-season=season-wellies]'); await calm();
             await has([[56, true], [50, false]]).catch(async () => fail(`the rubber boots tried on draw ${await drawn()}`));
             if (await visible('#shopBuy')) fail('the rubber boots, the gift of her father, have a "buy"');
