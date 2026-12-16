@@ -544,6 +544,19 @@ function withoutDay(part) {
 }
 
 /**
+ * The clock of the lanes of stars (src/game/star-lanes.ts) runs with every frame: the game's part and the stored one are
+ * read a frame apart and differ by it (184.5504 held, 184.5638 stored: worlds sweet of the published run of 9241342b,
+ * 2026-12-16). Within this many seconds it is the same clock; a clock reset or lost is not.
+ */
+export const LANES_CLOCK_SLACK = 1;
+/** `own` with the held clock of the lanes, when its own is within the slack of it. */
+function sameClock(own, was) {
+  const a = own?.lanes?.clock, b = was?.lanes?.clock;
+  if (typeof a !== 'number' || typeof b !== 'number' || Math.abs(a - b) > LANES_CLOCK_SLACK) return own;
+  return { ...own, lanes: { ...own.lanes, clock: b } };
+}
+
+/**
  * The stored save after a reload: the progress of the world played is its own part, exactly as the game held it before
  * the reload (`was`: that part), under worlds.<id> and not on top of the save; the parts of the worlds the save started
  * with (`kept`) are as they were; the stars are the game's (`stars`). Returns the problems, [] when it is right.
@@ -552,7 +565,7 @@ export function reloadProblems(stored, worldId, was, kept, stars) {
   const out = [];
   const own = stored.worlds?.[worldId];
   if (!own) out.push(`the stored save has no worlds.${worldId}`);
-  else if (JSON.stringify(withoutDay(own)) !== JSON.stringify(withoutDay(was))) out.push(`worlds.${worldId} is ${JSON.stringify(own)} in the stored save, the game held ${JSON.stringify(was)}`);
+  else if (JSON.stringify(sameClock(withoutDay(own), was)) !== JSON.stringify(withoutDay(was))) out.push(`worlds.${worldId} is ${JSON.stringify(own)} in the stored save, the game held ${JSON.stringify(was)}`);
   for (const [id, part] of Object.entries(kept)) {
     if (JSON.stringify(stored.worlds?.[id]) !== JSON.stringify(part)) out.push(`worlds.${id} changed: ${JSON.stringify(stored.worlds?.[id])}, was ${JSON.stringify(part)}`);
   }

@@ -209,6 +209,15 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
     expect(startProblems({}, 'meadow', KEPT, 7)).toHaveLength(3);
   });
 
+  it('the clock of the lanes of stars runs between the two reads: a frame apart is the same part, a reset clock or another field is not', () => {
+    const part = (clock, taken = [1]) => ({ quests: {}, final: true, lanes: { clock, lanes: { a: { at: 3, taken } } } });
+    const of = (stored, was) => reloadProblems({ worlds: { sweet: stored }, stars: 5 }, 'sweet', was, {}, 5);
+    expect(of(part(184.5638), part(184.5504))).toEqual([]);
+    expect(of(part(0), part(184.5504))).toHaveLength(1);
+    expect(of(part(184.5638, [1, 2]), part(184.5504))).toHaveLength(1);
+    expect(of({ quests: {}, final: true }, part(184.5504))).toHaveLength(1);
+  });
+
   it('after a reload: the progress is under worlds.<id>, as the game held it; the other world is untouched', () => {
     const stored = () => ({ stars: 12, worlds: { ...structuredClone(KEPT), meadow: structuredClone(PART) } });
     expect(reloadProblems(stored(), 'meadow', PART, KEPT, 12)).toEqual([]);
