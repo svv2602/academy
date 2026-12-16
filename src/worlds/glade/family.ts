@@ -151,8 +151,8 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
   o.scope.own(release);
   /** Something new to praise: one line for it, or null. */
   const praiseNow = () => (g.save.family ? praiseOf(deedsOf(g.save, today()), praiser(g.save.familyLog?.last), !g.save.family.praised) : null);
-  /** Not praised yet today and there is something to praise: supper is due. */
-  const owed = () => !!g.save.family && !g.save.family.praised && (!!g.save.familyLog?.due || !!praiseNow());
+  /** No supper yet today and there is a deed, named already (in the yard) or not: supper is due. */
+  const owed = () => !!g.save.family && !g.save.family.supper && (!!g.save.family.praised || !!g.save.familyLog?.due || !!praiseNow());
   // the first day of the game: the board is not spoken of - she has not seen it yet (the audit of 2026-12-15)
   const firstDay = () => !!g.save.home?.first && g.save.home.day === today();
   const boardWaits = () => !firstDay() && !!trainSkills(g.save).length && !homeworkDone(g.save, today());
@@ -195,6 +195,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     const home = g.save.home, great = g.save.familyLog?.due, morning = home?.day === today() && !home.greeted;
     const praise = great ? null : praiseNow(), supper = owed();
     queue.length = 0;
+    const sits = () => { if (supper && g.save.family) g.save.family.supper = true; };
     if (morning && !praise) {
       arrange('morning');
       const waits = boardWaits();
@@ -207,14 +208,19 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     } else if (great) {
       arrange(supper ? 'supper' : 'rest');
       queue.push(...greatLines(great));
-      notePraised(g.save, today()); g.persist();
+      notePraised(g.save, today()); sits(); g.persist();
     } else if (praise) {
       arrange(supper ? 'supper' : 'rest');
       if (supper) queue.push('dad_supper_how');
       queue.push(praise);
       notePraised(g.save, today());
       if (g.save.familyLog) g.save.familyLog.last = whoOf(praise);
-      g.persist();
+      sits(); g.persist();
+    } else if (supper) {
+      // the deed was named in the yard: the supper is had all the same, without a second praise
+      arrange('supper');
+      queue.push('dad_supper_how');
+      sits(); g.persist();
     } else arrange('rest');
     // a beat for the room to be seen; walking away afterwards is a goodbye
     wait = 0.8; near = true; met = true;

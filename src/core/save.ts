@@ -241,7 +241,7 @@ export interface Save {
    * The home of her family on the glade (src/game/family-day.ts): the counts as the day began, to praise what she did
    * since, and what was said that day. Absent until the first day with it; a damaged one is dropped (no new version).
    */
-  family?: { day: string; star: number; crops: number; finds: number; steps: number; n?: number; ok?: number; praised?: true; board?: true };
+  family?: { day: string; star: number; crops: number; finds: number; steps: number; n?: number; ok?: number; praised?: true; supper?: true; board?: true };
   /**
    * What mum and dad remember beyond a day (src/game/family-day.ts): the great deeds already counted (`seen`: a world
    * passed, a picture put together), the newest of them not yet praised (`due`) and who praised last. Absent until the
@@ -1053,6 +1053,7 @@ export function familyOf(v: unknown): Save['family'] {
   if (v.n !== undefined) out.n = n(v.n);
   if (v.ok !== undefined) out.ok = n(v.ok);
   if (v.praised === true) out.praised = true;
+  if (v.supper === true) out.supper = true;
   if (v.board === true) out.board = true;
   return out;
 }

@@ -11144,7 +11144,16 @@ async (ids) => {
           await gameFor(() => __game.family.state().mode === 'yard', null, 20).catch(async () => fail(`she is not in the yard again: ${JSON.stringify(await home())}`));
           await g(() => { __game.save.family.star -= 5; const [x, z] = __game.family.state().at.dad; __game.teleport(x + 0.7, z + 0.7); });
           if (!(await gameUntil(() => __game.family.state().said.filter((k) => k === 'dad_praise_again').length === 2, null, 60))) fail(`no praise beside dad in the yard: ${JSON.stringify(await home())}`);
-          told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars, dad's "again", nothing for nothing, both for the sea passed, dad's praise in the yard`;
+          // a new day's mark without a supper had: praised in the yard, she still sits down to supper, with no second praise
+          await g(() => { __game.teleport(0, 6); });
+          await gameFor(() => __game.family.state().mode === 'yard' && !__game.speaking, null, 30).catch(async () => fail(`she is not in the yard a third time: ${JSON.stringify(await home())}`));
+          const before = (await g(() => { delete __game.save.family.supper; return __game.family.state(); })).said.length;
+          await g(() => { __game.teleport(0, -147.5); });
+          await gameFor(() => __game.family.state().mode === 'supper', null, 20).catch(async () => fail(`no supper after a praise in the yard: ${JSON.stringify(await home())}`));
+          if (!(await gameUntil(() => __game.family.state().waiting.length === 0 && !__game.speaking, null, 90))) fail(`the words of that supper were not all said: ${JSON.stringify(await home())}`);
+          const sat = (await home()).said.slice(before).filter((k) => !/_(hello|bye)_|mom_supper_sit/.test(k));
+          if (sat.join(' ') !== 'dad_supper_how') fail(`the supper after a praise in the yard said ${JSON.stringify(sat)}`);
+          told = `a morning at home (${met.said.join(', ')}), «Продовжити» to the sea at the door, supper and the praise of the stars, dad's "again", nothing for nothing, both for the sea passed, dad's praise in the yard and the supper still had after it`;
         } finally {
           await g((w) => {
             const s = __game.save, o = JSON.parse(w);
