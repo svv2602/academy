@@ -154,6 +154,7 @@ Environment (passed on to tools/shot.mjs unchanged):
                           weight from it; the path of a folder - its upright .ttf / .otf files, each for its own weight
                           (a trial: the game carries its own font, Nunito, and draws alike on every machine)
   E2E_SLOW=<n>            multiplier for the scenario timeouts and pauses (default 1)
+  E2E_CHAIN_VOICE=<n>     the speed of the voice while the chains of the residents are played in the block "heroine" (default 4; 1 - its own)
   E2E_STUCK_MS=<ms>       how long one quest may take before it is reported as stuck (default 240000)
   E2E_LEVEL=<1..5>        the level fixed for every skill, in every size, each within its own levels (default:
                           mobile 3, desktop adaptive, mobile-portrait 3)

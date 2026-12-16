@@ -38,6 +38,8 @@
 //                           (default) - the machine's own; a font file - for every weight; a folder - its upright
 //                           .ttf / .otf files, each for its own weight
 //   E2E_SLOW=<n>            multiplier for the scenario timeouts and pauses (default 1)
+//   E2E_CHAIN_VOICE=<n>     the speed the voice is played at while the chains of the residents are played in the block
+//                           "heroine" (default 4; 1 - its own speed): the lines are heard to their end all the same
 //   E2E_STUCK_MS=<ms>       how long one quest may take before it is reported as stuck (default 240000)
 //   E2E_LEVEL=<1..5>        fix the level of every skill (the parents' setting, save.fixed) for the whole run, each
 //                           within its own levels (the composition of a number starts at 3; with 1 or 2 it plays its
@@ -119,6 +121,7 @@ const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = proc
 const url = process.env.E2E_PHONE ? given.replace(/^http:\/\/127\.0\.0\.1:/, 'http://localhost:') : given;
 const gl = process.env.E2E_GL || 'gl';
 const slow = Number(process.env.E2E_SLOW || 1);
+const CHAIN_VOICE = Number(process.env.E2E_CHAIN_VOICE || 4);
 const stuckMs = Number(process.env.E2E_STUCK_MS || 240000);
 const level = process.env.E2E_LEVEL || '';
 const seed = process.env.E2E_SEED || '';   // ?seed= of the game (ARCH-08): the same tasks in the same order
@@ -144,6 +147,7 @@ const touch = size.touch;
 const BUTTON_GAP = 4;
 const MIN_BUTTON = 44;      // px: the smallest width and height of anything that is pressed with a finger
 if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" (real GPU, default) or "swiftshader" (software rendering)`);
+if (!(CHAIN_VOICE >= 1 && CHAIN_VOICE <= 16)) usage(`bad E2E_CHAIN_VOICE="${process.env.E2E_CHAIN_VOICE}": expected a speed from 1 to 16`);
 if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}": expected a positive number`);
 if (!(stuckMs > 0)) usage(`bad E2E_STUCK_MS="${process.env.E2E_STUCK_MS}": expected a positive number of milliseconds`);
 if (!['', '0', '1'].includes(process.env.E2E_OFFLINE ?? '')) usage(`bad E2E_OFFLINE="${process.env.E2E_OFFLINE}": expected 1 (play without network) or 0`);
@@ -3087,6 +3091,10 @@ async (ids) => {
       // in the order of the group's friends (tools/e2e-saves.mjs): world2 plays the queen before the mushroom king, so that
       // its game stays one not in order (the deer begun) to the end - done, the king would leave the deer next in turn
       const order = (id) => (group ? group.friends.indexOf(id) : FAIRY_ORDER.indexOf(id));
+      // The chains take 70 % of the block "heroine" and almost all of it is waiting for the voice (every task opens after the
+      // resident's words, every wrong move after "try again" and its hint): the clips are played faster there (the volume, the
+      // start, the end and the subtitle are the same; the real speed is heard in every other block and piece of the scenario).
+      await g((r) => { const o = HTMLMediaElement.prototype.play; let rate = 1; window.__chainVoice = (x) => { rate = x; }; HTMLMediaElement.prototype.play = function (...a) { this.playbackRate = rate; return o.apply(this, a); }; window.__chainVoice(r); }, CHAIN_VOICE);
       for (const q of quests.filter((x) => plays(x.id)).sort((a, b) => order(a.id) - order(b.id))) {
         if (!(await g((id) => __game.npcs.find((n) => n.def.id === id).here, q.id))) errors.push(`one at a time: ${mode}: the friend "${q.id}" to be played is not in the world`);
         // "Stuck" is no progress, not a long chain: the clock starts again at every step of the chain. A chain whose tasks are
@@ -3445,6 +3453,7 @@ async (ids) => {
           if (a.done === a.all && !a.said) errors.push(`all shards: ${mode}: "all_shards" was not said after the last shard`);
         }
       }
+      await g(() => { window.__chainVoice?.(1); });   // the voice at its own speed again
       // One at a time (WorldDef.inOrder, src/game/in-order.ts): in a game played in order the friends done and the next
       // one are in the first world, none of those after it - so the next appeared as the last chain played was done
       {
