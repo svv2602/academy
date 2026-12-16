@@ -3277,10 +3277,19 @@ async (ids) => {
                 window.__bfCaught = { v: null };
                 bf.sprites.push = (...a) => {
                   const r = push.apply(bf.sprites, a);
-                  if (bf.demo && bf.sprites.length >= 2) {
-                    // the cat is counting aloud: a line sounds as the button is pressed (the unicorn's greeting is over long before the task - src/game/invited.ts)
-                    window.__bfCaught.sounding = window.__started.some((a) => !a.paused && !a.ended);
-                    document.getElementById('answersClose').click(); delete bf.sprites.push; window.__bfCaught.v = true;
+                  if (bf.demo && bf.sprites.length >= 2 && !window.__bfCaught.armed) {
+                    // The number is said right after its sprite is drawn (src/worlds/fairy/butterflies-task.ts countFly), so the button is
+                    // pressed in the frame a clip has started and not ended - not at the sprite, before the clip. Without a voice no clip
+                    // comes: it is pressed after the same moment's wait.
+                    window.__bfCaught.armed = true;
+                    const t0 = performance.now();
+                    const press = () => {
+                      const live = window.__started?.some((a) => !a.paused && !a.ended) ?? false;
+                      if (!live && performance.now() - t0 < 700) { requestAnimationFrame(press); return; }
+                      window.__bfCaught.sounding = live;
+                      document.getElementById('answersClose').click(); delete bf.sprites.push; window.__bfCaught.v = true;
+                    };
+                    requestAnimationFrame(press);
                   }
                   return r;
                 };
@@ -9603,7 +9612,7 @@ async (ids) => {
       if (unchecked.length) errors.push(`no deliberate mistake was made in: ${unchecked.join(', ')}`);
       if (plays('unicorn')) {       // the butterflies are the unicorn's
         if (bfVisits < 3) errors.push(`the butterflies task was met ${bfVisits} times: closing it and coming back went unchecked`);
-        else if (!cutOff) errors.push('no line was sounding when the butterflies task was closed while the cat counted: stopping the voice went unchecked');
+        else if (!cutOff && !mute) errors.push('no line was sounding when the butterflies task was closed while the cat counted: stopping the voice went unchecked');
       }
       if (plays('deer') && !searchAfter) errors.push('the skills were not compared around the star search');
       // Every task solved in a talk is counted in its skill (recordTask, src/game/skills.ts): at least one task for
