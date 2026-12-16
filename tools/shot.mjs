@@ -97,7 +97,7 @@ import { inflateRawSync } from 'zlib';
 import { ACH_WHOLE, GROUPS, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_WORLD, WORLD_DONE, parentsData, seenPrologue, startSave } from './e2e-saves.mjs';
 import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
 import { playWorld } from './world-pass.mjs';
-import { ASKED_AGAIN, hoursOfDay } from './world-pass.mjs';
+import { hoursOfDay, mayLapse } from './world-pass.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
 import { blockerProblems, bubbleOverTask, bubbleProblems, hubNow, hubSettled, insideProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
@@ -9603,7 +9603,7 @@ async (ids) => {
       await checkCanvasText(g, errors, `${mode} fairy`);   // the count of the butterflies on a canvas, in the game's font
       console.log('skills:', Object.entries(s.skills).map(([k, v]) => `${k} L${v.level} ${v.first}/${v.tasks}`).join(' | '));
       // Every line of the world is recorded: a line left to the device's synthesizer means a missing or broken clip.
-      const voice = await g(() => ({ clips: __game.voice.clips, synth: [...new Set(__game.voice.synth)], trouble: (__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...__game.dropped] }));
+      const voice = await g(() => ({ clips: __game.voice.clips, synth: [...new Set(__game.voice.synth)], trouble: (__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...__game.dropped], lines: Object.keys(window.__starts ?? {}) }));
       console.log(`voice: ${voice.clips} clips sounded, lines left to the synthesizer: ${voice.synth.length ? voice.synth.join(' ') : 'none'}; clips not started at once: ${voice.trouble.length ? voice.trouble.join(', ') : 'none'}`);
       voiceUsed = await checkVoice('at the end');
       {
@@ -9650,7 +9650,7 @@ async (ids) => {
       const blockAt = (i, col) => since.filter((m) => m[col] <= i).pop()?.[0] ?? 'before the first block';
       // a word asked again as long as she stays near its subject (regrow_hi, tools/world-pass.mjs ASKED_AGAIN) may wait out its life: its next asking says it
       // (the piece collect plays that it is said); only «crowded out» and the other words are losses
-      const unsaid = [...later.expired.map((id, i) => [id, i]).filter(([id]) => !later.said.includes(id) && !ASKED_AGAIN.has(id)).map(([id, i]) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
+      const unsaid = [...later.expired.map((id, i) => [id, i]).filter(([id]) => !later.said.includes(id) && !mayLapse(id, voice.lines)).map(([id, i]) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
       if (unsaid.length) errors.push(`words of events never said: ${unsaid.join('; ')}`);
       if (lost.length) errors.push(`the planner turned away lines the scenario gives no reason for: ${lost.map((id) => `${id} (in the block "${blockOf(id)}")`).join(' ')}`);
       if (voice.synth.length) errors.push(`no recorded clip for: ${voice.synth.join(' ')} (python3 tools/gen_voice.py)`);

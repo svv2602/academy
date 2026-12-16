@@ -466,14 +466,19 @@ export function voiceProblems(voice, mayDrop = MAY_DROP) {
   const by = (list, i) => (voice.laterBy?.[list]?.[i] ? ` (by the end of ${voice.laterBy[list][i]})` : '');
   // a word asked again at every frame she stays near its subject (regrow_hi, src/game/collect-items.ts): waiting out its life is no
   // loss, the next asking says it - the piece collect plays that it is said
-  const again = ASKED_AGAIN;
-  const unsaid = [...(voice.later?.expired ?? []).map((id, i) => [id, i]).filter(([id]) => !again.has(id)).map(([id, i]) => `${id} waited too long${by('expired', i)}`), ...(voice.later?.crowded ?? []).map((id, i) => `${id} was crowded out${by('crowded', i)}`)];
+    const unsaid = [...(voice.later?.expired ?? []).map((id, i) => [id, i]).filter(([id]) => !mayLapse(id, voice.lines)).map(([id, i]) => `${id} waited too long${by('expired', i)}`), ...(voice.later?.crowded ?? []).map((id, i) => `${id} was crowded out${by('crowded', i)}`)];
   if (unsaid.length) out.push(`words of events never said: ${unsaid.join('; ')}`);
   return out;
 }
 /** The words asked again at every frame she stays near their subject: waiting out their life is no loss (the walkthrough of the whole session reads the same list). */
-// go_next: the «go on» a quick «Привіт!» cut off, owed once (src/game/dialogue.ts): the sparkles of the guide asked with it (guideState.ask) lead on if it waited out its life.
-export const ASKED_AGAIN = new Set(['regrow_hi', 'go_next']);
+export const ASKED_AGAIN = new Set(['regrow_hi']);
+/**
+ * The main hint «where next» (go_next, src/game/dialogue.ts): one that waited out its life is no loss only when the same pass said it
+ * at least once (`lines`: the clips started, by the name of the line) - the guide's sparkles lead on meanwhile. Said never: a loss.
+ */
+export const LAPSES_IF_SAID = new Set(['go_next']);
+/** Whether the word `id`, expired, is no loss: asked again at every frame, or said by the pass at least once (`lines`). */
+export const mayLapse = (id, lines = []) => ASKED_AGAIN.has(id) || (LAPSES_IF_SAID.has(id) && lines.some((k) => k.includes(id)));
 /** What the queue of the words of events did, as one line of the pass (`later` of window.__game; the measure of its numbers). */
 /**
  * Which item each lost word was lost by the end of: `seen` - { expired: [names], crowded: [names] } so far, `later` -
@@ -842,7 +847,7 @@ const SCREEN_NOW = () => ({ fanfare: !document.querySelector('#fanfare')?.classL
   paused: window.__game.paused, hero: [window.__game.hero.root.position.x, window.__game.hero.root.position.z].map((v) => Math.round(v * 10) / 10) });
 
 /** The voice of the page as the checks every world shares read it (in the page): the clips, the synthesizer, the planner, the words of events. */
-const VOICE_NOW = () => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped],
+const VOICE_NOW = () => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped], lines: Object.keys(window.__starts ?? {}),
   later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null });
 
 /** The hours the step of the time of day shows (src/game/daytime.ts): the morning, the evening and the cosy night, each with its picture and the phase it is whole in. */
