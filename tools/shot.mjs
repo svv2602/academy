@@ -2657,8 +2657,14 @@ async (ids) => {
         const before = await record();
         // closedInPage: the page pressed the button itself at the moment the second number of the count came (see the visit 2 below)
         if (!closedInPage) {
+          // A trial press waits for the button (visible, enabled, still: on the starved CI runner that took longer than 5 s)
+          // without pressing; the spoken line is looked at only after it, right before the real press, so a line that
+          // ended while the button was awaited is not counted as one the close had to stop.
+          const press = (opts) => (touch ? page.tap('#answersClose', opts) : page.click('#answersClose', opts));
+          await press({ trial: true, timeout: T(15000) }) /* clock: input-event */
+            .catch((e) => fail(`the close button cannot be pressed: ${why(e)}`));
           if (await sounding()) cutOff++;
-          await (touch ? page.tap('#answersClose', { timeout: T(5000) }) : page.click('#answersClose', { timeout: T(5000) })) /* clock: input-event */
+          await press({ timeout: T(15000) }) /* clock: input-event */
             .catch((e) => fail(`the close button cannot be pressed: ${why(e)}`));
         }
         for (const pause of [0.1, 0.2]) {             // a moment of game time later, and a while later (0.3 s in all)
