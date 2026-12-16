@@ -5250,9 +5250,11 @@ async (ids) => {
           if (!(await gameUntil(() => !document.querySelector('#book').classList.contains('hidden'), null, 5))) fail('the book does not open again after the block');
         }
       }
-      // ---- the explorer's key (PLAY-36): the next arch dozes until half the world is explored, then wakes; every point -
-      // the gold frame and «Дослідниця». Sets up what it needs itself (the fairies done, the free pass off) and puts the
-      // save back as it was: the fairies' part, the hub's flags, the free pass, the achievements.
+      // ---- the next arch wakes by the world's picture (PLAY-36, the customer's word of 2026-12-16), the whole way as a
+      // child goes it: the fairies done with no picture - the Great Tree calls - the hub, a word by the dozing arch -
+      // back to the fairies - the pieces, the last one - the easel - «портал прокинувся» - the arch of the forest open.
+      // At every step something shows the way. Then every point: the gold frame and «Дослідниця». Sets up what it needs
+      // itself (the fairies done, the free pass off, the hub not visited) and puts the save back as it was.
       if (has('doze')) {
         const fail = (what) => { throw new Error(`doze: ${what}`); };
         const until = async (pred, arg, what, seconds = 20) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
@@ -5262,75 +5264,97 @@ async (ids) => {
           // the hub's tour on a first entry, ended as a player ends it
           if (await gameUntil(() => __game.flyoverPlayer?.active === true, null, 3)) { await g(() => __game.flyoverPlayer.skip()); await until(() => !__game.busy, null, 'not given back after the tour'); }
         };
+        /** Something shows the way now: the world's own sparkles, the lead after the final, or the picture on the screen. */
+        const hinted = async (step) => {
+          const at = await g(() => ({ goal: __game.guide.goal(), lead: __game.explore.lead().leading, chip: !!document.querySelector('#picleft:not(.hidden)') }));
+          if (!at.goal && !at.lead && !at.chip) fail(`${step}: nothing shows the way`);
+          return at;
+        };
+        const chip = () => g(() => { const c = document.querySelector('#picleft:not(.hidden)'); return c && { found: +c.dataset.found, of: +c.dataset.of, ready: c.classList.contains('ready'), text: c.textContent }; });
         const bookOpen = await visible('#book');
         if (bookOpen) await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
-        const kept = await g(() => JSON.stringify({ fairy: __game.save.worlds.fairy, hub: __game.save.worlds.hub ?? null, free: __game.save.freeArches ?? null, ach: __game.save.achievements, shown: __game.save.achShown ?? null, pip: __game.save.pip, words: __game.save.words }));
+        const kept = await g(() => { const s = __game.save; return JSON.stringify({ fairy: s.worlds.fairy, hub: s.worlds.hub ?? null, forest: s.worlds.forest ?? null, free: s.freeArches ?? null, ach: s.achievements, shown: s.achShown ?? null, pip: s.pip, words: s.words }); });
         await holdAchDuring(async () => {
-          // the fairies done, the free pass off: little explored - the cat's word, the row of the points, the lead
           // Pip taken as met (Season 2, G): the fairies done would bring his meeting into the hub here, over the cat's
-          // words of the key - the block is about the arches; the save gets its Pip back below
-          await g(() => { __game.save.worlds.fairy.final = true; delete __game.save.freeArches; __game.save.pip = { ...__game.save.pip, met: true }; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
-          const p0 = await g(() => __game.explore.points('fairy'));
-          if (!p0 || p0.of !== 12 || p0.need !== 6 || p0.got >= p0.need) fail(`the fairies' points ${JSON.stringify(p0)}: 12, the half 6, fewer got expected`);
-          await until(() => __game.line === 'explore_more', null, 'the cat did not say "explore_more" after the final');
-          // the row is counted twice a second, the word at once: from a save with the free pass (the shop's) the mark of
-          // the half comes with the next count
-          await gameUntil(() => document.querySelectorAll('#explore i.half').length === 1, null, 2);
-          const row = await g(() => { const r = document.querySelector('#explore'); return r && { shown: !r.classList.contains('hidden'), got: +r.dataset.got, of: +r.dataset.of, dots: r.querySelectorAll('i').length, half: r.querySelectorAll('i.half').length }; });
-          if (!row?.shown || row.of !== 12 || row.dots !== 12 || row.half !== 1) fail(`the row of the points under the counters ${JSON.stringify(row)}`);
-          if (!(await g(() => __game.explore.lead().leading))) fail('the sparkles lead nowhere while the next arch dozes');
-          await framesDrawn(10);
-          await shot('doze-world-row');
-          // the two goals (PLAY-36, the addition of 2026-12-02; src/game/explore-goals.ts): after "explore_more" the cat asks
-          // where to go, a card of two goals of a different kind; the one picked leads the sparkles, and a tap on the cat
-          // with her bubble empty says it again
-          if (await g(() => __game.explore.goals().on)) {
-            await until(() => __game.explore.goals().open === true, null, 'no card of two goals after "explore_more"');
-            await until(() => __game.line === 'explore_where', null, 'the cat did not ask "explore_where" with the card');
-            const card = await g(() => __game.explore.goals());
-            if (card.kinds.length !== 2 || card.kinds[0] === card.kinds[1]) fail(`the card's goals ${JSON.stringify(card.kinds)}: two of a different kind expected`);
-            await framesDrawn(10); await calm();
-            await shot('doze-goals');
-            await tapOn('#goal_1');
-            await until(() => __game.explore.goals().goal !== null, null, 'the goal picked is not the goal');
-            const picked = await g(() => __game.explore.goals());
-            if (picked.goal.kind !== card.kinds[1]) fail(`picked "${card.kinds[1]}", the goal is ${JSON.stringify(picked.goal)}`);
-            await until((k) => __game.line === `goal_${k}`, picked.goal.kind, `the cat did not say "goal_${picked.goal.kind}"`);
-            const led = await g(() => __game.explore.lead().leading);
-            if (!led || Math.hypot(led.x - picked.goal.x, led.z - picked.goal.z) > 0.01) fail(`the sparkles lead to ${JSON.stringify(led)}, not to the goal ${JSON.stringify(picked.goal)}`);
-            // a tap on the cat once her bubble is empty: the words of the goal, the whole trail
-            await page.waitForFunction(() => document.querySelector('#bubble').classList.contains('hidden') && !window.__game.speaking, null, { timeout: T(20000) }) /* clock: audio */
-              .catch(() => fail('the bubble of the goal was not hidden by its timer'));
-            const cat = await g((key) => {
-              const p = __game.cat.root.position, s = new __game.THREE.Vector3(p.x, p.y + __game.catTapY, p.z).project(__game.camera);
-              const x = (s.x * 0.5 + 0.5) * innerWidth, y = (-s.y * 0.5 + 0.5) * innerHeight, under = s.z < 1 ? document.elementFromPoint(x, y) : null;
-              return { x, y, under: under ? under.id || under.localName : 'nothing', n: window.__starts[key] ?? 0 };
-            }, picked.line);
-            if (cat.under !== 'c') fail(`the cat cannot be tapped at ${Math.round(cat.x)},${Math.round(cat.y)}: there is "${cat.under}"`);
-            await (touch ? page.touchscreen.tap(cat.x, cat.y) : page.mouse.click(cat.x, cat.y));
-            await page.waitForFunction(([k, n]) => (window.__starts[k] ?? 0) === n + 1, [picked.line, cat.n], { timeout: T(5000) }) /* clock: audio */
-              .catch(async () => fail(`a tap on the cat did not say "${picked.line}" (the line: ${await g(() => __game.line)})`));
-            if ((await g(() => __game.guide.state.show)) !== 'trail') fail('a tap on the cat did not show the whole trail to the goal');
-            console.log(`doze goals: after "explore_more" "explore_where" and a card of ${card.kinds.join(' and ')}; "${picked.goal.kind}" picked${picked.goal.point ? ' (a point)' : ''} - the sparkles to it, "${picked.line}", said again on a tap on the cat`);
-          } else console.log('doze goals: off (EXPLORE_GOALS)');
-          // the hub: the forest's arch dozes, the cat speaks of the fairies, the sparkles to the fairies' arch
+          // words - the block is about the arches; the save gets its Pip back below
+          await g(() => {
+            const s = __game.save, ws = s.worlds.fairy, ids = __game.collect.items.filter((i) => i.kind === 'piece').map((i) => i.id);
+            ws.final = true; delete s.freeArches; delete s.worlds.hub; delete s.worlds.forest;
+            ws.found = (ws.found ?? []).filter((n) => !ids.includes(n));
+            for (const k of Object.keys(ws.flags)) if (k === 'easel' || k.startsWith('pic_') || k.startsWith('explore_')) delete ws.flags[k];
+            s.pip = { ...s.pip, met: true };
+            localStorage.setItem('amw-save', JSON.stringify(s));
+          });
+          const pieces = await g(() => __game.collect.items.filter((i) => i.kind === 'piece').map((i) => ({ id: i.id, way: i.way, x: i.x, z: i.z, taken: i.taken })));
+          if (pieces.length !== 6 || pieces.some((p) => p.taken)) fail(`the fairies' pieces ${JSON.stringify(pieces)}: six, none taken expected`);
+          // the fairies done, never in the hub: the Great Tree calls first, the picture only shows on the screen
+          await until(() => !!document.querySelector('#picleft:not(.hidden)'), null, 'no picture under the counters after the final');
+          const c0 = await chip();
+          if (c0.found !== 0 || c0.of !== 6 || c0.text !== '0 з 6') fail(`the picture under the counters ${JSON.stringify(c0)}`);
+          if (!(await hinted('after the final')).goal) fail('the sparkles do not lead to the Great Tree after the final');
+          if ((await g(() => __game.explore.lead().words.length)) !== 0) fail('a word of the picture before the hub was seen');
+          // the hub: the forest's arch dozes, the cat speaks of the picture by it, the sparkles lead back to the fairies
           await go('hub');
           const h1 = await g(() => ({ portals: __game.hub.portals().map((p) => p.world), dozing: __game.hub.dozing(), goal: __game.hub.goal(), fairy: __game.hub.portals()[0] }));
           if (h1.portals[1] !== null || JSON.stringify(h1.dozing) !== JSON.stringify([{ shelf: 1, before: 'fairy' }])) fail(`the hub's arches ${JSON.stringify(h1)}: the forest's dozing on the fairies expected`);
           if (!h1.goal || Math.hypot(h1.goal.x - h1.fairy.x, h1.goal.z - h1.fairy.z) > 3) fail(`the sparkles lead to ${JSON.stringify(h1.goal)}, not to the fairies' arch`);
-          // by the dozing arch (as by a sleeping one: within SLEEP_NEAR, src/worlds/hub/portals.ts) the cat names the world to explore
+          await until(() => !!document.querySelector('#picleft:not(.hidden)'), null, 'no picture under the counters in the hub');
+          // by the dozing arch (as by a sleeping one: within SLEEP_NEAR, src/worlds/hub/portals.ts)
           const arch = await g(() => __game.hub.portals()[1]);
           await g((a) => __game.teleport(a.x * 0.85, a.z * 0.85), arch);
-          await until(() => __game.line === 'hub_doze_fairy', null, 'the cat did not say "hub_doze_fairy" by the forest\'s arch');
-          if ((await g(() => __game.hub.left('tap'))) !== 'hub_doze_fairy') fail('a tap on the cat in the hub is not "hub_doze_fairy"');
+          await until(() => __game.line === 'hub_picture', null, 'the cat did not say "hub_picture" by the forest\'s arch');
+          if ((await g(() => __game.hub.left('tap'))) !== 'hub_picture') fail('a tap on the cat in the hub is not "hub_picture"');
           await shot('doze-hub');
-          // half explored: in the fairies the cat says so; every point - the frame's word
-          await g(() => __game.explore.fill('fairy', 0.5));
+          // back in the fairies: the word of the picture, the sparkles to a piece
           await go('fairy');
-          await until(() => __game.line === 'explore_half', null, 'the cat did not say "explore_half" with half the fairies explored');
+          await until(() => __game.line === 'explore_picture', null, 'the cat did not say "explore_picture" back in the fairies', 30);
+          const nearPiece = (at) => !!at && pieces.some((p) => Math.hypot(at.x - p.x, at.z - p.z) < 0.5);
+          if (!nearPiece((await hinted('back in the fairies')).lead)) fail('the sparkles do not lead to a piece of the picture');
+          await framesDrawn(10);
+          await shot('doze-picture');
+          const take = async (p, n) => {
+            await g((q) => __game.teleport(q.x, q.z), p);
+            if (p.way === 'jump' && !(await gameUntil((id) => (__game.save.worlds.fairy.found ?? []).includes(id), p.id, 1))) {
+              await until(() => !document.querySelector('#btnJump').classList.contains('hidden'), null, 'no jump button under a piece');
+              await tapOn('#btnJump');
+            }
+            await until((id) => (__game.save.worlds.fairy.found ?? []).includes(id), p.id, `the piece ${p.id} (${p.way}) is not taken`);
+            await until((k) => document.querySelector('#picleft')?.dataset.found === String(k), n, `the picture under the counters does not count ${n}`);
+            await hinted(`${n} of 6 found`);
+          };
+          for (let i = 0; i < 5; i++) await take(pieces[i], i + 1);
+          // the last one: the sparkles to it, a tap on the picture shows the whole way
+          const last = pieces[5], led = await g(() => __game.explore.lead().leading);
+          if (!led || Math.hypot(led.x - last.x, led.z - last.z) > 0.5) fail(`the sparkles lead to ${JSON.stringify(led)}, not to the last piece ${JSON.stringify(last)}`);
+          await tapOn('#picleft');
+          await until(() => __game.guide.state.show === 'trail', null, 'a tap on the picture did not show the way');
+          await take(last, 6);
+          if (!(await chip()).ready) fail('every piece found and the picture under the counters does not call to the easel');
+          const easel = (await hinted('every piece found')).goal ?? (await g(() => __game.explore.lead().leading));
+          if (!easel || nearPiece(easel)) fail(`every piece found, the way ${JSON.stringify(easel)} is not the easel's`);
+          await g((at) => __game.teleport(at.x, at.z), easel);
+          await until(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, 'no button of the easel by it');
+          await framesDrawn(10);
+          await shot('doze-easel');
+          await act();
+          await until(() => __game.easel.card.open === true, null, 'the easel\'s card did not open');
+          await g(() => __game.easel.setAll());
+          await until(() => !!document.querySelector('#pictureAlive:not(.hidden)'), null, 'the picture did not come alive');
+          await g(() => document.querySelector('#pictureAlive').click());
+          // the portal woken: the word, the picture gone, the sparkles to the way to the Tree
+          await until(() => __game.line === 'explore_woke', null, 'the cat did not say "explore_woke" with the picture set', 40);
+          await until(() => !document.querySelector('#picleft:not(.hidden)'), null, 'the picture stays under the counters once set');
+          if (!(await hinted('the picture set')).lead && !(await g(() => __game.guide.goal()))) fail('nothing leads to the arch with the picture set');
+          await go('hub');
+          await until(() => __game.save.worlds.hub?.flags?.woke1 === true, null, 'the forest\'s arch did not wake', 60);
+          if ((await g(() => __game.hub.portals()[1].world)) !== 'forest') fail('the forest\'s arch is not open after the picture');
+          await framesDrawn(10);
+          await shot('doze-woke');
+          // every point: the frame's word in the world, gold in the book and by the nest
           await g(() => __game.explore.fill('fairy', 1));
-          await until(() => __game.line === 'explore_full', null, 'the cat did not say "explore_full" with the fairies explored whole');
-          // the book: the place of the crystal framed in gold, the dots under its line
+          await go('fairy');
+          await until(() => __game.line === 'explore_full', null, 'the cat did not say "explore_full" with the fairies explored whole', 30);
+          // the book: the place of the crystal framed in gold
           await tapOn('#btnBook');
           await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open');
           // (the crystals under the world are the counter of the world: its residents with a finished chain, 2026-12-15)
@@ -5340,14 +5364,13 @@ async (ids) => {
           if (!book.gold || book.of !== 5 || book.on !== book.chains) fail(`the book's shelf ${JSON.stringify(book)}: the crystal's place in gold, its five crystals as many lit as chains finished`);
           await shot('doze-book');
           await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
-          // the hub again: the forest's arch wakes, the fairies' nest framed in gold, «Дослідниця» earned
           await go('hub');
-          await until(() => __game.save.worlds.hub?.flags?.woke1 === true, null, 'the forest\'s arch did not wake', 60);
-          const h2 = await g(() => ({ forest: __game.hub.portals()[1].world, gold: __game.hub.gold(), ach: 'explorer' in __game.save.achievements }));
-          if (h2.forest !== 'forest' || JSON.stringify(h2.gold) !== '[0]' || !h2.ach) fail(`after exploring the hub ${JSON.stringify(h2)}: the forest's arch open, the fairies' frame, the achievement expected`);
+          await until(() => __game.hub.gold().length === 1, null, 'no gold frame by the fairies\' nest', 30);
+          const h2 = await g(() => ({ gold: __game.hub.gold(), ach: 'explorer' in __game.save.achievements }));
+          if (JSON.stringify(h2.gold) !== '[0]' || !h2.ach) fail(`after exploring the hub ${JSON.stringify(h2)}: the fairies' frame, the achievement expected`);
           await framesDrawn(10);
           await shot('doze-hub-gold');
-          console.log(`doze: the fairies done with ${p0.got} of 12 points - "explore_more", the row and the lead; in the hub the forest's arch dozing, "hub_doze_fairy", the sparkles to the fairies; half - "explore_half"; all - "explore_full", gold in the book; the forest's arch woke, the gold frame, «Дослідниця»`);
+          console.log('doze: the fairies done with no picture - the Tree calls, in the hub the forest\'s arch dozing, "hub_picture"; back - "explore_picture", six pieces taken with the way shown at every step, the easel; "explore_woke", the forest\'s arch open; all explored - "explore_full", gold in the book and by the nest, «Дослідниця»');
         });
         // the save as it was, then back to the fairies
         await g((k) => {
@@ -5355,11 +5378,12 @@ async (ids) => {
           for (const key of Object.keys(s.worlds.fairy)) delete s.worlds.fairy[key];
           Object.assign(s.worlds.fairy, was.fairy);
           if (was.hub) s.worlds.hub = was.hub; else delete s.worlds.hub;
+          if (was.forest) s.worlds.forest = was.forest; else delete s.worlds.forest;
           if (was.free) s.freeArches = true; else delete s.freeArches;
           // Pip and the book's words as the piece had them: met in the block only (the blocks after it - wide - give
           // the usual example while English is not open, src/s2/subjects.ts)
           s.pip = was.pip; s.words = was.words;
-          // the achievements the block earned (the artifact, the secrets, «Дослідниця») are not the piece's
+          // the achievements the block earned (the artifact, the picture, «Дослідниця») are not the piece's
           s.achievements = was.ach; if (was.shown) s.achShown = was.shown; else delete s.achShown;
           localStorage.setItem('amw-save', JSON.stringify(s));
         }, kept);

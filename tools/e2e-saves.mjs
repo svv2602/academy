@@ -48,7 +48,7 @@ export const BLOCKS = [
   'magic-crystal',  // the crystal restored brings the magic to 1 (WORLD-09)
   'book',           // the collection book against the save
   'pet',            // the pet of the first world: found by the action button, chosen in the book, after her after a reload (PLAY-09)
-  'doze',           // the explorer's key (PLAY-36): the fairies done, little explored - the cat's word, the row, the lead; the forest's arch dozing in the hub; half - it wakes; all - the gold frame, the book, «Дослідниця»
+  'doze',           // the next arch and the picture (PLAY-36): the fairies done with no picture - the Tree, the hub, the pieces, the easel, the forest's arch open; all explored - the gold frame, the book, «Дослідниця»
   'mystery',        // the mysterious stars: the line of the day, a star's task - a mistake, closed and it stays, solved for 3 stars; the next day other places
   'collect',        // the collections: each of the six ways to take a find once, a whole set for 5 more, the page of the book
   'regrow',         // the finds grown again (PLAY-40): 5-6 a day, the cat's word near one, taken into the stash alone, others the next day
