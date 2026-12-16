@@ -88,7 +88,7 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   shustrik_tour: 'Цей ліс ми виростили вдвох. Я відповідав за те, щоб забути горіхи.',
   kolyuchka_tour: 'Гарний ліс! І стежка вільна — я жодного разу не спіткнувся.',
   shustrik_again_grove: 'Мій ліс росте! Я в ньому вже двічі заблукав. Від радості.',
-  forest_sprout_move: '🌱 Пересадити', forest_sprout_plant: '🌱 Посади тут',
+  forest_carrot_sow: '🥕 Посадити', forest_sprout_move: '🌱 Пересадити', forest_sprout_plant: '🌱 Посади тут',
   mudrena_steps_finish: 'Сходинки цілі. Піднімайся до мого дупла, у-ху!',
   // --- the secrets (PLAY-10) and the pet (PLAY-09), the cat's
   forest_secret_cave: 'Ого, за водоспадиком печера! А в ній скриня із зірочками!',

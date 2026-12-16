@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import { mulberry32 } from '../../core/util';
+import { EAT_S, stepTowards } from '../../game/build/guest-run';
 import { GUESTS, JOY_S, MOUTH, makeGuest, type Guest, type GuestId, type GuestPose } from '../../game/build/guests';
 import type { Plant } from '../../game/build/plants';
 import type { Game } from '../../game/context';
@@ -18,8 +19,8 @@ import { guestOf, guestsOf, HOMES, PLANT_OF } from './visitor-rules';
  * Their shapes are src/game/build/guests.ts; here - where they go, the bowl and their joy.
  */
 
-/** m/s a guest walks (hops) to its place; m: how far from its place it potters; s of eating. */
-const SPEED = 1.1, POTTER = 1.3, EAT_S = 2.4;
+/** m/s a guest walks (hops) to its place; m: how far from its place it potters. */
+const SPEED = 1.1, POTTER = 1.3;
 /** m: «Нагодувати» shows with her this near a guest. */
 export const FEED_REACH = 1.8;
 
@@ -114,11 +115,9 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     v.t += dt;
     const r = v.g.root.position;
     const walkTo = (speed: number) => {
-      const dx = v.to.x - r.x, dz = v.to.z - r.z, d = Math.hypot(dx, dz);
-      if (d < 0.05) return true;
-      v.heading = Math.atan2(dx, dz);
-      const s = Math.min(d, speed * dt);
-      r.x += (dx / d) * s; r.z += (dz / d) * s; r.y = ground(r.x, r.z);
+      const h = stepTowards(r, v.to, speed, dt, ground);
+      if (h === null) return true;
+      v.heading = h;
       return false;
     };
     let pose: GuestPose = 'stand';

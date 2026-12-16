@@ -51,6 +51,8 @@ import { bridges, buildScenery, leafyTrees, loadFlora, type Flora } from './scen
 import { FROM_HUB, arriveFrom, createHubWay } from './hub-way';
 import { buildDecor, loadDecor, type Decor } from './decor';
 import { FIND_CLEAR, FLOWERS, PLANTS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
+import { CARROT_AT, CARROT_CLEAR } from './carrot';
+import { createCarrot } from './carrot-play';
 import { WINTER_KEY, buildWinterPack, winterUnder } from './winter-pack';
 import { createWinterRequest } from './winter-request';
 import { ACORNS_CLEAR, AUTUMN_KEY, acornsPlace, createAutumnRequest } from './autumn-request';
@@ -281,6 +283,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const hubWay = createHubWay(g);
   // the leaf on the stump by the way to the stream: a flight through rings of stars (./leaf-flight-play.ts)
   const leafFlight = createLeafFlight({ g, ws }, scope);
+  // a carrot and the rabbit that comes for it (./carrot-play.ts); not drawn from the leaf
+  const carrot = createCarrot({ g, ground: groundY, hidden: () => leafFlight.aloft() }, scope);
   buildDecor(scene, L.decor, bridges());
   // no plant inside a boulder of the mysterious stars, nor on Pip's notes; the boulders' walls after the plants are
   // placed, so every plant stays where it grew
@@ -306,7 +310,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // in the summer the ground of Kolyuchka's baskets of berries, the same way (off the maze he guards)
   const hedgehogDef = FRIENDS.find((f) => f.id === 'kolyuchka')!;
   const berries = summer ? berriesPlace({ pos: { x: hedgehogDef.x, z: hedgehogDef.z }, def: { heading: hedgehogDef.heading } } as never) : null;
-  const offGlades = (p: { x: number; z: number }) => (!glades || Math.hypot(p.x - glades.x, p.z - glades.z) > GLADES_CLEAR)
+  const offGlades = (p: { x: number; z: number }) => Math.hypot(p.x - CARROT_AT.x, p.z - CARROT_AT.z) > CARROT_CLEAR && (!glades || Math.hypot(p.x - glades.x, p.z - glades.z) > GLADES_CLEAR)
     && (!acorns || Math.hypot(p.x - acorns.x, p.z - acorns.z) > ACORNS_CLEAR)
     && (!berries || Math.hypot(p.x - berries.x, p.z - berries.z) > BERRIES_CLEAR);
   const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()],
@@ -316,6 +320,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const fireflies = buildFireflies(scene);
   // the grass of the glades and the paths' edges (./grass.ts): a pool of tufts round her, one draw call
   // (in the winter under the snow: its pool not drawn - a draw call fewer)
+  // the carrot's patch is bare: no grass, and nothing of a season on it
+  clearOf.push({ ...CARROT_AT, r: CARROT_CLEAR });
   const grass = buildGrass(scene, winter ? [] : placeGrass(clearOf));
   grass.mesh.visible = !winter;
   // the motes of light and the falling leaves round her (./air.ts): points, wrapped in the shader; in the winter snowflakes
@@ -624,6 +630,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         { pos: altar, r: ALTAR_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
         ...leafFlight.spots,
+        ...carrot.spots,
         pip.spot(),
         ...secrets.spots,
         ...notes.spots,
@@ -635,6 +642,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         pip.update(dt, time, canMove);
         starLanes.update(dt, time, canMove);
         leafFlight.update(dt);
+        carrot.update(dt);
         burrowUpdate(dt, time, canMove);
         notes.update(dt, time, canMove);
         const hp = hero.root.position;
@@ -702,7 +710,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
       // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60)
-      more: { hop: hop.debug, leafFlight: leafFlight.debug, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, rootPrints: rootPrints.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { hop: hop.debug, leafFlight: leafFlight.debug, carrot: carrot.debug, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, rootPrints: rootPrints.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // the winter's step of the pass (tools/world-pass.mjs 5c): Shustrik's request in two talks - the nuts by the prints
