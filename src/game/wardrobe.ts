@@ -227,11 +227,20 @@ export const isSeasonWear = (id: unknown): id is SeasonWearId =>
 /** The first set, from her parents (§8 of the seasons' story; the customer 2026-12-11: «цены сезонных вещей - ок»). */
 export const FIRST_SET: Readonly<Record<'winter' | 'autumn', readonly SeasonWearId[]>> = {
   winter: ['season-hat', 'season-scarf', 'season-boots'],
-  autumn: ['season-raincoat'],
+  autumn: ['season-wellies'],
 };
+/**
+ * The two coats no longer offered (the jacket and the raincoat did not sit on her dress; the lead 2026-12-16): no tile
+ * in the shop and no gift, but one already hers keeps its tile and is worn. Their parts stay in season.glb - to bring
+ * them back, empty this list, give the raincoat back to FIRST_SET and the jacket its price.
+ */
+export const HIDDEN_WEAR: readonly SeasonWearId[] = ['season-jacket', 'season-raincoat'];
+/** The things of `season` the shop shows: all but a hidden coat she has not got. */
+export const shownWear = (s: Pick<Save, 'wardrobe'>, season: 'winter' | 'autumn'): SeasonWearId[] =>
+  SEASON_WEAR[season].filter((id) => !HIDDEN_WEAR.includes(id) || hasWear(s, id));
 /** The season things sold in the shop, stars (the customer 2026-12-11: «цены сезонных вещей - ок»); the rest are gifts. */
 export const SEASON_PRICE: Readonly<Partial<Record<SeasonWearId, number>>> = {
-  'season-jacket': 30, 'season-mittens': 15, 'season-wellies': 20, 'season-umbrella': 20,
+  'season-mittens': 15, 'season-umbrella': 20,
 };
 
 /**
@@ -244,8 +253,12 @@ export function seasonWear(s: Pick<Save, 'wardrobe'>, season: Season | null): Se
   return SEASON_WEAR[season].filter((id) => hasWear(s, id) && !off.includes(id));
 }
 
-/** Gives the first set of `season` (the things of it she has not yet); returns what was given - nothing a second time. */
+/**
+ * Gives the first set of `season` (the things of it she has not yet); returns what was given - nothing a second time.
+ * The father's autumn gift is the rubber boots in place of the raincoat: she who has the raincoat gets no second gift.
+ */
 export function giveFirstSet(s: Save, season: 'winter' | 'autumn'): SeasonWearId[] {
+  if (season === 'autumn' && hasWear(s, 'season-raincoat')) return [];
   return FIRST_SET[season].filter((id) => giveWear(s, id));
 }
 

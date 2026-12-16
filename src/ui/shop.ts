@@ -26,7 +26,7 @@ import { iconHtml, setSignText, signHtml } from './icons';
 import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
-import { DRESSES, HAIRDOS, dressWorld, SEASON_WEAR, SHOES, TINTLESS, grantEarned, hasWear, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
+import { DRESSES, HAIRDOS, dressWorld, SEASON_WEAR, SHOES, shownWear, TINTLESS, grantEarned, hasWear, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -282,7 +282,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     for (const season of ['winter', 'autumn'] as const) {
       const row = document.createElement('div');
       row.className = 'tiles';
-      for (const id of SEASON_WEAR[season]) {
+      for (const id of shownWear(save, season)) {
         const st = wearState(save, id)!, mine = st.kind === 'owned', on = mine && !(save.wardrobe?.off ?? []).includes(id);
         const cap = st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? iconHtml('gift') : '';
         const b = button('tile' + (seasonTry === id || (on && !seasonTry) ? ' sel' : ''), `<span class="wear">${seasonPicture(id)}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => {
@@ -299,7 +299,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     act.innerHTML = '';
     if (!seasonTry) return;
     const id = seasonTry, st = wearState(save, id);
-    if (st?.kind === 'reward') { act.textContent = t(id === 'season-raincoat' ? 'shop_dad_get' : 'shop_parents_get'); return; }
+    if (st?.kind === 'reward') { act.textContent = t(id === 'season-wellies' ? 'shop_dad_get' : 'shop_parents_get'); return; }
     if (st?.kind !== 'price') return;
     const b = button('big small' + (st.short > 0 ? ' short' : ''), '', () => {
       if (!buy(save, id)) speak('shop_more');

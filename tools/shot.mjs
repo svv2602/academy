@@ -5407,8 +5407,8 @@ async (ids) => {
             await tap('#shop .swatches [data-color=own]'); await calm();
             if ((await stored()).wardrobe?.hairColor !== undefined) fail('«↻» did not give the hair back its own colour');
             await tap('#shopItems [data-her-wear=hair-own]'); await calm();
-            // ---- her season wear (src/ui/shop.ts renderSeason): the tab shows the 8 things with their pictures; in a winter
-            // place she wears her winter set; the jacket tried on is drawn (the dress gone under it) with "buy", not stored;
+            // ---- her season wear (src/ui/shop.ts renderSeason): the tab shows the 6 things offered with their pictures; in a winter
+            // place she wears her winter set; the mittens tried on are drawn with "buy", not stored;
             // a thing of hers tapped comes off and is stored (`wardrobe.off`), tapped again back on; the parents' gift is
             // not sold; off the tab, the things of her place's season again, and none with no season told ----
             const has = (parts) => page.waitForFunction((want) => {
@@ -5421,28 +5421,35 @@ async (ids) => {
             await has([[50, true], [51, false], [53, true]]).catch(async () => fail(`her winter set is not on in a winter place (the helmet, no scarf under it): ${await drawn()}`));
             await tab('season');
             const seasonTiles = await g(() => [...document.querySelectorAll('#shopItems [data-season]')].map((b) => b.dataset.season));
-            if (seasonTiles.length !== 8) fail(`the season tab shows ${seasonTiles.join(', ')}`);
+            if (seasonTiles.length !== 6) fail(`the season tab shows ${seasonTiles.join(', ')}`);
             await page.waitForFunction(() => [...document.querySelectorAll('#shopItems [data-season] img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(30000) }) /* clock: ceiling */
               .catch(() => fail('a picture of the season tiles did not load'));
-            await tap('#shopItems [data-season=season-jacket]'); await calm();
-            await has([[54, true], [11, false]]).catch(async () => fail(`the jacket tried on draws ${await drawn()}`));
-            if (!(await visible('#shopBuy'))) fail('no "buy" for the jacket tried on');
-            if ((await stored()).wardrobe?.owned?.includes('season-jacket')) fail('trying the jacket on reached the save');
+            if (seasonTiles.some((x) => x === 'season-jacket' || x === 'season-raincoat')) fail(`the coats are offered again: ${seasonTiles.join(', ')}`);
+            await tap('#shopItems [data-season=season-mittens]'); await calm();
+            await has([[52, true]]).catch(async () => fail(`the mittens tried on draw ${await drawn()}`));
+            if (!(await visible('#shopBuy'))) fail('no "buy" for the mittens tried on');
+            if ((await stored()).wardrobe?.owned?.includes('season-mittens')) fail('trying the mittens on reached the save');
             await shot('shop-season');
             await tap('#shopItems [data-season=season-scarf]'); await calm();
-            await has([[51, false], [54, false], [50, true]]).catch(async () => fail(`the scarf taken off still drawn, or the jacket stays: ${await drawn()}`));
+            await has([[51, false], [52, false], [50, true]]).catch(async () => fail(`the scarf taken off still drawn, or the mittens stay: ${await drawn()}`));
             if (!(await stored()).wardrobe?.off?.includes('season-scarf')) fail('the scarf taken off is not stored');
             await tap('#shopItems [data-season=season-scarf]'); await calm();
             await has([[50, true], [51, false]]).catch(async () => fail(`the scarf put back on is drawn under the helmet: ${await drawn()}`));
             if ((await stored()).wardrobe?.off) fail('the scarf put back on is still stored as off');
-            await tap('#shopItems [data-season=season-raincoat]'); await calm();
-            await has([[55, true], [50, false]]).catch(async () => fail(`the raincoat tried on draws ${await drawn()}`));
-            if (await visible('#shopBuy')) fail('the raincoat, the gift of her father, has a "buy"');
+            await tap('#shopItems [data-season=season-wellies]'); await calm();
+            await has([[56, true], [50, false]]).catch(async () => fail(`the rubber boots tried on draw ${await drawn()}`));
+            if (await visible('#shopBuy')) fail('the rubber boots, the gift of her father, have a "buy"');
             await tab('hair');
-            await has([[50, true], [55, false]]).catch(async () => fail(`off the season tab she does not wear her winter set again: ${await drawn()}`));
+            await has([[50, true], [56, false]]).catch(async () => fail(`off the season tab she does not wear her winter set again: ${await drawn()}`));
             await g(() => __game.wardrobe.place(null));
             await has([[50, false], [51, false], [53, false]]).catch(async () => fail(`with no season told her winter set stays: ${await drawn()}`));
-            console.log('her season wear in the shop: 8 tiles with pictures; the jacket tried on, the scarf off and on, the raincoat a gift; the season of her place after');
+            // a jacket and a raincoat she already has stay on their tiles (the save is not rewritten): 8 tiles again
+            await g(() => __game.wardrobe.give(['season-jacket', 'season-raincoat']));
+            await tab('season');
+            const keptTiles = await g(() => [...document.querySelectorAll('#shopItems [data-season]')].map((b) => b.dataset.season));
+            if (keptTiles.length !== 8 || !keptTiles.includes('season-jacket') || !keptTiles.includes('season-raincoat')) fail(`the coats she has lost their tiles: ${keptTiles.join(', ')}`);
+            await tab('hair');
+            console.log('her season wear in the shop: 6 tiles with pictures (the coats are not offered); the mittens tried on, the scarf off and on, the rubber boots a gift; the season of her place after; the coats she has are kept');
             // a hairdo not hers (the braids are bought above, a tap would wear them): tried on, the shop closed - her own
             // dress and hair again (the body, her hair, her dress: hero.ts partsOf)
             await tap('#shopItems [data-her-wear=hair-curls]'); await calm();
