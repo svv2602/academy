@@ -16,7 +16,7 @@ page.on('console', (m) => { if (/BANDFIT|OVAL|SHIFT|RING/.test(m.text())) consol
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 await page.goto(`${URL_.replace(/\/$/, '')}/?debug&q=2`);
 await page.waitForSelector('#play', { state: 'visible', timeout: 120000 });
-await page.click('#play'); await page.waitForTimeout(4000);
+await page.click('#play'); await page.waitForTimeout(4000); /* clock: measure */
 await page.evaluate(() => {
   const G = __game, T = G.THREE;
   G.wardrobe.give('all'); G.teleport(0, 14); G.closeup(3.2);
