@@ -14,7 +14,7 @@ import type { WorldScope } from '../../game/scope';
 import { travel } from '../../game/travel';
 import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines } from '../../game/world';
 import CLIPS from './clips.json';
-import { FAMILY_HOUSE, FROM_RESERVE, PLOT, PLOT_NORTH, RADIUS, RESERVE_WICKET, SPAWN, WICKET, kept } from './layout';
+import { FAMILY_HOUSE, FROM_RESERVE, PLOT, PLOT_NORTH, RADIUS, RESERVE_WICKET, SPAWN, WICKET, kept, reserveWicketStands } from './layout';
 import { knownWorlds } from '../../game/artifacts';
 import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
 import { buildGladeSummer } from './summer-look';
@@ -156,9 +156,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // the room of the family's house (./family-room.ts): in by its door, out by its own
   const familyRoom = createFamilyRoom(g, scope, { door: houseAt(HOUSE_SPOTS.door.x, HOUSE_SPOTS.door.z), out: { ...houseAt(HOUSE_SPOTS.door.x, HOUSE_OUT), facing: FAMILY_HOUSE.facing }, passed: WORLD_PICTURES.filter((id) => (save.worlds[id] as { final?: boolean } | undefined)?.final === true) });
   // the wicket to «Заповідник» (./layout.ts RESERVE_WICKET): only when the registry lists it, open once the sky is done
-  const toReserve = knownWorlds().some((w) => w.id === RESERVE_WICKET.to);
-  if (toReserve) buildWicket(scene, RESERVE_WICKET.x, RESERVE_WICKET.z, Math.PI, ground.block);
   const reserveOpen = () => (save.worlds.sky as { final?: boolean } | undefined)?.final === true;
+  const toReserve = reserveWicketStands(knownWorlds().some((w) => w.id === RESERVE_WICKET.to), reserveOpen());
+  if (toReserve) buildWicket(scene, RESERVE_WICKET.x, RESERVE_WICKET.z, Math.PI, ground.block);
   const reserveSpot = { pos: new THREE.Vector3(RESERVE_WICKET.x, 0, RESERVE_WICKET.z), r: 2.2, label: 'glade_to_reserve' as const, on: () => toReserve && reserveOpen(), run: () => { void travel(RESERVE_WICKET.to); } };
   // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops

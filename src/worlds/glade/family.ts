@@ -18,7 +18,7 @@ import type { WorldScope } from '../../game/scope';
 import { t, type Key, type SpokenKey } from '../../ui/strings';
 import { el } from '../../ui/ui';
 import { HOUSE_SPOTS, FENCE, houseAt } from './family-house';
-import { PARENT_PLACES, atRoomDoor, inFamilyRoom, type FamilyRoom } from './family-room';
+import { ARMCHAIR_STEP, PARENT_PLACES, atRoomDoor, inFamilyRoom, type FamilyRoom } from './family-room';
 import { BYE, HELLO, boardLine, doingOf, goLine, lifeLine, morningLines, praiseOf, whoOf, type Doing, type FamilyKey, type Who } from './family-rules';
 import { FAMILY_HOUSE } from './layout';
 import type { Parent, ParentClip } from './parents';
@@ -99,8 +99,11 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     clipOf[w] = clip;
     void parents[w].play(clip);
   };
+  /** Where a parent sits in the armchair (the supper's chairs are no seat to step out of): he stands up in front of it to speak. */
+  const seat: Partial<Record<Who, { x: number; z: number; facing: number }>> = {};
   const arrange = (next: Mode) => {
     mode = next;
+    seat.mom = seat.dad = undefined;
     o.room.supper(next === 'supper');
     for (const w of who) held[w].visible = next === 'yard';
     if (next === 'yard') {
@@ -115,7 +118,7 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
         : { mom: PARENT_PLACES.kitchen, dad: PARENT_PLACES.armchair };
     // dad in his armchair by the morning: on the right the door's «Продовжити» would cover him
     const clips: Record<Who, ParentClip> = next === 'supper' ? { mom: 'sit', dad: 'sit' } : { mom: 'idle', dad: 'sit' };
-    for (const w of who) put(w, places[w].x, 0, places[w].z, places[w].facing, clips[w]);
+    for (const w of who) { put(w, places[w].x, 0, places[w].z, places[w].facing, clips[w]); if (next !== 'supper' && clips[w] === 'sit') seat[w] = places[w]; }
   };
   arrange('yard');
 
@@ -126,7 +129,13 @@ export function createFamily(g: Game, parents: { mom: Parent; dad: Parent }, o: 
     const w = whoOf(key);
     said.push(key);
     void g.speech.line(key as SpokenKey, 'hint', 0, emoji(w));
-    void parents[w].play(key.includes('_praise_') ? 'yes' : 'talk', { once: true }).then(() => parents[w].play(clipOf[w]));
+    // sitting in the armchair he does not stand up in it: he steps forward, says it there and sits down again
+    const sat = seat[w], o2 = parents[w].object;
+    if (sat) o2.position.set(sat.x + ARMCHAIR_STEP.x, 0, sat.z + ARMCHAIR_STEP.z);
+    void parents[w].play(key.includes('_praise_') ? 'yes' : 'talk', { once: true }).then(() => {
+      if (sat && seat[w] === sat) o2.position.set(sat.x, 0, sat.z);
+      return parents[w].play(clipOf[w]);
+    });
     return true;
   };
 

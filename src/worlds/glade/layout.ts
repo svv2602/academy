@@ -21,6 +21,12 @@ export const SPAWN = { x: 0, z: 6.5 };
  * from the reserve in front of it, facing the plots.
  */
 export const RESERVE_WICKET = { x: 0, z: -19.5, to: 'reserve' } as const;
+/**
+ * Whether the wicket to the reserve stands in the yard at all: the registry lists the reserve and the Sky Islands are done. Before
+ * that it leads nowhere, and a child who walked into it a few times and saw nothing would not go to it later (the customer
+ * 2026-12-16: «пока скрыл»): there is no gate - the place is bare, the fence (the world's edge) whole.
+ */
+export const reserveWicketStands = (listed: boolean, skyDone: boolean): boolean => listed && skyDone;
 export const FROM_RESERVE = { x: RESERVE_WICKET.x, z: RESERVE_WICKET.z + 2.5, facing: 0 };
 /**
  * The house of her family (the customer 2026-12-14: «Дом семьи рядом»; ./family-house.ts): west of the second plot, off

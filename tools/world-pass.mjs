@@ -3211,13 +3211,15 @@ export async function playWorld(h, o = {}) {
       const skyWas = await g(() => window.__game.save.worlds.sky?.final ?? null);
       const setSky = (v) => g((v) => { const w = window.__game.save.worlds; w.sky ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; w.sky.final = v; }, v);
       try {
+        // the glade puts up its wicket to the reserve only when the Sky Islands are done (src/worlds/glade/layout.ts reserveWicketStands): so they are, while she comes
+        await setSky(true);
         await stand(map.wicket);
         if (!(await button())) fail(`${where}: no action button at the wicket home`);
         reserveEntry.home = true;
         await act();
         if (!(await comesClosingCards(() => window.__game.world === 'glade' && !window.__game.transitioning && !window.__game.busy, null, 90, where))) fail(`${where}: the wicket home did not take her to the glade: ${JSON.stringify(await g(() => ({ world: window.__game.world, transitioning: window.__game.transitioning })))}`);
         const w = await g(() => window.__game.reserveWicket ?? null);
-        if (!w?.built) fail(`${where}: the glade has no wicket to the reserve: ${JSON.stringify(w)}`);
+        if (!w?.built) fail(`${where}: the Sky Islands are done and the glade has no wicket to the reserve: ${JSON.stringify(w)}`);
         const at = await g(() => ({ x: window.__game.hero.root.position.x, z: window.__game.hero.root.position.z }));
         reserveEntry.glade = Math.hypot(at.x - w.x, at.z - w.z) < 4;
         if (!reserveEntry.glade) errors.push(`entry: ${mode} ${worldId}: ${where}: back on the glade she stands at ${JSON.stringify(at)}, not in front of its wicket to the reserve at ${w.x}, ${w.z}`);

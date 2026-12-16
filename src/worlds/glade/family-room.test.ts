@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOR_IN, DOOR_SPOT, FAMILY_ROOM, GIFT_PLACES, PARENT_PLACES, ROOM_BLOCKS, WORLD_PICTURE, WORLD_PICTURES, WORLD_PICTURE_PLACES, atRoomDoor, inFamilyRoom, resolveInRoom, roomParts, supperParts, underFamilyRoom } from './family-room';
+import { ARMCHAIR_STEP, DOOR_IN, DOOR_SPOT, FAMILY_ROOM, GIFT_PLACES, PARENT_PLACES, ROOM_BLOCKS, WORLD_PICTURE, WORLD_PICTURES, WORLD_PICTURE_PLACES, atRoomDoor, inFamilyRoom, resolveInRoom, roomParts, supperParts, underFamilyRoom } from './family-room';
 import { GROUND_R } from './look';
 
 /** m: a walker's radius (src/game/player.ts). */
@@ -23,6 +23,12 @@ describe('the room of the family house', () => {
       expect(inFamilyRoom(p.x, p.z)).toBe(true);
       expect(free(p, 0.3), JSON.stringify(p)).toBe(true);
     }
+  });
+
+  it('has a free place in front of the armchair where the one who sits in it stands up to speak (not in the chair)', () => {
+    const a = PARENT_PLACES.armchair, to = { x: a.x + ARMCHAIR_STEP.x, z: a.z + ARMCHAIR_STEP.z };
+    expect(inFamilyRoom(to.x, to.z)).toBe(true);
+    expect(free(to, 0.3), JSON.stringify(to)).toBe(true);
   });
 
   it('keeps the four places of the gifts apart, each on its own thing', () => {

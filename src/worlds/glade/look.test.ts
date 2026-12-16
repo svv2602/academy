@@ -26,3 +26,12 @@ describe('the look of the glade', () => {
     expect(trees.filter((t) => !t.near).length).toBeGreaterThanOrEqual(40);
   });
 });
+
+describe('the wicket to the reserve in the yard', () => {
+  it('stands only when the reserve is listed and the Sky Islands are done: before that the yard has no gate that leads nowhere', async () => {
+    const { reserveWicketStands } = await import('./layout');
+    expect(reserveWicketStands(true, true)).toBe(true);
+    expect(reserveWicketStands(true, false)).toBe(false);
+    expect(reserveWicketStands(false, true)).toBe(false);
+  });
+});

@@ -51,6 +51,12 @@ export const PARENT_PLACES = {
   armchair: { ...local(-2.35, -1.7), facing: 0.75 },
   kitchen: { ...local(2.3, -1.05), facing: Math.PI / 2 },
 } as const;
+/** rad the camera stands aside of the way she faces when she comes out of the house. */
+export const OUT_ASIDE = 0.55;
+/** m the camera stands from her in the first frame outside. */
+export const OUT_DIST = 9.5;
+/** m (x, z) a parent steps from the armchair to stand and speak: out into the room, clear of its seat, the table and the lamp (the figure stands on the floor, the chair is round it). */
+export const ARMCHAIR_STEP = { x: 0, z: 1 } as const;
 /** The worlds whose pictures hang in the room once passed (the customer 2026-12-14: «картины - ок»), in the places' order. */
 export const WORLD_PICTURES = ['fairy', 'forest', 'sea', 'sweet', 'sky'] as const;
 export type WorldPicture = (typeof WORLD_PICTURES)[number];
@@ -407,7 +413,9 @@ export function createFamilyRoom(g: Game, scope: WorldScope, o: { door: { x: num
       cat.root.position.set(to.x + Math.cos(facing) * 0.9, y, to.z - Math.sin(facing) * 0.9);
       const pet = g.pets.follower;
       if (pet) pet.root.position.copy(petPlace(to, facing)).setY(y);
-      g.cam.target.set(to.x, y + 1.5, to.z); g.cam.yaw = facing + Math.PI;
+      g.cam.target.set(to.x, y + 1.5, to.z); // in: behind her, into the room; out: in front of her and a little aside, looking back - she and the whole house in the frame (from behind, the camera stood under the roof's eave and the screen was all roof)
+      g.cam.yaw = inside ? facing + Math.PI : facing + OUT_ASIDE;
+      if (!inside) g.cam.dist = OUT_DIST;     // the frame opens wide (the whole house on a phone held upright too) and closes to the game's own distance
       g.camOverride = inside ? ROOM_CAM : null;
       veil.style.opacity = '0';
       scope.timeout(() => { moving = false; g.busy = false; }, 250);
