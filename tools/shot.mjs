@@ -2365,6 +2365,9 @@ async (ids) => {
             });
             const owned0 = await g(() => (__game.save.wardrobe?.owned ?? []).filter((id) => /^season-/.test(id)).join(','));
             if (owned0) wardrobeFail(`the heroine's save holds season things before the gift: ${owned0}`);
+            // What the gift and the lent crown change is given back below: the blocks after count her things and stars (a
+            // crown left as hers is one not bought in the shop), and a set left to her would be on her in a winter month only.
+            const before = await g(() => JSON.stringify({ owned: __game.save.owned, head: __game.save.gear.head, wardrobe: __game.save.wardrobe ?? null }));
             await g(() => { __game.wardrobe.season([]); __game.gifts.release(); __game.gifts.wait(1); __game.gifts.letSet(true); return __game.wardrobe.place('winter'); });
             if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #seasonSetCard'), null, 30))) wardrobeFail(`the card of her parents' first set did not come: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
             const set = await g(() => ({ owned: (__game.save.wardrobe?.owned ?? []).filter((id) => /^season-/.test(id)).join(','), imgs: document.querySelectorAll('#seasonSetCard button img[src*="season-"]').length, text: document.querySelector('#seasonSetCard')?.textContent ?? '' }));
@@ -2389,7 +2392,15 @@ async (ids) => {
               for (let i = 0; i < ix.length; i++) out.add(Math.round(p.getX(ix[i])));
               return out.has(50);
             }, null, { timeout: T(30000) }) /* clock: ceiling */.catch(async () => wardrobeFail(`the hat does not come back when the crown is off: parts ${await seen()}`));
-            await g(() => { __game.gifts.hold(); __game.gifts.letSet(false); __game.gifts.wait(null); __game.wardrobe.season([]); return __game.wardrobe.place(null); });
+            await g((json) => {
+              const s = __game.save, was = JSON.parse(json);
+              __game.gifts.hold(); __game.gifts.letSet(false); __game.gifts.wait(null);
+              s.owned.splice(0, s.owned.length, ...was.owned);
+              s.gear.head = was.head; __game.gear.set('head', was.head);
+              if (was.wardrobe) s.wardrobe = was.wardrobe; else delete s.wardrobe;
+              localStorage.setItem('amw-save', JSON.stringify(s));
+              __game.wardrobe.season([]); return __game.wardrobe.place(null);
+            }, before);
             console.log("her parents' first set: given at the first calm moment with its card; the crown she chose takes the hat off, the hat comes back");
           }
           // ---- the medallion of the Wheel of the Year (WORLD-31; src/game/hero-season.ts amuletParts): dim, every stone lit,
@@ -5045,8 +5056,17 @@ async (ids) => {
           }
           // ---- a reload: the page loaded again (a second tab of the same address and storage, as the block "magic" does:
           // a reload of this one would drop the watchers of the walkthrough) plays from the save, the fawn after her ----
-          const p2 = await page.context().newPage();
+          // The first page draws nothing while the second one lives: both draw in software on one processor on the runner,
+          // and the second did not reach «Продовжити» in 90 s beside it (desktop heroine, offline, 2026-12-16: the first
+          // page's longest frame 64 s). Its frames wait in a queue - no frame, no game time - and go on when it is closed.
+          await g(() => {
+            const raf = window.requestAnimationFrame, held = [];
+            window.requestAnimationFrame = (f) => { held.push(f); return 0; };
+            window.__frames = () => { window.requestAnimationFrame = raf; delete window.__frames; for (const f of held.splice(0)) window.requestAnimationFrame(f); };
+          });
+          let p2;
           try {
+            p2 = await page.context().newPage();
             const until2 = async (pred, arg, what, seconds = 10) => {
               const t0 = await p2.evaluate(() => __game.time);
               const h = await p2.waitForFunction(`(${pred})(${JSON.stringify(arg)}) ? 'yes' : __game.time - ${t0} > ${seconds} ? 'no' : false`,
@@ -5104,7 +5124,8 @@ async (ids) => {
             const walked = await p2.evaluate((f) => { const p = __game.scene.getObjectByName('pet:fawn').position; return Math.hypot(p.x - f[0], p.z - f[1]); }, went.from);
             console.log(`pet: "${label}" at ${at.x}, ${at.z} found the fawn (flag "pet", save.pets), chosen in the book; after the reload it walks after her (${r.d.toFixed(2)} m), and comes after her 5 m on (heading ${went?.a.toFixed(2)}, away from it: it walked ${walked.toFixed(2)} m)`);
           } finally {
-            await p2.close().catch(() => {});
+            await p2?.close().catch(() => {});
+            await g(() => window.__frames()).catch(() => {});   // the first page draws again
             // The first page after the second is closed (a step of the walkthrough, not of the game): is it shown, has it
             // the focus, how many frames it draws in 1 s of game time - the evidence for the book of the cut-scenes that
             // would not be pressed right after this block in desktop-tall (2026-12-04, twice). Then it is brought to the front.
