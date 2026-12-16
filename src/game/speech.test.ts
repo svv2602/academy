@@ -174,6 +174,9 @@ describe('a task given after the resident has invited her (2026-12-16)', () => {
       await sp.task('Скільки?', 'task', '🦊', false);
       expect(said).toEqual([]);
       expect(texts).toEqual(['Скільки?', 'Скільки?']);
+      // the panel rewrites its condition (watch → repeat): the silent bubble follows it
+      sp.reword('Повтори!');
+      expect(texts.at(-1)).toBe('Повтори!');
       // a tap on that bubble says no line: the condition is read, there is nothing to say again
       sp.repeat();
       expect(said).toEqual([]);

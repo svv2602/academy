@@ -119,6 +119,8 @@ export interface TaskHooks {
    * May return the end of what is said: a task whose way is said beforehand (`wayFirst`) waits for it.
    */
   prompt(key: Key, cond?: Cond, onPanel?: boolean): Spoken | void;
+  /** The condition on the panel was rewritten by the task itself (Watch and repeat: «Дивись» → «Повтори»): a bubble that shows it follows. */
+  reword?(text: string): void;
   /**
    * Show the question of a task asked in English (../tasks/types.ts `ScreenAsk`): its text in the bubble, never said by
    * the cat (no clip of it exists: it must never reach the synthesizer), and its English clips said. Absent: nothing.
@@ -307,7 +309,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
     const c: PanelCtx = {
       // a task in breadth comes on the top level 8 with its numbers to 20 (src/game/wide.ts): its answers stay to choose
       stage, opts, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {}, typed: isTens(spec.level) && !isWide(spec.type),
-      cond: (text) => writeCond(text),
+      cond: (text) => { writeCond(text); if (text) hooks.reword?.(text); },
       // The end is set before the sound: whatever the sound does, a right answer always ends the task (a panel left up
       // with its answer taken and no end - the walkthrough's "quest stuck" - was the one way a chain could stand still).
       right(later = 0) {

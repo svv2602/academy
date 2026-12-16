@@ -310,6 +310,7 @@ export function createGame(o: {
       if (isQuestion(key)) return speech.task(conditionText(key, cond), 'task', speaker, onPanel === true, key === 't_riddle');
       return speech.line(key as SpokenKey, 'task', 0, speaker);
     },
+    reword: (text) => speech.reword(text),
     number: (n) => { const k = tapKey(n); if (k) void say(k, voiceText(k), 'task'); },
     wrong: () => { sfx('soft'); const k = TRY[randInt(0, TRY.length - 1)]; return say(k, voiceText(k), 'task'); },
     hint: (key) => { const said = packReads(key); return said ? speech.hintLine(said as SpokenKey, t(key as Key)) : speech.hintLine(key); },

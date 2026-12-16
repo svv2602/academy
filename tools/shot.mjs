@@ -569,7 +569,11 @@ try {
     const question = isQuestion(type, b.key);
     if (mute) {
       if (!question) errors.push(`question: ${name}: without the voice the bubble shows "${b.key}" (${b.text}), not the question of the task (${QUESTIONS[type].join(' / ')})`);
-      else if (was && b.key === was.key && b.text !== was.text) errors.push(`question: ${name}: the text of the question changed: "${was.text}" -> "${b.text}"`);
+      else if (type === 'simon' && TASK_GO.includes(b.key)) {
+        // «Дивись» → «Повтори»: the condition changes on the panel by design, and the bubble that shows it silently follows it
+        const c = await condNow();
+        if (c.panel && c.text && !b.text.endsWith(c.text)) errors.push(`question: ${name}: the bubble shows "${b.text}", the panel "${c.text}"`);
+      } else if (was && b.key === was.key && b.text !== was.text) errors.push(`question: ${name}: the text of the question changed: "${was.text}" -> "${b.text}"`);
     } else if (question ? type !== 'simon' && type !== 'butterflies' : !/^l?h\d?_/.test(b.key ?? '')) {
       errors.push(`question: ${name}: with the voice the bubble shows "${b.key}" (${b.text}), not the hint of the task`);
     }

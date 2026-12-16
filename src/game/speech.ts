@@ -48,6 +48,8 @@ export interface Speech {
    * the world) the bubble shows the condition itself, the one place to read it.
    */
   task(cond: string, pri: Priority, speaker?: string, onPanel?: boolean, riddle?: boolean): Spoken;
+  /** The condition of the open task changed on its panel (watch → repeat): a bubble that shows it silently follows; any other bubble stays. */
+  reword(text: string): void;
   muted(): boolean;
   /** A hint said with its subtitle; `text`: what the bubble shows in the place of the line's own text (a line read off it). */
   hintLine(key: SpokenKey, text?: string): Spoken;
@@ -108,6 +110,7 @@ export function createSpeech(): Speech {
     const key: SpokenKey = ownVoice(speaker) ? TASK_GO[goTurn++ % TASK_GO.length] : riddle ? 't_riddle' : CAT_GO;
     return line(key, pri, 0, speaker, onPanel ? undefined : cond);
   };
+  const reword = (text: string) => { if (shown?.silent && shown.key === CAT_GO) caption({ ...shown, text }); };
   // `offer`: the word is something the game says by itself (src/game/offers.ts) - it waits while the guard says no, and takes
   // the window only when it really starts
   const later = (key: SpokenKey, hold = 0, o: { life?: number; still?: () => boolean; then?: (said: boolean) => void; offer?: Exclude<OfferKind, 'card' | 'gift'> } = {}) => {
@@ -156,5 +159,5 @@ export function createSpeech(): Speech {
     return enVoice().say(id);
   };
   const heard = () => speaking() || enSounding();
-  return { get shown() { return shown; }, caption, line, later, task, muted, hintLine, screen, skip, repeat, english, heard };
+  return { get shown() { return shown; }, caption, line, later, task, reword, muted, hintLine, screen, skip, repeat, english, heard };
 }
