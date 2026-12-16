@@ -4,7 +4,7 @@ import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import { createFeet, type Feet } from './hero-feet';
 import { hairBothSides, hatClip, mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
-import { amuletParts, appendWear, boneNames, bootsOn, CUT_FROM, NO_CUT, shownThings, WEAR_FROM, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
+import { amuletParts, appendWear, boneNames, bootsOn, CUT_FROM, NO_CUT, partTilt, shownThings, UMBRELLA_TILT, WEAR_FROM, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
 import type { Season } from './season';
 import { outfitOf, type Outfit } from './wardrobe';
 
@@ -452,12 +452,19 @@ export async function buildHero(look: Look): Promise<Rig & {
   mesh.computeBoundingBox();
   shownBox(mesh);   // the box of all her parts would hold the tallest hairdo
   const scale = HERO_TOP / mesh.boundingBox!.max.y;
+  const handIdle = bones.hand_l.getWorldQuaternion(new THREE.Quaternion());   // the umbrella stands upright in it (hero-season.ts partTilt)
   const shoulder = bones.upperarm_l.getWorldPosition(new THREE.Vector3()).y * scale;
   mixer.stopAllAction(); mixer.uncacheRoot(model);   // back to the rest pose
   model.scale.setScalar(scale);
   // the shapes on her shoes (./hero-feet.ts): found on the feet of the model in its rest pose, scaled
   model.updateMatrixWorld(true);
   const feet = createFeet(mesh, bones);
+  // the line the umbrella leans about, in her mesh's space: through her left hand, the game's backward as that hand carries
+  // it in Idle, taken back to the rest pose
+  const handRest = bones.hand_l.getWorldQuaternion(new THREE.Quaternion());
+  const leanAt = mesh.worldToLocal(bones.hand_l.getWorldPosition(new THREE.Vector3()));
+  const leanAbout = new THREE.Vector3(0, 0, -1).applyQuaternion(handRest.clone().multiply(handIdle.invert())).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()).invert());
+  let lean: ((angle: number) => void) | null = null, closedHat = false;
 
   // the new heroine's texture is shown as it is (an atlas of 2048², parts.py): no pass over its texels, only her shoes
   mat.map!.anisotropy = 4;
@@ -485,6 +492,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
     tint.set(tintsOf(own, outfit, isDress));
     feet.set(outfit.shoes, outfit.shoeColor, bootsOn(things));
+    lean?.(closedHat ? UMBRELLA_TILT : 0);
   };
   setLook(look);
   let glued: Promise<boolean> | null = null;
@@ -500,6 +508,8 @@ export async function buildHero(look: Look): Promise<Rig & {
       wearTable = JSON.parse(String(wear.userData.parts ?? '[]')) as WearRow[];
       wearU = wearMaterial(mat, map);
       coatBack = coatsOut(mesh, wearTable);
+      const umbrella = wearTable.find((r) => r.id === 'umbrella')?.part;
+      if (umbrella !== undefined) lean = partTilt(mesh.geometry, umbrella, leanAt, leanAbout);
       shown = '';
       return true;
     } catch { glued = null; return false; }
@@ -527,6 +537,6 @@ export async function buildHero(look: Look): Promise<Rig & {
     return hair === undefined ? null : { hair: tint.shown(hair), scalp: tint.shown(OWN_HAIR), cap: tint.shown(CUT_FROM) };
   };
   return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet, hairShades, hairOn: () => hair,
-    hatOn: (node, r, floor, inner) => { hatNode = node; hatU.r.value = node ? r : 0; hatU.floor.value = floor; hatU.inner.value = inner; },
+    hatOn: (node, r, floor, inner) => { hatNode = node; hatU.r.value = node ? r : 0; hatU.floor.value = floor; hatU.inner.value = inner; closedHat = !!node; lean?.(closedHat ? UMBRELLA_TILT : 0); },
     backOut: () => Math.max(0, ...shownThings(things).map((t) => coatBack.get(t) ?? 0)) };
 }

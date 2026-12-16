@@ -74,6 +74,38 @@ export function amuletParts(table: readonly WearRow[], things: readonly SeasonTh
   return [base, ...[...new Set(lit)].map((s) => part(`${over}-${s}`)), cord].filter((p): p is number => p !== undefined).sort((a, b) => a - b);
 }
 
+/**
+ * How far the umbrella leans away from her head under a closed hat (./gear.ts HAT_CLIP), radians: held upright, its stick
+ * went through the brim and the cone of the wizard's hat and through the mushroom and acorn caps.
+ */
+export const UMBRELLA_TILT = 0.35;
+
+/**
+ * Turns the part `part` of her geometry about `pivot` around `axis` (both in her mesh's space, the rest pose) by the angle
+ * asked for, 0 - as modelled; its vertices are kept as they were glued. Nothing without such a part.
+ */
+export function partTilt(geo: THREE.BufferGeometry, part: number, pivot: THREE.Vector3, axis: THREE.Vector3): (angle: number) => void {
+  const of = geo.getAttribute('_part'), position = geo.getAttribute('position') as THREE.BufferAttribute, normal = geo.getAttribute('normal') as THREE.BufferAttribute;
+  const at: number[] = [];
+  for (let i = 0; i < of.count; i++) if (Math.round(of.getX(i)) === part) at.push(i);
+  const was = at.map((i) => ({ p: new THREE.Vector3().fromBufferAttribute(position, i), n: new THREE.Vector3().fromBufferAttribute(normal, i) }));
+  const q = new THREE.Quaternion(), v = new THREE.Vector3();
+  let now = 0;
+  return (angle) => {
+    if (angle === now || !at.length) return;
+    now = angle;
+    q.setFromAxisAngle(axis, angle);
+    at.forEach((i, k) => {
+      v.copy(was[k].p).sub(pivot).applyQuaternion(q).add(pivot);
+      position.setXYZ(i, v.x, v.y, v.z);
+      v.copy(was[k].n).applyQuaternion(q);
+      normal.setXYZ(i, v.x, v.y, v.z);
+    });
+    position.needsUpdate = true;
+    normal.needsUpdate = true;
+  };
+}
+
 /** Whether boots are among the `things`: her body below the ankles is not drawn then. */
 export const bootsOn = (things: readonly SeasonThing[]) => things.some((t) => BOOTS.includes(t));
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import SEASON from '../../tools/hero/season.json';
 import { tintOver } from './hero-feet';
-import { amuletParts, appendWear, bootsOn, CUT_FROM, NO_CUT, SEASON_THINGS, shownThings, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
+import { amuletParts, appendWear, bootsOn, CUT_FROM, NO_CUT, partTilt, SEASON_THINGS, shownThings, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
 
 // The table season.py writes into the model: a row per thing (season.json), then the smooth cap of hair under the hat
 // (part 70) in place of her hair, every hairdo and the scalp (under_hat.common); a made-up row 77 for a hairdo of its own.
@@ -133,5 +133,19 @@ describe('her season wear on her one mesh (src/game/hero-season.ts)', () => {
     expect(sh.vertexShader).toMatch(/vWear = step/);
     expect(sh.vertexShader.match(/attribute float _part;/g) ?? []).toHaveLength(1);
     expect(mat.customProgramCacheKey()).toMatch(/\|feetTint\|hero-season$/);
+  });
+
+  it('the umbrella leans about her hand and comes back as it was; her other parts stay', () => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 2, 0, 0, 3, 0], 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0], 3));
+    geo.setAttribute('_part', new THREE.Float32BufferAttribute([1, 57], 1));
+    const lean = partTilt(geo, 57, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+    const at = () => Array.from(geo.getAttribute('position').array).map((n) => +n.toFixed(3));
+    lean(Math.PI / 2);
+    expect(at()).toEqual([0, 2, 0, -2, 1, 0]);                // 2 m over her hand: now 2 m out to the side of it
+    expect(geo.getAttribute('normal').getX(1)).toBeCloseTo(-1);
+    lean(Math.PI / 2); lean(0); lean(0);                       // asked twice: not turned twice
+    expect(at()).toEqual([0, 2, 0, 0, 3, 0]);
   });
 });
