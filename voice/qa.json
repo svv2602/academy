@@ -1814,14 +1814,6 @@
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sea/bulk_t3@Leda": {
-  "text": "Я сховав мушлі в коралах і забув де! Пошукаймо?",
-  "heard": "Я сховав мушлю в коралах і забув де. Пошукаймо!",
-  "score": 0.978,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sea/bulk_done@Leda": {
   "text": "Знайшли всі мушлі! І перлинка теж там ховалася! Це тобі!",
   "heard": "Знайшли всі мушлі! І перлинка теж там ховалася. Це тобі!",
@@ -1858,14 +1850,6 @@
   "text": "О-хо-хо… Я Панцир. Стережу цей корабель уже… дуже давно.",
   "heard": "Охо-хо, я панцер, стережу цей корабель уже дуже давно.",
   "score": 0.971,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/pantsyr_t1@Charon": {
-  "text": "Двері корабля замикає мушля. Знайди її другу половинку.",
-  "heard": "Двері корабля замикає мушля, знайди її другу половинку.",
-  "score": 1.0,
   "style": "calm",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
@@ -3145,14 +3129,6 @@
  "sweet/tyanuchka_hi@Orus": {
   "text": "Гей-гей! Я Тягучка, найсильніший мармеладник на ринку!",
   "heard": "Гей-гей, я тягучка, найсильніший мармеладник на ринку!",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/tyanuchka_t3@Orus": {
-  "text": "Мої терези стоять криво. Допоможи їх вирівняти!",
-  "heard": "Мої терези стоять криво, допоможи їх вирівняти?",
   "score": 1.0,
   "style": "joy",
   "voice": "Orus",

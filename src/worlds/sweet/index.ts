@@ -108,7 +108,7 @@ export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'imbir', emoji: '🍪', x: ZONES.town.x - 2.5, z: ZONES.town.z - 1, heading: 1.3, steps: ['tale', HOUSE_STEP, 'part'], plays: ['count', 'pattern'], shard: '#e8364f',
     hi: 'imbir_hi', asks: [null, 'imbir_t3', null], thanks: 'imbir_done', again: IMBIR_AGAIN },
   { id: 'tyanuchka', emoji: '🍬', x: ZONES.market.x - 1.5, z: ZONES.market.z + 2.5, heading: 2.6, steps: ['tale', SCALES_STEP], plays: ['sub', 'sort'], shard: '#ff6b8a',
-    hi: 'tyanuchka_hi', asks: [null, 'tyanuchka_t3'], thanks: 'tyanuchka_done', again: ['tyanuchka_again_1', 'tyanuchka_again_2'],
+    hi: 'tyanuchka_hi', asks: [null, null], thanks: 'tyanuchka_done', again: ['tyanuchka_again_1', 'tyanuchka_again_2'],
     after: 'tyanuchka_pet_ask' },
   { id: 'kakao', emoji: '🍫', x: ZONES.mill.x - 3, z: ZONES.mill.z - 3, heading: 0.785, steps: [BRIDGE_STEP, 'tale', 'part'], plays: ['simon', 'signs'], shard: '#d62e5c',
     hi: 'kakao_hi', asks: ['kakao_t1', null, null], thanks: 'kakao_done', again: ['kakao_again_1', 'kakao_again_2'] },
