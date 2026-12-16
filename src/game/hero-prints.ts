@@ -11,7 +11,9 @@
  * The cat's paws too (the customer, 2026-12-12: «и добавить следы кота»): a pad and four toes, by the way it goes.
  *
  * All the prints, hers and the cat's, are one InstancedMesh of a pool of POOL: one draw call while any is seen, none when the pool is empty
- * (the mesh is hidden) and none in a world without such ground. Each fades by itself (`aFade`, an attribute of the
+ * (the mesh is hidden) and none in a world without such ground. Only the live ones are drawn, packed to the front of the
+ * instances in the pool's order (each with its place, colour, kind and fade together), and in one pass, both faces at once
+ * (all 128 drawn twice were 55 thousand triangles with any one print alive). Each fades by itself (`aFade`, an attribute of the
  * instance, its shader's own) after FULL of its life - the snow keeps them longest.
  * A new print takes the place of the oldest. A change of world empties the pool.
  */
@@ -190,6 +192,8 @@ export function printMaterial(): THREE.MeshStandardMaterial {
   m.color.set('#ffffff'); m.roughness = 1; m.metalness = 0; m.flatShading = false;
   // both sides: a right foot's print is the left one mirrored (a scale of -1 across), its faces turned the other way
   m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide;
+  // one pass: a flat print has no back face over its front one, the two passes of a see-through thing drew it twice
+  m.forceSinglePass = true;
   m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4;
   m.userData.noSnow = true;
   m.onBeforeCompile = (sh) => {
@@ -243,16 +247,20 @@ export function installHeroPrints(g: Game): Prints {
   // them (the gate of 2026-12-12: «stands between the camera and the task» of the glades, the prints' bounds the scene's)
   mesh.raycast = () => {};
   mesh.visible = false;
-  const hidden = new THREE.Matrix4().makeScale(0, 0, 0), white = new THREE.Color('#ffffff');
-  for (let i = 0; i < POOL; i++) { mesh.setMatrixAt(i, hidden); mesh.setColorAt(i, white); }
+  const white = new THREE.Color('#ffffff');
+  for (let i = 0; i < POOL; i++) mesh.setColorAt(i, white);
+  mesh.count = 0;
   g.scene.add(mesh);
+  // the place of each slot of the pool, made when its print is laid; `refresh` copies the live ones to the instances
+  const placed = Array.from({ length: POOL }, () => new THREE.Matrix4());
+  let laid = false;   // a print laid since the instances were packed: their bounds are out of date
 
   const gait: Gait = { side: -1, since: 0 }, paws: Gait = { side: -1, since: 0 };
   let catAt: THREE.Vector3 | null = null;
   const feet = [new THREE.Vector3(), new THREE.Vector3()] as const;
   let bones: (THREE.Object3D | null)[] = [null, null];
   let bodyAt: THREE.Vector3 | null = null;
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion();
+  const q = new THREE.Quaternion(), qy = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), sc = new THREE.Vector3(), at = new THREE.Vector3();
   const colour = new THREE.Color();
 
@@ -264,8 +272,7 @@ export function installHeroPrints(g: Game): Prints {
 
   const reset = () => {
     pool.clear(); gait.side = -1; gait.since = 0; bodyAt = null; paws.side = -1; paws.since = 0; catAt = null;
-    for (let i = 0; i < POOL; i++) mesh.setMatrixAt(i, hidden);
-    mesh.instanceMatrix.needsUpdate = true; mesh.visible = false;
+    mesh.count = 0; mesh.visible = false;
   };
   g.onWorld(() => reset());
 
@@ -276,18 +283,12 @@ export function installHeroPrints(g: Game): Prints {
   const place = (i: number, p: Print) => {
     const s = p.who === 'hero' ? g.hero.root.scale.y || 1 : 1;
     q.setFromUnitVectors(up, normalAt(p.x, p.z)).multiply(qy.setFromAxisAngle(up, p.yaw));
-    m4.compose(at.set(p.x, p.y + LIFT, p.z), q, sc.set(p.side && p.who === 'hero' ? -s : s, 1, s));
-    mesh.setMatrixAt(i, m4);
-    mesh.setColorAt(i, colour.set(SHADE[p.ground].color));
-    (kind.array as Float32Array)[i] = p.who === 'cat' ? 1 : 0;
-    kind.needsUpdate = true;
+    placed[i].compose(at.set(p.x, p.y + LIFT, p.z), q, sc.set(p.side && p.who === 'hero' ? -s : s, 1, s));
   };
   const put = (p: Omit<Print, 'age'>) => {
     const i = pool.add(p);
     place(i, pool.items[i]!);
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
+    laid = true;
   };
 
   const lay = (side: 0 | 1, foot: THREE.Vector3) => {
@@ -308,16 +309,22 @@ export function installHeroPrints(g: Game): Prints {
   };
 
   const refresh = () => {
-    let alive = 0;
+    let n = 0;
     for (let i = 0; i < POOL; i++) {
       const p = pool.items[i];
-      const f = p ? fadeOf(p.age, p.life) * SHADE[p.ground].alpha : 0;
-      if (p) alive++;
-      else if ((fade.array as Float32Array)[i] > 0) mesh.setMatrixAt(i, hidden);
-      (fade.array as Float32Array)[i] = f;
+      if (!p) continue;
+      mesh.setMatrixAt(n, placed[i]);
+      mesh.setColorAt(n, colour.set(SHADE[p.ground].color));
+      (kind.array as Float32Array)[n] = p.who === 'cat' ? 1 : 0;
+      (fade.array as Float32Array)[n] = fadeOf(p.age, p.life) * SHADE[p.ground].alpha;
+      n++;
     }
-    fade.needsUpdate = true;
-    mesh.visible = alive > 0;
+    const changed = laid || n !== mesh.count;
+    mesh.count = n; mesh.visible = n > 0;
+    fade.needsUpdate = kind.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (changed && n) mesh.computeBoundingSphere();
+    laid = false;
   };
 
   const prints: Prints = {

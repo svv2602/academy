@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FEET, FULL, LIFE, POOL, PrintPool, SHADE, fadeOf, CAT_STRIDE, PAW, SOLE, catPaw, printMaterial, printsGeometry, stepFoot, STRIDE, type Gait } from './hero-prints';
+import type { Game } from './context';
+import { FEET, FULL, LIFE, POOL, PrintPool, SHADE, fadeOf, installHeroPrints, CAT_STRIDE, PAW, SOLE, catPaw, printMaterial, printsGeometry, stepFoot, STRIDE, type Gait } from './hero-prints';
 import { printAt as fairyPrint } from '../worlds/fairy/terrain';
 import { POND, CASTLE } from '../worlds/fairy/layout';
 import { printAt as forestPrint } from '../worlds/forest/terrain';
@@ -88,6 +89,46 @@ describe('her footprints (src/game/hero-prints.ts)', () => {
     sides.forEach((x, i) => { if (i) expect(x).not.toBe(sides[i - 1]); });
     const still: Gait = { side: -1, since: 0 };
     expect(Array.from({ length: 50 }, () => catPaw(still, 0)).some((x) => x !== null)).toBe(false);
+  });
+
+  it('only the live prints are drawn, each keeping its own place and fade when one between them melts', () => {
+    const scene = new THREE.Scene(), root = new THREE.Group(), cat = new THREE.Group();
+    const bones = FEET.map((name) => { const b = new THREE.Object3D(); b.name = name; root.add(b); return b; });
+    // the ground changes along her way: the wet stretch in the middle dries before the snow round it
+    const under = (x: number) => (x > 2 && x < 4 ? 'mud' as const : 'snow' as const);
+    const prints = installHeroPrints({
+      scene, hero: { root, heading: Math.PI / 2 }, cat: { root: cat }, started: () => true, paused: false, onWorld: () => {},
+      world: {}, ground: { height: () => 0, print: (x: number) => under(x) },
+    } as unknown as Game);
+    const mesh = prints.mesh, at = new THREE.Vector3(), m4 = new THREE.Matrix4();
+    const fade = mesh.geometry.getAttribute('aFade');
+    const drawn = () => Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m4); at.setFromMatrixPosition(m4); return { x: +at.x.toFixed(3), fade: +(fade.getX(i)).toFixed(3) }; });
+    const alive = () => prints.state().prints.map((p) => ({ x: +p.x.toFixed(3), fade: +(p.fade * SHADE[p.ground].alpha).toFixed(3) }));
+
+    expect(mesh.count).toBe(0);
+    for (let f = 0; f < 11; f++) {
+      root.position.x = f * 0.6;
+      bones[0].position.y = f % 2 ? 0.2 : 0; bones[1].position.y = f % 2 ? 0 : 0.2;
+      root.updateMatrixWorld(true);
+      prints.update(0.05, true);
+    }
+    const all = prints.state().count;
+    expect(all).toBeGreaterThan(6);
+    expect(mesh.count).toBe(all);
+    expect(drawn()).toEqual(alive());
+
+    prints.age(LIFE.mud);
+    const left = prints.state().count;
+    expect(left).toBeLessThan(all);
+    expect(left).toBeGreaterThan(0);
+    expect(prints.state().prints.every((p) => p.ground === 'snow')).toBe(true);
+    expect(mesh.count).toBe(left);
+    expect(drawn()).toEqual(alive());
+
+    prints.age(LIFE.snow);
+    expect(mesh.count).toBe(0);
+    expect(mesh.visible).toBe(false);
+    expect(printMaterial().forceSinglePass).toBe(true);
   });
 
   it('the heroine has the bones of the feet it follows', () => {
