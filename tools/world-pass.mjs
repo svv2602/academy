@@ -472,7 +472,8 @@ export function voiceProblems(voice, mayDrop = MAY_DROP) {
   return out;
 }
 /** The words asked again at every frame she stays near their subject: waiting out their life is no loss (the walkthrough of the whole session reads the same list). */
-export const ASKED_AGAIN = new Set(['regrow_hi']);
+// go_next: the «go on» a quick «Привіт!» cut off, owed once (src/game/dialogue.ts): the sparkles of the guide asked with it (guideState.ask) lead on if it waited out its life.
+export const ASKED_AGAIN = new Set(['regrow_hi', 'go_next']);
 /** What the queue of the words of events did, as one line of the pass (`later` of window.__game; the measure of its numbers). */
 /**
  * Which item each lost word was lost by the end of: `seen` - { expired: [names], crowded: [names] } so far, `later` -
