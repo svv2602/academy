@@ -473,10 +473,11 @@ export function voiceProblems(voice, mayDrop = MAY_DROP) {
 /** The words asked again at every frame she stays near their subject: waiting out their life is no loss (the walkthrough of the whole session reads the same list). */
 export const ASKED_AGAIN = new Set(['regrow_hi']);
 /**
- * The main hint «where next» (go_next, src/game/dialogue.ts): one that waited out its life is no loss only when the same pass said it
+ * The main hint «where next» (go_next, src/game/dialogue.ts) and the cat's word of the boost (cat_boost, src/game/boost.ts: asked again
+ * at every frame until told, so a chain of talks that holds the quiet moment for its 30 s only delays it): one that waited out its life is no loss only when the same pass said it
  * at least once (`lines`: the clips started, by the name of the line) - the guide's sparkles lead on meanwhile. Said never: a loss.
  */
-export const LAPSES_IF_SAID = new Set(['go_next']);
+export const LAPSES_IF_SAID = new Set(['go_next', 'cat_boost']);
 /** Whether the word `id`, expired, is no loss: asked again at every frame, or said by the pass at least once (`lines`). */
 export const mayLapse = (id, lines = []) => ASKED_AGAIN.has(id) || (LAPSES_IF_SAID.has(id) && lines.some((k) => k.includes(id)));
 /** What the queue of the words of events did, as one line of the pass (`later` of window.__game; the measure of its numbers). */

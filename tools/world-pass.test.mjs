@@ -252,6 +252,8 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
     expect(voiceProblems({ synth: [], dropped: [], later: { expired: ['regrow_hi', 'mystery_day'], crowded: [] } })).toEqual(['words of events never said: mystery_day waited too long']);
     // the hint «where next»: its waiting out its life is no loss only when the pass said it at least once; never said, it is lost; crowded out, always
     expect(voiceProblems({ synth: [], dropped: [], lines: ['en/pip_hi', 'go_next'], later: { expired: ['go_next'], crowded: [] } })).toEqual([]);
+    expect(voiceProblems({ synth: [], dropped: [], lines: ['cat_boost'], later: { expired: ['cat_boost'], crowded: [] } })).toEqual([]);
+    expect(voiceProblems({ synth: [], dropped: [], lines: ['npc_next'], later: { expired: ['cat_boost'], crowded: [] } })).toEqual(['words of events never said: cat_boost waited too long']);
     expect(voiceProblems({ synth: [], dropped: [], lines: ['npc_next'], later: { expired: ['go_next'], crowded: [] } })).toEqual(['words of events never said: go_next waited too long']);
     expect(voiceProblems({ synth: [], dropped: [], later: { expired: ['go_next'], crowded: [] } })).toEqual(['words of events never said: go_next waited too long']);
     expect(voiceProblems({ synth: [], dropped: [], lines: ['go_next'], later: { expired: [], crowded: ['go_next'] } })).toEqual(['words of events never said: go_next was crowded out']);
