@@ -26,6 +26,7 @@ function game(id: string) {
   knowWorlds(WORLDS);
   document.body.innerHTML = '<div id="hud"></div>';
   const save = defaultSave(), ws = worldState(save, id), lines: string[] = [];
+  worldState(save, 'hub');   // she has been to the hub
   const items = [{ kind: 'cone', pos: new THREE.Vector3(1, 0, 0), taken: false }, { kind: 'piece', pos: new THREE.Vector3(20, 0, 0), taken: false }, { kind: 'piece', pos: new THREE.Vector3(0, 0, 30), taken: false }];
   const easel = { at: null as THREE.Vector3 | null };
   const g = {
@@ -55,6 +56,13 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
     expect(h.lead.leading()).toMatchObject({ x: 20, z: 0 }); // the piece, not the cone by her feet
     h.g.hero.root.position.set(0, 0, 29);
     expect(h.lead.leading()).toMatchObject({ x: 0, z: 30 });
+  });
+
+  it('before her first time in the hub the Tree calls: the picture shows, its word waits', () => {
+    const h = game('a'); delete h.save.worlds.hub; h.ws.final = true; h.tick();
+    expect(chip()?.classList.contains('hidden')).toBe(false);
+    expect(h.lines).toEqual([]);
+    expect(pictureNow.key).toBeNull();
   });
 
   it('she comes into the world again: the word again', () => {

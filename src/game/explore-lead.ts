@@ -121,7 +121,10 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
   const api: ExploreLead = {
     update(dt, canMove) {
       if (of !== g.worldId || (since += dt) >= EVERY) { since = 0; count(); }
-      pictureNow.key = left && left.world === g.worldId ? EXPLORE_WORDS.picture : null;
+      // before her first time in the hub the Great Tree calls her there (the first world's own word and sparkles): the
+      // picture only shows under the counters, its word comes once she has seen the arches
+      const hubSeen = g.save.worlds.hub !== undefined;
+      pictureNow.key = hubSeen && left && left.world === g.worldId ? EXPLORE_WORDS.picture : null;
       const w = meta();
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;
@@ -134,7 +137,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       }
       if (fullyExplored(now) && f[EXPLORE_WORDS.full] !== true) { say(EXPLORE_WORDS.full, mark(EXPLORE_WORDS.full)); return; }
       const state = archState(g.save, w);
-      if (state === 'picture' && toldIn !== w.id) say(EXPLORE_WORDS.picture, () => { toldIn = w.id; });
+      if (state === 'picture' && hubSeen && toldIn !== w.id) say(EXPLORE_WORDS.picture, () => { toldIn = w.id; });
       else if (state === 'woke' && f[EXPLORE_WORDS.woke] !== true) say(EXPLORE_WORDS.woke, mark(EXPLORE_WORDS.woke));
     },
     leading() {
