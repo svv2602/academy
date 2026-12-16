@@ -108,13 +108,13 @@ export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'lazur', emoji: '☁️', x: ZONES.castle.x - 3, z: ZONES.castle.z + 1, heading: 0.4, steps: ['tale', CLOUD_STEP], plays: ['compare', 'add'], shard: '#ffd54a',
     hi: 'lazur_hi', asks: [null, 'lazur_t3'], thanks: 'lazur_done', again: ['lazur_again_1', 'lazur_again_2'] },
   { id: 'gromykhalo', emoji: '🐉', x: ZONES.dragon.x + 3, z: ZONES.dragon.z + 2.5, heading: 1.3, steps: ['tale'], plays: ['count', 'sub', 'pattern'], shard: '#ffc93c',
-    hi: 'gromykhalo_hi', asks: ['gromykhalo_tale'], thanks: 'gromykhalo_done', again: GROMYKHALO_AGAIN },
+    hi: 'gromykhalo_hi', asks: [null], thanks: 'gromykhalo_done', again: GROMYKHALO_AGAIN },
   { id: 'mertsal', emoji: '🔭', x: ZONES.observatory.x - 3, z: ZONES.observatory.z + 3, heading: 0.3, steps: ['tale', CLOCK_STEP, 'part'], plays: ['simon', 'pattern'], shard: '#ffe27a',
     hi: 'mertsal_hi', asks: [null, 'mertsal_t3', null], thanks: 'mertsal_done', again: ['mertsal_again_1', 'mertsal_again_2'] },
   { id: 'veterok', emoji: '🧭', x: ZONES.pier.x - 3, z: ZONES.pier.z + 1.5, heading: 2.8, steps: ['tale', WINDS_STEP, 'part'], plays: ['order', 'compose'], shard: '#ffb84a',
     hi: 'veterok_hi', asks: [null, 'veterok_t3', null], thanks: 'veterok_done', again: ['veterok_again_1', 'veterok_again_2'] },
   { id: 'chirika', emoji: '🐦', x: ZONES.mills.x - 3, z: ZONES.mills.z + 3, heading: 4.4, steps: ['tale'], plays: ['pairs', 'add', 'sort'], shard: '#fff09a',
-    hi: 'chirika_hi', asks: ['chirika_tale'], thanks: 'chirika_done', again: CHIRIKA_AGAIN,
+    hi: 'chirika_hi', asks: [null], thanks: 'chirika_done', again: CHIRIKA_AGAIN,
     after: 'chirika_pet_ask' },
 ]);
 /**

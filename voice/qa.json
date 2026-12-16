@@ -6086,94 +6086,6 @@
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "fox_tale@Leda": {
-  "text": "А в мене для тебе хитра історія! Прочитаєш і розгадаєш?",
-  "heard": "А в мене для тебе хитра історія. Прочитаєш і розгадаєш?",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "mushking_tale@Orus": {
-  "text": "У королівстві знову безлад. Прочитай і допоможи мені порахувати.",
-  "heard": "У королівстві знову безлад. Прочитай і допоможи мені порахувати.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "queen_tale@Sulafat": {
-  "text": "Хранителько, ось моє випробування — одне, зате справжнє. Прочитай уважно.",
-  "heard": "Храни тільки. Ось моє випробування, одне за те справжнє. Прочитай уважно.",
-  "score": 0.956,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/borovik_tale@Orus": {
-  "text": "Ох, гостя! У мене тут клопіт. Прочитай-но і порахуй.",
-  "heard": "Ох, гостя, у мене тут клопіт. Прочитай-но і порахуй.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/yasen_tale@Charon": {
-  "text": "Я… згадав… історію. Прочитай її… і допоможи мені.",
-  "heard": "Я згадав історію. Прочитай її і допоможи мені.",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/kleshnya_tale@Orus": {
-  "text": "Клац-клац! На кухні знову пригода! Прочитай і допоможи.",
-  "heard": "Клац, клац, на кухні знову пригода! Прочитай і допоможи!",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/iskorka_tale@Leda": {
-  "text": "Привіт! Я посвічу, а ти прочитай мою історію!",
-  "heard": "Привіт, я посвічу, а ти прочитай мою історію.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/gromykhalo_tale@Orus": {
-  "text": "Гр-р-р… Голова паморочиться від чисел! Прочитай і допоможи.",
-  "heard": "Гррр! Голова паморочиться від чисел! Прочитай і допоможи.",
-  "score": 0.982,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/chirika_tale@Leda": {
-  "text": "Цвірінь! Я принесла тобі історію! Прочитай і допоможи.",
-  "heard": "Цвірінь, я принесла тобі історію, прочитай і допоможи!",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/pastila_tale@Sulafat": {
-  "text": "Мила, у моїй кондитерській знову щось сталося. Прочитай, будь ласка.",
-  "heard": "Мила, у моїй кондитерській знову щось сталося. Прочитай, будь ласка.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/polosatik_tale@Leda": {
-  "text": "Стій! Хто йде? А, це ти! На варті знову пригода. Прочитай.",
-  "heard": "Стій, хто йде? А, це ти! На варті знову пригода. Прочитай.",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "seasons/fox_snow_ask@Leda": {
   "text": "Ура, сніг! Зліпімо сніговика? Клади грудки від найменшого числа — перша ляже внизу.",
   "heard": "Ура-а-а! Сніг! Зліпімо сніговика! Клади грудки від найменшого числа: перша ляже внизу.",
@@ -6427,14 +6339,6 @@
   "heard": "Добрий день, я Бурмило, доглядач заповідника. Усіх, хто тут живе, я знаю і записую в журнал.",
   "score": 1.0,
   "style": "warm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "reserve/burmylo_tale@Charon": {
-  "text": "У моєму журналі є одна історія з числами. Прочитай і полічи, помічнице.",
-  "heard": "У моєму журналі є одна історія з числами. Прочитай і полічи, помічнице.",
-  "score": 1.0,
-  "style": "calm",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },

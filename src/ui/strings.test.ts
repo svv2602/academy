@@ -428,9 +428,8 @@ describe('the world of a line to record (the voice of a next world)', () => {
     const residents = ['unicorn', 'fox', 'mushking', 'deer', 'queen'];
     // the greetings and the trades of the residents, the hints of the parts, the thanks for a shard, the star search,
     // the fox's words of her hiding place (PLAY-55), the unicorn's of his fifth butterfly, the queen's crown and stump,
-    // each one's own tale (src/game/own-tale.ts)
-    // (the unicorn and the deer have none since A3c, 2026-12-15: their stories left their chains)
-    const own = residents.flatMap((r) => [`${r}_hi`, `${r}_trade_ask`, `${r}_trade_far`, `${r}_trade_thanks`, ...(['unicorn', 'deer'].includes(r) ? [] : [`${r}_tale`])]);
+    // (no word before a story: 2026-12-16, the greeting has invited and the condition is on the panel - src/game/invited.ts)
+    const own = residents.flatMap((r) => [`${r}_hi`, `${r}_trade_ask`, `${r}_trade_far`, `${r}_trade_thanks`]);
     expect(alone.sort()).toEqual([...own, 'fox_part_hint', 'mushking_part_hint', 'npc_done', 't_stars', 'task_go_1', 'task_go_3',
       // the unicorn's words of his fifth butterfly (src/worlds/fairy/caterpillar-play.ts)
       'unicorn_cat_hi', 'unicorn_cat_where', 'unicorn_cat_branch', 'unicorn_cocoon', 'unicorn_butterfly', 'unicorn_again_butterfly',

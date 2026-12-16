@@ -64,7 +64,6 @@ const uk = {
   sweet_flyover: 'Ось і Солодка країна! Бачиш торт-палац? Його видно звідусіль.',
   // the characters, each in its own voice (./voices.ts)
   pastila_hi: 'Ой, гостя! Я Пастила, фея-кондитерка. Пригощайся, мила!',
-  pastila_tale: 'Мила, у моїй кондитерській знову щось сталося. Прочитай, будь ласка.',
   // the cauldron made more seen, part C2 (the customer's word of 2026-11-28): a world's potion asked by its character
   pastila_potion_hint: 'Кажуть, на Небесних островах є хмаринкове зілля. От би з нього крем!',
   pastila_potion_ask: 'Хочу зробити крем, легкий, як хмаринка! Звариш хмаринкове зілля?',
@@ -89,7 +88,6 @@ const uk = {
   kakao_again_1: 'Чуєш, як рипить млин? Отак він мене вітає.',
   kakao_again_2: 'Кругле до круглого, квадратне до квадратного. Ти вже знаєш.',
   polosatik_hi: 'Стій! Хто йде? А, це ти… Я Смугастик, вартовий саду.',
-  polosatik_tale: 'Стій! Хто йде? А, це ти! На варті знову пригода. Прочитай.',
   polosatik_done: 'Сад у безпеці! Тримай рубінчик. Ти — справжня вартова!',
   polosatik_again_1: 'Я стою на посту! Але з тобою можна й погратися.',
   polosatik_again_2: 'Смужка біла, смужка червона… Я весь у смужечку!',
@@ -205,7 +203,6 @@ const spoken = {
   sweet_story_back_3: 'warm',
   sweet_flyover: 'joy',
   pastila_hi: 'warm',
-  pastila_tale: 'warm',
   pastila_potion_hint: 'warm', pastila_potion_ask: 'warm', pastila_potion_thanks: 'joy',
   pastila_done: 'joy',
   pastila_again_1: 'warm',
@@ -230,7 +227,6 @@ const spoken = {
   kakao_again_1: 'calm',
   kakao_again_2: 'warm',
   polosatik_hi: 'warm',
-  polosatik_tale: 'joy',
   polosatik_done: 'joy',
   polosatik_again_1: 'joy',
   polosatik_again_2: 'joy',

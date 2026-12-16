@@ -36,7 +36,6 @@ const uk = {
   // --- the world's lines (docs/worlds/world-6-lines.md, accepted «тексты принимаю» 2026-12-11; leleka_t3 «Допоможеш»,
   // the lead's word of the same day): the residents' in their voices (./voices.ts), the deeds', the cat's
   burmylo_hi: 'Добрий день! Я Бурмило, доглядач заповідника. Усіх, хто тут живе, я знаю і записую в журнал.',
-  burmylo_tale: 'У моєму журналі є одна історія з числами. Прочитай і полічи, помічнице.',
   burmylo_t3: 'По глині тягнуться сліди. Підемо по них — і дізнаємося, хто тут ходив.',
   burmylo_done: 'Ось і записали! Тримай перше перо Лелеки. Ти справжня помічниця доглядача.',
   burmylo_again_1: 'Сьогодні в журналі новий запис: «Помічниця прийшла. Усі звірі раді».',
@@ -138,7 +137,6 @@ const uk = {
 
 export const strings = { id: 'reserve', table: { uk }, spoken: {
   burmylo_hi: 'warm',
-  burmylo_tale: 'calm',
   burmylo_t3: 'calm',
   burmylo_done: 'joy',
   burmylo_again_1: 'warm',

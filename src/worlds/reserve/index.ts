@@ -68,7 +68,7 @@ import type { SpokenKey } from '../../ui/strings';
  */
 export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', TRACKS_STEP], plays: ['count', 'sort'], shard: '#f4efe6',
-    hi: 'burmylo_hi', asks: ['burmylo_tale', 'burmylo_t3'], thanks: 'burmylo_done', again: ['burmylo_again_1', 'burmylo_again_2'] },
+    hi: 'burmylo_hi', asks: [null, 'burmylo_t3'], thanks: 'burmylo_done', again: ['burmylo_again_1', 'burmylo_again_2'] },
   { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff',
     hi: 'leleka_hi', asks: [null, 'leleka_t3'], thanks: 'leleka_done', again: ['leleka_again_1', 'leleka_again_2'] },
   { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', SAPLING_STEP], plays: ['pattern', 'pairs'], shard: '#efe2c4',

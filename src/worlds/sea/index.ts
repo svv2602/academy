@@ -174,9 +174,9 @@ export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'pantsyr', emoji: '🐢', x: ZONES.ship.x - 2, z: ZONES.ship.z + 4, heading: 2.6, steps: [HALF_STEP, 'tale', 'part'], plays: ['simon', 'sub'], shard: '#9fd0a8',
     hi: 'pantsyr_hi', asks: [null, null, 'pantsyr_hint'], thanks: 'pantsyr_done', again: PANTSYR_AGAIN },
   { id: 'kleshnya', emoji: '🦀', x: ZONES.grotto.x - 2, z: ZONES.grotto.z - 1, heading: -1.8, steps: ['tale'], plays: ['add', 'sort', 'compare'], shard: '#ffb0a0',
-    hi: 'kleshnya_hi', asks: ['kleshnya_tale'], thanks: 'kleshnya_done', again: ['kleshnya_again_1', 'kleshnya_again_2'] },
+    hi: 'kleshnya_hi', asks: [null], thanks: 'kleshnya_done', again: ['kleshnya_again_1', 'kleshnya_again_2'] },
   { id: 'iskorka', emoji: '🐟', x: ZONES.trench.x + 2, z: ZONES.trench.z + 2, heading: 0.8, steps: ['tale'], plays: ['pairs', 'order', 'add'], shard: '#fff0a0',
-    hi: 'iskorka_hi', asks: ['iskorka_tale'], thanks: 'iskorka_done', again: ['iskorka_again_1', 'iskorka_again_2'] },
+    hi: 'iskorka_hi', asks: [null], thanks: 'iskorka_done', again: ['iskorka_again_1', 'iskorka_again_2'] },
 ]);
 /**
  * The chains before item 1 «житель — одна задача» (2026-12-11; src/game/chains.ts): a save begun under them is moved

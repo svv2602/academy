@@ -26,7 +26,7 @@ describe('the own lines of the forest\'s characters', () => {
     for (const c of FRIENDS) {
       expect(c.hi, c.id).toBe(`${c.id}_hi`);
       expect(c.asks?.length, c.id).toBe(c.steps.length);
-      c.steps.forEach((s, k) => { if (s !== 'part') expect(c.asks?.[k], `${c.id}, step ${k}`).toBeTruthy(); });
+      c.steps.forEach((s, k) => { if (s !== 'part' && s !== 'tale') expect(c.asks?.[k], `${c.id}, step ${k}`).toBeTruthy(); });
       expect(c.thanks, c.id).toBeTruthy();
       expect(c.again?.length, c.id).toBe(2);
     }

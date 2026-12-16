@@ -117,7 +117,7 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     // the world's own lines of the draft taken on 2026-11-18: 84 to record (docs/worlds/world-5.md); each is the cat's
     // (`sky_*`) or a character's (`<id>_*`, its own voice in ./voices.ts), and every one has its Russian subtitle
     const spoken = Object.keys(strings.spoken);
-    expect(spoken).toHaveLength(95);   // less the 12 questions a story took the place of, with the 5 stories' asks (item 1 of 2026-12-11), less the 3 stories that left their chains (A3c, 2026-12-15) and the lines the simplification took out (B)
+    expect(spoken).toHaveLength(93);   // less the 12 questions a story took the place of, with the 5 stories' asks (item 1 of 2026-12-11), less the 3 stories that left their chains (A3c, 2026-12-15) and the lines the simplification took out (B)
     // and Veterets' ask and thanks of the lightness (part C2 of the cauldron, 2026-11-29),
     // Chirika's two of her letter (PLAY-51),
     // Veterets' word of the flag on the ledge (PLAY-62) and Gromykhalo's six of his first flight (./flight-play.ts, 2026-12-07),

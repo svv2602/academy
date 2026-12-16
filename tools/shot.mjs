@@ -3254,7 +3254,7 @@ async (ids) => {
           if (await g(() => __game.bf.active)) {
             bfVisits++;
             if (bfVisits === 1) {
-              // first meeting: close the task at once, while the unicorn is still asking; walk away, come back
+              // first meeting: close the task at once, before an answer; walk away, come back
               seen.add('butterflies');
               await closeButterflies(q, 'before an answer'); continue;
             }
@@ -3272,13 +3272,18 @@ async (ids) => {
                 window.__bfCaught = { v: null };
                 bf.sprites.push = (...a) => {
                   const r = push.apply(bf.sprites, a);
-                  if (bf.demo && bf.sprites.length >= 2) { document.getElementById('answersClose').click(); delete bf.sprites.push; window.__bfCaught.v = true; }
+                  if (bf.demo && bf.sprites.length >= 2) {
+                    // the cat is counting aloud: a line sounds as the button is pressed (the unicorn's greeting is over long before the task - src/game/invited.ts)
+                    window.__bfCaught.sounding = window.__started.some((a) => !a.paused && !a.ended);
+                    document.getElementById('answersClose').click(); delete bf.sprites.push; window.__bfCaught.v = true;
+                  }
                   return r;
                 };
               });
               if (!(await wrongNumber())) throw new Error('closing the butterflies task: no second wrong number to tap');
               await gameFor(() => window.__bfCaught.v === true, null, 30).catch(() => {});
-              const caught = await g(() => ({ ok: window.__bfCaught.v === true }));
+              const caught = await g(() => ({ ok: window.__bfCaught.v === true, sounding: !!window.__bfCaught.sounding }));
+              if (caught.sounding) cutOff++;
               await g(() => { delete __game.bf.sprites.push; });
               if (!caught.ok) throw new Error('closing the butterflies task (while the cat counts): the count never reached its second number');
               await closeButterflies(q, 'while the cat counts', true); continue;
@@ -6030,9 +6035,19 @@ async (ids) => {
         await act();
         await until(() => __game.earlyBed.state().bed?.plant === 'carrot', null, '«Посадити» did not plant the carrot', 10);
         if ((await st()).seeds !== 0) fail('the seed was not taken from her hands');
+        // ripe while she is far from the bed (further than the rabbit's 10 m): no rabbit then; it runs up once she is back near
+        // (the customer's rabbit is the reward of the whole thing: it must come however long a frame the machine draws)
+        await g(() => __game.teleport(0, 0));
         await g(() => { __game.earlyBed.nextDay(); __game.earlyBed.nextDay(); });
-        await until(() => __game.earlyBed.state().rabbit, null, 'two days on, no rabbit by the ripe bed', 10);
-        await until(() => !__game.waiting.length && !__game.speaking, null, 'the cat\'s words of the sprout and the rabbit were not said', 40);
+        await until(() => __game.earlyBed.state().bed?.steps === 2, null, 'two days on, the bed is not ripe', 10);
+        await gameSeconds(2);
+        if ((await st()).rabbit) fail('the rabbit came to the ripe bed while she was far from it');
+        await g(() => __game.teleport(-5.5, 18.8));
+        await until(() => __game.earlyBed.state().rabbit, null, 'back by the ripe bed, no rabbit', 20);
+        // by the cat's words themselves, not by an empty queue: the rabbit still runs up (and the queue is empty) for a moment after it appears
+        await until(() => ['fairy_bed_sprout', 'fairy_bed_rabbit'].every((k) => (window.__starts?.[k] ?? 0) > 0 || __game.save.worlds.fairy.flags[`said_${k}`]), null,
+          'the cat\'s words of the sprout and the rabbit were not said', 60);
+        await until(() => !__game.waiting.length && !__game.speaking, null, 'the cat\'s words of the bed did not end', 40);
         const said = await g(() => ['fairy_bed_sprout', 'fairy_bed_rabbit'].filter((k) => (window.__starts?.[k] ?? 0) > 0 || __game.save.worlds.fairy.flags[`said_${k}`]));
         if (said.length !== 2) fail(`the cat said of the bed only ${JSON.stringify(said)}`);
         await g(() => __game.teleport(-3.6, 20.6));
@@ -9583,7 +9598,7 @@ async (ids) => {
       if (unchecked.length) errors.push(`no deliberate mistake was made in: ${unchecked.join(', ')}`);
       if (plays('unicorn')) {       // the butterflies are the unicorn's
         if (bfVisits < 3) errors.push(`the butterflies task was met ${bfVisits} times: closing it and coming back went unchecked`);
-        else if (!cutOff) errors.push('no line was sounding when the butterflies task was closed: stopping the voice went unchecked');
+        else if (!cutOff) errors.push('no line was sounding when the butterflies task was closed while the cat counted: stopping the voice went unchecked');
       }
       if (plays('deer') && !searchAfter) errors.push('the skills were not compared around the star search');
       // Every task solved in a talk is counted in its skill (recordTask, src/game/skills.ts): at least one task for

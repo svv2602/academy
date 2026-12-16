@@ -51,10 +51,10 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
     }
   });
 
-  it('its words before each step: the story\'s its own, the others as before', () => {
+  it('its words before each step: none before the story (the greeting has invited), the others as before', () => {
     for (const f of friends) {
       expect(f.asks?.length, f.id).toBe(f.steps.length);
-      f.steps.forEach((s, k) => { if (s === TALE_STEP) expect(f.asks?.[k], f.id).toBe(`${f.id}_tale`); });
+      f.steps.forEach((s, k) => { if (s === TALE_STEP) expect(f.asks?.[k] ?? null, f.id).toBeNull(); });
     }
   });
 

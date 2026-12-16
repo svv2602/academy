@@ -26,9 +26,9 @@ describe('the own lines of the sea\'s characters', () => {
     for (const c of FRIENDS) {
       expect(c.hi, c.id).toBe(`${c.id}_hi`);
       expect(c.asks?.length, c.id).toBe(c.steps.length);
-      // a step has a word of its own, but for a pearl (`part`) and the two whose deed opens at once at them with its own rule
+      // a step has a word of its own, but for the story (none: the greeting has invited), a pearl (`part`) and the two whose deed opens at once at them with its own rule
       // (the customer's word of 2026-12-16: not two invitations in a row - Bulk's `bulk_coral_start`, Pantsyr's `pantsyr_half_start`)
-      c.steps.forEach((s, k) => { if (s !== 'part' && !['bulk', 'pantsyr'].includes(c.id)) expect(c.asks?.[k], `${c.id}, step ${k}`).toBeTruthy(); });
+      c.steps.forEach((s, k) => { if (s !== 'part' && s !== 'tale' && !['bulk', 'pantsyr'].includes(c.id)) expect(c.asks?.[k], `${c.id}, step ${k}`).toBeTruthy(); });
       expect(c.thanks, c.id).toBeTruthy();
       expect(c.again?.length, c.id).toBe(2);
     }

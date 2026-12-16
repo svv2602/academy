@@ -44,10 +44,10 @@ describe('«Заповідник»: one task a resident (its own story, then its
     for (const p of c.plays!) { expect([TALE_STEP, 'part']).not.toContain(p); expect(isPanel(p), p).toBe(true); }
   });
 
-  it.each(IDS)('%s: its line before the story, when it has lines, is <id>_tale', (id) => {
+  it.each(IDS)('%s: has no line before the story (the greeting has invited)', (id) => {
     const c = FRIENDS.find((x) => x.id === id)!;
     if (!c.asks) return;
     expect(c.asks).toHaveLength(c.steps.length);
-    if (c.steps.includes(TALE_STEP)) expect(c.asks[c.steps.indexOf(TALE_STEP)]).toBe(`${id}_tale`);
+    if (c.steps.includes(TALE_STEP)) expect(c.asks[c.steps.indexOf(TALE_STEP)] ?? null).toBeNull();
   });
 });

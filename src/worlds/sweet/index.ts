@@ -104,7 +104,7 @@ const WINGS: WingsOffer = { who: 'tyanuchka', wings: 'wings_caramel', potion: 'l
 const IMBIR_AGAIN: readonly SpokenKey[] = ['imbir_again_1', 'imbir_again_2'];
 export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'pastila', emoji: '🧁', x: ZONES.square.x + 2.5, z: ZONES.square.z - 3, heading: 0.06, steps: ['tale'], plays: ['add', 'compose', 'compare'], shard: '#ff4d6d',
-    hi: 'pastila_hi', asks: ['pastila_tale'], thanks: 'pastila_done', again: ['pastila_again_1', 'pastila_again_2'] },
+    hi: 'pastila_hi', asks: [null], thanks: 'pastila_done', again: ['pastila_again_1', 'pastila_again_2'] },
   { id: 'imbir', emoji: '🍪', x: ZONES.town.x - 2.5, z: ZONES.town.z - 1, heading: 1.3, steps: ['tale', HOUSE_STEP, 'part'], plays: ['count', 'pattern'], shard: '#e8364f',
     hi: 'imbir_hi', asks: [null, 'imbir_t3', null], thanks: 'imbir_done', again: IMBIR_AGAIN },
   { id: 'tyanuchka', emoji: '🍬', x: ZONES.market.x - 1.5, z: ZONES.market.z + 2.5, heading: 2.6, steps: ['tale', SCALES_STEP], plays: ['sub', 'sort'], shard: '#ff6b8a',
@@ -113,7 +113,7 @@ export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'kakao', emoji: '🍫', x: ZONES.mill.x - 3, z: ZONES.mill.z - 3, heading: 0.785, steps: [BRIDGE_STEP, 'tale', 'part'], plays: ['simon', 'signs'], shard: '#d62e5c',
     hi: 'kakao_hi', asks: ['kakao_t1', null, null], thanks: 'kakao_done', again: ['kakao_again_1', 'kakao_again_2'] },
   { id: 'polosatik', emoji: '🍭', x: ZONES.garden.x - 2, z: ZONES.garden.z - 1.5, heading: 0.5, steps: ['tale'], plays: ['pairs', 'neighbors', 'add'], shard: '#ff8fa3',
-    hi: 'polosatik_hi', asks: ['polosatik_tale'], thanks: 'polosatik_done', again: ['polosatik_again_1', 'polosatik_again_2'] },
+    hi: 'polosatik_hi', asks: [null], thanks: 'polosatik_done', again: ['polosatik_again_1', 'polosatik_again_2'] },
 ]);
 /**
  * The chains before item 1 «житель — одна задача» (2026-12-11; src/game/chains.ts): a save begun under them is moved
