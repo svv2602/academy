@@ -16,7 +16,7 @@ import type { Game } from './context';
 import { SPOT_TAP_PX, createPlayer, onFigure, rearmed, talkByTap, type Spot } from './player';
 
 vi.mock('../ui/ui', () => ({ el: { btnJump: { classList: { toggle: () => {} } } }, setAct: () => {} }));
-vi.mock('../core/audio', () => ({ sfx: () => {} }));
+vi.mock('../core/audio', () => ({ sfx: () => {}, speaking: () => false }));
 vi.mock('./ripple', () => ({ createRipple: () => ({ play() {}, update() {} }) }));
 vi.mock('../ui/welcome', () => ({ catTap: () => {} }));
 

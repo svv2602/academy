@@ -13,7 +13,7 @@ import { EASEL_STAND, easelStand } from './easel-place';
 import { WHOLE_MS, easelState, openEasel } from '../ui/easel';
 
 /** A world of two finds of a set and four pieces of a 2 x 2 picture: the pieces are finds 2..5, cells 0..3. */
-vi.mock('../core/audio', () => ({ sfx: () => {} }));
+vi.mock('../core/audio', () => ({ sfx: () => {}, speaking: () => false }));
 
 const DEF: CollectDef = {
   items: [{ kind: 'acorn', way: 'run', x: 0, y: 0.3, z: 0 }, { kind: 'acorn', way: 'run', x: 1, y: 0.3, z: 0 },

@@ -17,7 +17,7 @@ vi.mock('../ui/ui', () => ({
   el: { btnJump: { classList: { toggle: (_c: string, on: boolean) => { jumpButton.hidden = on; } } } },
   setAct: () => {},
 }));
-vi.mock('../core/audio', () => ({ sfx: () => {} }));
+vi.mock('../core/audio', () => ({ sfx: () => {}, speaking: () => false }));
 vi.mock('./ripple', () => ({ createRipple: () => ({ play() {}, update() {} }) }));
 
 /** A clip of one bone: enough for a mixer to bind. */

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sfx } from '../core/audio';
+import { sfx, speaking } from '../core/audio';
 import { input } from '../core/input';
 import { BOOST, GRAVITY, tuning } from '../core/tuning';
 import { el, setAct } from '../ui/ui';
@@ -9,6 +9,7 @@ import { swimRise, swimY } from './swim';
 import { EDGE_DROP, EDGE_IN, LEDGE_DROP, PERCH_CAM, PERCH_MIN, SEAT, UP_SPEED, edgeOf, onLedge, perched, perchedSwim, sinkOf } from './perch';
 import { createHeroActs, heroActs } from './hero-acts';
 import { parting } from './parting';
+import { createTalkQuiet } from './talk-quiet';
 import { CAT_TAP_Y } from './companion';
 import { CARRY_NAMES, SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
@@ -202,6 +203,7 @@ export function createPlayer(g: Game): Player {
   const ripple = createRipple(g.scene);
   // the characters talked to and not walked away from yet (`talkByTap`, `rearmed`)
   const talked = new Set<Spot>();
+  const quiet = createTalkQuiet();   // their button stays away while their line is heard (./talk-quiet.ts)
   const run = (s: Spot) => { if (s.talker) talked.add(s); s.run(); };
   // she waves before she walks away from a goodbye (./parting.ts)
   let waved = false;
@@ -372,7 +374,10 @@ export function createPlayer(g: Game): Player {
         : spots;
       const reach = high ? here.filter((s) => s.air) : here;
       // a resident said goodbye to has no button until she has left it (./parting.ts)
-      const offered = parting.any ? reach.filter((s) => s.label !== 'talk' || !parting.waits(s.pos, s.r, hp.x, hp.z)) : reach;
+      const apart = parting.any ? reach.filter((s) => s.label !== 'talk' || !parting.waits(s.pos, s.r, hp.x, hp.z)) : reach;
+      // the resident talked to is still heard: its button is not there (./talk-quiet.ts)
+      const held = (s: Spot) => s.label === 'talk' && talked.has(s);
+      const offered = quiet.hides(canMove && apart.some(held), speaking(), performance.now()) ? apart.filter((s) => !held(s)) : apart;
       const near = canMove && !sitting ? spotInReach(offered, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
