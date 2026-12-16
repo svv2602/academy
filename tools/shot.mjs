@@ -3343,20 +3343,28 @@ async (ids) => {
               // The count is by the clock (scope.wait(850)), the walkthrough reads the game by frames: on a slow runner a long frame
               // swallows the 2.5 s the second number is up for (the gate of 17a82d8e, desktop world1u). So the moment is caught in
               // the page, not waited for: the second number to come up while the cat counts presses the close button in the same call.
-              await g(() => {
+              await g((silent) => {
                 const bf = __game.bf, push = Array.prototype.push;
                 window.__bfCaught = { v: null };
                 bf.sprites.push = (...a) => {
                   const r = push.apply(bf.sprites, a);
                   if (bf.demo && bf.sprites.length >= 2 && !window.__bfCaught.armed) {
                     // The number is said right after its sprite is drawn (src/worlds/fairy/butterflies-task.ts countFly), so the button is
-                    // pressed in the frame a clip has started and not ended - not at the sprite, before the clip. Without a voice no clip
-                    // comes: it is pressed after the same moment's wait.
+                    // pressed when a clip has started and not ended - not at the sprite, before the clip. It is asked by a timer, not by
+                    // frames: at 1-2 fps a clip had one or two looks in 0.7 s (the whole session on the runner, 2026-12-16). The wait
+                    // ends at 5 s and 10 frames, and at once when the count is over. Without a voice no clip comes: 0.7 s, by frames.
                     window.__bfCaught.armed = true;
                     const t0 = performance.now();
+                    let frames = 0;
+                    const count = () => { if (!window.__bfCaught.v) { frames++; requestAnimationFrame(count); } };
+                    if (!silent) requestAnimationFrame(count);
                     const press = () => {
                       const live = window.__started?.some((a) => !a.paused && !a.ended) ?? false;
-                      if (!live && performance.now() - t0 < 700) { requestAnimationFrame(press); return; }
+                      const spent = performance.now() - t0;
+                      if (!live && (silent ? spent < 700 : bf.demo && (spent < 5000 || frames < 10))) {
+                        if (silent) requestAnimationFrame(press); else setTimeout(press, 30);
+                        return;
+                      }
                       window.__bfCaught.sounding = live;
                       document.getElementById('answersClose').click(); delete bf.sprites.push; window.__bfCaught.v = true;
                     };
@@ -3364,7 +3372,7 @@ async (ids) => {
                   }
                   return r;
                 };
-              });
+              }, mute);
               if (!(await wrongNumber())) throw new Error('closing the butterflies task: no second wrong number to tap');
               await gameFor(() => window.__bfCaught.v === true, null, 30).catch(() => {});
               const caught = await g(() => ({ ok: window.__bfCaught.v === true, sounding: !!window.__bfCaught.sounding }));
