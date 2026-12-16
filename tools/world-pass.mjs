@@ -3012,7 +3012,11 @@ export async function playWorld(h, o = {}) {
         const day2 = await g(() => window.__game.mystery.today.map((s) => `${s.pos.x},${s.pos.z}`));
         const same = day2.filter((p) => day1.some((s) => `${s.x},${s.z}` === p)).length;
         if (same === 5) fail('the mysterious stars: the next day they stand at the same places');
-        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 2))) fail('the mysterious stars: the cat did not tell of the stars of the next day');
+        // The cat tells of the day when nothing else sounds: the day may be set while a long line is on (the sky's `sky_edge`,
+        // 8.7 s: told 7.1 s of the game later, 2026-12-16).
+        if (!(await gameUntil((w) => window.__game.save.worlds[w].mystery?.told === true, worldId, REACTS * 5))) {
+          fail(`the mysterious stars: the cat did not tell of the stars of the next day (${await g(() => (window.__game.speaking ? `sounding now: ${window.__game.line}` : 'nothing sounds now'))})`);
+        }
         console.log(`mystery: ${places} places, 5 stars of the day, the ${star.kind} one opened "${type}"; ${far}; ${played}; closed - it stayed; solved - the stars of its colour, stored under worlds.${worldId}; the next day ${5 - same} of 5 places new`);
       } finally {
         await g(() => { window.__game.mystery.hold(); window.__game.mystery.day(null); }).catch(() => {});
