@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { LANE } from '../../core/tuning';
 import { laneSpots } from '../../game/star-lanes';

@@ -15,6 +15,9 @@ import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
 import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
+import { RING_R } from '../../game/star-flight';
+// the rings of the flight, standing across the path with the bottom at the grass, another colour
+import { ringGeometry } from '../../game/star-flight-play';
 import { laneSpots } from '../../game/star-lanes';
 import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../../ui/choice-card';
 import { t } from '../../ui/strings';
@@ -33,10 +36,6 @@ export const ASK_WAIT_S = 6;
 const CARD = { id: 'catRaceCard', who: '🐱', cls: 'cat-race-card', closeId: 'catRaceNo' } as const;
 /** m: the ball is drawn this near; m over the ground a light hangs. */
 const BALL_SHOW = 30;
-/** The ring she runs through, across the path, its bottom at the grass. As the rings of the flight (src/game/star-flight-play.ts
- *  ringGeometry, not in this branch's base yet) - another colour. */
-const RING_R = 1.15;
-const ringGeometry = (): THREE.BufferGeometry => new THREE.TorusGeometry(RING_R, 0.13, 6, 20);
 
 function ballGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [new THREE.SphereGeometry(0.28, 14, 10).toNonIndexed()];
