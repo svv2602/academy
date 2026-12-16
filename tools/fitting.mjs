@@ -23,7 +23,9 @@ await page.evaluate(() => {
   window.frames = (n) => new Promise((r) => { const f = () => (--n > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
   window.dress = async ({ head = null, wand = null, wings = null, hair = 'hair-own', cut = 'cut-own', shoes = 'shoes', season = [], pose = null }) => {
     G.gear.set('head', head); G.gear.set('wand', wand); G.gear.set('wings', wings); G.gear.set('trail', null);
-    G.wardrobe.wear(hair); G.wardrobe.wear(cut); G.wardrobe.wear(shoes); await G.wardrobe.season(season);
+    G.wardrobe.wear(hair); G.wardrobe.wear(cut);
+    // the boots are gone from the game (wear() refuses them and keeps the pair before): an old save holding them is put in as it was
+    if (shoes === 'boots') G.wardrobe.restore({ ...G.save.wardrobe, shoes: 'boots', owned: [...new Set([...(G.save.wardrobe?.owned ?? []), 'boots'])] }); else G.wardrobe.wear(shoes); await G.wardrobe.season(season);
     if (pose) G.heroPose([pose]);
     await frames(pose ? 25 : 15);
   };
