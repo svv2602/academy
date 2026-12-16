@@ -14,7 +14,7 @@ const uk = {
   // --- the tour of the world on the first entry (WORLD-11): the cat's one line while the camera flies
   tour: 'Подивись, яке гарне Королівство фей! Тут ставок, замок і чарівні галявини. Ходімо гуляти!',
   // --- «своё» before the glade (./early-bed.ts): the bed by the wicket - the cat's seed, its sprout, the rabbit; its button
-  fairy_bed_seed: 'Тримай насінинку! Посади її біля хвіртки.', fairy_bed_sprout: 'Дивись, зійшла морквинка!', fairy_bed_rabbit: 'Морква достигла — і прибіг кролик!', fairy_bed_plant: 'Посадити',
+  fairy_bed_seed: 'Тримай насінинку! Посади її біля хвіртки — виросте морквинка, і прибіжить кролик!', fairy_bed_sprout: 'Дивись, зійшла морквинка!', fairy_bed_rabbit: 'Морква достигла — і прибіг кролик!', fairy_bed_plant: 'Посадити',
   // --- the round door in the castle's wall (./castle-door.ts): the cat's three lines, the two buttons (not spoken)
   castle_door_see: 'Дивись, у стіні замку — круглі дверцята!', castle_door_opened: 'Дверцята розкрилися, мов квітка! А всередині — ліхтарик.',
   castle_lights: 'Тепер увечері замок світитиметься ліхтариками!', castle_door_open: 'Відчинити', castle_lantern_light: 'Запалити',

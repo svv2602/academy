@@ -383,6 +383,9 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     if (search.active) return starSearch.goal();
     const shard = parts.goal();
     if (shard) return shard;
+    // the cat's seed in her hands, or the ripe carrot whose rabbit she has not met: the sparkles lead to the bed by the wicket (./early-bed.ts)
+    const bedAt = earlyBed.goal();
+    if (bedAt) return bedAt;
     const next = npcs.find((n) => !chainDone(ws, n.def));
     if (next) return next.pos;
     // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
