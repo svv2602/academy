@@ -3283,15 +3283,19 @@ async (ids) => {
                       if (!basket) return 'no basket of another colour';
                       tap(basket); return '';
                     }
-                    let right = null;
-                    const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+                    let right = null; const rights = [];
+                    const swallow = (e) => { right ??= e.target; rights.push(e.target); e.stopImmediatePropagation(); };
                     document.addEventListener('pointerdown', swallow, true);
                     try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
                     if (!right) return 'the game did not show which element is right';
+                    // an element alike any the task's solve taps, in all its data, is as right as it ("give me what I ask": more sweets lie out than asked)
+                    const data = (e) => JSON.stringify(Object.entries(e.dataset).sort()), alike = (e) => rights.some((r) => Object.keys(r.dataset).length > 0 && data(e) === data(r));
                     const same = [...document.querySelectorAll(`#task ${right.tagName}.${[...right.classList][0]}`)]
                       .filter((e) => e !== right && !e.contains(right) && !right.contains(e) && !e.classList.contains('yes') && !e.classList.contains('q'));
+                    // (where the data tells nothing apart, the first other one, as before)
+                    const wrongOne = same.find((e) => !alike(e)) ?? same[0];
                     if (!same.length) return `no other element like the right one (${right.className})`;
-                    tap(same[0]); return '';
+                    tap(wrongOne); return '';
                   }, type);
                   if (wrong) { errors.push(`no deliberate mistake ${k} in the "${type}" task: ${wrong}`); break; }
                   const ran = await hintRan(`#taskStage[data-shown="${k}"]`);
@@ -5151,6 +5155,9 @@ async (ids) => {
             })), T(40000)).catch((e) => ({ error: String(e?.message ?? e) })); /* clock: measure */
             console.log(`after the second page: ${back.error ?? `the first page ${back.vis}, focus ${back.focus}; ${back.frames} frame(s) in ${back.game} s of game time (${back.ms} ms of the clock), then ${back.visAfter}`}`);
             await page.bringToFront().catch(() => {});
+            // The first frame after the pause counts to the meter as one slow second: two seconds of game, so that the frame
+            // counter the next block prints is of clean ones («12 fps» as mystery began, 2026-12-16).
+            await gameSeconds(2);
           }
         });
         if (bookOpen) {
@@ -5195,15 +5202,19 @@ async (ids) => {
           // one deliberate mistake: the right element learnt from the task's own solve with its taps swallowed
           const wrong = await g(() => {
             const tap = (e) => e.dispatchEvent(new PointerEvent('pointerdown'));
-            let right = null;
-            const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+            let right = null; const rights = [];
+            const swallow = (e) => { right ??= e.target; rights.push(e.target); e.stopImmediatePropagation(); };
             document.addEventListener('pointerdown', swallow, true);
             try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
             if (!right) return 'the game did not show which element is right';
+            // an element alike any the task's solve taps, in all its data, is as right as it ("give me what I ask": more sweets lie out than asked)
+            const data = (e) => JSON.stringify(Object.entries(e.dataset).sort()), alike = (e) => rights.some((r) => Object.keys(r.dataset).length > 0 && data(e) === data(r));
             const same = [...document.querySelectorAll(`#task ${right.tagName}.${[...right.classList][0]}`)]
               .filter((e) => e !== right && !e.contains(right) && !right.contains(e) && !e.classList.contains('yes') && !e.classList.contains('q'));
+            // (where the data tells nothing apart, the first other one, as before)
+            const wrongOne = same.find((e) => !alike(e)) ?? same[0];
             if (!same.length) return `no other element like the right one (${right.className})`;
-            tap(same[0]); return '';
+            tap(wrongOne); return '';
           });
           if (wrong) fail(`no deliberate mistake: ${wrong}`);
           if (!(await hintRan('#taskStage[data-shown="1"]'))) fail('the first rung of the hint did not run after the mistake');
@@ -7045,17 +7056,19 @@ async (ids) => {
           for (let k = 1; k <= 3; k++) {
             const wrong = await g(() => {
               const tap = (e) => e.dispatchEvent(new PointerEvent('pointerdown'));
-              let right = null;
-              const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+              let right = null; const rights = [];
+              const swallow = (e) => { right ??= e.target; rights.push(e.target); e.stopImmediatePropagation(); };
               document.addEventListener('pointerdown', swallow, true);
               try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
               if (!right) return 'the game did not show which element is right';
-              // an element alike the right one in all its data is as right as it ("give me what I ask": two red sweets of three)
-              const data = (e) => JSON.stringify(Object.entries(e.dataset).sort()), alike = (e) => Object.keys(right.dataset).length > 0 && data(e) === data(right);
+              // an element alike any the task's solve taps, in all its data, is as right as it ("give me what I ask": more sweets lie out than asked)
+              const data = (e) => JSON.stringify(Object.entries(e.dataset).sort()), alike = (e) => rights.some((r) => Object.keys(r.dataset).length > 0 && data(e) === data(r));
               const same = [...document.querySelectorAll(`#task ${right.tagName}.${[...right.classList][0]}`)]
-                .filter((e) => e !== right && !e.contains(right) && !right.contains(e) && !e.classList.contains('no') && !e.classList.contains('yes') && !alike(e));
+                .filter((e) => e !== right && !e.contains(right) && !right.contains(e) && !e.classList.contains('no') && !e.classList.contains('yes'));
+              // (where the data tells nothing apart, the first other one, as before)
+              const wrongOne = same.find((e) => !alike(e)) ?? same[0];
               if (!same.length) return `no other element like the right one (${right.className})`;
-              tap(same[0]); return '';
+              tap(wrongOne); return '';
             });
             if (wrong) fail(`${type}: no deliberate mistake ${k}: ${wrong}`);
             if (!(await hintRan(`#taskStage[data-shown="${k}"]`))) fail(`${type}: the hint of mistake ${k} did not run its course`);
@@ -7542,15 +7555,19 @@ async (ids) => {
         // cheat with its tap swallowed, then a tap on another element like it; its first rung must run
         const mistake = async (kind) => {
           const wrong = await g(() => {
-            let right = null;
-            const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+            let right = null; const rights = [];
+            const swallow = (e) => { right ??= e.target; rights.push(e.target); e.stopImmediatePropagation(); };
             document.addEventListener('pointerdown', swallow, true);
             try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
             if (!right) return 'the game did not show which element is right';
+            // an element alike any the task's solve taps, in all its data, is as right as it ("give me what I ask": more sweets lie out than asked)
+            const data = (e) => JSON.stringify(Object.entries(e.dataset).sort()), alike = (e) => rights.some((r) => Object.keys(r.dataset).length > 0 && data(e) === data(r));
             const same = [...document.querySelectorAll(`#task ${right.tagName}.${[...right.classList][0]}`)]
               .filter((e) => e !== right && !e.contains(right) && !right.contains(e) && !e.classList.contains('no') && !e.classList.contains('yes'));
+            // (where the data tells nothing apart, the first other one, as before)
+            const wrongOne = same.find((e) => !alike(e)) ?? same[0];
             if (!same.length) return `no other element like the right one (${right.className})`;
-            same[0].dispatchEvent(new PointerEvent('pointerdown')); return '';
+            wrongOne.dispatchEvent(new PointerEvent('pointerdown')); return '';
           });
           if (wrong) fail(`${kind}: no deliberate mistake: ${wrong}`);
           if (!(await hintRan('#taskStage[data-shown="1"]'))) fail(`${kind}: the hint of the mistake did not run its course`);
