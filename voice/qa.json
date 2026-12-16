@@ -8054,5 +8054,47 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_race_ask": {
+  "text": "Пограємо в доганялки? Тікай, а я за тобою!",
+  "heard": "Пограємо в доганялки! Тікай, а я за тобою!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_race_catch": {
+  "text": "Тиць! Упіймав!",
+  "heard": "Тыць, уплеймаў!",
+  "score": 0.72,
+  "lead": "Так…",
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_race_far": {
+  "text": "Ой, яка ти швидка!",
+  "heard": "Ой, яка ти швидка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_race_end": {
+  "text": "Уф, не наздожену! Ти найшвидша!",
+  "heard": "Уф, не наздожину. Ти найшвидша.",
+  "score": 0.964,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_race_go": {
+  "text": "Три-чотири! Біжи!",
+  "heard": "Три, чотири, біжи!",
+  "score": 1.0,
+  "lead": "Так…",
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

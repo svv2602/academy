@@ -204,6 +204,31 @@
   "tp": -2.21,
   "sha256": "92a0f4f92617cc0d2c6789e702f5ec76e2457e3466ff634cfd5a7b6d53007376"
  },
+ "public/voice/cat_race_ask.mp3": {
+  "lufs": -18.06,
+  "tp": -2.2,
+  "sha256": "d6665f8639bf9d1c5070db3dfc0621c3be70e13607164db4d18654aa2e71a239"
+ },
+ "public/voice/cat_race_catch.mp3": {
+  "lufs": -17.97,
+  "tp": -5.45,
+  "sha256": "14ef61c8b48f2a2d64aeded04110eb8b9c2ada1333a10cd33fd4d5ab14beceb9"
+ },
+ "public/voice/cat_race_end.mp3": {
+  "lufs": -18.16,
+  "tp": -2.58,
+  "sha256": "cdbe6aee8d524bc66f0f1211ef9228326ac187922626d152b6f8dc07f930fa11"
+ },
+ "public/voice/cat_race_far.mp3": {
+  "lufs": -17.99,
+  "tp": -3.48,
+  "sha256": "d7e791e8be669beca0336af3f8267547fc370ad390e4b8b5c091ba3758ed8b0b"
+ },
+ "public/voice/cat_race_go.mp3": {
+  "lufs": -17.91,
+  "tp": -4.94,
+  "sha256": "835c0109a2428c881e4f4266b4ee63aaacf7ec6ea33a4e4edea7cd7fbfc07be0"
+ },
  "public/voice/cauldron_board.mp3": {
   "lufs": -17.98,
   "tp": -2.45,
