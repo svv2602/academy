@@ -2974,6 +2974,7 @@ export async function playWorld(h, o = {}) {
           if (left.solved || left.stars !== had) fail(`the game of motion: closed with the cross, the star did not stay as it was: ${JSON.stringify(left)}`);
           await startGame('to win');
           let won = false;
+          const gameFrom = await g(() => window.__game?.frames?.count() ?? null).catch(() => null);
           if (way === 'run') await page.keyboard.down('ArrowUp');
           try {
             for (let i = 0; i < 240 && !won; i++) {
@@ -2985,6 +2986,7 @@ export async function playWorld(h, o = {}) {
           } finally { if (way === 'run') await page.keyboard.up('ArrowUp'); }
           if (!won) fail(`the game of motion (${lever}, ${way}): she played 240 steps with the keys and it did not end`);
           if (!(await gameUntil(([w, id]) => (window.__game.save.worlds[w].mystery?.solved ?? []).includes(id) && !window.__game.busy, [worldId, gs.id], REACTS * 4))) fail('the game of motion: the won star is not kept and the controls are not back');
+          if (gameFrom !== null) { const st = await g((f) => window.__game.frames.since(f), gameFrom).catch(() => null); if (st?.n) console.log(`jank in the game "${lever}" of the green star: ${st.over} of ${st.n} frames over 60 ms, longest ${st.longest} ms, median ${st.median} ms`); }
           const gain = (await g(() => window.__game.save.stars)) - had;
           if (gain < 10) fail(`the game of motion: a green star won paid ${gain} stars, 10 expected`);
           played = `game "${lever}" (${way}): the cross gave her back, the star stayed; played with the keys to the end, +${gain}`;

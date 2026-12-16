@@ -3809,7 +3809,8 @@ async (ids) => {
           });
           // ---- a green addition or subtraction star plays the world's game (src/worlds/fairy/gates-play.ts, the gates): she runs to
           // the gate with the answer with the keys, the way a child does - the only place of the walkthrough where the game is played ----
-          await holdAchDuring(async () => {
+          // played on the phone and in the world pass of each world; not at the size of a computer: the game lasts 300-400 frames at 0.05 s a frame, 10-20 minutes of the runner's software drawing (the lead, 2026-12-16)
+          if (mode !== 'desktop') await holdAchDuring(async () => {
             await until(() => !__game.speaking, null, 'a line still sounds before the game of the star', 30);
             const day = await g(greenSumDay, '2029-11');
             if (!day) fail('no day of November 2029 has a green addition or subtraction star');
@@ -3834,6 +3835,7 @@ async (ids) => {
             await runUpAndAct(star.x, star.z, 'a green star (its game, again)');
             await until(() => __game.gates.state() !== null, null, 'the green star did not open its game the second time', 20);
             await gameSeconds(1.5);
+            const gameFrom = await g(() => window.__game?.frames?.count() ?? null).catch(() => null);
             await page.keyboard.down('ArrowUp');
             try {
               let won = false;
@@ -3846,6 +3848,7 @@ async (ids) => {
               if (!won) fail('she ran for 160 steps and the game of the green star did not end');
             } finally { await page.keyboard.up('ArrowUp'); }
             await until(() => !__game.busy, null, 'the controls did not come back after the game of the star', 30);
+            if (gameFrom !== null) { const st = await g((f) => window.__game.frames.since(f), gameFrom).catch(() => null); if (st?.n) console.log(`jank in the game of the green star: ${st.over} of ${st.n} frames over 60 ms, longest ${st.longest} ms, median ${st.median} ms`); }
             const gain = (await g(() => __game.save.stars)) - had;
             if (gain < 10) fail(`the game of the green star paid ${gain} stars, 10 expected`);
             log.push(`the green star: its game run to the right gate with the keys, +${gain}, the cross returns her without the star`);

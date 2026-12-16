@@ -60,6 +60,7 @@ import { achState, queue } from '../ui/achieve';
 import { breakHold } from '../ui/session';
 import { giftState } from '../ui/welcome';
 import { mysteryHold } from './mystery-stars';
+import { dailyStars, englishStars } from './mystery';
 import { exploreOf, fillExplore } from './explore';
 import { knownWorlds } from './artifacts';
 import { EXPLORE_GOALS, EXPLORE_WORDS, exploreLeadOf } from './explore-lead';
@@ -471,6 +472,15 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get placesAt() { return (g.world.mystery?.spots ?? []).map((p) => ({ x: p.x, z: p.z })); },
       get showR() { return g.world.mystery?.showR ?? null; },
       get today() { return g.mystery.today; },
+      /** The first day of `month` ('2029-11') with a green addition or subtraction star in this world, counted from the date alone (no scene, no frames); null: none. */
+      greenSumDay(month: string) {
+        const n = g.world.mystery?.spots.length ?? 0, english = englishStars(g.save);
+        for (let d = 1; d <= 28; d++) {
+          const key = `${month}-${String(d).padStart(2, '0')}`;
+          if (dailyStars(g.world.id, key, n, english).some((x) => x.kind === 'green' && ['add', 'sub'].includes(x.step))) return key;
+        }
+        return null;
+      },
       unsolved: () => g.mystery.unsolved(),
       open(id: number) { const s = g.mystery.today.find((x) => x.id === id); const spot = s && g.mystery.spots.find((p) => p.pos === s.pos); if (spot?.on()) spot.run(); return !!spot; },
     },
