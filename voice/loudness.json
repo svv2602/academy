@@ -4759,11 +4759,6 @@
   "tp": -3.42,
   "sha256": "8fbab163085ce8d965a69820c6c75e591575afbea11fe229e6b32bd4a58df70c"
  },
- "worlds-data/sweet/voice/sweet/kakao_bridge_start@Charon.mp3": {
-  "lufs": -18.18,
-  "tp": -2.44,
-  "sha256": "ee79ad4327ac059a6c08b1f3e1d7e7b43be45663276b5e02b044dc5a569fd902"
- },
  "worlds-data/sweet/voice/sweet/kakao_done@Charon.mp3": {
   "lufs": -18.11,
   "tp": -1.81,

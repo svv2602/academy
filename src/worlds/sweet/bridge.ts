@@ -367,7 +367,7 @@ export function createBridge(g: Game, player: WorldTaskPlayer, scope: WorldScope
     // would have the shape said after it, over Kakao's word of the bridge done (`open` falls before the task ends)
     let open = true;
     const prompt = (key: SpokenKey) => {
-      void g.speech.line('kakao_bridge_start', 'task', 0, '🍫', sub).then(() => { if (open) void g.speech.line(key, 'task', 0, '🍫', sub); });
+      if (open) void g.speech.line(key, 'task', 0, '🍫', sub);   // «Шукай плитки тієї фігури, яку я назву» (kakao_bridge_start) is not said: his word of the river has invited (2026-12-16)
     };
     const show = showBridgeInWorld(spec, drawing, { ...hooks, prompt },
       { reach: g.touch ? 70 : 46, scope, kept: drawing.inDeck, before: wrongsNow(), keep: store });

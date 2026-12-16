@@ -44,6 +44,7 @@ import { addToStash, inStash, leastInStash } from './stash';
 import { askBy, askStage, givePotion, markHint, type PotionAsk } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 import type { SeasonsKey } from '../seasons/strings-seasons';
+import { invited } from './invited';
 
 export interface Dialogue {
   /** A conversation with a character: the next steps of its chain, or one of its games again once it is finished. */
@@ -167,7 +168,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
    */
   async function dare(n: Npc, step: PanelStep, skill: SkillId, given: number): Promise<boolean> {
     const q = n.def, level = dareLevel(given);
-    void line('npc_harder', 'story', 0, q.emoji);
+    void line('npc_harder', 'story', 0, q.emoji); invited.said = true;
     if (!await askHarder(q.emoji)) return false;
     const res = await task(() => plan.runTask(typeOf(step, level), level, hooksFor(q.emoji), g.rng, true));
     cam.focus = above(n.pos, 1.1);
@@ -230,6 +231,17 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     }
   }
 
+  /**
+   * What the resident says after a solved step of its chain that goes on: its own word of that step, else the shared «ось іще
+   * одне завдання» - not said when the next step has a word of its own (2026-12-16: not two invitations in a row).
+   */
+  async function between(q: CharacterDef, k: number) {
+    const own = q.solved?.[k];
+    if (!own && q.asks?.[k + 1]) return;
+    await line(own ?? 'npc_next', 'story', 0, q.emoji);
+    invited.said = true;
+  }
+
   /** The cat's «go on» line after the last shard's thanks (owed to the close of the next conversation when a quick «Привіт!» cut it off, ./next-lead.ts). */
   let goNextOwed = false, goNextAt = 0;
   /** The day the cat last said «а ще знахідка» in this launch (not saved: a launch is a day's visit at most). */
@@ -248,6 +260,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     let onward = () => {};      // what the cat says once the scene is over, see givePart
     let farewell = false;       // she said goodbye: she steps away once the scene is over (./parting.ts)
     parting.drop();
+    invited.said = false;
     await playScene(stage, `talk ${q.id}`, async () => {
       cam.focus = above(n.pos, 1.1);
       hero.play('Talk');
@@ -268,7 +281,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         const sa = world.season?.[q.id];
         const passed = passedOver.delete(q.id);
         if (sa && !passed && sa.on() && save.year?.stickers?.[sa.key] !== true) {
-          if (sa.ask) await line((typeof sa.ask === 'function' ? sa.ask() : sa.ask) as SpokenKey, 'story', 0, q.emoji);
+          if (sa.ask) { await line((typeof sa.ask === 'function' ? sa.ask() : sa.ask) as SpokenKey, 'story', 0, q.emoji); invited.said = true; }
           const skill = sa.task.skill, level = Math.min(levelFor(save, skill), sa.top);
           const res = await task(() => sa.task.run(n, level));
           cam.focus = above(n.pos, 1.1);
@@ -322,7 +335,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // its own words of a meeting again, in turn (CharacterDef.again), or the shared one
         const again = q.again?.length ? q.again[(metAgain.get(q.id) ?? 0) % q.again.length] : 'npc_again';
         metAgain.set(q.id, (metAgain.get(q.id) ?? 0) + 1);
-        await line(again, 'story', 0, q.emoji);
+        await line(again, 'story', 0, q.emoji); invited.said = true;
         // «А ще одну?» (item 1 of 2026-12-11): a game again only on «Так!»; «Іншим разом» - nothing is lost
         if (!chosen) {
           const more = nf ? await askMore(q.emoji) : await askOneMore(q.emoji) ? 'yes' : 'no';
@@ -333,14 +346,15 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         await replay(n);
         return;
       }
-      if (done === 0 && q.hi) await line(q.hi, 'story', 0, q.emoji);
+      if (done === 0 && q.hi) { await line(q.hi, 'story', 0, q.emoji); invited.said = true; }
       let dared = false;      // «А складніше зможеш?» is asked once in a conversation
       for (let k = done; k < q.steps.length; k++) {
         const step = q.steps[k];
         const wt: WorldTask | undefined = tasks[step];
         // what the step is about, in the character's words (CharacterDef.asks), before its task
-        const ask = q.asks?.[k];
-        if (ask) await line(ask, 'story', 0, q.emoji);
+        // a story's own invitation is not said (2026-12-16): the greeting has invited, the condition is on the panel
+        const ask = step === TALE_STEP ? null : q.asks?.[k];
+        if (ask) { await line(ask, 'story', 0, q.emoji); invited.said = true; }
         if (step === TALE_STEP) {
           // its own story (./own-tale.ts): on her level of «Задачі», one above while her last answers are clean (then a
           // harder example by its rule, `recordDare`); the stars of the questions it took the place of
@@ -354,7 +368,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           for (let i = 0; i < taleQuestions(q); i++) addStars(3, above(hero.root.position, 1.4));
           if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
           await praise();
-          if (k < q.steps.length - 1) { await stopPoint('task'); await line(q.solved?.[k] ?? 'npc_next', 'story', 0, q.emoji); }
+          if (k < q.steps.length - 1) { await stopPoint('task'); await between(q, k); }
           else { const own = q.solved?.[k]; if (own) await line(own, 'story', 0, q.emoji); }
           continue;
         }
@@ -384,7 +398,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           if (await dare(n, step, skill, level)) { addStars(3, above(hero.root.position, 1.4)); await praise(); }
         }
         // A stop point after the praise; after the last step the card of the part comes first (CharacterDef.solved: own word)
-        if (k < q.steps.length - 1) { await stopPoint('task'); await line(q.solved?.[k] ?? 'npc_next', 'story', 0, q.emoji); }
+        if (k < q.steps.length - 1) { await stopPoint('task'); await between(q, k); }
         else {
           // the last step: its stop point too, the first task's scene (if it is due) comes before the card of the part
           await stopPoint('task');
@@ -395,6 +409,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
       // no «А ще одну?» here (A3c, the customer's word of 2026-12-15: fewer tasks): the chain ends with its part; the game again
       // is offered when she meets the resident again (below)
     });
+    invited.said = false;
     onward();
     sayOwed();
     // the «go on» a quick «Привіт!» cut off is owed: said at the first calm moment after this conversation, unless this one

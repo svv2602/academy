@@ -90,8 +90,8 @@ describe('a character\'s own lines (CharacterDef asks, thanks, again)', () => {
     const { ws, said, d, npc } = crab();
     await d.talk(npc);
     expect(ws.quests.crab).toBe(1);
-    // the panel step, solved; the shared "next" after it; then the ask of the step in the world, started in the background
-    expect(said).toEqual(['crab_hi 🦀', 'crab_t1 🦀', 'npc_next 🦀', 'crab_t2 🦀']);
+    // the panel step, solved; the shared "next" is not said before a word of the next step's own (2026-12-16); then that ask, the step in the world started in the background
+    expect(said).toEqual(['crab_hi 🦀', 'crab_t1 🦀', 'crab_t2 🦀']);
   });
 
   it('its own word of a step solved (`solved`) in place of the shared "next"; none for a step it has no word for', async () => {

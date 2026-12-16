@@ -105,7 +105,6 @@ const uk = {
   imbir_house_finish: 'Будиночок готовий! Відчиняй двері!',
   sweet_ruby_house_found: 'Рубінчик у пряниковому будиночку! От несподіванка!',
   // undefined
-  kakao_bridge_start: 'Шукай плитки тієї фігури, яку я назву.',
   kakao_bridge_ask_circle: 'Лише кола!',
   kakao_bridge_ask_square: 'Лише квадрати!',
   kakao_bridge_ask_triangle: 'Лише трикутники!',
@@ -246,7 +245,6 @@ const spoken = {
   imbir_house_resume: 'joy',
   imbir_house_finish: 'joy',
   sweet_ruby_house_found: 'joy',
-  kakao_bridge_start: 'calm',
   kakao_bridge_ask_circle: 'calm',
   kakao_bridge_ask_square: 'calm',
   kakao_bridge_ask_triangle: 'calm',

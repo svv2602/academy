@@ -2990,14 +2990,6 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sweet/kakao_bridge_start@Charon": {
-  "text": "Шукай плитки тієї фігури, яку я назву.",
-  "heard": "Шукай плитки тієї фігури, яку я назву.",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sweet/sweet_bridge_hint_1": {
   "text": "Придивись до кутиків і боків кожної плитки.",
   "heard": "Придивись до кутиків і боків кожної плитки.",

@@ -253,14 +253,14 @@ describe('the bridge recorded in `classify` as a panel task (the customer\'s dec
     expect(save.skills.classify.tasks).toBe(5);
     expect(save.skills.classify.errors).toBe(5);
     expect(keptOf(t.ws, BRIDGE_STEP)).toEqual([]);
-    // its question, at each of the two openings: Kakao's «look for the tiles of the shape I name», then the shape
+    // its question, at each of the two openings: the shape
     // (RULE_ASK), under the world's own subtitle that names the rule; the cat's own hint; Kakao's word at the end
     const rule = t.bridge.spec.body.rule, sub = strings.table.uk[RULE_TEXT[rule] as keyof typeof strings.table.uk];
-    for (const key of ['kakao_bridge_start', RULE_ASK[rule]]) {
-      const asked = t.lines.filter((l) => l.key === key);
-      expect(asked, key).toHaveLength(2);
-      for (const l of asked) expect(l.text).toBe(sub);
-    }
+    // (his «Шукай плитки тієї фігури» is not said any more, 2026-12-16: his word of the river has invited)
+    const asked = t.lines.filter((l) => l.key === RULE_ASK[rule]);
+    expect(asked, RULE_ASK[rule]).toHaveLength(2);
+    for (const l of asked) expect(l.text).toBe(sub);
+    expect(t.lines.filter((l) => l.key === 'kakao_bridge_start')).toHaveLength(0);
     expect(t.bridge.spec.hint.rungs.map((r) => r.key)).toEqual(['sweet_bridge_hint_1', 'sweet_bridge_hint_2', 'sweet_bridge_hint_3']);
     expect(t.lines.filter((l) => l.key === 'kakao_bridge_finish')).toHaveLength(1);
   });

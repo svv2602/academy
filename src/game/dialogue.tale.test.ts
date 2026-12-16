@@ -108,7 +108,9 @@ describe('the resident\'s own story in its chain (item 1 of 2026-12-11)', () => 
     w.problems(2);
     w.sumsTo20();
     await w.talk();
-    expect(w.said[0]).toBe('fox_tale 🦊');
+    // its story is not introduced by a line of its own (2026-12-16: the greeting has invited, the condition is on the panel)
+    expect(w.said).not.toContain('fox_tale 🦊');
+    expect(w.said[0]).toBe('npc_next 🦊');
     expect(w.specs.map((s) => [s.type, s.level, (s.body as { id: string }).id])).toEqual([['riddle', 2, 'fox_own_2']]);
     expect(w.ws.quests.fox).toBe(1);
     expect(w.stars).toEqual([3, 3]);

@@ -3,6 +3,7 @@ import { ownVoice } from '../core/voice';
 import { offers, type OfferKind } from './offers';
 import { lang, voiceText, type Key, type SpokenKey } from '../ui/strings';
 import { isQuestion } from './tasks/condition';
+import { invited } from './invited';
 import { bubble, bubbleEnglish } from '../ui/ui';
 import { EN, VARIANTS } from '../s2/strings-en';
 import { enVoice } from '../s2/types';
@@ -89,6 +90,11 @@ export function createSpeech(): Speech {
   // a character's general lines in turn (not the one said last), the same for every character
   let goTurn = 0;
   const task = (cond: string, pri: Priority, speaker = '🐱', onPanel = false, riddle = false) => {
+    // the resident has just invited her in its own words: no general line over them, the condition is read (./invited.ts)
+    if (invited.said) {
+      if (!onPanel && willSay(pri)) caption({ key: CAT_GO, pri, hold: 0, speaker, text: cond });
+      return Promise.resolve() as Spoken;
+    }
     const key: SpokenKey = ownVoice(speaker) ? TASK_GO[goTurn++ % TASK_GO.length] : riddle ? 't_riddle' : CAT_GO;
     return line(key, pri, 0, speaker, onPanel ? undefined : cond);
   };

@@ -53,7 +53,8 @@ export function createStarSearch(g: Game, starGeo: THREE.BufferGeometry, starMat
     Object.assign(search, { active: true, found: 0, idle: 0 });
     // Without the voice the question comes with its count from the start (⭐ 0 / 5): the bubble of the search is one and
     // the same whether the deer's question or the end of the talk shows it first (it raced, the walkthrough of 2026-11-25)
-    void line('t_stars', 'task', muted() ? 0 : 6000, n.def.emoji, muted() ? searchText() : undefined);
+    // with the voice on the deer's greeting has asked (2026-12-16): the question is not said again, the count «⭐ 0 / 5» shows what to find
+    if (muted()) void line('t_stars', 'task', 0, n.def.emoji, searchText()); else searchCaption();
   }
   /** The text of the search's bubble: the count of the stars found, after its question when the voice is off (VOICE-09). */
   const searchText = () => `${muted() ? t('t_stars') + ' ' : ''}⭐ ${search.found} / 5`;

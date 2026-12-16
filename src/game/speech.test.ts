@@ -24,6 +24,7 @@ vi.mock('../ui/ui', () => ({ bubble: (key: string | null, _hold?: number, _speak
 
 const { createSpeech, SKIP_CALM_MS } = await import('./speech');
 const { setEnVoice } = await import('../s2/types');
+const { invited } = await import('./invited');
 const { strings } = await import('../s2/strings-tasks');
 
 afterEach(() => { said.length = 0; bubbles.length = 0; texts.length = 0; english.length = 0; later.length = 0; voice.voice = 1; sound.on = false; sound.stops = 0; setEnVoice(null); });
@@ -156,5 +157,22 @@ describe('a word of an event (VOICE-17): `later`', () => {
     later[0].start();
     expect([said, bubbles]).toEqual([['collect_first'], ['collect_first']]);
     expect(sp.shown).toMatchObject({ key: 'collect_first', pri: 'hint', hold: 4000 });
+  });
+});
+
+describe('a task given after the resident has invited her (2026-12-16)', () => {
+  it('says its general line when nobody has invited her; says none, and shows the condition in the world, once the resident has', async () => {
+    const sp = createSpeech();
+    await sp.task('Скільки?', 'task', '🦊', true);
+    expect(said).toEqual(['task_go_2']);
+    said.length = 0; bubbles.length = 0; texts.length = 0;
+    invited.said = true;
+    try {
+      await sp.task('Скільки?', 'task', '🦊', true);
+      expect(said).toEqual([]);                      // on the panel: the condition is read there, nothing to show
+      await sp.task('Скільки?', 'task', '🦊', false);
+      expect(said).toEqual([]);
+      expect(texts).toEqual(['Скільки?']);           // in the world: the bubble shows the condition itself
+    } finally { invited.said = false; }
   });
 });

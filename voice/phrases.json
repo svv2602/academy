@@ -895,7 +895,6 @@
  "imbir_house_resume@Leda": ["Ти повернулася! Будуємо далі.", "joy", "imbir", "sweet"],
  "imbir_house_finish@Leda": ["Будиночок готовий! Відчиняй двері!", "joy", "imbir", "sweet"],
  "sweet_ruby_house_found": ["Рубінчик у пряниковому будиночку! От несподіванка!", "joy", "cat", "sweet"],
- "kakao_bridge_start@Charon": ["Шукай плитки тієї фігури, яку я назву.", "calm", "kakao", "sweet"],
  "kakao_bridge_ask_circle@Charon": ["Лише кола!", "calm", "kakao", "sweet"],
  "kakao_bridge_ask_square@Charon": ["Лише квадрати!", "calm", "kakao", "sweet"],
  "kakao_bridge_ask_triangle@Charon": ["Лише трикутники!", "calm", "kakao", "sweet"],

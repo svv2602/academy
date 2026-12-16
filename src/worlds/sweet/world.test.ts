@@ -152,7 +152,7 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
     // and Pastila's two of her figurine (PLAY-62: turn it, the picture whole)
     // and the cat's two heard only here, moved out of the core's voice (2026-12-04): Pastila's potion and Pip's cake
     // less the 12 questions a story took the place of, with the 5 stories' asks (item 1 of 2026-12-11)
-    expect(Object.keys(strings.spoken)).toHaveLength(103);   // and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
+    expect(Object.keys(strings.spoken)).toHaveLength(102);   // less Kakao's «Шукай плитки» (2026-12-16: his word of the river has invited); and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
     const grey = ['subtitle', 'sweet_to_tree', 'sweet_part', 'sweet_count', 'sweet_house', 'sweet_millstone', 'sweet_house_way', 'sweet_scales_ask', 'sweet_scales_sign', 'sweet_world_title', 'sweet_artifact', 'sweet_part_card'];
     for (const k of Object.keys(uk).filter((k) => grey.includes(k) || k.startsWith('sweet_bridge_') && !/_hint_\d$/.test(k) || k.startsWith('sweet_name_') || k.startsWith('sweet_fullname_'))) {
       expect(Object.hasOwn(strings.spoken, k), k).toBe(false);
