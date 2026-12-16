@@ -85,6 +85,23 @@ describe('her season wear in the shop', () => {
   });
 });
 
+describe('what she chose herself is the more: the hat gives way to a head thing that quarrels with it', () => {
+  it('not drawn under a crown, a wreath, a hat or a clip; drawn with the earrings; back when the thing comes off; stays hers and its tile\'s state in the save', () => {
+    const s = fresh(); giveFirstSet(s, 'winter');
+    const all = ['season-hat', 'season-scarf', 'season-boots'];
+    expect(seasonWear(s, 'winter')).toEqual(all);
+    for (const head of ['crown', 'wreath', 'wizard_hat', 'key_clip', 'tiara']) expect(seasonWear(s, 'winter', head), head).toEqual(['season-scarf', 'season-boots']);
+    expect(seasonWear(s, 'winter', 'earrings_star')).toEqual(all);
+    s.gear.head = 'crown';
+    expect(seasonWear(s, 'winter')).toEqual(['season-scarf', 'season-boots']);
+    expect(seasonWear(s, 'winter', null)).toEqual(all);            // a crown only tried on in the shop is told by the argument
+    s.gear.head = null;
+    expect(seasonWear(s, 'winter')).toEqual(all);
+    expect(hasWear(s, 'season-hat')).toBe(true);
+    expect(s.wardrobe?.off).toBeUndefined();
+  });
+});
+
 describe('the season of her place puts the things on her (wearPlaceSeason)', () => {
   it('puts on what the save holds for the season told, by the names of her model', async () => {
     const s = fresh(); giveFirstSet(s, 'autumn');

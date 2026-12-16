@@ -7,6 +7,7 @@
  */
 import type { Save, WardrobeSave } from '../core/save';
 import type { Season } from './season';
+import { HAT_RIVALS } from './hat-rivals';
 
 /** The pairs of shoes; `shoes` are the ones she always had. */
 export const SHOES = ['shoes', 'bow', 'winged'] as const;
@@ -243,15 +244,23 @@ export const SEASON_PRICE: Readonly<Partial<Record<SeasonWearId, number>>> = {
   'season-mittens': 15, 'season-umbrella': 20,
 };
 
+/** Whether a head thing she wears quarrels with the winter hat (./hat-rivals.ts). */
+export const hatBlocked = (head: string | null | undefined): boolean => typeof head === 'string' && HAT_RIVALS.has(head);
+
 /**
- * What she wears in a place of `season`: her things of that season but those taken off in the shop (`wardrobe.off`);
- * none in spring, in summer or with no season. Reads the save only.
+ * What she wears in a place of `season`: her things of that season but those taken off in the shop (`wardrobe.off`)
+ * and the hat while a head thing that quarrels with it is worn (`head`, her chosen one unless the shop tries another on;
+ * the lead 2026-12-16: what she chose herself is the more); none in spring, in summer or with no season. Reads the save only.
  */
-export function seasonWear(s: Pick<Save, 'wardrobe'>, season: Season | null): SeasonWearId[] {
+export function seasonWear(s: Pick<Save, 'wardrobe'> & Partial<Pick<Save, 'gear'>>, season: Season | null, head: string | null | undefined = s.gear?.head): SeasonWearId[] {
   if (season !== 'winter' && season !== 'autumn') return [];
   const off = ours(s)?.off ?? [];
-  return SEASON_WEAR[season].filter((id) => hasWear(s, id) && !off.includes(id));
+  return SEASON_WEAR[season].filter((id) => hasWear(s, id) && !off.includes(id) && !(id === 'season-hat' && hatBlocked(head)));
 }
+
+/** The things of `season` she is given first, and their words on the card (shop_parents_get / shop_dad_get). */
+export const firstSetLeft = (s: Pick<Save, 'wardrobe'>, season: Season | null): SeasonWearId[] =>
+  season === 'winter' || season === 'autumn' ? FIRST_SET[season].filter((id) => !hasWear(s, id)) : [];
 
 /**
  * Gives the first set of `season` (the things of it she has not yet); returns what was given - nothing a second time.
@@ -278,13 +287,13 @@ export function wearSeason(s: Save, id: string, on: boolean): boolean {
 let placeNow: Season | null = null;
 /** What puts the season things on her (bindSeasonWear): the game's save and her model. */
 let seasonPut: ((things: readonly SeasonWearId[]) => Promise<unknown>) | null = null;
-let seasonSave: Pick<Save, 'wardrobe'> | null = null;
+let seasonSave: (Pick<Save, 'wardrobe'> & Partial<Pick<Save, 'gear'>>) | null = null;
 
 /**
  * Binds the season wear to the game (src/main.ts, once her model is made): `put` puts the things on her model
  * (src/game/hero.ts wearSeason, by their names without `season-`). The old heroine binds nothing.
  */
-export function bindSeasonWear(save: Pick<Save, 'wardrobe'>, put: (things: readonly string[]) => Promise<unknown>): void {
+export function bindSeasonWear(save: Pick<Save, 'wardrobe' | 'gear'>, put: (things: readonly string[]) => Promise<unknown>): void {
   seasonSave = save;
   seasonPut = (ids) => put(ids.map((id) => id.slice('season-'.length)));
 }

@@ -100,6 +100,8 @@ export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number,
 export const PETALS_OVER_COAT = 0.55;
 /** The share of a coat's thickness the wings are moved back by: its back is quilted, and measured at its thickest the wings stood off it (2026-12-15). */
 export const COAT_SHARE = 0.6;
+/** The head things her winter hat does not go with (./hat-rivals.ts): while one is worn the hat is not drawn. */
+export { HAT_RIVALS } from './hat-rivals';
 export const HAT_CLIP: ReadonlySet<ModelId> = new Set<ModelId>(['wizard_hat', 'wizard_cap', 'acorn_cap', 'mushroom_hat']);
 /** The low closed hats, their hair cut from LOW_CUT of their height up (the others from their rim, HAT_FLOOR). */
 export const LOW_HATS: ReadonlySet<ModelId> = new Set<ModelId>(['acorn_cap', 'mushroom_hat']);

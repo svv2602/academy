@@ -13,7 +13,9 @@ import { PLANTS } from './build/plants';
 import type { Game } from './context';
 import { DOMINO_MAX, DOMINO_START, GIFTS, KIT_KINDS, OFFER, kitOf, giftId, isSeed, type Gift } from './gifts';
 import { offers } from './offers';
-import { GIFT_CARD, GIFT_WAIT_S, SEASON_CARD, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
+import { GIFT_CARD, GIFT_WAIT_S, SEASON_CARD, SET_CARD, SET_PATIENCE_S, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
+import { bindSeasonWear, giveWear, hasWear, seasonWear, wearPlaceSeason, wearSeason } from './wardrobe';
+import { PROLOGUE_HOME, PROLOGUE_ID, PROLOGUE_WORLD } from './prologue';
 
 const ALL: Gift[] = [...Object.values(GIFTS).flat().map((part) => ({ part })), ...PLANTS.map((seed) => ({ seed }))];
 
@@ -244,5 +246,112 @@ describe('the card (installGifts)', () => {
     expect(document.querySelector(`#${SEASON_CARD.id}`)).toBeNull();
     installGifts(h.g as unknown as Game);
     expect(h.save.parts?.domino).toBe(DOMINO_START);
+  });
+});
+
+describe('her parents\' first set (the customer 2026-12-11: «да, зима и осень сейчас, первый набор от родителей»)', () => {
+  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; giftsState.setLet = true; giftsState.day = '2026-12-07'; holdCards('other', false); });
+  afterEach(() => { document.body.innerHTML = ''; });
+  function house(over: { atHome?: boolean; seen?: boolean } = {}) {
+    const save: Save = defaultSave();
+    save.worlds.fairy = { ...defaultWorld(), final: true, flags: { ...(over.atHome ? { [PROLOGUE_HOME]: true } : {}), ...(over.seen ? { [PROLOGUE_ID]: true } : {}) } };
+    save.parts = { domino: DOMINO_MAX };
+    const put = vi.fn(async (_: readonly string[]) => true);
+    bindSeasonWear(save, put);
+    const g = { worldId: 'fairy', save, ws: save.worlds[PROLOGUE_WORLD], busy: false, paused: false, started: () => true, persist: vi.fn() };
+    const gifts = installGifts(g as unknown as Game);
+    const tick = (s = 1, canMove = true) => { for (let i = 0; i < s; i++) gifts.update(1, canMove); };
+    const card = () => document.getElementById(SET_CARD.id);
+    return { g, save, gifts, tick, card, put };
+  }
+  const caption = () => document.querySelector(`#${SET_CARD.id}`)?.textContent ?? '';
+
+  it('winter: at the first calm moment the hat, the scarf and the boots are hers and on her, with one card of them', async () => {
+    await wearPlaceSeason('winter');
+    const h = house({ seen: true });
+    expect(h.card()).toBeNull();
+    h.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    expect(['season-hat', 'season-scarf', 'season-boots'].every((id) => hasWear(h.save, id))).toBe(true);
+    expect(h.g.persist).toHaveBeenCalled();
+    expect(h.put).toHaveBeenLastCalledWith(['hat', 'scarf', 'boots']);
+    expect(h.card()).not.toBeNull();
+    expect(caption()).toContain(t('shop_parents_get'));
+    expect(document.querySelectorAll(`#${SET_CARD.id} img`).length).toBe(3);
+    expect(h.gifts.state().set).toEqual(['season-hat', 'season-scarf', 'season-boots']);
+  });
+
+  it('autumn: the rubber boots, her father\'s gift; nothing in spring or in summer or with no season told', async () => {
+    await wearPlaceSeason('autumn');
+    const h = house({ seen: true });
+    h.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    expect(hasWear(h.save, 'season-wellies')).toBe(true);
+    expect(caption()).toContain(t('shop_dad_get'));
+    for (const season of ['spring', 'summer', null] as const) {
+      await wearPlaceSeason(season);
+      const q = house({ seen: true });
+      q.tick(40);
+      expect(q.save.wardrobe?.owned ?? [], String(season)).toEqual([]);
+    }
+  });
+
+  it('a new game gives nothing until its prologue is told: not at home, not in its middle', async () => {
+    await wearPlaceSeason('winter');
+    const h = house({ atHome: true });
+    h.tick(SET_PATIENCE_S * 2);
+    expect(h.save.wardrobe?.owned ?? []).toEqual([]);
+    expect(h.card()).toBeNull();
+    h.save.worlds.fairy!.flags = { ...h.save.worlds.fairy!.flags, [PROLOGUE_ID]: true };
+    h.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    expect(hasWear(h.save, 'season-hat')).toBe(true);
+  });
+
+  it('given once: a second entry, a reload or a season passed gives nothing and no card', async () => {
+    await wearPlaceSeason('winter');
+    const h = house({ seen: true });
+    h.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    document.getElementById(SET_CARD.id)?.querySelector<HTMLElement>('button[data-gift]')?.click();
+    await new Promise<void>((r) => { setTimeout(r, 0); });
+    expect(h.gifts.state().set).toEqual([]);
+    const owned = [...h.save.wardrobe!.owned!];
+    const again = installGifts({ ...h.g, persist: vi.fn() } as unknown as Game);
+    for (let i = 0; i < 40; i++) again.update(1, true);
+    expect(h.save.wardrobe!.owned).toEqual(owned);
+    expect(document.getElementById(SET_CARD.id)).toBeNull();
+  });
+
+  it('a screen that is never calm: the things are put on after SET_PATIENCE_S all the same, the card at the next calm one', async () => {
+    await wearPlaceSeason('winter');
+    const h = house({ seen: true });
+    h.tick(SET_PATIENCE_S - 2, false);
+    expect(hasWear(h.save, 'season-hat')).toBe(false);
+    h.tick(3, false);
+    expect(hasWear(h.save, 'season-hat')).toBe(true);
+    expect(h.put).toHaveBeenLastCalledWith(['hat', 'scarf', 'boots']);
+    expect(h.card()).toBeNull();
+    h.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    expect(h.card()).not.toBeNull();
+  });
+
+  it('held under the walkthrough (setLet false) it is neither given nor shown', async () => {
+    await wearPlaceSeason('winter');
+    giftsState.setLet = false;
+    const h = house({ seen: true });
+    h.tick(SET_PATIENCE_S * 2);
+    expect(h.save.wardrobe?.owned ?? []).toEqual([]);
+  });
+
+  it('old saves: a raincoat or boots she has already - the boots still come, nothing is given twice; the hat she took off stays off', async () => {
+    await wearPlaceSeason('autumn');
+    const rain = house({ seen: true }); giveWear(rain.save, 'season-raincoat');
+    rain.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    expect(['season-raincoat', 'season-wellies'].every((id) => hasWear(rain.save, id))).toBe(true);
+    document.body.innerHTML = '';
+    await wearPlaceSeason('winter');
+    const off = house({ seen: true }); giveWear(off.save, 'season-hat'); wearSeason(off.save, 'season-hat', false);
+    off.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    expect(hasWear(off.save, 'season-scarf') && hasWear(off.save, 'season-boots')).toBe(true);
+    expect(off.save.wardrobe?.off).toEqual(['season-hat']);
+    for (let i = 0; i < 3; i++) { const again = installGifts({ ...off.g } as unknown as Game); again.update(1, true); again.update(30, true); }
+    expect(seasonWear(off.save, 'winter')).toEqual(['season-scarf', 'season-boots']);
   });
 });

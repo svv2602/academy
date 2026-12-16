@@ -12,6 +12,7 @@
  *
  * `giftsState` is the walkthrough's lever (window.__game.gifts, ?debug only, src/game/debug.ts): under ?debug the cards are
  * held until the walkthrough lets them go, as the problem of the day; `wait` - the seconds of a calm screen before one;
+ * `setLet` - the first set of her parents (below) is given: under ?debug held (false) until a piece of the walkthrough lets it go, so only that piece sees the gift;
  * `pretend` - the gifts the next cards show instead of drawn ones (the longest words measured on the screen: the pieces of
  * a world are drawn in that world only).
  *
@@ -34,6 +35,8 @@ import { GIFTS, PLACE, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorld
 import { SEASON_SHAPES } from './build/season-gifts';
 import { RESERVE_SHAPES } from './build/reserve-gifts';
 import { dayKey } from './playtime';
+import { firstSetLeft, giveFirstSet, placeSeasonNow, putSeason, type SeasonWearId } from './wardrobe';
+import { prologueAtHome, prologueSeen } from './prologue';
 
 /** The seconds of game time the screen stays calm before the card comes. */
 export const GIFT_WAIT_S = 1.5;
@@ -41,7 +44,8 @@ export const GIFT_WAIT_S = 1.5;
 export const GIFT_CARD = { id: 'giftCard', who: '🐱', cls: 'gift-card', closeId: 'giftNo' } as const;
 
 /** The walkthrough's lever; the game never pulls it. */
-export const giftsState: { held: boolean; wait: number | null; pretend: string[] | null; day: string | null } = { held: false, wait: null, pretend: null, day: null };
+export const giftsState: { held: boolean; wait: number | null; pretend: string[] | null; day: string | null; setLet: boolean } =
+  { held: false, wait: null, pretend: null, day: null, setLet: true };
 /** Today as the world's own cards read it: the local date, or the day the walkthrough set. */
 export const giftsToday = (now = Date.now()): string => giftsState.day ?? dayKey(new Date(now));
 
@@ -57,7 +61,7 @@ export const giftText = (x: Gift): string => {
   return !isSeed(x) && kitOf(x.part) > 1 ? tf('gift_kit', { x: name, n: kitOf(x.part) }) : name;
 };
 
-export interface GiftsState { due: number; open: boolean; held: boolean; from: string | null; offer: string[]; taken: string[]; declined: number; withdrawn: number; season: string[] }
+export interface GiftsState { set: string[]; due: number; open: boolean; held: boolean; from: string | null; offer: string[]; taken: string[]; declined: number; withdrawn: number; season: string[] }
 export interface Gifts {
   update(dt: number, canMove: boolean): void;
   /**
@@ -82,6 +86,15 @@ export const giftsOf = (g: Game): Gifts | undefined => installed.get(g);
 
 /** The card of a gift of a season (WORLD-31): the gift with its name under the words «Подарунок для галявини!», one button. */
 export const SEASON_CARD = { id: 'seasonGiftCard', who: '🎁', cls: 'gift-card season-gift', closeId: 'seasonGiftNo' } as const;
+/**
+ * The card of her parents' first set of the season (the customer 2026-12-11: «да, зима и осень сейчас, первый набор от
+ * родителей»): the pictures of the things given under «Подарунок мами й тата» (winter) or «Подарунок тата» (the rubber boots).
+ */
+export const SET_CARD = { id: 'seasonSetCard', who: '🎁', cls: 'gift-card season-set', closeId: 'seasonSetNo' } as const;
+/** The game seconds a calm screen is waited for before the first set is put on her all the same (the card follows at the next calm one). */
+export const SET_PATIENCE_S = 25;
+/** The words under the pictures: the father's own gift is the boots alone. */
+export const setWords = (ids: readonly SeasonWearId[]): Key => (ids.length === 1 && ids[0] === 'season-wellies' ? 'shop_dad_get' : 'shop_parents_get');
 /** The glade's flag of a gift of a season shown on its card (once - the card of the gifts of requests done before). */
 export const toldFlag = (kind: string) => `gift_told_${kind}`;
 
@@ -96,6 +109,26 @@ export function installGifts(g: Game): Gifts {
   if (payReserveGifts(g.save).length) g.persist();
   // the first set of dominoes (../gifts.ts payDominoStart): no card - the cat tells of it at the glade (src/worlds/glade/index.ts)
   if (payDominoStart(g.save)) g.persist();
+  // her parents' first set of the winter or the autumn: given at the first calm moment of her first place of that
+  // season, once the prologue is told (a new game shows no things at home or in its middle), put on her at once and
+  // shown on one card - the things and the card come together; a screen that is never calm gives the things after SET_PATIENCE_S
+  let setIds: SeasonWearId[] | null = null, setAge = 0, setCalm = 0, openCard: string = GIFT_CARD.id;
+  const setOpen = () => prologueAtHome(g.save) && !prologueSeen(g.save);
+  const giveSet = () => {
+    const ids = giveFirstSet(g.save, placeSeasonNow() as 'winter' | 'autumn');
+    if (!ids.length) return;
+    g.persist(); void putSeason(); setIds = ids;
+  };
+  const showSet = () => {
+    const ids = setIds!;
+    open = true; openCard = SET_CARD.id; actionsAt = actionsNow(); offers.took('gift');
+    const pictures = ids.map((id) => `<img src="${import.meta.env.BASE_URL}models/hero-season/icons/${id}.webp" alt="" draggable="false">`).join('');
+    void chooseOne(SET_CARD, [{ id: 'set_0', icon: pictures, text: t(setWords(ids)), data: { gift: ids.join(',') } }]).then((i) => {
+      open = false; calm = 0;
+      if (i === -2) { withdrawn++; return; }          // taken away: the same card at the next calm moment
+      setIds = null;
+    });
+  };
   let drawn: { world: string; three: Gift[] } | null = null, from: string | null = null;
   const taken: string[] = [];
 
@@ -104,7 +137,7 @@ export function installGifts(g: Game): Gifts {
     if (giftsState.pretend) drawn = { world, three: giftsState.pretend.map(giftOf) };
     else if (drawn?.world !== world) drawn = { world, three: offerOf(g.save, world, Math.random) };
     const three = drawn.three;
-    open = true; actionsAt = actionsNow(); offers.took('gift');
+    open = true; openCard = GIFT_CARD.id; actionsAt = actionsNow(); offers.took('gift');
     void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: giftText(x), data: { gift: giftId(x) } }))).then((i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; return; }          // taken away: the same three at the next calm moment
@@ -117,7 +150,7 @@ export function installGifts(g: Game): Gifts {
 
   const showSeason = () => {
     const kind = season[0];
-    open = true; actionsAt = actionsNow(); offers.took('gift');
+    open = true; openCard = SEASON_CARD.id; actionsAt = actionsNow(); offers.took('gift');
     const name = giftText({ part: kind });
     void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: `<img src="${iconOf(kind)}" alt="" draggable="false">`, text: `${t('season_gift')} ${name}`, data: { gift: kind } }]).then((i) => {
       open = false; calm = 0;
@@ -138,13 +171,19 @@ export function installGifts(g: Game): Gifts {
         if (g.worldId === PLACE && flags) for (const k of [...SEASON_SHAPES, ...RESERVE_SHAPES]) if ((partsOf(g.save)[k] ?? 0) > 0 && flags[toldFlag(k)] !== true && !season.includes(k)) season.push(k);
       }
       if (open) {
-        if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(GIFT_CARD.id)) withdrawCard(GIFT_CARD.id);
+        if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(openCard)) withdrawCard(openCard);
         return;
       }
+      const quiet = calmScreen(g, canMove) && !cardsBusy() && !cardsHeld() && !actionShown() && !speaking();
+      if (giftsState.setLet && g.started() && !setOpen() && !setIds && firstSetLeft(g.save, placeSeasonNow()).length) {
+        setAge += dt; setCalm = quiet ? setCalm + dt : 0;
+        const wait = giftsState.wait ?? GIFT_WAIT_S;
+        if (setCalm >= wait || setAge >= SET_PATIENCE_S) { const asked = setCalm >= wait; giveSet(); setAge = 0; setCalm = 0; if (asked) calm = wait; }
+      } else { setAge = 0; setCalm = 0; }
       const owed = (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save);
-      const due = !giftsState.held && (season.length > 0 || owed) && g.started();
+      const due = !giftsState.held && (season.length > 0 || owed || setIds !== null) && g.started();
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
-      if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) { if (season.length) showSeason(); else show(); }
+      if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) { if (setIds) showSet(); else if (season.length) showSeason(); else show(); }
     },
     oweWorld: () => {
       const ws = g.ws as unknown as Record<string, unknown>, day = giftsToday();
@@ -154,7 +193,7 @@ export function installGifts(g: Game): Gifts {
     },
     owe: (world) => { const ok = owe(g.save); if (ok) { if (world) from = world; g.persist(); } return ok; },
     season: (kinds) => { for (const k of kinds) if (!season.includes(k)) season.push(k); },
-    state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn, season: [...season] }),
+    state: () => ({ set: setIds ? [...setIds] : [], due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn, season: [...season] }),
   };
   installed.set(g, api);
   return api;

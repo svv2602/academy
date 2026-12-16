@@ -26,7 +26,7 @@ import { iconHtml, setSignText, signHtml } from './icons';
 import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
-import { DRESSES, HAIRDOS, dressWorld, SEASON_WEAR, SHOES, shownWear, TINTLESS, grantEarned, hasWear, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
+import { DRESSES, HAIRDOS, dressWorld, SEASON_WEAR, SHOES, shownWear, TINTLESS, grantEarned, hasWear, hatBlocked, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -162,7 +162,11 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     void say(key, voiceText(key), 'story');
   };
   const shown = (slot: Slot) => trial[slot] ?? save.gear[slot];
-  const wear = (slot: Slot, id: string | null) => gear.set(slot, id as GearId | null);
+  const wear = (slot: Slot, id: string | null) => {
+    gear.set(slot, id as GearId | null);
+    // what she chose herself is the more: a head thing that quarrels with the winter hat takes the hat off her (and back, when it comes off)
+    if (slot === 'head') void putSeason(seasonWear(save, placeSeasonNow(), id));
+  };
   const button = (cls: string, html: string, on: () => void) => {
     const b = document.createElement('button');
     b.className = cls; b.innerHTML = html;
@@ -274,7 +278,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
    */
   const seasonOf = (id: string): 'winter' | 'autumn' => ((SEASON_WEAR.winter as readonly string[]).includes(id) ? 'winter' : 'autumn');
   const showSeason = () => {
-    const worn = seasonWear(save, seasonShown);
+    const worn = seasonWear(save, seasonShown, shown('head'));
     void putSeason(seasonTry && seasonOf(seasonTry) === seasonShown ? [...worn, seasonTry] : worn);
   };
   const seasonPicture = (id: string) => `<img src="${import.meta.env.BASE_URL}models/hero-season/icons/${id}.webp" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain">`;
@@ -283,11 +287,17 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       const row = document.createElement('div');
       row.className = 'tiles';
       for (const id of shownWear(save, season)) {
-        const st = wearState(save, id)!, mine = st.kind === 'owned', on = mine && !(save.wardrobe?.off ?? []).includes(id);
+        // the hat she is not seen in under a crown is not «on» either: a tap puts it on and takes the crown off
+        const st = wearState(save, id)!, mine = st.kind === 'owned', hatBlock = id === 'season-hat' && hatBlocked(shown('head')),
+          on = mine && !(save.wardrobe?.off ?? []).includes(id) && !hatBlock;
         const cap = st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? iconHtml('gift') : '';
         const b = button('tile' + (seasonTry === id || (on && !seasonTry) ? ' sel' : ''), `<span class="wear">${seasonPicture(id)}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => {
           seasonShown = season;
-          if (mine) { seasonTry = null; if (putSeasonOn(save, id, !on)) hooks.persist(); }
+          if (mine) {
+            seasonTry = null;
+            if (hatBlock) { delete trial.head; if (hatBlocked(save.gear.head)) equip(save, 'head', null); wear('head', save.gear.head); }
+            if (putSeasonOn(save, id, !on) || hatBlock) hooks.persist();
+          }
           else seasonTry = seasonTry === id ? null : id;
           showSeason(); cheer(); render();
         });
@@ -556,7 +566,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     for (const slot of Object.keys(trial) as Slot[]) wear(slot, null);
     trial = {}; petTrial = {}; peek = null;
     if (wearTry) { wearTry = null; hooks.applyLook(); }   // a dress or hairdo tried on and not bought comes off
-    if (tab === 'season') { seasonTry = null; void putSeason(); }   // the season wear of her place again
+    seasonTry = null; void putSeason();   // the season wear of her place again (the hat too, once the head thing tried on is off)
     wearSaved(save, gear);
     wearSavedPets(save, hooks.wearPet);
     root.classList.add('hidden');

@@ -164,7 +164,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
   riddleDayState.held = true;
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
-  giftsState.held = true;
+  giftsState.held = true; giftsState.setLet = false;
   try { giftsState.held = sessionStorage.getItem(GIFTS_LET) !== '1'; } catch { /* ignore */ }
   jobsState.held = true;
   try { jobsState.held = sessionStorage.getItem(JOBS_LET) !== '1'; } catch { /* ignore */ }
@@ -332,6 +332,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       release() { giftsState.held = false; try { sessionStorage.setItem(GIFTS_LET, '1'); } catch { /* ignore */ } },
       owe: () => giftsOf(g)?.owe() ?? false,
       wait(s: number | null) { giftsState.wait = s; },
+      /** The first set of her parents' season (wardrobe.ts giveFirstSet) is given at the next calm moment: held under ?debug until this. */
+      letSet(on: boolean) { giftsState.setLet = on; },
       /** The day the world's own cards take as today (null: the real one). */
       day(key: string | null) { giftsState.day = key; },
       /** The gifts (ids, `seed_<plant>` for a seed) the next cards show instead of drawn ones; null - drawn again. */
