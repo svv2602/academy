@@ -3047,14 +3047,29 @@ export async function playWorld(h, o = {}) {
     }
   }
 
-  // ---- 4d. the explorer's key (PLAY-36, src/game/explore.ts): the row under the counters says the world's points ----
+  // ---- 4d. the explorer's key (PLAY-36, src/game/explore.ts): under the counters the world's points - or, while the
+  // picture of a world past its final waits to be set, the picture in their place (src/game/explore-lead.ts): one of the two
   if (!late) {
     const e = await g((w) => window.__game.explore?.points(w) ?? null, worldId);
     if (e) {
-      const row = await g(() => { const r = document.querySelector('#explore'); return r && { shown: !r.classList.contains('hidden'), got: +r.dataset.got, of: +r.dataset.of, on: r.querySelectorAll('i.on').length }; });
-      if (!row?.shown || row.got !== e.got || row.of !== e.of || row.on !== e.got) errors.push(`explore: ${mode} ${worldId}: the row under the counters ${JSON.stringify(row)}, the world's points ${e.got} of ${e.of}`);
+      // what the game holds (the save and the finds), not what the layout says
+      const held = await g((w) => {
+        const ws = window.__game.save.worlds[w] ?? {}, pieces = window.__game.collect.items.filter((i) => i.kind === 'piece');
+        return { waiting: window.__game.explore.waiting(), final: ws.final === true, set: ws.flags?.easel === true, found: pieces.filter((i) => i.taken).length, of: pieces.length };
+      }, worldId);
+      const screen = await g(() => {
+        const r = document.querySelector('#explore'), c = document.querySelector('#picleft');
+        return { row: r && !r.classList.contains('hidden') ? { got: +r.dataset.got, of: +r.dataset.of, on: r.querySelectorAll('i.on').length } : null,
+          picture: c && !c.classList.contains('hidden') ? { found: +c.dataset.found, of: +c.dataset.of } : null };
+      });
+      const w = held.waiting, seen = `${JSON.stringify(screen)}, the save and the finds ${JSON.stringify(held)}, the world's points ${e.got} of ${e.of}`;
+      const bad = (what) => errors.push(`explore: ${mode} ${worldId}: ${what}: ${seen}`);
+      if (w) {
+        if (w.world !== worldId || !held.final || held.set || w.of !== held.of || w.found.length !== held.found) bad('a picture waits that the save does not leave waiting');
+        if (screen.row || !screen.picture || screen.picture.found !== held.found || screen.picture.of !== held.of) bad('the picture waits: it alone is under the counters, with its pieces');
+      } else if (screen.picture || !screen.row || screen.row.got !== e.got || screen.row.of !== e.of || screen.row.on !== e.got) bad('no picture waits: the row of the points alone is under the counters, with its points');
       if (e.secrets.got !== e.secrets.of) errors.push(`explore: ${mode} ${worldId}: the pass found ${e.secrets.got} of ${e.secrets.of} secrets, the points count fewer than it found`);
-      console.log(`explore: ${e.got} of ${e.of} points (secrets ${e.secrets.got}/${e.secrets.of}, sets ${e.sets.got}/${e.sets.of}, easel ${e.easel.got}/${e.easel.of}, stars ${e.mystery.got}/${e.mystery.of}), the half ${e.need}; the row under the counters the same`);
+      console.log(`explore: ${e.got} of ${e.of} points (secrets ${e.secrets.got}/${e.secrets.of}, sets ${e.sets.got}/${e.sets.of}, easel ${e.easel.got}/${e.easel.of}, stars ${e.mystery.got}/${e.mystery.of}); under the counters ${w ? `the picture, ${held.found} of ${held.of} pieces` : 'the row, the same'}`);
     }
   }
 
