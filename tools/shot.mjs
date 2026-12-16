@@ -3094,7 +3094,13 @@ async (ids) => {
       // The chains take 70 % of the block "heroine" and almost all of it is waiting for the voice (every task opens after the
       // resident's words, every wrong move after "try again" and its hint): the clips are played faster there (the volume, the
       // start, the end and the subtitle are the same; the real speed is heard in every other block and piece of the scenario).
-      await g((r) => { const o = HTMLMediaElement.prototype.play; let rate = 1; window.__chainVoice = (x) => { rate = x; }; HTMLMediaElement.prototype.play = function (...a) { this.playbackRate = rate; return o.apply(this, a); }; window.__chainVoice(r); }, CHAIN_VOICE);
+      // (a clip's own speed is the game's: VOICE_RATE on the Ukrainian ones - src/core/voice.ts - its default speed here is the base, the
+      // playing speed is the base times the factor; with 1 the original play() is not touched at all)
+      if (CHAIN_VOICE !== 1) await g((r) => {
+        const o = HTMLMediaElement.prototype.play, seen = new Set();
+        HTMLMediaElement.prototype.play = function (...a) { seen.add(this); this.playbackRate = (this.defaultPlaybackRate || 1) * r; return o.apply(this, a); };
+        window.__chainVoice = () => { HTMLMediaElement.prototype.play = o; const back = [...seen].map((e) => { e.playbackRate = e.defaultPlaybackRate || 1; return [e.defaultPlaybackRate, e.playbackRate]; }); seen.clear(); return back; };
+      }, CHAIN_VOICE);
       for (const q of quests.filter((x) => plays(x.id)).sort((a, b) => order(a.id) - order(b.id))) {
         if (!(await g((id) => __game.npcs.find((n) => n.def.id === id).here, q.id))) errors.push(`one at a time: ${mode}: the friend "${q.id}" to be played is not in the world`);
         // "Stuck" is no progress, not a long chain: the clock starts again at every step of the chain. A chain whose tasks are
@@ -3453,7 +3459,12 @@ async (ids) => {
           if (a.done === a.all && !a.said) errors.push(`all shards: ${mode}: "all_shards" was not said after the last shard`);
         }
       }
-      await g(() => { window.__chainVoice?.(1); });   // the voice at its own speed again
+      if (CHAIN_VOICE !== 1) {      // the voice at its own speed again: every clip played in the chains is back at the game's speed (1.15 and 1)
+        const back = await g(() => window.__chainVoice?.() ?? []);
+        if (!back.length) errors.push('the chains of the block heroine played no clip: the speed of the voice went unchecked');
+        else if (back.some(([d, r]) => r !== (d || 1))) errors.push(`the voice after the chains is not at the game's speed: ${JSON.stringify(back.filter(([d, r]) => r !== (d || 1)).slice(0, 3))}`);
+        else if (!back.some(([d]) => d > 1)) errors.push('no clip of the chains had the speed of the game (VOICE_RATE): the check of the voice speed after them went unchecked');
+      }
       // One at a time (WorldDef.inOrder, src/game/in-order.ts): in a game played in order the friends done and the next
       // one are in the first world, none of those after it - so the next appeared as the last chain played was done
       {
