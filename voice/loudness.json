@@ -210,9 +210,9 @@
   "sha256": "d6665f8639bf9d1c5070db3dfc0621c3be70e13607164db4d18654aa2e71a239"
  },
  "public/voice/cat_race_catch.mp3": {
-  "lufs": -17.97,
-  "tp": -5.45,
-  "sha256": "14ef61c8b48f2a2d64aeded04110eb8b9c2ada1333a10cd33fd4d5ab14beceb9"
+  "lufs": -18.04,
+  "tp": -3.89,
+  "sha256": "5cedd8591d0eebb7cdb845ba2a1de3e35f05c1f96db71290df6f3e1a42f4df7e"
  },
  "public/voice/cat_race_end.mp3": {
   "lufs": -18.16,

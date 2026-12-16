@@ -1096,6 +1096,10 @@ describe('recorded clips', () => {
       date: '2026-12-13', word: '«все клипы - ок»', why: 'heard back in a Belarusian way ("Скількі ліхтарыкаў у небе?"), 0.848',
       text: 'Скільки ліхтариків у небі? Порахуй!',
     },
+    cat_race_catch: {
+      date: '2026-12-16', word: '«мне нравится … dubl-catch-4»', why: 'a short shout heard back as other words ("Dit is opiwa."), 0.083; the customer chose this take among four',
+      text: 'Тиць! Упіймав!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
