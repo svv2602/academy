@@ -146,6 +146,41 @@ def split(o):
     """The pair split by the side: the object keeps the one of greater x (her left), a copy the other. The faces go in
     two by their centres on the ground plan (two means): a pair may stand one ahead of the other and overlap across,
     where no plane x = const parts it."""
+    # a pair that is two whole shells (the wellies: each boot closed, one standing ahead of the other) is parted by its
+    # shells, not by the means of the faces' places - those cut a piece of the toe off one boot and gave it to the other
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    seen, shells = set(), []
+    for f in bm.faces:
+        if f in seen:
+            continue
+        stack, shell = [f], []
+        seen.add(f)
+        while stack:
+            g = stack.pop()
+            shell.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in seen:
+                        seen.add(h)
+                        stack.append(h)
+        shells.append(shell)
+    shells = [sh for sh in shells if len(sh) > 50]   # specks of the model are not a boot
+    if len(shells) == 2:
+        mx = [sum(f.calc_center_median().x for f in sh) / len(sh) for sh in shells]
+        left = shells[0] if mx[0] > mx[1] else shells[1]
+        keep = {f.index for f in left}
+        bm.to_mesh(o.data)   # the welded mesh, its faces in the order the shells were found in
+        bm.free()
+        o.data.calc_loop_triangles()
+        r = o.copy()
+        r.data = o.data.copy()
+        bpy.context.scene.collection.objects.link(r)
+        delete_faces(o, lambda c, f: f.index not in keep)
+        delete_faces(r, lambda c, f: f.index in keep)
+        return o, r
+    bm.free()
     o.data.calc_loop_triangles()
     cs = np.array([(f.center.x, f.center.y) for f in o.data.polygons])
     m = np.array([cs[cs[:, 0] > np.median(cs[:, 0])].mean(0), cs[cs[:, 0] <= np.median(cs[:, 0])].mean(0)])
