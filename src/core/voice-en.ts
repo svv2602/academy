@@ -134,6 +134,9 @@ export function sayEn(ids: string | readonly string[]): Promise<void> {
   return Promise.race([run, stopped]).finally(() => { if (live()) endSay = null; });
 }
 
+/** Whether a clip of English sounds now (Pip's; the cat's voice is `speaking` of ./voice.ts, which never sees it). */
+export const enSounding = (): boolean => current !== null;
+
 /** Stops the English that sounds now; the `say` it belongs to settles at once. */
 export function stopEn() {
   said++;

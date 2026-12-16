@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sfx, speaking } from '../core/audio';
+import { sfx } from '../core/audio';
 import { input } from '../core/input';
 import { BOOST, GRAVITY, tuning } from '../core/tuning';
 import { el, setAct } from '../ui/ui';
@@ -377,7 +377,7 @@ export function createPlayer(g: Game): Player {
       const apart = parting.any ? reach.filter((s) => s.label !== 'talk' || !parting.waits(s.pos, s.r, hp.x, hp.z)) : reach;
       // the resident talked to is still heard: its button is not there (./talk-quiet.ts)
       const held = (s: Spot) => s.label === 'talk' && talked.has(s);
-      const offered = quiet.hides(canMove && apart.some(held), speaking(), performance.now()) ? apart.filter((s) => !held(s)) : apart;
+      const offered = quiet.hides(canMove && apart.some(held), g.speech?.heard?.() ?? false, performance.now()) ? apart.filter((s) => !held(s)) : apart;
       const near = canMove && !sitting ? spotInReach(offered, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too

@@ -9,7 +9,7 @@ import { createPlayer } from './player';
 
 const act: (string | null)[] = [];
 vi.mock('../ui/ui', () => ({ el: { btnJump: { classList: { toggle: () => {} } }, btnDown: { classList: { toggle: () => {} } } }, setAct: (k: string | null) => { act.push(k); } }));
-vi.mock('../core/audio', () => ({ sfx: () => {}, speaking: () => false }));
+vi.mock('../core/audio', () => ({ sfx: () => {} }));
 vi.mock('./ripple', () => ({ createRipple: () => ({ play() {}, update() {} }) }));
 
 /** A model with a pelvis bone (the UAL skeleton's), 0.5 m over her feet. */

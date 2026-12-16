@@ -9,7 +9,7 @@ import { carryIdle, groundClips } from './hero';
 import { createPlayer } from './player';
 
 vi.mock('../ui/ui', () => ({ el: { btnJump: { classList: { toggle: () => {} } }, btnDown: { classList: { toggle: () => {} } } }, setAct: () => {} }));
-vi.mock('../core/audio', () => ({ sfx: () => {}, speaking: () => false }));
+vi.mock('../core/audio', () => ({ sfx: () => {} }));
 vi.mock('./ripple', () => ({ createRipple: () => ({ play() {}, update() {} }) }));
 
 const clip = (name: string, d = 1) => new THREE.AnimationClip(name, d, [new THREE.NumberKeyframeTrack('.position[x]', [0, d], [0, 1])]);

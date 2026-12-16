@@ -7,6 +7,7 @@ import { invited } from './invited';
 import { bubble, bubbleEnglish } from '../ui/ui';
 import { EN, VARIANTS } from '../s2/strings-en';
 import { enVoice } from '../s2/types';
+import { enSounding } from '../core/voice-en';
 import type { ScreenAsk } from './tasks/types';
 
 /** What the bubble says: the line, its priority and time, who says it and, when given, the text shown in its place. */
@@ -68,6 +69,8 @@ export interface Speech {
    * of English. Not the cat's: the cat's voice and the synthesizer never get it, a tap on the bubble says nothing again.
    */
   english(id: string, speaker?: string, hold?: number): Promise<void>;
+  /** Whether any line is heard now: the cat's voice or a clip of Pip's English. */
+  heard(): boolean;
 }
 
 /** The bubble and the spoken lines. A factory: nothing is created at import (see the WebGL2 check in main.ts). */
@@ -145,5 +148,6 @@ export function createSpeech(): Speech {
     if (l) bubbleEnglish(l.text, l[lang], hold, speaker);
     return enVoice().say(id);
   };
-  return { get shown() { return shown; }, caption, line, later, task, muted, hintLine, screen, skip, repeat, english };
+  const heard = () => speaking() || enSounding();
+  return { get shown() { return shown; }, caption, line, later, task, muted, hintLine, screen, skip, repeat, english, heard };
 }
