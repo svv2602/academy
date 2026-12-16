@@ -2683,8 +2683,8 @@ async (ids) => {
       const FAIRY_ORDER = ['unicorn', 'fox', 'mushking', 'deer', 'queen'];
       if (quests.map((q) => q.id).join() !== FAIRY_ORDER.join()) errors.push(`friends: ${mode}: the order is ${quests.map((q) => q.id).join(', ')}, not ${FAIRY_ORDER.join(', ')}`);
       // ---- the fifth star, and at once a talk to another character (VOICE-03); then the bubble repeats the question (VOICE-08) ----
-      // The praise and "back to the deer" of the search must not cut that conversation off: its greeting and the question
-      // of its task are heard to the end, and the bubble shows no line that is not spoken. A tap on the bubble starts the
+      // The praise and "back to the deer" of the search must not cut that conversation off: its greeting (the one line before
+      // its task, then the condition is read) is heard to the end, and the bubble shows no line that is not spoken. A tap on the bubble starts the
       // question anew only once it is over. The task is then closed with its button: nothing is recorded.
       const talkAfterLastStar = async (q) => {
         const fail = (what) => { throw new Error(`a talk right after the fifth star: ${what}`); };
@@ -2733,7 +2733,7 @@ async (ids) => {
           const key = __game.line;
           return !!key && window.__started.some((a) => a.__n > from && window.__clip(a) === key) && key;
         }, mark, { timeout: T(6000), polling: 100 }).then((h) => h.jsonValue(), () => null); /* clock: audio */
-        const askedBy = !asked ? 'nothing' : `the general line (${asked})`;
+        const askedBy = !asked ? "nothing" : `the line "${asked}"`;
         const before = await saved();
         const probe = await g((from) => {
           const key = __game.line, n = window.__starts[key] ?? 0;
@@ -2763,7 +2763,10 @@ async (ids) => {
         const names = heard.clips.map((c) => c.id);
         const cut = heard.clips.filter((c) => !c.ended && !(cutByTap && c.id === probe.key)).map((c) => c.id);
         if (cut.length) fail(`cut off before the end: ${cut.join(' ')} (started since the star: ${names.join(' ')})`);
-        if (names.length < 2 || names.at(-1) !== probe.key) fail(`a greeting and the question "${probe.key}" had to sound, but these did: ${names.join(' ') || 'nothing'}`);
+        // The resident's own words are the one line before the task (the customer's «сократить количество фраз», 2026-12-16,
+        // src/game/invited.ts): its greeting sounds to the end and no general line follows it - the condition is read on the panel
+        if (names.some((c) => TASK_GO.includes(c))) fail(`a general line sounded after the resident's own words: ${names.join(' ')}`);
+        if (names.length < 1 || names.at(-1) !== probe.key) fail(`the resident's greeting "${probe.key}" had to sound, last of the lines since the star, but these did: ${names.join(' ') || 'nothing'}`);
         const mute = heard.captions.filter((k) => !names.includes(k));
         if (mute.length) fail(`the bubble showed a line that was not spoken: ${mute.join(' ')}`);
         if (heard.clips.some((c) => c.id === 't_stars_back')) fail('"t_stars_back" was said: the deer\'s shard has come after the search, nothing goes back to it');
