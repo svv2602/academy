@@ -63,13 +63,13 @@ describe('her season wear in the shop', () => {
     expect(shown(jacket)).toContain('season-jacket');
     expect(seasonWear(jacket, 'winter')).toContain('season-jacket');
     expect(wearSeason(jacket, 'season-jacket', false)).toBe(true);
-    expect(hasWear(jacket, 'season-wellies')).toBe(true);   // her father's gift is only for who has no raincoat
+    expect(hasWear(jacket, 'season-wellies')).toBe(true);
     const rain = fresh(); giveWear(rain, 'season-raincoat');
+    expect(giveFirstSet(rain, 'autumn')).toEqual(['season-wellies']);   // the boots are not sold: she gets them too
     expect(giveFirstSet(rain, 'autumn')).toEqual([]);
-    expect(hasWear(rain, 'season-wellies')).toBe(false);
     expect(shown(rain)).toContain('season-raincoat');
-    expect(seasonWear(rain, 'autumn')).toEqual(['season-raincoat']);
-    expect(rain.wardrobe?.owned).toEqual(['season-raincoat']);   // the save is not rewritten
+    expect(seasonWear(rain, 'autumn')).toEqual(['season-raincoat', 'season-wellies']);   // worn together
+    expect(rain.wardrobe?.owned).toEqual(['season-raincoat', 'season-wellies']);
   });
 
   it('bought into her wardrobe; a gift is never sold', () => {

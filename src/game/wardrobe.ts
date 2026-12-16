@@ -255,10 +255,10 @@ export function seasonWear(s: Pick<Save, 'wardrobe'>, season: Season | null): Se
 
 /**
  * Gives the first set of `season` (the things of it she has not yet); returns what was given - nothing a second time.
- * The father's autumn gift is the rubber boots in place of the raincoat: she who has the raincoat gets no second gift.
+ * The father's autumn gift is the rubber boots in place of the raincoat; she who has the raincoat gets the boots too
+ * (they are not sold any more), once: giveWear never gives a thing twice.
  */
 export function giveFirstSet(s: Save, season: 'winter' | 'autumn'): SeasonWearId[] {
-  if (season === 'autumn' && hasWear(s, 'season-raincoat')) return [];
   return FIRST_SET[season].filter((id) => giveWear(s, id));
 }
 
