@@ -4,13 +4,13 @@
 // animations the game reads are bit-identical to the sources.
 // Plain .mjs on purpose: the project has no @types/node and tsconfig.json type-checks everything under src/.
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { MAX_DIST, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
 import {
-  FIT, LAZY_HERO_NEW, LAZY_HERO_SEASON, LAZY_PIP, MAX_FILE, MAX_HERO_NEW_TEXTURE, MAX_TEXTURE, maxFileOf, maxTextureOf, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
+  COLOR_QUALITY, COLOR_QUALITY_OF, colorQualityOf, FIT, LAZY_HERO_NEW, LAZY_HERO_SEASON, LAZY_PIP, MAX_FILE, MAX_HERO_NEW_TEXTURE, MAX_TEXTURE, maxFileOf, maxTextureOf, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
   createIO, encodeTexture, isIcon, listIcons, listShipped, listSources, modelTextures, overBudget, readGlb, shippedPath, webpSize, worldOfModel,
 } from './assets.mjs';
 
@@ -174,6 +174,18 @@ describe('encodeTexture', () => {
     const out = await encodeTexture(await image(2048, 1536, 3, { r: 200, g: 120, b: 40 }));
     expect(webpSize(out)).toEqual([1024, 768]);
     expect(webpSize(await encodeTexture(await image(600, 2400, 3, { r: 9, g: 9, b: 9 })))).toEqual([256, 1024]);
+  });
+
+  it('holds the named colour maps at their own quality and every other one at COLOR_QUALITY', async () => {
+    const w = 128, h = 128, raw = Buffer.alloc(w * h * 3);
+    for (let i = 0; i < raw.length; i++) raw[i] = (i * 7919 + (i >> 3) * 104729) & 255;
+    const png = await sharp(raw, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer();
+    const high = await encodeTexture(png), low = await encodeTexture(png, 'color', MAX_TEXTURE, 80);
+    expect(low.length, 'a lower quality is smaller').toBeLessThan(high.length);
+    expect((await encodeTexture(png, 'color', MAX_TEXTURE, COLOR_QUALITY)).equals(high), 'the default is COLOR_QUALITY').toBe(true);
+    expect(colorQualityOf('nature2/tex/T_Leaves_D.webp')).toBe(80);
+    expect(colorQualityOf('pip/tex/pip.webp'), 'a texture off the table keeps COLOR_QUALITY').toBe(COLOR_QUALITY);
+    for (const path of Object.keys(COLOR_QUALITY_OF)) expect(existsSync(join(ROOT, OUT_DIR, path)), `${path} of COLOR_QUALITY_OF is not shipped`).toBe(true);
   });
 
   it('keeps a normal map bit-exact (lossless) and still within the size limit', async () => {
