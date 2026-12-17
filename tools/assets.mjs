@@ -72,6 +72,19 @@ export const maxTextureOf = (rel) => (rel.startsWith(LAZY_HERO_NEW) || rel.start
 export const maxFileOf = (path) => (path.startsWith(LAZY_HERO_NEW) ? MAX_HERO_NEW_FILE : path.startsWith(LAZY_HERO_SEASON) ? MAX_HERO_SEASON_FILE : MAX_FILE);
 /** WebP quality of colour maps: 40 dB PSNR or better on every texture of the first world. */
 export const COLOR_QUALITY = 90;
+/**
+ * The colour maps that are held at a lower WebP quality than COLOR_QUALITY, by shipped path under models/ (the lead,
+ * 2026-12-17, the core came to 13.43 of 13.5 MB: each group is its own commit, every other texture stays as it was,
+ * byte for byte). Alpha stays lossless; the pictures before and after are in the commit message.
+ */
+export const COLOR_QUALITY_OF = {
+  // the foliage and the stones of the first world's scenery
+  'nature2/tex/T_Leaves_D.webp': 80, 'nature2/tex/T_LeavesTwistedTreeC_D.webp': 80, 'nature2/tex/T_Flowers_D.webp': 80,
+  'nature2/tex/T_LeafPineC_D.webp': 80, 'nature2/tex/T_LeavesTreeC_N.webp': 80,
+  'nature2/tex/T_Rocks_D.webp': 80, 'nature2/tex/T_PathRocks_D.webp': 80,
+};
+/** WebP quality of the colour map shipped at `path` (under models/). */
+export const colorQualityOf = (path) => COLOR_QUALITY_OF[path] ?? COLOR_QUALITY;
 
 /**
  * Where a model made with a service came from, written into the shipped file as glTF `asset.copyright` and
@@ -177,11 +190,11 @@ export function listSources(srcDir = join(ROOT, SRC_DIR)) {
  * Role 'color' is lossy. Role 'normal' (normal, roughness and occlusion maps) is lossless: lossy WebP halves the
  * chroma resolution, which on the heroine's outfit turned 5% of the normals by more than 7 degrees even at quality 100.
  */
-export async function encodeTexture(image, role = 'color', max = MAX_TEXTURE) {
+export async function encodeTexture(image, role = 'color', max = MAX_TEXTURE, quality = COLOR_QUALITY) {
   const fit = { ...FIT, width: max, height: max };
   const options = role === 'normal'
     ? { lossless: true, effort: 6, exact: true }
-    : { quality: COLOR_QUALITY, alphaQuality: 100, effort: 6, exact: true, smartSubsample: true };
+    : { quality, alphaQuality: 100, effort: 6, exact: true, smartSubsample: true };
   const { width, height, hasAlpha } = await sharp(image).metadata();
   if (!hasAlpha || Math.max(width, height) <= max) return sharp(image).resize(fit).webp(options).toBuffer();
   // sharp premultiplies by alpha before it resizes (and drops the alpha channel only afterwards), which would wipe
@@ -271,7 +284,7 @@ export async function packModel(io, rel, textures = new Map(), srcDir = join(ROO
     const image = texture.getImage(), hash = createHash('sha256').update(image).update(role).digest('hex');
     const known = textures.get(path);
     if (known && known.hash !== hash) throw new Error(`${rel}: ${path} is already produced from a different image or role (by ${known.from})`);
-    const entry = known ?? { hash, from: rel, bytes: await encodeTexture(image, role, maxTextureOf(rel)) };
+    const entry = known ?? { hash, from: rel, bytes: await encodeTexture(image, role, maxTextureOf(rel), colorQualityOf(path)) };
     textures.set(path, entry); out.set(path, entry.bytes);
     // The image leaves the .glb: its URI is written into the JSON chunk below.
     texture.setImage(null).setMimeType('image/webp').setURI(uri);
