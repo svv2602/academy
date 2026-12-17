@@ -132,9 +132,10 @@ export function createJelly(g: Game, scope: WorldScope) {
     sweets.forEach((s) => { s.glow = 0; });
     if (!howSaid && !g.save.jelly?.played) { howSaid = true; say('sweet_jelly_how'); }
   };
-  const finish = () => {
+  /** The play ends: she stepped off, or something took the game (a task, a talk, a scene) - then without the word of the end. */
+  const finish = (word = true) => {
     active = false; level = 0; cue = 0;
-    if (topDone) say('sweet_jelly_end');
+    if (word && topDone) say('sweet_jelly_end');
   };
 
   const touched = (i: number) => {
@@ -180,10 +181,13 @@ export function createJelly(g: Game, scope: WorldScope) {
       // the speed up she has now, from her height
       vy = dt > 0 ? (hp.y - prevY) / dt : 0; prevY = hp.y;
       const onJelly = dist < JELLY.r + 0.2 && hp.y >= base + profile(Math.min(dist, JELLY.r)) - 0.3;
-      if (onJelly && !active && canMove) begin();
+      if (onJelly && !active && canMove && !g.busy) begin();
+      else if (active && g.busy) finish(false);
       else if (active && (dist > JELLY.r + 1.2 || (!onJelly && hp.y < base + 0.35))) finish();
       if (active) lookY += (top + CAM.mid + CAM.follow * Math.max(0, hp.y - top) - lookY) * Math.min(1, dt * 3);
       camera(active);
+      // the boost button is not needed here and lay over her and her shadow (the player shows it again the next frame)
+      if (active) el.btnBoost?.classList.add('hidden');
 
       // the cue: the ring closes and the jelly squashes and turns mint as she comes down within the press window
       const top0 = base + profile(Math.min(dist, JELLY.r));
