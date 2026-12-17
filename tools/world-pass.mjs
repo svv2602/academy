@@ -1299,6 +1299,122 @@ export async function playWorld(h, o = {}) {
    * and the top sweet, 3 ⭐ once; the camera, the boost button and the cue are given back on stepping off; the second play
    * of the day gives no stars and no card comes. Held under ?debug: let go here, held again and the day and mark put back.
    */
+  /**
+   * The sky's leap «Хто далі» (src/worlds/sky/leap-play.ts): kind "leap". state() -> { phase, u, flightT, visit, farthest, lastM,
+   * lastRecord, flags, mark, cue, lit, camLook, open }; ep: meet, start, deck, away, press { early, near, mid, far }, reach,
+   * line, windowFrom, windowTo, lookLabel, backLabel. The press is made in the page, in the frame after she stands at `u` of
+   * the deck (a request from here comes frames later on a slow runner, and she has run on): the event the button listens to.
+   */
+  const leapEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const stars = () => g(() => window.__game.save.stars);
+    const was = await g(() => ({ mark: window.__game.save.leap ?? null }));
+    await g(() => { delete window.__game.save.leap; window.__game.leap.day('2026-12-07'); window.__game.leap.wait(Number('1')); window.__game.leap.release(); });
+    const problem = (m) => errors.push(`episodes: ${mode} ${worldId}: ${where}: ${m}`);
+    const cardUp = () => !!document.querySelector('#trade:not(.hidden) #leapCard');
+    const actionShown = () => g(() => { const b = document.getElementById('btnAct'); return b.classList.contains('hidden') ? null : b.textContent; });
+    /** Stands her on the deck at `u`, lets two frames pass, and presses jump in the page: `lit` - the button lit in that frame. */
+    const pressAt = (u) => page.evaluate(([u, touch]) => new Promise((done) => {
+      const G = window.__game, e = G.episodes.find((x) => x.kind === 'leap'), b = document.getElementById('btnJump');
+      const E = { x: e.deck.x - e.dir.x * 0.5, z: e.deck.z - e.dir.z * 0.5 };
+      G.teleport(E.x + e.dir.x * u, E.z + e.dir.z * u);
+      let n = 0;
+      const look = () => {
+        if (++n < 3) return requestAnimationFrame(look);
+        const lit = b.classList.contains('play-cue');
+        if (touch) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch' }));
+        else { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true })); }
+        done({ lit });
+      };
+      requestAnimationFrame(look);
+    }), [u, touch]);
+    const onDeck = (u) => ({ x: ep.deck.x + ep.dir.x * (u - 0.5), z: ep.deck.z + ep.dir.z * (u - 0.5) });
+    try {
+      // ---- the cat's card, once: ✕ puts it off for the day ----
+      await stand(ep.meet);
+      if (!(await comesClosingCards(cardUp, null, 20, where))) fail(`${where}: the cat's card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
+      await gameSeconds(1); await shot(`episode-${ep.id}-card`);
+      await tapOn('#leapNo').catch((e) => fail(`${where}: its ✕ cannot be pressed: ${why(e)}`));
+      if (await gameUntil(cardUp, null, 3)) problem('after ✕ the card came again the same day');
+      // ---- the button by the deck takes her onto it ----
+      await stand(ep.start);
+      if (!(await button())) fail(`${where}: no action button by the deck at ${JSON.stringify(ep.start)}: ${JSON.stringify(await st())}`);
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.lookLabel) problem(`the action button says "${label}", "${ep.lookLabel}" expected`);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase !== 'off', ep.i, 15))) fail(`${where}: the button did not take her onto the deck: ${JSON.stringify(await st())}`);
+      await gameSeconds(1.5); await shot(`episode-${ep.id}-run`);
+      const on = await g(() => ({ look: window.__game.leap.state().camLook, boostHidden: document.getElementById('btnBoost')?.classList.contains('hidden') ?? null, jump: !document.getElementById('btnJump').classList.contains('hidden') }));
+      if (!on.look) problem('on the deck the camera is not its own (camLook)');
+      if (on.boostHidden === false) problem('on the deck the boost button is shown');
+      if (!on.jump) problem('on the deck there is no jump button');
+      // ---- no other button of action on the deck: it would lie by the jump's ----
+      for (const u of [1, 4, ep.press.near, ep.line, ep.windowTo, 12.2]) {
+        await stand(onDeck(u));
+        const shown = await actionShown();
+        if (shown) problem(`on the deck at ${u} m a button of action "${shown}" is shown by the jump`);
+      }
+      // ---- a jump long before the window is only a jump ----
+      const stars0 = await stars();
+      await pressAt(ep.press.early); await gameSeconds(1.4);
+      const early = await st();
+      if (early.phase !== 'run' || early.visit !== 0 || early.flags.length) problem(`a jump long before the window led her over the clouds: ${JSON.stringify(early)}`);
+      // ---- a short jump in the window: over the clouds, a flag, the cat's word, three stars (once) ----
+      const r1 = await pressAt(ep.press.near);
+      if (!r1.lit) problem('the jump button is not lit in the window');
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'flight' && window.__game.episodes[i].state().flightT > 0.4, ep.i, 6))) fail(`${where}: no flight after a jump in the window: ${JSON.stringify(await st())}`);
+      const fl = await g(() => ({ act: !document.getElementById('btnAct').classList.contains('hidden'), jump: !document.getElementById('btnJump').classList.contains('hidden'), boost: !document.getElementById('btnBoost').classList.contains('hidden'), look: window.__game.leap.state().camLook }));
+      if (fl.act) problem('in flight a button of action is shown');
+      if (fl.boost) problem('in flight the boost button is shown');
+      if (!fl.look) problem('in flight the camera is not its own');
+      await shot(`episode-${ep.id}-flight`);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'field', ep.i, 8))) fail(`${where}: the flight did not end on the field: ${JSON.stringify(await st())}`);
+      await gameSeconds(0.8); await shot(`episode-${ep.id}-landing`);
+      const a = await st();
+      if (a.flags.length !== 1 || a.lastM < ep.reach.min || a.lastM > ep.reach.min + 3) problem(`a short jump should land ${ep.reach.min}-${ep.reach.min + 3} m past the line: ${JSON.stringify(a)}`);
+      if (a.lastRecord) problem('the first jump of all is called a record');
+      if (a.mark?.best !== a.lastM) problem(`the best is not kept: ${JSON.stringify(a.mark)}`);
+      if ((await stars()) - stars0 !== 3) problem(`the first jump of a day gave ${(await stars()) - stars0} stars, 3 expected`);
+      // the only button on the field is «Назад»
+      const field = await actionShown();
+      if (field !== ep.backLabel) problem(`on the field the button of action says "${field}", "${ep.backLabel}" expected`);
+      // ---- «Назад»: she slides back to the deck ----
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'run', ep.i, 8))) fail(`${where}: «Назад» did not bring her back to the deck: ${JSON.stringify(await st())}`);
+      if ((await st()).u > 3) problem(`back, she stands ${(await st()).u} m along the deck, near its start expected`);
+      // ---- a far jump at the line: farther, a record, gold; no more stars ----
+      const stars1 = await stars();
+      const r2 = await pressAt(ep.press.far);
+      if (!r2.lit) problem('the jump button is not lit at the line');
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'field', ep.i, 10))) fail(`${where}: the far jump did not come down on the field: ${JSON.stringify(await st())}`);
+      await gameSeconds(0.8); await shot(`episode-${ep.id}-gold`);
+      const b = await st();
+      if (b.flags.length !== 2 || b.lastM <= a.lastM || b.lastM < ep.reach.max - 1) problem(`a jump at the line should be farther than ${a.lastM} m and near ${ep.reach.max}: ${JSON.stringify(b)}`);
+      if (!b.lastRecord) problem('a farther jump is not called a record');
+      if ((await stars()) !== stars1) problem(`a record changed the stars: ${stars1} -> ${await stars()}`);
+      if (b.mark?.best !== b.lastM) problem(`the best is not kept: ${JSON.stringify(b.mark)}`);
+      const saved = await g(() => { try { return JSON.parse(localStorage.getItem('amw-save')).leap ?? null; } catch { return null; } });
+      if (saved?.best !== b.lastM) problem(`the best is not in the stored save: ${JSON.stringify(saved)}`);
+      // ---- a run to the end of the deck without a jump: the bumper stops her, the line flashes ----
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'run', ep.i, 8))) fail(`${where}: «Назад» (second) did not bring her back`);
+      await g(([x, z]) => window.__game.walkTo(x, z), [ep.deck.x + ep.dir.x * 14, ep.deck.z + ep.dir.z * 14]);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().cue > 0.9, ep.i, 12))) problem(`ran to the end of the deck, the line did not flash: ${JSON.stringify(await st())}`);
+      const end = await st();
+      if (end.phase !== 'run' || end.u > 12.6 || end.flags.length !== 2) problem(`the bumper did not hold her on the deck: ${JSON.stringify(end)}`);
+      // ---- leaving in the middle: the play is given back, no fine ----
+      await stand(ep.away);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'off', ep.i, REACTS))) fail(`${where}: she left the deck, the play goes on: ${JSON.stringify(await st())}`);
+      const off = await g(() => ({ look: window.__game.leap.state().camLook, over: window.__game.leap.state().camOver, lit: document.getElementById('btnJump').classList.contains('play-cue') }));
+      if (off.look || off.over || off.lit) problem(`left, the camera or the cue is not given back: ${JSON.stringify(off)}`);
+      await g(() => { window.__game.leap.day('2026-12-08'); });
+      await stand(ep.meet);
+      if (await gameUntil(cardUp, null, 4)) problem('she has played it, and the cat asks again');
+      console.log(`episode ${ep.id}: the card once and put off, the button, no other button on the deck or in flight, a jump too early, a short one (${a.lastM} m, +3 ⭐ once), «Назад», a far one (${b.lastM} m, the record, gold), the bumper and the line, leaving, no card after`);
+    } finally {
+      await g((w) => { const L = window.__game.leap; L.hold(); L.day(null); L.wait(null); if (w.mark) window.__game.save.leap = w.mark; else delete window.__game.save.leap; }, was);
+    }
+  };
   const jellyEpisode = async (ep, where) => {
     const st = () => epState(ep.i);
     const stars = () => g(() => window.__game.save.stars);
@@ -2062,7 +2178,8 @@ export async function playWorld(h, o = {}) {
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
       lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null,
-      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null, inviteLabel: e.inviteLabel ?? null, lessonLabel: e.lessonLabel ?? null, seat: e.seat ?? null, near: e.near ?? null })));
+      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null, inviteLabel: e.inviteLabel ?? null, lessonLabel: e.lessonLabel ?? null, seat: e.seat ?? null, near: e.near ?? null,
+      start: e.start ?? null, deck: e.deck ?? null, press: e.press ?? null, reach: e.reach ?? null, line: e.line ?? null, windowTo: e.windowTo ?? null, dir: e.dir ?? null, backLabel: e.backLabel ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -2093,6 +2210,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'flight') { await calmBefore(where); await flightEpisode(ep, where); continue; }
       if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
       if (ep.kind === 'fence') { await calmBefore(where); await fenceEpisode(ep, where); continue; }
+      if (ep.kind === 'leap') { await calmBefore(where); await leapEpisode(ep, where); continue; }
       if (ep.kind === 'jelly') { await calmBefore(where); await jellyEpisode(ep, where); continue; }
       if (ep.kind === 'voyage') { await calmBefore(where); await voyageEpisode(ep, where); continue; }
       if (ep.kind === 'school') { await calmBefore(where); await schoolEpisode(ep, where); continue; }

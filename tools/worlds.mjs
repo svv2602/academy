@@ -291,6 +291,8 @@ export const EPISODES_PASSES = [
   { part: 'sweet-episodes', world: 'sweet', episodes: ['figure', 'fence'] },
   // the jelly trampoline (2026-12-17): a pass of its own - the start and the reload, and its scene twice with a dozen jumps
   { part: 'sweet-episodes', world: 'sweet', episodes: ['jelly'] },
+  // the sky's leap «Хто далі» (2026-12-17): a pass of its own - the start and the reload, and its scene once with four jumps
+  { part: 'episodes-2', world: 'sky', episodes: ['leap'] },
   // Pantsyr's voyage at the captain's porthole (2026-12-07): a pass of its own - its scene twice in the hold
   { part: 'episodes', world: 'sea', episodes: ['voyage'] },
   // Pantsyr's school of the measures (2026-12-11): a pass of its own - three lessons at the bell and the book's «Табель»
@@ -334,6 +336,8 @@ export const EPISODES_SLOWEST_S = {
   // the jelly trampoline (2026-12-17): estimated before its first run on a runner - the start and the reload of a pass (some
   // 220 s on a slow runner) and its scene twice, some 60 s of game time with the presses, times the runner's 1.65; measured 166, 216 and 224 s in the probe 50016566159 (2026-12-17), the slowest times 1.65
   'sweet:jelly': 370,
+  // the sky's leap (2026-12-17): estimated before its first run on a runner - the start and the reload of a pass (some 220 s on a slow runner) and its scene once, some 40 s of game time, times the runner's 1.65
+  'sky:leap': 330,
   // Pantsyr's voyage (2026-12-07): estimated before its first run on a runner - the start and the reload of a pass (some
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
   // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65

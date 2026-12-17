@@ -18,7 +18,7 @@ import type { WorldScope } from '../../game/scope';
 import { el } from '../../ui/ui';
 import { t } from '../../ui/strings';
 import { LEAP, leapAt, leapFrame } from './layout';
-import { APEX, BACK_S, FLAG_GAP, FLIGHT_S, arcY, bestOf, inWindow, isRecord, landingU, leapState, leapReward, leapSide, metres } from './leap';
+import { APEX, BACK_S, REACH, FLAG_GAP, FLIGHT_S, arcY, bestOf, inWindow, isRecord, landingU, leapState, leapReward, leapSide, metres } from './leap';
 import { leapPath } from './terrain';
 
 /** The seconds of a calm screen before the cat's card, and how near the deck she is for it (m). */
@@ -54,7 +54,7 @@ function box(u0: number, u1: number, w0: number, w1: number, y0: number, y1: num
 
 /** A ball of cloud, flattened, at (u, w) with its top `top` m under the deck's: one colour; `strip` - its uv on a field's texture. */
 function cloudBall(u: number, w: number, r: number, topUnder: number, color: string, strip: boolean): THREE.BufferGeometry {
-  const gm = new THREE.IcosahedronGeometry(r, 1).scale(1, 0.75, 1).toNonIndexed();
+  const gm = new THREE.IcosahedronGeometry(r, 1).scale(1, 0.75, 1);
   const c = new THREE.Color(color), n = gm.getAttribute('position').count, cols = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
   gm.setAttribute('color', new THREE.BufferAttribute(cols, 3));
@@ -358,7 +358,7 @@ export function createLeap(g: Game, scope: WorldScope) {
       card.update(dt, canMove, phase === 'off' && !leapState.held && dist < ASK_NEAR);
     },
     debug: {
-      state: () => ({ phase, flightT: t0, plays, visit, farthest, lastM, lastRecord: lastWasRecord, flags: flagAt.map((x) => ({ ...x })), mark: g.save.leap ?? null, shown: deck.visible, open: card.open, held: leapState.held, at: { x: LEAP.E.x, z: LEAP.E.z }, apex: APEX, camLook: g.camLook !== null, camOver: g.camOverride, cue: lineMat.opacity, lit: el.btnJump.classList.contains('play-cue') }),
+      state: () => ({ phase, u: +leapFrame(hp.x, hp.z).u.toFixed(2), flightT: t0, plays, visit, farthest, lastM, lastRecord: lastWasRecord, flags: flagAt.map((x) => ({ ...x })), mark: g.save.leap ?? null, shown: deck.visible, open: card.open, held: leapState.held, at: { x: LEAP.E.x, z: LEAP.E.z }, apex: APEX, camLook: g.camLook !== null, camOver: g.camOverride, cue: lineMat.opacity, lit: el.btnJump.classList.contains('play-cue') }),
       hold() { leapState.held = true; },
       release() { leapState.held = false; },
       day(key: string | null) { leapState.day = key; },
@@ -377,7 +377,7 @@ export function leapEpisode(play: ReturnType<typeof createLeap>) {
     meet: leapAt(-9, 5), start: leapAt(-3), deck: leapAt(0.5), away: leapAt(-14),
     /** her u (m along the line) of a press: far from the window (early), at its start, in its middle and at the line. */
     press: { early: 2.5, near: LEAP.windowFrom + 0.4, mid: (LEAP.windowFrom + LEAP.line) / 2, far: LEAP.line },
-    line: LEAP.line, windowFrom: LEAP.windowFrom, windowTo: LEAP.windowTo, dir: { x: LEAP.dx, z: LEAP.dz },
+    reach: REACH, line: LEAP.line, windowFrom: LEAP.windowFrom, windowTo: LEAP.windowTo, dir: { x: LEAP.dx, z: LEAP.dz },
     get lookLabel() { return t('sky_leap_button'); },
     get backLabel() { return t('sky_leap_back'); },
     state: () => play.debug.state(),
