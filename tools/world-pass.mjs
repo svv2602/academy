@@ -1311,10 +1311,12 @@ export async function playWorld(h, o = {}) {
     // `lit` - whether the button was lit in that same frame. The first jump and the picture are real, apart from it.
     const pressAtRing = (tries) => page.evaluate(([touch, limit]) => new Promise((done) => {
       const G = window.__game, t0 = G.time, b = document.getElementById('btnJump');
+      let armed = false;   // the ring of the jump before is let go first: a press is for the ring that closes next, not for the one that closed
       const look = () => {
         if (G.time - t0 > limit) return done({ pressed: false, lit: false });
         const j = G.jelly.state();
-        if (j.cue > 0.55) {
+        if (j.cue < 0.2) armed = true;
+        if (armed && j.cue > 0.55) {
           const lit = b.classList.contains('jelly-cue');
           if (touch) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch' }));
           else { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true })); }
@@ -1351,7 +1353,6 @@ export async function playWorld(h, o = {}) {
       if (!(await gameUntil(() => window.__game.jelly.state().cue > 0.55, null, 12))) fail(`${where}: no ring to look at: ${JSON.stringify(await st())}`);
       await shot(`episode-${ep.id}-cue`);   // this jump is left as it is: the picture is not the press
       for (let n = 0; n < 24 && !(await st()).topDone; n++) {
-        await gameSeconds(0.6);
         const r = await pressAtRing(12);
         if (!r.pressed) fail(`${where}: no ring to press at (try ${n + 1}): ${JSON.stringify(await st())}`);
         if (lit !== false) lit = r.lit;     // lit at the first ring pressed, and at every one after it
@@ -1376,7 +1377,6 @@ export async function playWorld(h, o = {}) {
       if (!(await gameUntil((i) => window.__game.episodes[i].state().active, ep.i, 15))) fail(`${where}: the second play did not begin: ${JSON.stringify(await st())}`);
       await jump(); await gameSeconds(0.3);
       for (let n = 0; n < 24 && !(await st()).topDone; n++) {
-        await gameSeconds(0.6);
         if (!(await pressAtRing(12)).pressed) break;
         await gameSeconds(0.4);
       }
