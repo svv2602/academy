@@ -185,12 +185,21 @@ const uk = {
   // the world's wings, given by tyanuchka for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
   tyanuchka_wings_offer: 'Карамельні крила! Міцні, як я! Зілля легкості й тридцять зірочок — і вони твої.',
   tyanuchka_wings_give: 'Тримай! Трошки липкі, зате тримають міцно!',
+  // the jelly trampoline (./jelly-play.ts; the customer's word of 2026-12-17): the cat asks, says the rule, cheers a high
+  // jump, a sweet reached and the end; the button and the card's answer are not spoken
+  sweet_jelly_ask: 'Який пружний батут! Пострибаємо?',
+  sweet_jelly_how: 'Торкнешся желе — стрибай ще, і полетиш вище!',
+  sweet_jelly_high: 'Ого, як високо!',
+  sweet_jelly_top: 'Дістала до цукерки! Оце стрибок!',
+  sweet_jelly_end: 'Фух! Вище за тебе ніхто не стрибає!',
+  sweet_jelly_button: '🍮 Батут', sweet_jelly_yes: 'Стрибаю!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
+  sweet_jelly_ask: 'joy', sweet_jelly_how: 'joy', sweet_jelly_high: 'joy', sweet_jelly_top: 'joy', sweet_jelly_end: 'joy',
   tyanuchka_wings_offer: 'joy', tyanuchka_wings_give: 'joy',
   imbir_fence_ask: 'joy', sweet_fence_try: 'warm', imbir_fence_nose: 'joy', imbir_fence_own: 'warm', sweet_fence_windows: 'warm', imbir_fence_cookie: 'joy', imbir_fence_again: 'warm',
   remember_pastila: 'warm',

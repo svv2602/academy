@@ -8096,5 +8096,45 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_jelly_ask": {
+  "text": "Який пружний батут! Пострибаємо?",
+  "heard": "Який пружний батут! Пострибаємо?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_jelly_how": {
+  "text": "Торкнешся желе — стрибай ще, і полетиш вище!",
+  "heard": "Торкнешся желе — стрибай ще і полетиш вище!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_jelly_high": {
+  "text": "Ого, як високо!",
+  "heard": "Ого, як високо!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_jelly_top": {
+  "text": "Дістала до цукерки! Оце стрибок!",
+  "heard": "Дістала до цукерки! Оце стрибок!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_jelly_end": {
+  "text": "Фух! Вище за тебе ніхто не стрибає!",
+  "heard": "Фух, вище за тебе ніхто не стрибаля.",
+  "score": 0.955,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

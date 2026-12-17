@@ -4854,6 +4854,31 @@
   "tp": -2.16,
   "sha256": "9382a5d25af2e8d7979dff867e34ad17ee68d851ff1fd0aace45a6e68699d05d"
  },
+ "worlds-data/sweet/voice/sweet/sweet_jelly_ask.mp3": {
+  "lufs": -18.0,
+  "tp": -3.02,
+  "sha256": "4e74d31b461bc53abb50bc74d125170b9110290500acfd995ba6eeffadf74cd1"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_jelly_end.mp3": {
+  "lufs": -18.0,
+  "tp": -3.62,
+  "sha256": "b9a352c44beb3228048457b845b22a86186a7df464359e94c0583b5b276952e7"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_jelly_high.mp3": {
+  "lufs": -17.93,
+  "tp": -4.11,
+  "sha256": "62acad4f497cd117f14f9eba2022c5b9fe70f62ba54e8b672a66099feb0c9f2b"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_jelly_how.mp3": {
+  "lufs": -18.01,
+  "tp": -4.01,
+  "sha256": "bf79b6a3c37f74e6bb578e790ce806d711e9326ec28e4918f46098056be22b4d"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_jelly_top.mp3": {
+  "lufs": -17.98,
+  "tp": -2.44,
+  "sha256": "a51de70fb39a48c3e35acbaf95faa7281256ee03a55b993d13e5b89622529984"
+ },
  "worlds-data/sweet/voice/sweet/sweet_magic_1.mp3": {
   "lufs": -17.98,
   "tp": -2.56,
