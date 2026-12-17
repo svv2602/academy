@@ -4330,9 +4330,9 @@
   "sha256": "0e051ef85c5efb0f036c1acb9d04fd42293bdff2158ab79468da59224e9a8ba5"
  },
  "worlds-data/sky/voice/sky/sky_leap_end.mp3": {
-  "lufs": -18.27,
-  "tp": -2.99,
-  "sha256": "ecc431a4d42aeaf145ff06792fecdfcf42a7f64120529beb9996225528599259"
+  "lufs": -18.29,
+  "tp": -2.79,
+  "sha256": "47f6f0afd72e5cfd318148c28b256c017fe040fad4eb62e91f32cf112e2839a7"
  },
  "worlds-data/sky/voice/sky/sky_leap_how.mp3": {
   "lufs": -18.04,

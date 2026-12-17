@@ -8173,8 +8173,8 @@
  },
  "sky/sky_leap_end": {
   "text": "Гарно літаєш! Стрибнемо ще?",
-  "heard": "Гарно літаєш, стрібнемо ще?",
-  "score": 0.96,
+  "heard": "Гарно літаєш! Стрибнемо ще?",
+  "score": 1,
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
