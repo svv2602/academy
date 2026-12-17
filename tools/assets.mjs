@@ -75,7 +75,7 @@ export const COLOR_QUALITY = 90;
 /**
  * The colour maps that are held at a lower WebP quality than COLOR_QUALITY, by shipped path under models/ (the lead,
  * 2026-12-17, the core came to 13.43 of 13.5 MB: each group is its own commit, every other texture stays as it was,
- * byte for byte). Alpha stays lossless; the pictures before and after are in the commit message.
+ * byte for byte). Alpha stays lossless.
  */
 export const COLOR_QUALITY_OF = {
   // the foliage and the stones of the first world's scenery
