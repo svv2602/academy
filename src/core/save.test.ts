@@ -462,6 +462,18 @@ describe('loadSave', () => {
     }
   });
 
+  it('the leap of the sky keeps its marks and the farthest leap through a load; what is damaged is dropped or mended', () => {
+    const before = defaultSave(), m = { asked: '2026-12-17', paid: '2026-12-17', played: true, best: 14 };
+    storage.setItem(KEY, JSON.stringify({ ...before, leap: m }));
+    expect(loadSave().leap).toEqual(m);
+    for (const bad of ['x', { asked: 'soon', paid: 3, played: 'yes', best: -2 }, { best: 1.5 }, { best: 100 }, { best: '9' }]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, leap: bad }));
+      expect(loadSave(), JSON.stringify(bad)).not.toHaveProperty('leap');
+    }
+    storage.setItem(KEY, JSON.stringify({ ...before, leap: { played: true, best: 0 } }));
+    expect(loadSave().leap).toEqual({ played: true });
+  });
+
   it('the schools of the worlds (src/game/school.ts) are an optional field: absent in an old save, kept through a load and a store, a damaged mark mended', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

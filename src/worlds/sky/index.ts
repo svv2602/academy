@@ -52,6 +52,7 @@ import { buildSkyAir, buildSkyClouds, buildSkyFlowers, buildSkyGrass, buildSkySt
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
 import { createSkyPotion, pathFoot } from './potion';
+import { createLeap, leapEpisode } from './leap-play';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
 import type { SpokenKey } from '../../ui/strings';
@@ -360,6 +361,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const secrets = createSkySecrets(g, scope);
   // the place of the sky's potion (part C2b of the cauldron, ./potion.ts): the islet the cloud path leads to
   const potion = createSkyPotion(g, scope);
+  // the leap «Хто далі» off the windmill island's north edge: a run, a jump at the line, a flag where she came down (./leap.ts)
+  const leap = createLeap(g, scope);
   // Pip by the arch of the Great Tree (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
   // tap on him is his request - its signpost at the crossing of the bridges (SIGN_POST), his commands given at EN_GIVEN;
   // the white clouds of his command hang by the bridges (./en-places.ts)
@@ -533,6 +536,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         // «✉️ Лист для Цвіріньки» before her, out of her talk's reach (./postcard-play.ts)
         postcard.spot,
         ...secrets.spots,
+        ...leap.spots,
         ...npcs.map((n) => {
           const spot = talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0);
           // Gromykhalo's talk is off while his flight's scene goes on: it walks with him to the edge, where «💪 Ти зможеш!» is
@@ -614,6 +618,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         if (ws.final) scenery.hands.rotation.z -= dt * HANDS_TURN;
         secrets.update(dt, time, canMove);
         potion.update(dt, time, canMove);
+        leap.update(dt, time, canMove);
         pip.update(dt, time, canMove);
         grandpa.update(dt, time);
         letter.update(canMove);
@@ -650,7 +655,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the east edge of the pier's island
       // over the sea of clouds - away from Veterok's ledge (west), the bridge (north) and the airship (south); the walkthrough's
       // step of it (tools/world-pass.mjs) puts her there
-      more: { ride: ride.debug, episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { ride: ride.debug, leap: leap.debug, episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard), leapEpisode(leap)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         // the seasons' step of the pass (tools/world-pass.mjs 5c, the part sky-late): the winter's Chirika's «Годівничка» in

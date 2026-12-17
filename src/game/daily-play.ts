@@ -12,7 +12,7 @@ import { offers } from './offers';
 import { calmScreen } from './say-later';
 
 /** The saves' marks of a play of the day. */
-export type DailyKey = 'jelly';
+export type DailyKey = 'jelly' | 'leap';
 
 /** The stars of the first prize of `day`; 0 - given already, or the clock turned back. Marks the play as played. */
 export function dailyReward(s: Pick<Save, DailyKey>, key: DailyKey, day: string): number {

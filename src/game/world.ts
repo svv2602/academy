@@ -55,6 +55,8 @@ export interface WorldGround {
   ledges?: boolean;
   /** The height she sits at on a ledge at (x, z) (the sky's rail of clouds on the rim), null - the relief there. */
   seatAt?(x: number, z: number): number | null;
+  /** Where no ledge is a place to sit (the sky's leap: nothing else may lie by its jump button). */
+  noSeat?(x: number, z: number): boolean;
   /**
    * What a foot of hers leaves a print in at (x, z) (src/game/hero-prints.ts): snow, sand, mud - null where it leaves
    * none (grass, stone, a path of planks, water). Absent: the world keeps no prints, and they are not drawn there.

@@ -1317,7 +1317,7 @@ export async function playWorld(h, o = {}) {
         const j = G.jelly.state();
         if (j.cue < 0.2) armed = true;
         if (armed && j.cue > 0.55) {
-          const lit = b.classList.contains('jelly-cue');
+          const lit = b.classList.contains('play-cue');
           if (touch) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch' }));
           else { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true })); }
           return done({ pressed: true, lit });
@@ -1367,7 +1367,7 @@ export async function playWorld(h, o = {}) {
       // ---- stepping off gives everything back, with no fine ----
       await stand(ep.away);
       if (!(await gameUntil((i) => !window.__game.episodes[i].state().active, ep.i, REACTS))) fail(`${where}: stepped off, the play goes on: ${JSON.stringify(await st())}`);
-      const off = await g(() => ({ look: window.__game.jelly.state().camLook, over: window.__game.jelly.state().camOver, cue: document.getElementById('btnJump').classList.contains('jelly-cue') }));
+      const off = await g(() => ({ look: window.__game.jelly.state().camLook, over: window.__game.jelly.state().camOver, cue: document.getElementById('btnJump').classList.contains('play-cue') }));
       if (off.look || off.over || off.cue) problem(`stepped off, the camera or the cue is not given back: ${JSON.stringify(off)}`);
       // ---- the second play of the day: for the fun of it, no stars, and the cat does not ask ----
       const stars1 = await stars();

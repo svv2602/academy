@@ -357,6 +357,8 @@ export interface Save {
   catRace?: CatRaceMark;
   /** The jelly trampoline of the Sweet Land (src/worlds/sweet/jelly.ts): the same marks as the catch-up's, kept the same way. */
   jelly?: CatRaceMark;
+  /** The leap «Хто далі» of the Sky Islands (src/worlds/sky/leap.ts): the catch-up's marks and the farthest leap, whole metres; mended where read. */
+  leap?: LeapMark;
   /**
    * The schools of the worlds (src/game/school.ts; the customer's «школу пробуем на море» of 2026-12-11): by world id,
    * the days a lesson there was played to its end (the seals of the report card, the last SEAL_DAYS_KEPT), the lessons
@@ -488,6 +490,8 @@ export interface RiddleNote { id: string; d: string; w: number; ms?: number; x?:
 export interface SchoolMark { days: string[]; lessons: number; cards: string[] }
 /** The catch-up with the cat (Save.catRace). */
 export interface CatRaceMark { asked?: string; paid?: string; played?: true }
+/** The leap of the sky (Save.leap): the catch-up's marks and the farthest leap she made (whole metres, 1…99). */
+export interface LeapMark extends CatRaceMark { best?: number }
 /** The problem of the day (Save.riddleDay): its day, its story, solved or put off. */
 export interface RiddleDayMark { day: string; id: string; end?: 'solved' | 'later' }
 /** The answers of a skill on one day (Save.skillDays): how many, right at the first try, the ms of the `k` timed ones. */
@@ -990,6 +994,15 @@ function fromStored(s: Stored, d: Save): Save | null {
     const asked = day(m.asked), paid = day(m.paid);
     const kept: CatRaceMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}) };
     if (Object.keys(kept).length) out.jelly = kept; else delete out.jelly;
+  }
+  // The leap of the sky: the same marks as the catch-up's and the farthest leap, a whole number of metres.
+  if (s.leap !== undefined) {
+    const m = isObject(s.leap) ? s.leap : {};
+    const day = (v: unknown) => (typeof v === 'string' && DAY.test(v) ? v : undefined);
+    const asked = day(m.asked), paid = day(m.paid);
+    const best = typeof m.best === 'number' && Number.isInteger(m.best) && m.best >= 1 && m.best <= 99 ? m.best : undefined;
+    const kept: LeapMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}), ...(best ? { best } : {}) };
+    if (Object.keys(kept).length) out.leap = kept; else delete out.leap;
   }
   // The schools of the worlds: each world's mark mended - only sound days (each once, in order, the last 30) and ids
   if (s.school !== undefined) {

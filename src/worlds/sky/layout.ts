@@ -260,3 +260,34 @@ export const NOOK_ENDS: readonly Place[] = Object.values(NOOK_WAYS).map((w) => {
   const d = Math.hypot(w.to.x - w.from.x, w.to.z - w.from.z);
   return { x: w.from.x + ((w.to.x - w.from.x) / d) * w.from.r, z: w.from.z + ((w.to.z - w.from.z) / d) * w.from.r };
 });
+
+/**
+ * The leap «Хто далі» (./leap-play.ts; the customer's word of 2026-12-17): a cloud deck runs out from the windmill island's
+ * north-north-east edge, then the open sea of clouds, then a long field of clouds she lands on. The place is the one free
+ * strip of the sky - clear of the residents, the stars and finds, every way, the other islands, the nooks, the potion's islet
+ * and the airship's route (./leap.test.ts). Along the line of the leap `u` m from the edge (`E`), `w` m to its right.
+ *   deck  u -1…12.5, `deckW` wide - she runs on it; the window to press the jump is `windowFrom`…`windowTo`, the line
+ *         she is to jump at is `line`; at its end a soft rail of clouds (the keep-on) stops her;
+ *   gap   u 12.5…17 - open sea, ground only while she leaps over it (./terrain.ts `leapPath`);
+ *   field u 17…37, `fieldW` wide - the landing; the flags stand on it.
+ */
+const LEAP_DIR = (285 * Math.PI) / 180;
+export const LEAP = (() => {
+  const dx = Math.cos(LEAP_DIR), dz = Math.sin(LEAP_DIR), from = ISLANDS.mills;
+  const E = { x: from.x + dx * (from.r - RAIL), z: from.z + dz * (from.r - RAIL) };
+  return {
+    dx, dz, E, top: from.top,
+    deckFrom: -1, deckTo: 12.5, deckW: 3.6, line: 11, windowFrom: 7, windowTo: 12.2,
+    fieldFrom: 17, fieldTo: 37, fieldW: 8,
+  } as const;
+})();
+/** The point of the leap's line `u` m from the edge, `w` m to the right of it. */
+export const leapAt = (u: number, w = 0): Place => ({ x: LEAP.E.x + LEAP.dx * u - LEAP.dz * w, z: LEAP.E.z + LEAP.dz * u + LEAP.dx * w });
+/** (x, z) in the leap's own frame: `u` along the line from the edge, `w` to its right. */
+export const leapFrame = (x: number, z: number) => {
+  const ex = x - LEAP.E.x, ez = z - LEAP.E.z;
+  return { u: ex * LEAP.dx + ez * LEAP.dz, w: -ex * LEAP.dz + ez * LEAP.dx };
+};
+
+/** The leap's deck and the way to it: nothing grows on it or by it, so that the approach is clear. */
+export const leapKeepPlaces = (): readonly { x: number; z: number; r: number }[] => [-9, -6, -3, 0, 3, 6, 9, 12].map((u) => ({ ...leapAt(u), r: 3.2 }));

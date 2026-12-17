@@ -63,11 +63,11 @@ describe('what the jelly asks of the camera and the boost button, and gives back
     const { g, at, frame, cleanups } = stub();
     at(...ON, 1); frame();
     expect(g.camLook).not.toBeNull();
-    document.getElementById('btnJump')!.classList.add('jelly-cue');
+    document.getElementById('btnJump')!.classList.add('play-cue');
     for (const f of cleanups) f();
     expect(g.camLook).toBeNull();
     expect(g.camOverride).toBeNull();
-    expect(document.getElementById('btnJump')!.classList.contains('jelly-cue')).toBe(false);
+    expect(document.getElementById('btnJump')!.classList.contains('play-cue')).toBe(false);
     expect(g.scene.children).toHaveLength(0);
   });
 

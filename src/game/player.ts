@@ -340,7 +340,7 @@ export function createPlayer(g: Game): Player {
         }
         const relief = groundY(hp.x, hp.z);
         perch = perched(grounded, ground, relief, hp.y)
-          || (!!g.ground.ledges && onLedge(grounded, ground, relief, hp.y, (x, z) => groundUnder(g.ground, groundY(x, z), x, z, hp.y + 0.01), hp.x, hp.z));
+          || (!!g.ground.ledges && !g.ground.noSeat?.(hp.x, hp.z) && onLedge(grounded, ground, relief, hp.y, (x, z) => groundUnder(g.ground, groundY(x, z), x, z, hp.y + 0.01), hp.x, hp.z));
       }
       if (sitting && !perch) stand();
       // the umbrella of her season wear only in a free hand (src/game/hero.ts handFree; the new heroine only)

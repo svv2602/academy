@@ -119,7 +119,7 @@ export function createJelly(g: Game, scope: WorldScope) {
   scope.own(() => {
     active = false; camera(false);
     delete jellyGround.support; delete jellyGround.bounce;
-    g.scene.remove(jelly, ring, shadow, ...sweets.map((s) => s.mesh)); el.btnJump.classList.remove('jelly-cue');
+    g.scene.remove(jelly, ring, shadow, ...sweets.map((s) => s.mesh)); el.btnJump.classList.remove('play-cue');
     jellyGeo.dispose(); jellyMat.dispose(); ringGeo.dispose(); ringMat.dispose(); shadowGeo.dispose(); shadowMat.dispose(); sweetGeo.dispose(); sweets.forEach((s) => s.mat.dispose());
   });
 
@@ -205,7 +205,7 @@ export function createJelly(g: Game, scope: WorldScope) {
       shadow.position.set(hp.x, top0 + 0.025, hp.z);
       shadow.scale.setScalar(Math.max(0.5, 1.3 - 0.16 * up));
       shadowMat.opacity = Math.max(0.12, 0.5 - 0.07 * up);
-      el.btnJump.classList.toggle('jelly-cue', active && cue > 0.35);
+      el.btnJump.classList.toggle('play-cue', active && cue > 0.35);
 
       // the sweets: bobbing, turning, ringing and glowing when touched
       sweets.forEach((s, i) => {

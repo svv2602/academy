@@ -31,7 +31,7 @@ export function createCamera(g: Game, focusDist: () => number): { look(): void; 
     update: (dt, time, mag) => {
       const hp = hero.root.position;
       const soft = inWater(g) ? WATER_SOFT : 1;
-      if (!cam.focus && mag > 0.3 && !input.touch) cam.yaw += clamp(angleDiff(hero.heading + Math.PI, cam.yaw), -1, 1) * 0.5 * soft * dt * (Math.abs(angleDiff(hero.heading + Math.PI, cam.yaw)) < 2.3 ? 1 : 0);
+      if (!cam.focus && g.camLook?.yaw === undefined && mag > 0.3 && !input.touch) cam.yaw += clamp(angleDiff(hero.heading + Math.PI, cam.yaw), -1, 1) * 0.5 * soft * dt * (Math.abs(angleDiff(hero.heading + Math.PI, cam.yaw)) < 2.3 ? 1 : 0);
       if (!started()) {
         const wide = camera.aspect > 1.25;
         cam.yaw = Math.PI + 0.3 + Math.sin(time * 0.4) * 0.12;
@@ -43,6 +43,7 @@ export function createCamera(g: Game, focusDist: () => number): { look(): void; 
           // a task in the world (src/game/worldtasks/core.ts): its own frame, looked at from above as a table; glided to
           v.copy(t.target); cam.yaw += angleDiff(t.yaw, cam.yaw) * k(3, dt);
         } else if (cam.focus) { v.copy(cam.focus).lerp(v2.copy(hp).setY(hp.y + 1.2), 0.3); cam.yaw += angleDiff(Math.atan2(hp.x - cam.focus.x, hp.z - cam.focus.z) + 0.5, cam.yaw) * damp(2, dt); }
+        else if (g.camLook?.yaw !== undefined) { cam.yaw += angleDiff(g.camLook.yaw, cam.yaw) * k(3, dt); v.set(g.camLook.x ?? hp.x, g.camLook.y, g.camLook.z ?? hp.z); }   // a play's own side view (the leap of the sky)
         else v.set(hp.x, g.camLook ? g.camLook.y : hp.y + 1.5 * hero.root.scale.y + (soft < 1 ? WATER_LIFT : 0), hp.z);   // a tiny or a giant heroine (src/game/supplies.ts): her height
         cam.target.lerp(v, k(t || cam.focus ? 3 : 9 * soft, dt));
         cam.dist = lerp(cam.dist, t ? t.dist : g.camOverride ?? (cam.focus ? focusDist() : camDistance(camera.aspect)), k(3, dt));

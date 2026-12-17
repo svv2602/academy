@@ -122,9 +122,10 @@ export interface Game extends GameWorld {
   /**
    * A play that wants the camera low and to the side (the Sweet Land's jelly trampoline: the height of her jump must
    * read): the camera looks at `y` (m, the world's height) over her, from `pitch` rad over the horizon; the world clears
-   * it when the play ends. Null: the camera behind her as always.
+   * it when the play ends. Null: the camera behind her as always. With `yaw` (rad) the camera stays at that turn - the
+   * sky's leap looks from the side - and with `x`, `z` it looks at that place instead of at her.
    */
-  camLook: { pitch: number; y: number } | null;
+  camLook: { pitch: number; y: number; yaw?: number; x?: number; z?: number } | null;
   /**
    * The frame of a task played in the world (src/game/worldtasks/core.ts `taskFrame`): the camera looks at `target` from
    * `yaw`, `pitch` and `dist`, gliding there by the game's clock and back once it is null. `catAt`: where the cat sits

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { cloudShade } from '../../game/cloud-shade';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
-import { BRIDGES, BRIDGE_W, CLOUD_GAP, HALF, ISLANDS, NOOKS, NOOK_RAIL, NOOK_WAYS, PATHS, POTION_NOOK, POTION_WAY, RAIL, type Island, type Nook, type NookWay, type Place, type ZoneId } from './layout';
+import { BRIDGES, BRIDGE_W, CLOUD_GAP, HALF, ISLANDS, LEAP, NOOKS, NOOK_RAIL, NOOK_WAYS, PATHS, POTION_NOOK, POTION_WAY, RAIL, leapAt, leapFrame, type Island, type Nook, type NookWay, type Place, type ZoneId } from './layout';
 
 /**
  * The ground of the Sky Islands, the grey build (WORLD-12): the flat tops of the six islands with a gentle relief, the
@@ -99,9 +99,29 @@ export function inCloudGap(x: number, z: number): boolean {
 /** m: the deck of a bridge `along` m from island `a` toward `c`: straight from top to top, with a soft sag in the middle. */
 const deckY = (a: Island, c: Island, along: number, len: number) => { const u = along / len; return a.top + (c.top - a.top) * u - Math.sin(u * Math.PI) * 0.3; };
 
+/**
+ * The ground of the leap (layout.ts LEAP): the deck and the field of clouds are ground always, the open sea between them
+ * only while she is led over it (`leaping`, ./leap-play.ts). All flat, at the top of the windmill island's edge.
+ */
+export const leapPath = { leaping: false };
+/** Which part of the leap's ground (x, z) is on: 'deck', 'field', 'gap' (only while she leaps), or null. */
+export function leapPart(x: number, z: number): 'deck' | 'field' | 'gap' | null {
+  const { u, w } = leapFrame(x, z), a = Math.abs(w);
+  if (u >= LEAP.deckFrom && u <= LEAP.deckTo && a <= LEAP.deckW / 2) return 'deck';
+  if (u >= LEAP.fieldFrom && u <= LEAP.fieldTo && a <= LEAP.fieldW / 2) return 'field';
+  if (leapPath.leaping && u > LEAP.deckTo && u < LEAP.fieldFrom && a <= LEAP.fieldW / 2) return 'gap';
+  return null;
+}
+
+/** Whether (x, z) is on the leap's deck or field, or a metre or two round them. */
+export function leapNear(x: number, z: number): boolean {
+  const { u, w } = leapFrame(x, z);
+  return u >= LEAP.deckFrom - 0.5 && u <= LEAP.fieldTo + 1.5 && Math.abs(w) <= LEAP.fieldW / 2 + 1.5;
+}
+
 /** What she can stand on: an island or a bridge. */
 export const onGround = (x: number, z: number) => islandAt(x, z) !== null || bridgeAt(x, z) !== null || nookAt(x, z) !== null || nookWayAt(x, z) !== null
-  || onPotionNook(x, z) || potionWayAlong(x, z) !== null;
+  || onPotionNook(x, z) || potionWayAlong(x, z) !== null || leapPart(x, z) !== null;
 
 /** m: the top of an island at (x, z): its height and a gentle relief, flat toward its middle and its bridges. */
 function islandTop(i: Island, x: number, z: number): number {
@@ -117,6 +137,8 @@ export function height(x: number, z: number): number {
   if (nook) return NOOKS[nook].top;
   const way = nookWayAt(x, z);
   if (way) { const w = NOOK_WAYS[way]; return nookWayY(w, bridgeFrame(w.from, w.to, x, z).along); }
+  // the leap's deck, field and (while she leaps) the air between: flat
+  if (leapPart(x, z)) return LEAP.top;
   // the potion's islet and its cloud path, while open
   if (onPotionNook(x, z)) return POTION_NOOK.top;
   const pw = potionWayAlong(x, z);
@@ -233,6 +255,15 @@ export function keepOn(p: { x: number; z: number }, radius: number): void {
     const e = Math.hypot(q.x - p.x, q.z - p.z);
     if (e < bestD) { bestD = e; best = q; }
   }
+  // the leap's deck and field (and the gap while she leaps): the nearest point of each rectangle, as a way
+  for (const [u0, u1, half] of [[LEAP.deckFrom, LEAP.deckTo, LEAP.deckW / 2], [LEAP.fieldFrom, LEAP.fieldTo, LEAP.fieldW / 2], ...(leapPath.leaping ? [[LEAP.deckTo, LEAP.fieldFrom, LEAP.fieldW / 2] as const] : [])] as const) {
+    const f = leapFrame(p.x, p.z), h = half - radius, along = Math.max(u0, Math.min(u1, f.u)), across = Math.max(-h, Math.min(h, f.w));
+    // the field takes her only once she is over it: an ordinary jump off the deck's end is not carried across the clouds
+    if (u0 === LEAP.fieldFrom && f.u < LEAP.fieldFrom - 0.3) continue;
+    if (along === f.u && across === f.w) return;
+    const q = leapAt(along, across), e = Math.hypot(q.x - p.x, q.z - p.z);
+    if (e < bestD && e < 3) { bestD = e; best = q; }   // only a walker by it: one far out is put back to the way she came from
+  }
   // the potion's islet and its path, while open: as a nook and its way
   if (potionPath.open) {
     const n = POTION_NOOK, max = n.r - NOOK_RAIL - radius, dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz);
@@ -290,6 +321,8 @@ export const ground: WorldGround = {
   height, resolve, raycast,
   // the islands' edges over the sea of clouds are places to sit, on the rail of clouds that stands on them
   ledges: true,
+  // no seat on the leap's deck or its field: the button of the sit would lie by the jump's
+  noSeat: (x, z) => leapNear(x, z),
   seatAt: (x, z) => railSeat.at?.(x, z) ?? null,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
 };

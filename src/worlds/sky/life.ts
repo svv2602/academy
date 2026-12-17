@@ -6,7 +6,7 @@ import { flowerGeometry } from '../../game/meadow/creatures';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TASK_SPOTS, TASK_SPOT_CLEAR } from './creatures';
 import { PIP_PLACE, SIGN_POST } from './en-places';
-import { APART, EASEL, ISLANDS, MYSTERY_SPOTS, RAIL, SCALE } from './layout';
+import { APART, EASEL, ISLANDS, MYSTERY_SPOTS, RAIL, SCALE, leapKeepPlaces } from './layout';
 import { TASK_CLEAR } from './scenery';
 import { colliders, height, islandAt, pathDist, type Collider } from './terrain';
 import { mat } from '../../core/style';
@@ -30,6 +30,7 @@ export function keepPlaces(): readonly { x: number; z: number; r: number }[] {
     ...TASK_SPOTS.map((p) => ({ x: p.x, z: p.z, r: TASK_SPOT_CLEAR })),
     ...TASK_CLEAR.map((p) => ({ x: p.x, z: p.z, r: p.r })),
     { x: EASEL.x, z: EASEL.z, r: 4 },
+    ...leapKeepPlaces(),
     ...[...COLLECT.items, ...DAILY_PLACES, ...MYSTERY_SPOTS, PIP_PLACE, SIGN_POST].map((p) => ({ x: p.x, z: p.z, r: FIND_CLEAR })),
   ];
 }

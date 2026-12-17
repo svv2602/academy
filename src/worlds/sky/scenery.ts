@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { BRIDGES, BRIDGE_W, CASTLE, CLOCK_AT, CLOUD_GAP, EASEL, HALF, ISLANDS, LANDMARKS, MILL, MILLS, MYSTERY_ROCK, MYSTERY_ROCKS, NOOK_ENDS, OBSERVATORY, RAIL, ROUTE, SHIP, SHRINE, TREE_ARCH, WINDS_AT, ZONES, type Island, type Place, type ZoneId } from './layout';
+import { BRIDGES, BRIDGE_W, CASTLE, CLOCK_AT, CLOUD_GAP, EASEL, HALF, ISLANDS, LANDMARKS, MILL, MILLS, MYSTERY_ROCK, MYSTERY_ROCKS, LEAP, NOOK_ENDS, leapKeepPlaces, OBSERVATORY, RAIL, ROUTE, SHIP, SHRINE, TREE_ARCH, WINDS_AT, ZONES, type Island, type Place, type ZoneId } from './layout';
 import { BUSH_WALL, bushHeart } from './hiding';
 import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type Part } from './landmarks';
 import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyFlora, type SkyProps } from './props';
@@ -135,7 +135,7 @@ export function placeRails(seed = 31): Put[] {
   const rnd = mulberry32(seed), out: Put[] = [];
   for (const [id, i] of islandList) {
     // (the ways to the nooks of the secrets, layout.ts NOOK_WAYS, come in through a gap too)
-    const ends = [...bridgeEnds(id), ...NOOK_ENDS], n = Math.round((2 * Math.PI * i.r) / RAIL_STEP);
+    const ends = [...bridgeEnds(id), ...NOOK_ENDS, LEAP.E], n = Math.round((2 * Math.PI * i.r) / RAIL_STEP);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2, x = i.x + Math.sin(a) * (i.r - 0.3), z = i.z + Math.cos(a) * (i.r - 0.3);
       if (ends.some((e) => Math.hypot(e.x - x, e.z - z) < GAP)) continue;
@@ -189,8 +189,10 @@ export function placeTrees(seed = 17): { trees: Put[]; bushes: Put[] } {
   // the density per square metre stays the same whatever the stretch of the map; the budget's 20 trees and 30 bushes at most
   // a tree on the place of a task in the world is left out, after the scatter: the others stay where they were (the places
   // of the mysterious stars and the secrets are measured against them)
-  const trees = scatter(1 / 140, 4, 0.8, 0.5).slice(0, 20).filter((t) => TASK_CLEAR.every((p) => Math.hypot(t.x - p.x, t.z - p.z) > p.r));
-  return { trees, bushes: scatter(1 / 90, 2.2, 0.7, 0.5).slice(0, 30) };
+  // nor on the leap's deck or the way to it (left out after the scatter, too, so that the others stay where they were)
+  const open = (t: Put) => leapKeepPlaces().every((p) => Math.hypot(t.x - p.x, t.z - p.z) > p.r);
+  const trees = scatter(1 / 140, 4, 0.8, 0.5).slice(0, 20).filter((t) => TASK_CLEAR.every((p) => Math.hypot(t.x - p.x, t.z - p.z) > p.r) && open(t));
+  return { trees, bushes: scatter(1 / 90, 2.2, 0.7, 0.5).slice(0, 30).filter(open) };
 }
 
 const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...extra });

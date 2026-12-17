@@ -156,6 +156,14 @@ const uk = {
   // the world's wings, given by mertsal for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
   mertsal_wings_offer: 'Хмаринкові крила піднімуть тебе до самих зір. Принеси хмаринкове зілля й сорок зірочок.',
   mertsal_wings_give: 'Ось вони, хмаринкові крила. На наших островах вони піднімуть найвище.',
+  // the leap «Хто далі» (./leap-play.ts; the customer's word of 2026-12-17): the cat asks, says the rule, cheers the flag, the
+  // record and the end; the buttons and the card's answer are not spoken
+  sky_leap_ask: 'Стрибнемо з хмаринки на хмаринку?',
+  sky_leap_how: 'Біжи й стрибай біля смужки!',
+  sky_leap_land: 'Ого! Ось твій прапорець!',
+  sky_leap_record: 'Твій найдальший стрибок! Золотий прапорець!',
+  sky_leap_end: 'Гарно літаєш! Стрибнемо ще?',
+  sky_leap_button: '🚩 Хто далі', sky_leap_yes: 'Біжу!', sky_leap_back: '☁️ Назад',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -236,6 +244,7 @@ export const strings = { id: 'sky', table: { uk }, spoken: {
   veterok_ledge_show: 'joy',
   gromykhalo_fly_ask: 'warm', gromykhalo_fly_pick: 'warm', gromykhalo_fly_edge: 'warm', gromykhalo_fly_go: 'joy', gromykhalo_fly_done: 'joy',
   gromykhalo_again_flown: 'joy',
+  sky_leap_ask: 'joy', sky_leap_how: 'joy', sky_leap_land: 'joy', sky_leap_record: 'joy', sky_leap_end: 'joy',
   chirika_post_ask: 'warm', sky_post_pick: 'warm', sky_post_signs: 'warm', chirika_post_map: 'joy', chirika_post_mine: 'calm', chirika_post_open: 'joy', chirika_post_again: 'warm',
 } } satisfies WorldStrings;
 
