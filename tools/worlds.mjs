@@ -336,8 +336,9 @@ export const EPISODES_SLOWEST_S = {
   // the jelly trampoline (2026-12-17): estimated before its first run on a runner - the start and the reload of a pass (some
   // 220 s on a slow runner) and its scene twice, some 60 s of game time with the presses, times the runner's 1.65; measured 166, 216 and 224 s in the probe 50016566159 (2026-12-17), the slowest times 1.65
   'sweet:jelly': 370,
-  // the sky's leap (2026-12-17): estimated before its first run on a runner - the start and the reload of a pass (some 220 s on a slow runner) and its scene once, some 40 s of game time, times the runner's 1.65
-  'sky:leap': 330,
+  // the sky's leap (2026-12-17): the start and the reload of a pass (some 220 s on a slow runner) and its scene; 173, 180 and 234 s in the probe
+  // 50053715010 were measured before the pass grew (a third jump, a second visit), so 450 s is an estimate until a probe of the grown pass
+  'sky:leap': 450,
   // Pantsyr's voyage (2026-12-07): estimated before its first run on a runner - the start and the reload of a pass (some
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
   // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65
