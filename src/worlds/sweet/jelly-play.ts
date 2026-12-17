@@ -8,18 +8,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sfx } from '../../core/audio';
 import { camDistance } from '../../core/tuning';
-import { speaking } from '../../core/voice';
 import { handsAt } from '../../game/collections';
 import type { Game } from '../../game/context';
-import { offers } from '../../game/offers';
+import { createDailyCard } from '../../game/daily-play';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
-import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
 import { el } from '../../ui/ui';
-import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../../ui/choice-card';
 import { t } from '../../ui/strings';
-import { JELLY, JELLY_AT, LEVEL_SPEED, PRESS_WINDOW, SWEETS, SWEET_R, SWEET_SLACK, TOP_LEVEL, jellyAsks, jellyReward, jellyState, landed, profile, timeToTouch } from './jelly';
+import { JELLY, JELLY_AT, LEVEL_SPEED, PRESS_WINDOW, SWEETS, SWEET_R, SWEET_SLACK, TOP_LEVEL, jellyReward, jellyState, landed, profile, timeToTouch } from './jelly';
 import { jellyGround } from './terrain';
 
 /** The seconds of a calm screen before the cat's card, and how near the jelly she is for it (m). */
@@ -92,11 +89,10 @@ export function createJelly(g: Game, scope: WorldScope) {
 
   // the play: the level of the bounce (0 - not playing), what she touched, what the cat has said of it
   let level = 0, active = false, wobble = 0, cue = 0, topDone = false, highSaid = false, howSaid = false, plays = 0, tops = 0, bounces = 0, goods = 0, lastGood = false;
-  let prevY = 0, vy = 0, open = false, calm = 0, actionsAt = '';
+  let prevY = 0, vy = 0;
   let camMine = false, lookY = top + CAM.mid;
   const say = (key: SayKey) => { void g.speech.line(key, 'hint', 2500); };
   const today = () => jellyState.day ?? dayKey(new Date());
-  const helped = () => Object.values(g.ws.quests).some((n) => (n ?? 0) > 0);
 
   const camera = (on: boolean) => {
     if (on) {
@@ -150,23 +146,17 @@ export function createJelly(g: Game, scope: WorldScope) {
     }
   };
 
-  const ask = () => {
-    g.save.jelly = { ...g.save.jelly, asked: today() };
-    g.persist();
-    open = true; actionsAt = actionsNow(); offers.took('card');
-    say('sweet_jelly_ask');
-    void chooseOne(CARD, [{ id: 'jellyYes', icon: '🍮', text: t('sweet_jelly_yes') }]).then((i) => {
-      open = false; calm = 0;
-      if (i === -2) { delete g.save.jelly?.asked; g.persist(); return; }   // taken away: asked again at the next calm moment
-      if (i >= 0) goOn();
-    });
-  };
   const goOn = () => {
     if (g.busy) return;
     // the rule is told on the way, before the first jump: the banner is gone by the time she jumps
     if (!howSaid && !g.save.jelly?.played) { howSaid = true; say('sweet_jelly_how'); }
     g.auto = { x: C.x, z: C.z, stuck: 0, last: Infinity };
   };
+
+  const card = createDailyCard(g, {
+    key: 'jelly', card: CARD, yesId: 'jellyYes', icon: '🍮', yes: () => t('sweet_jelly_yes'), say: () => say('sweet_jelly_ask'), go: () => goOn(),
+    today, wait: () => jellyState.wait ?? ASK_WAIT_S,
+  });
 
   const spot: Spot = { pos: new THREE.Vector3(C.x, base, C.z), r: JELLY.r + 1.2, label: 'sweet_jelly_button', on: () => !active && !g.busy, run: goOn };
 
@@ -240,16 +230,10 @@ export function createJelly(g: Game, scope: WorldScope) {
         if (dp < JELLY.r) pp.y = base + profile(dp) + (active ? 0.3 * Math.abs(Math.sin(time * 5.5 + 1)) : 0);
       }
 
-      if (open) {
-        if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(CARD.id)) withdrawCard(CARD.id);
-        return;
-      }
-      const due = !active && !jellyState.held && helped() && dist < ASK_NEAR && offers.may('card') && jellyAsks(g.save, today(), helped());
-      if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
-      if ((calm += dt) >= (jellyState.wait ?? ASK_WAIT_S)) ask();
+      card.update(dt, canMove, !active && !jellyState.held && dist < ASK_NEAR);
     },
     debug: {
-      state: () => ({ active, level, topLevel: TOP_LEVEL, plays, bounces, goods, tops, topDone, at: { x: C.x, z: C.z }, base, top, open, held: jellyState.held, mark: g.save.jelly ?? null, sweets: sweets.map((s) => ({ x: s.x, y: s.y, z: s.z })), cue, shown: jelly.visible, camLook: g.camLook !== null, camOver: g.camOverride }),
+      state: () => ({ active, level, topLevel: TOP_LEVEL, plays, bounces, goods, tops, topDone, at: { x: C.x, z: C.z }, base, top, open: card.open, held: jellyState.held, mark: g.save.jelly ?? null, sweets: sweets.map((s) => ({ x: s.x, y: s.y, z: s.z })), cue, shown: jelly.visible, camLook: g.camLook !== null, camOver: g.camOverride }),
       hold() { jellyState.held = true; },
       release() { jellyState.held = false; },
       day(key: string | null) { jellyState.day = key; },

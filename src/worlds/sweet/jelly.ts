@@ -9,6 +9,7 @@
 import { GRAVITY } from '../../core/tuning';
 import type { Save } from '../../core/save';
 import { handsAt, jumpApex } from '../../game/collections';
+import { dailyAsks, dailyReward } from '../../game/daily-play';
 
 /** The middle of the jelly: the meadow north-east of the spawn, in sight of it, off the ways, the stars, the finds and the residents (./jelly.test.ts). */
 export const JELLY_AT = { x: 58.5, z: -9.5 } as const;
@@ -61,20 +62,11 @@ export function timeToTouch(y: number, vy: number, top: number): number {
   return disc < 0 ? 0 : Math.max(0, (vy + Math.sqrt(disc)) / GRAVITY);
 }
 
-/** The stars of the first top sweet of `day`; 0 - given already, or the clock turned back (the catch-up's rule). */
-export function jellyReward(s: Pick<Save, 'jelly'>, day: string): number {
-  const m = s.jelly ?? {};
-  s.jelly = { ...m, played: true };
-  if (m.paid !== undefined && m.paid >= day) return 0;
-  s.jelly.paid = day;
-  return 3;
-}
+/** The stars of the first top sweet of `day`; 0 - given already, or the clock turned back (src/game/daily-play.ts). */
+export const jellyReward = (s: Pick<Save, 'jelly'>, day: string): number => dailyReward(s, 'jelly', day);
 
 /** Whether the cat still asks by itself: never played, not asked this day, a first request of a resident done. */
-export function jellyAsks(s: Pick<Save, 'jelly'>, day: string, helped: boolean): boolean {
-  const m = s.jelly;
-  return helped && !m?.played && !(m?.asked !== undefined && m.asked >= day);
-}
+export const jellyAsks = (s: Pick<Save, 'jelly'>, day: string, helped: boolean): boolean => dailyAsks(s, 'jelly', day, helped);
 
 /** The walkthrough's lever (`__game.jelly`, ?debug only): the game never pulls it. Held: no card. */
 export const jellyState: { held: boolean; day: string | null; wait: number | null } = { held: false, day: null, wait: null };
