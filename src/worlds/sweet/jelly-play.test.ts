@@ -22,7 +22,7 @@ function stub() {
     groundY: () => 0.3, above: (p: THREE.Vector3, d: number) => p.clone().setY(p.y + d),
     hero: { root: { position: new THREE.Vector3(JELLY_AT.x, 0.3, JELLY_AT.z + JELLY.r + 6) } },
     cat: { root: { position: new THREE.Vector3(0, 0, 0) }, play: vi.fn() },
-    sparks: { burst: vi.fn() }, speech: { line: vi.fn(async () => {}) }, addStars: vi.fn(), persist: vi.fn(),
+    sparks: { burst: vi.fn() }, pets: { follower: { root: { position: new THREE.Vector3(JELLY_AT.x + 1, 0, JELLY_AT.z + 1) } } }, speech: { line: vi.fn(async () => {}) }, addStars: vi.fn(), persist: vi.fn(),
   };
   const cleanups: (() => void)[] = [];
   const jelly = createJelly(g as unknown as Game, { own: (f: () => void) => cleanups.push(f) } as never);
@@ -79,5 +79,16 @@ describe('what the jelly asks of the camera and the boost button, and gives back
     btn.classList.remove('hidden');   // the player shows it again at its next frame
     at(JELLY_AT.x + JELLY.r + 4, JELLY_AT.z, 0.3); frame();
     expect(btn.classList.contains('hidden')).toBe(false);
+  });
+
+  it('the pet that follows her stands on the jelly, not in it', () => {
+    const { g, at, frame } = stub();
+    at(...ON, 1); frame();
+    const pet = g.pets.follower.root.position;
+    expect(pet.y).toBeGreaterThan(0.3);   // over the ground under it (0.3 in the stub), on the jelly's skin
+    expect(pet.y).toBeGreaterThan(JELLY.rise - 0.1);
+    pet.set(JELLY_AT.x + JELLY.r + 3, 0.3, JELLY_AT.z);   // off the jelly it is left to the ground
+    frame();
+    expect(pet.y).toBe(0.3);
   });
 });

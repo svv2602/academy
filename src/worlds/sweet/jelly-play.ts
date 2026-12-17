@@ -32,7 +32,7 @@ const SHOW = 45;
  * point `mid` m over the jelly and climbs after her `follow` of her height over it, the jelly staying in sight below.
  */
 const CAM = { dist: 9, pitch: 0.16, mid: 2.9, follow: 0.5 } as const;
-const PINK = new THREE.Color('#ff5f9e'), MINT = new THREE.Color('#5ff0b0');
+const PINK = new THREE.Color('#ff5f9e'), MINT = new THREE.Color('#3df5b0'), GLOW_PINK = new THREE.Color('#ff2f80'), GLOW_MINT = new THREE.Color('#00e090');
 
 type SayKey = 'sweet_jelly_ask' | 'sweet_jelly_how' | 'sweet_jelly_high' | 'sweet_jelly_top' | 'sweet_jelly_end';
 
@@ -202,7 +202,11 @@ export function createJelly(g: Game, scope: WorldScope) {
       wobble = Math.max(0, wobble - dt * 1.6);
       const sq = cue * cue * 0.22, w = Math.sin(time * 22) * 0.07 * wobble;
       jelly.scale.set(1 + sq * 0.5 + w, 1 - sq - w * 1.4, 1 + sq * 0.5 + w);
-      jellyMat.color.copy(PINK).lerp(MINT, cue * 0.8);
+      // pink to mint over a short stretch of the cue, not along all of it: half way between the two is sand, the colour of
+      // the ground, and the moment to press must read mint (the customer's pictures of the first play, 2026-12-17)
+      const mintness = Math.min(1, Math.max(0, (cue - 0.3) / 0.3));
+      jellyMat.color.copy(PINK).lerp(MINT, mintness);
+      jellyMat.emissive.copy(GLOW_PINK).lerp(GLOW_MINT, mintness);
       jellyMat.emissiveIntensity = 0.12 + 0.5 * cue + (lastGood ? 0.5 * wobble : 0);
       ring.position.y = top + 0.06;
       // the shadow under her on the jelly: it shrinks and pales as she rises (the height reads against it), and the jump button lights with the ring
@@ -228,6 +232,12 @@ export function createJelly(g: Game, scope: WorldScope) {
         const dc = Math.hypot(cp.x - C.x, cp.z - C.z), hop = active ? 0.42 * Math.max(0, hp.y - top) + 0.3 * Math.abs(Math.sin(time * 5.5)) : 0;
         cp.y = base + profile(dc) + hop;
         if (active) g.cat.play(hop > 0.12 ? 'Jump' : 'Idle', 0.1);
+      }
+      // the pet that follows her stands on the jelly too (it stands on the ground under it otherwise, only its head showing)
+      const pet = g.pets.follower;
+      if (pet) {
+        const pp = pet.root.position, dp = Math.hypot(pp.x - C.x, pp.z - C.z);
+        if (dp < JELLY.r) pp.y = base + profile(dp) + (active ? 0.3 * Math.abs(Math.sin(time * 5.5 + 1)) : 0);
       }
 
       if (open) {

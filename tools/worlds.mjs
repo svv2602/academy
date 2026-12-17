@@ -332,8 +332,8 @@ export const EPISODES_SLOWEST_S = {
   // with Imbir's fence (2026-12-07) estimated before its first run on a runner: its scene twice, some 50 s of game time
   'sweet:figure,fence': 480,
   // the jelly trampoline (2026-12-17): estimated before its first run on a runner - the start and the reload of a pass (some
-  // 220 s on a slow runner) and its scene twice, some 60 s of game time with the presses, times the runner's 1.65
-  'sweet:jelly': 330,
+  // 220 s on a slow runner) and its scene twice, some 60 s of game time with the presses, times the runner's 1.65; measured 166, 216 and 224 s in the probe 50016566159 (2026-12-17), the slowest times 1.65
+  'sweet:jelly': 370,
   // Pantsyr's voyage (2026-12-07): estimated before its first run on a runner - the start and the reload of a pass (some
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
   // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65
