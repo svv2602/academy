@@ -1390,15 +1390,35 @@ export async function playWorld(h, o = {}) {
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'field', ep.i, 10))) fail(`${where}: the far jump did not come down on the field: ${JSON.stringify(await st())}`);
       await gameSeconds(0.8); await shot(`episode-${ep.id}-gold`);
       const b = await st();
-      if (b.flags.length !== 2 || b.lastM <= a.lastM || b.lastM < ep.reach.max - 1) problem(`a jump at the line should be farther than ${a.lastM} m and near ${ep.reach.max}: ${JSON.stringify(b)}`);
+      if (b.flags.length !== 1 || b.lastM <= a.lastM || b.lastM < ep.reach.max - 1) problem(`a jump at the line should be farther than ${a.lastM} m and near ${ep.reach.max}: ${JSON.stringify(b)}`);
       if (!b.lastRecord) problem('a farther jump is not called a record');
       if ((await stars()) !== stars1) problem(`a record changed the stars: ${stars1} -> ${await stars()}`);
       if (b.mark?.best !== b.lastM) problem(`the best is not kept: ${JSON.stringify(b.mark)}`);
+      const golds = b.flags.filter((x) => x.gold);
+      if (golds.length !== 1 || golds[0].m !== b.lastM || b.flags.some((x) => !x.gold && x.m >= b.lastM)) problem(`the gold flag is not on the farthest leap: ${JSON.stringify(b.flags)}`);
       const saved = await g(() => { try { return JSON.parse(localStorage.getItem('amw-save')).leap ?? null; } catch { return null; } });
       if (saved?.best !== b.lastM) problem(`the best is not in the stored save: ${JSON.stringify(saved)}`);
-      // ---- a run to the end of the deck without a jump: the bumper stops her, the line flashes ----
+      // ---- the game taken from her on the field (a talk, a task) and given back: «Назад» is there, and works ----
+      await g(() => window.__game.leap.busy(true));
+      await gameSeconds(1.2);
+      const held = await st();
+      if (held.phase !== 'field') problem(`the game taken from her on the field ended the play: ${JSON.stringify(held)}`);
+      await g(() => window.__game.leap.busy(false));
+      await gameSeconds(0.6);
+      const again = await actionShown();
+      if (again !== ep.backLabel) problem(`the game given back on the field, the button of action says "${again}", "${ep.backLabel}" expected`);
+      // ---- a short jump after the far one: red, the gold stays on the far one; no record, no stars ----
       await act();
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'run', ep.i, 8))) fail(`${where}: «Назад» (second) did not bring her back`);
+      const stars2 = await stars();
+      await pressAt(ep.press.near);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'field', ep.i, 10))) fail(`${where}: the third jump did not come down on the field: ${JSON.stringify(await st())}`);
+      const c = await st();
+      if (c.flags.length !== 2 || c.lastRecord || c.flags.filter((x) => x.gold).length !== 1 || c.flags.find((x) => x.gold).m !== b.lastM || c.flags.find((x) => !x.gold).m !== c.lastM) problem(`a short jump after the far one: the gold flag stays on ${b.lastM} m, a red one on the short: ${JSON.stringify(c.flags)}`);
+      if ((await stars()) !== stars2) problem('a short jump later in the day changed the stars');
+      // ---- a run to the end of the deck without a jump: the bumper stops her, the line flashes ----
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'run', ep.i, 8))) fail(`${where}: «Назад» (third) did not bring her back`);
       await g(([x, z]) => window.__game.walkTo(x, z), [ep.deck.x + ep.dir.x * 14, ep.deck.z + ep.dir.z * 14]);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().cue > 0.9, ep.i, 12))) problem(`ran to the end of the deck, the line did not flash: ${JSON.stringify(await st())}`);
       const end = await st();
@@ -1408,6 +1428,16 @@ export async function playWorld(h, o = {}) {
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'off', ep.i, REACTS))) fail(`${where}: she left the deck, the play goes on: ${JSON.stringify(await st())}`);
       const off = await g(() => ({ look: window.__game.leap.state().camLook, over: window.__game.leap.state().camOver, lit: document.getElementById('btnJump').classList.contains('play-cue') }));
       if (off.look || off.over || off.lit) problem(`left, the camera or the cue is not given back: ${JSON.stringify(off)}`);
+      // ---- the next visit: the gold flag stands on her best from the first step, nothing else of the last visit ----
+      await stand(ep.start);
+      if (!(await button())) fail(`${where}: no action button by the deck for the next visit`);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'run', ep.i, 15))) fail(`${where}: the next visit did not begin: ${JSON.stringify(await st())}`);
+      const next = await st();
+      if (next.flags.length !== 1 || !next.flags[0].gold || next.flags[0].m !== b.lastM) problem(`the next visit does not start with the gold flag on her best (${b.lastM} m): ${JSON.stringify(next.flags)}`);
+      await shot(`episode-${ep.id}-best`);
+      await stand(ep.away);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'off', ep.i, REACTS))) fail(`${where}: she left the deck, the play goes on: ${JSON.stringify(await st())}`);
       await g(() => { window.__game.leap.day('2026-12-08'); });
       await stand(ep.meet);
       if (await gameUntil(cardUp, null, 4)) problem('she has played it, and the cat asks again');

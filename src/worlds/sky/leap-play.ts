@@ -192,20 +192,25 @@ export function createLeap(g: Game, scope: WorldScope) {
   let phase: Phase = 'off', prevY = top, lastU = 0, w0 = 0, u0 = 0, landU = 0, t0 = 0, visit = 0, farthest = 0;
   let howSaid = false, endSaid = false, labelT = 0, flashT = 0, plays = 0, bumped = 0, lastM = 0, lastWasRecord = false;
   let camMine = false, camX = mid.x, camZ = mid.z;
-  const flagAt: { u: number; w: number; m: number }[] = [];
+  // the flags: the gold one stands on her best (from the save, from the start of the play, and moves to a new best), the red ones on the
+  // other leaps of the visit
+  type Flag = { u: number; w: number; m: number };
+  let record: Flag | null = null, lastAt: { u: number; w: number } | null = null;
+  const reds: Flag[] = [];
+  const flagList = (): Flag[] => (record ? [record, ...reds] : [...reds]);
   let fromU = 0, fromW = 0;
   const say = (key: SayKey) => { void g.speech.line(key, 'hint', 2500); };
   const today = () => leapState.day ?? dayKey(new Date());
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), one = new THREE.Vector3(1, 1, 1);
 
   const placeFlags = () => {
-    const best = Math.max(0, ...flagAt.map((f) => f.m));
-    flagAt.forEach((f, i) => {
+    const all = flagList();
+    all.forEach((f, i) => {
       const p = leapAt(f.u, f.w);
       flags.setMatrixAt(i, m4.compose(new THREE.Vector3(p.x, top, p.z), q, one));
-      flags.setColorAt(i, f.m === best ? GOLD : RED);
+      flags.setColorAt(i, record && i === 0 ? GOLD : RED);
     });
-    flags.count = flagAt.length;
+    flags.count = all.length;
     flags.instanceMatrix.needsUpdate = true;
     if (flags.instanceColor) flags.instanceColor.needsUpdate = true;
   };
@@ -231,8 +236,22 @@ export function createLeap(g: Game, scope: WorldScope) {
     lineGeo.dispose(); lineMat.dispose(); labTex?.dispose(); labMat.dispose();
   });
 
+  /** The cat and the pet that follows her wait by her side, on the deck or the field: never over the clouds between. */
+  const bring = (u: number) => {
+    const w = leapFrame(hp.x, hp.z).w;
+    const c = leapAt(u - 1.6, w + 1.3);
+    g.cat.root.position.set(c.x, top, c.z);
+    const pet = g.pets.follower;
+    if (pet) { const d = leapAt(u - 2.4, w - 1.3); pet.root.position.set(d.x, top, d.z); }
+  };
+  /** The play begins: on the deck (the run) or, when it was taken from her and given back, on the field; the gold flag stands on her best. */
   const begin = () => {
-    phase = 'run'; visit = 0; farthest = 0; endSaid = false; flagAt.length = 0; placeFlags(); bumped = 0; plays++;
+    const onField = leapSide(hp.x, hp.z) === 'field';
+    phase = onField ? 'field' : 'run'; visit = 0; farthest = 0; endSaid = false; reds.length = 0; lastAt = null; bumped = 0; plays++;
+    const best = g.save.leap?.best;
+    record = best ? { u: Math.min(LEAP.fieldTo - 0.6, Math.max(LEAP.fieldFrom + 0.6, LEAP.line + best)), w: 0, m: best } : null;
+    placeFlags();
+    if (onField) bring(leapFrame(hp.x, hp.z).u);
     if (!howSaid && !g.save.leap?.played) { howSaid = true; say('sky_leap_how'); }
   };
   /** The play ends: she walked off the deck, or something took the game (a task, a talk, a scene) - then without the word. */
@@ -252,15 +271,18 @@ export function createLeap(g: Game, scope: WorldScope) {
     phase = 'field'; leapPath.leaping = false;
     // a flag where she came down, kept apart from the others; the farthest of the visit is gold
     let w = w0;
-    for (let tries = 0; tries < 6 && flagAt.some((f) => Math.hypot(f.u - landU, f.w - w) < FLAG_GAP); tries++) w = w0 + (tries % 2 ? 1 : -1) * FLAG_GAP * Math.ceil((tries + 1) / 2);
+    for (let tries = 0; tries < 6 && flagList().some((f) => Math.hypot(f.u - landU, f.w - w) < FLAG_GAP); tries++) w = w0 + (tries % 2 ? 1 : -1) * FLAG_GAP * Math.ceil((tries + 1) / 2);
     w = Math.max(-LEAP.fieldW / 2 + 0.6, Math.min(LEAP.fieldW / 2 - 0.6, w));
-    if (flagAt.length >= MAX_FLAGS) flagAt.shift();
-    flagAt.push({ u: landU, w, m });
+    const before = g.save.leap?.best;
+    lastWasRecord = isRecord(before, m);
+    // the farthest she has ever leapt is gold (the first leap of all is her best so far); any other is red
+    if (before === undefined || m > before) record = { u: landU, w, m };
+    else { if (reds.length >= MAX_FLAGS - 1) reds.shift(); reds.push({ u: landU, w, m }); }
+    lastAt = { u: landU, w };
     farthest = Math.max(farthest, m);
     placeFlags();
     drawLabel(m); labelT = LABEL_S;
-    const before = g.save.leap?.best;
-    lastWasRecord = isRecord(before, m);
+    bring(landU);
     g.save.leap = { ...g.save.leap, best: bestOf(before, m) };
     g.sparks.burst(g.above(hp, 0.3), lastWasRecord ? '#ffd24a' : '#ff6b81', 18, 2.4); sfx(lastWasRecord ? 'good' : 'chime');
     if (lastWasRecord) say('sky_leap_record'); else if (first) say('sky_leap_land');
@@ -297,14 +319,20 @@ export function createLeap(g: Game, scope: WorldScope) {
     update(dt: number, time: number, canMove: boolean) {
       const f = leapFrame(hp.x, hp.z), dist = Math.hypot(hp.x - mid.x, hp.z - mid.z);
       const near = dist < SHOW;
-      deck.visible = field.visible = line.visible = near; flags.visible = near && flagAt.length > 0;
+      deck.visible = field.visible = line.visible = near; flags.visible = near && flags.count > 0;
       const side = leapSide(hp.x, hp.z);
       const wasY = prevY; prevY = hp.y;
       if (phase === 'off') {
-        if (side === 'deck' && f.u >= 0 && !g.busy && canMove) begin();
-      } else if (g.busy) finish(false);
+        // the play begins on the deck, or on the field when she is found there (it was taken from her there, or the game began there)
+        if (((side === 'deck' && f.u >= 0) || side === 'field') && !g.busy && canMove) begin();
+      } else if (g.busy && phase === 'run') finish(false);
+      else if (phase === 'field') {
+        // held there by a talk or a task: «Назад» is hers again as soon as the game is free; carried off the field (a teleport, a reload), the play ends
+        if (!g.busy && side !== 'field') finish(false);
+      }
       else if (phase === 'run') {
-        if (side === null && f.u < LEAP.deckFrom - 0.5) finish();
+        if (side === 'field') phase = 'field';
+        else if (side === null && f.u < LEAP.deckFrom - 0.5) finish();
         else if (hp.y > top + 0.04 && wasY <= top + 0.04 && inWindow(lastU) && side === 'deck') takeOff(lastU);
         else if (f.u > LEAP.deckTo - 0.9 && hp.y <= top + 0.04) { flashT = 1; if (bumped++ === 0) sfx('soft'); }
         else bumped = Math.min(bumped, 1);
@@ -323,11 +351,11 @@ export function createLeap(g: Game, scope: WorldScope) {
         const p = leapAt(fromU + (1.5 - fromU) * e, fromW * (1 - e));
         hp.x = p.x; hp.z = p.z; hp.y = top + 0.5 * Math.sin(Math.PI * s);
         if (s >= 1) {
-          hp.y = top; phase = 'run'; leapPath.leaping = false; lastU = 1.5; bumped = 0;
+          hp.y = top; phase = 'run'; leapPath.leaping = false; lastU = 1.5; bumped = 0; bring(1.5);
           if (visit > 0 && !endSaid) { endSaid = true; say('sky_leap_end'); }
         }
       }
-      const live = phase !== 'off';
+      const live = phase !== 'off' && !(g.busy && (phase === 'field' || phase === 'run'));
       // the camera looks at a point ahead of her along the line, gliding
       if (live) {
         const tu = Math.max(CAM.from, Math.min(CAM.to, f.u + CAM.ahead)), p = leapAt(tu);
@@ -347,9 +375,9 @@ export function createLeap(g: Game, scope: WorldScope) {
       line.scale.set(1 + (inWin ? 0.5 * pulse : 0) + flashT * 0.8, 1, 1);
       el.btnJump.classList.toggle('play-cue', inWin);
       // the distance over the last flag
-      if (labelT > 0 && flagAt.length) {
+      if (labelT > 0 && lastAt) {
         labelT -= dt;
-        const fl = flagAt[flagAt.length - 1], p = leapAt(fl.u, fl.w);
+        const p = leapAt(lastAt.u, lastAt.w);
         label.position.set(p.x, top + 3.7 + Math.min(1, LABEL_S - labelT) * 0.3, p.z);
         labMat.opacity = Math.min(1, labelT);
         label.visible = near;
@@ -358,8 +386,10 @@ export function createLeap(g: Game, scope: WorldScope) {
       card.update(dt, canMove, phase === 'off' && !leapState.held && dist < ASK_NEAR);
     },
     debug: {
-      state: () => ({ phase, u: +leapFrame(hp.x, hp.z).u.toFixed(2), flightT: t0, plays, visit, farthest, lastM, lastRecord: lastWasRecord, flags: flagAt.map((x) => ({ ...x })), mark: g.save.leap ?? null, shown: deck.visible, open: card.open, held: leapState.held, at: { x: LEAP.E.x, z: LEAP.E.z }, apex: APEX, camLook: g.camLook !== null, camOver: g.camOverride, cue: lineMat.opacity, lit: el.btnJump.classList.contains('play-cue') }),
+      state: () => ({ phase, u: +leapFrame(hp.x, hp.z).u.toFixed(2), flightT: t0, plays, visit, farthest, lastM, lastRecord: lastWasRecord, flags: flagList().map((x, i) => ({ ...x, gold: !!record && i === 0 })), mark: g.save.leap ?? null, shown: deck.visible, open: card.open, held: leapState.held, at: { x: LEAP.E.x, z: LEAP.E.z }, apex: APEX, camLook: g.camLook !== null, camOver: g.camOverride, cue: lineMat.opacity, lit: el.btnJump.classList.contains('play-cue') }),
       hold() { leapState.held = true; },
+      /** Takes the game as a talk or a task would (the walkthrough's lever, ?debug only). */
+      busy(on: boolean) { g.busy = on; },
       release() { leapState.held = false; },
       day(key: string | null) { leapState.day = key; },
       wait(s: number | null) { leapState.wait = s; },
