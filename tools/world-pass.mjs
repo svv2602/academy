@@ -1306,6 +1306,24 @@ export async function playWorld(h, o = {}) {
     await g(() => { delete window.__game.save.jelly; window.__game.jelly.day('2026-12-07'); window.__game.jelly.wait(Number('1')); window.__game.jelly.release(); });
     const problem = (m) => errors.push(`episodes: ${mode} ${worldId}: ${where}: ${m}`);
     const jump = () => (touch ? tapOn('#btnJump') : page.keyboard.press('Space'));
+    // The press at the ring is made in the page, in the frame that sees the ring close (a request from here comes frames
+    // later on a slow runner, and the moment is gone): the event the button listens to (pointerdown; Space on a computer);
+    // `lit` - whether the button was lit in that same frame. The first jump and the picture are real, apart from it.
+    const pressAtRing = (tries) => page.evaluate(([touch, limit]) => new Promise((done) => {
+      const G = window.__game, t0 = G.time, b = document.getElementById('btnJump');
+      const look = () => {
+        if (G.time - t0 > limit) return done({ pressed: false, lit: false });
+        const j = G.jelly.state();
+        if (j.cue > 0.55) {
+          const lit = b.classList.contains('jelly-cue');
+          if (touch) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch' }));
+          else { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true })); }
+          return done({ pressed: true, lit });
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    }), [touch, tries]);
     const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jellyCard');
     try {
       // ---- the cat's card, once: ✕ puts it off for the day ----
@@ -1328,15 +1346,19 @@ export async function playWorld(h, o = {}) {
       if (!on.jump) problem('on the jelly there is no jump button');
       // ---- jumps pressed at the closing of the ring: each good one is a level higher, to the top sweet ----
       const stars0 = await stars();
-      let cued = false;
-      await jump(); await gameSeconds(0.3);   // the first jump from standing starts the bouncing; the ring comes with the fall
-      for (let n = 0; n < 16 && !(await st()).topDone; n++) {
-        if (!(await gameUntil(() => window.__game.jelly.state().cue > 0.55, null, 12))) fail(`${where}: no ring to press at (try ${n + 1}): ${JSON.stringify(await st())}`);
-        if (!cued) { cued = true; await shot(`episode-${ep.id}-cue`); if (!(await g(() => document.getElementById('btnJump').classList.contains('jelly-cue')))) problem('the jump button does not light with the ring'); }
-        await jump();
+      let lit = null;
+      await jump(); await gameSeconds(0.3);   // the first jump from standing, by the real button or key, starts the bouncing; the ring comes with the fall
+      if (!(await gameUntil(() => window.__game.jelly.state().cue > 0.55, null, 12))) fail(`${where}: no ring to look at: ${JSON.stringify(await st())}`);
+      await shot(`episode-${ep.id}-cue`);   // this jump is left as it is: the picture is not the press
+      for (let n = 0; n < 24 && !(await st()).topDone; n++) {
+        await gameSeconds(0.6);
+        const r = await pressAtRing(12);
+        if (!r.pressed) fail(`${where}: no ring to press at (try ${n + 1}): ${JSON.stringify(await st())}`);
+        if (lit !== false) lit = r.lit;     // lit at the first ring pressed, and at every one after it
         await gameSeconds(0.4);
         if ((await st()).level >= 4) await shot(`episode-${ep.id}-highest`);
       }
+      if (lit !== true) problem('the jump button is not lit with the ring');
       const top = await st();
       if (!top.topDone || top.goods < 3) fail(`${where}: the top sweet was not reached: ${JSON.stringify(top)}`);
       await gameSeconds(0.6); await shot(`episode-${ep.id}-sweet`);
@@ -1353,9 +1375,10 @@ export async function playWorld(h, o = {}) {
       await act();
       if (!(await gameUntil((i) => window.__game.episodes[i].state().active, ep.i, 15))) fail(`${where}: the second play did not begin: ${JSON.stringify(await st())}`);
       await jump(); await gameSeconds(0.3);
-      for (let n = 0; n < 16 && !(await st()).topDone; n++) {
-        if (!(await gameUntil(() => window.__game.jelly.state().cue > 0.55, null, 12))) break;
-        await jump(); await gameSeconds(0.4);
+      for (let n = 0; n < 24 && !(await st()).topDone; n++) {
+        await gameSeconds(0.6);
+        if (!(await pressAtRing(12)).pressed) break;
+        await gameSeconds(0.4);
       }
       if ((await stars()) !== stars1) problem(`the second play of a day changed the stars: ${stars1} -> ${await stars()}`);
       await stand(ep.away);
