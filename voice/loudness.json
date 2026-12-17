@@ -4324,6 +4324,31 @@
   "tp": -4.13,
   "sha256": "091930e691643645542844ec29000068288352973a728f189fab6e946a7a56da"
  },
+ "worlds-data/sky/voice/sky/sky_leap_ask.mp3": {
+  "lufs": -18.07,
+  "tp": -4.84,
+  "sha256": "0e051ef85c5efb0f036c1acb9d04fd42293bdff2158ab79468da59224e9a8ba5"
+ },
+ "worlds-data/sky/voice/sky/sky_leap_end.mp3": {
+  "lufs": -18.27,
+  "tp": -2.99,
+  "sha256": "ecc431a4d42aeaf145ff06792fecdfcf42a7f64120529beb9996225528599259"
+ },
+ "worlds-data/sky/voice/sky/sky_leap_how.mp3": {
+  "lufs": -18.04,
+  "tp": -4.81,
+  "sha256": "0f9e82b47874c82c8b6b5ea5fdca0594037d80cf858d3d4e4507e8b8d9d6752a"
+ },
+ "worlds-data/sky/voice/sky/sky_leap_land.mp3": {
+  "lufs": -18.02,
+  "tp": -4.89,
+  "sha256": "1bb8c0985c846f06cfa5400394eebd9c2e880783574d0b6f240212bf2ddd1137"
+ },
+ "worlds-data/sky/voice/sky/sky_leap_record.mp3": {
+  "lufs": -18.01,
+  "tp": -4.67,
+  "sha256": "e2452cf58468900b7a68cc1a03db7054566568ae43cd426ab77162309f63e01b"
+ },
  "worlds-data/sky/voice/sky/sky_magic_1.mp3": {
   "lufs": -17.97,
   "tp": -2.14,

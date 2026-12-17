@@ -159,7 +159,7 @@ const uk = {
   // the leap «Хто далі» (./leap-play.ts; the customer's word of 2026-12-17): the cat asks, says the rule, cheers the flag, the
   // record and the end; the buttons and the card's answer are not spoken
   sky_leap_ask: 'Стрибнемо з хмаринки на хмаринку?',
-  sky_leap_how: 'Біжи й стрибай біля смужки!',
+  sky_leap_how: 'Біжи й стрибай біля лінії!',
   sky_leap_land: 'Ого! Ось твій прапорець!',
   sky_leap_record: 'Твій найдальший стрибок! Золотий прапорець!',
   sky_leap_end: 'Гарно літаєш! Стрибнемо ще?',

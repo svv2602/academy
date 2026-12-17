@@ -8136,5 +8136,47 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_leap_ask": {
+  "text": "Стрибнемо з хмаринки на хмаринку?",
+  "heard": "Стрибнемо з хмаринки на хмаринку!",
+  "score": 1.0,
+  "lead": "Так…",
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_leap_how": {
+  "text": "Біжи й стрибай біля лінії!",
+  "heard": "Біжи і стрибай біля лінії.",
+  "score": 0.96,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_leap_land": {
+  "text": "Ого! Ось твій прапорець!",
+  "heard": "Ого, ось твій прапорець.",
+  "score": 1.0,
+  "lead": "Так…",
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_leap_record": {
+  "text": "Твій найдальший стрибок! Золотий прапорець!",
+  "heard": "Твій найдальший стрибок! Золотий прапорець!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_leap_end": {
+  "text": "Гарно літаєш! Стрибнемо ще?",
+  "heard": "Гарно літаєш, стрібнемо ще?",
+  "score": 0.96,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
