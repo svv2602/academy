@@ -239,11 +239,27 @@ export function createJelly(g: Game, scope: WorldScope) {
       if ((calm += dt) >= (jellyState.wait ?? ASK_WAIT_S)) ask();
     },
     debug: {
-      state: () => ({ active, level, topLevel: TOP_LEVEL, plays, bounces, goods, tops, topDone, at: { x: C.x, z: C.z }, base, top, open, held: jellyState.held, mark: g.save.jelly ?? null, sweets: sweets.map((s) => ({ x: s.x, y: s.y, z: s.z })), cue, shown: jelly.visible }),
+      state: () => ({ active, level, topLevel: TOP_LEVEL, plays, bounces, goods, tops, topDone, at: { x: C.x, z: C.z }, base, top, open, held: jellyState.held, mark: g.save.jelly ?? null, sweets: sweets.map((s) => ({ x: s.x, y: s.y, z: s.z })), cue, shown: jelly.visible, camLook: g.camLook !== null, camOver: g.camOverride }),
       hold() { jellyState.held = true; },
       release() { jellyState.held = false; },
       day(key: string | null) { jellyState.day = key; },
       wait(s: number | null) { jellyState.wait = s; },
     },
+  };
+}
+
+/** The play as an episode of the world for the walkthrough (?debug, `__game.episodes`; the kind "jelly", tools/world-pass.mjs). */
+export function jellyEpisode(play: ReturnType<typeof createJelly>) {
+  const C = JELLY_AT;
+  return {
+    id: 'jelly',
+    kind: 'jelly',
+    due: () => true,
+    /** where she stands for the cat's card (near enough, no button yet) and where the button stands. */
+    meet: { x: C.x, z: C.z + JELLY.r + 7 },
+    edge: { x: C.x, z: C.z + JELLY.r + 0.5 },
+    away: { x: C.x, z: C.z + JELLY.r + 14 },
+    get lookLabel() { return t('sweet_jelly_button' as never); },
+    state: () => play.debug.state(),
   };
 }

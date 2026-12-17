@@ -1300,6 +1300,82 @@ export async function playWorld(h, o = {}) {
    * (`lines.cookie`), the mark (the planks' numbers), the controls hers. state() -> { due, phase, picked, joined, mark,
    * windows, said, busy, icing, nose, floats, planks }. After the reload (step 6b): the windows kept, not due.
    */
+  /**
+   * An episode of the kind "jelly" (the Sweet Land's trampoline, the customer's word of 2026-12-17): `meet` - where the cat's
+   * card comes, `edge` - by its button, `away` - off the play, `lookLabel` - the button's words; state() -> { active, level,
+   * topLevel, bounces, goods, tops, topDone, open, cue, held, mark }. The pass: the card comes once and ✕ puts it off for the
+   * day; the button takes her onto it; jumps pressed at the ring's closing (the real button or key) climb to the top level
+   * and the top sweet, 3 ⭐ once; the camera, the boost button and the cue are given back on stepping off; the second play
+   * of the day gives no stars and no card comes. Held under ?debug: let go here, held again and the day and mark put back.
+   */
+  const jellyEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const stars = () => g(() => window.__game.save.stars);
+    const was = await g(() => ({ mark: window.__game.save.jelly ?? null }));
+    await g(() => { delete window.__game.save.jelly; window.__game.jelly.day('2026-12-07'); window.__game.jelly.wait(Number('1')); window.__game.jelly.release(); });
+    const problem = (m) => errors.push(`episodes: ${mode} ${worldId}: ${where}: ${m}`);
+    const jump = () => (touch ? tapOn('#btnJump') : page.keyboard.press('Space'));
+    const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jellyCard');
+    try {
+      // ---- the cat's card, once: ✕ puts it off for the day ----
+      await stand(ep.meet);
+      if (!(await comesClosingCards(cardUp, null, 20, where))) fail(`${where}: the cat's card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
+      await gameSeconds(1); await shot(`episode-${ep.id}-card`);
+      await tapOn('#jellyNo').catch((e) => fail(`${where}: its ✕ cannot be pressed: ${why(e)}`));
+      if (await gameUntil(cardUp, null, 3)) problem('after ✕ the card came again the same day');
+      // ---- the button takes her onto it ----
+      await stand(ep.edge);
+      if (!(await button())) fail(`${where}: no action button by the jelly at ${JSON.stringify(ep.edge)}: ${JSON.stringify(await st())}`);
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.lookLabel) problem(`the action button says "${label}", "${ep.lookLabel}" expected`);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().active, ep.i, 15))) fail(`${where}: the button did not take her onto it: ${JSON.stringify(await st())}`);
+      await gameSeconds(1.5); await shot(`episode-${ep.id}-on`);
+      const on = await g(() => ({ look: window.__game.jelly.state().camLook, boostHidden: document.getElementById('btnBoost')?.classList.contains('hidden') ?? null, jump: !document.getElementById('btnJump').classList.contains('hidden') }));
+      if (!on.look) problem('on the jelly the camera is not its own (camLook)');
+      if (on.boostHidden === false) problem('on the jelly the boost button is shown');
+      if (!on.jump) problem('on the jelly there is no jump button');
+      // ---- jumps pressed at the closing of the ring: each good one is a level higher, to the top sweet ----
+      const stars0 = await stars();
+      let cued = false;
+      await jump(); await gameSeconds(0.3);   // the first jump from standing starts the bouncing; the ring comes with the fall
+      for (let n = 0; n < 16 && !(await st()).topDone; n++) {
+        if (!(await gameUntil(() => window.__game.jelly.state().cue > 0.55, null, 12))) fail(`${where}: no ring to press at (try ${n + 1}): ${JSON.stringify(await st())}`);
+        if (!cued) { cued = true; await shot(`episode-${ep.id}-cue`); if (!(await g(() => document.getElementById('btnJump').classList.contains('jelly-cue')))) problem('the jump button does not light with the ring'); }
+        await jump();
+        await gameSeconds(0.4);
+        if ((await st()).level >= 4) await shot(`episode-${ep.id}-highest`);
+      }
+      const top = await st();
+      if (!top.topDone || top.goods < 3) fail(`${where}: the top sweet was not reached: ${JSON.stringify(top)}`);
+      await gameSeconds(0.6); await shot(`episode-${ep.id}-sweet`);
+      if ((await stars()) - stars0 !== 3) problem(`the first play of a day gave ${(await stars()) - stars0} stars, 3 expected`);
+      // ---- stepping off gives everything back, with no fine ----
+      await stand(ep.away);
+      if (!(await gameUntil((i) => !window.__game.episodes[i].state().active, ep.i, REACTS))) fail(`${where}: stepped off, the play goes on: ${JSON.stringify(await st())}`);
+      const off = await g(() => ({ look: window.__game.jelly.state().camLook, over: window.__game.jelly.state().camOver, cue: document.getElementById('btnJump').classList.contains('jelly-cue') }));
+      if (off.look || off.over || off.cue) problem(`stepped off, the camera or the cue is not given back: ${JSON.stringify(off)}`);
+      // ---- the second play of the day: for the fun of it, no stars, and the cat does not ask ----
+      const stars1 = await stars();
+      await stand(ep.edge);
+      if (!(await button())) fail(`${where}: no button for the second play`);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().active, ep.i, 15))) fail(`${where}: the second play did not begin: ${JSON.stringify(await st())}`);
+      await jump(); await gameSeconds(0.3);
+      for (let n = 0; n < 16 && !(await st()).topDone; n++) {
+        if (!(await gameUntil(() => window.__game.jelly.state().cue > 0.55, null, 12))) break;
+        await jump(); await gameSeconds(0.4);
+      }
+      if ((await stars()) !== stars1) problem(`the second play of a day changed the stars: ${stars1} -> ${await stars()}`);
+      await stand(ep.away);
+      await g(() => { window.__game.jelly.day('2026-12-08'); });
+      await stand(ep.meet);
+      if (await gameUntil(cardUp, null, 4)) problem('she has played it, and the cat asks again');
+      console.log(`episode ${ep.id}: the card once and put off, the button, ${top.bounces} jumps to the top sweet (+3 ⭐ once), the camera and the cue given back, the second play for nothing, no card after`);
+    } finally {
+      await g((w) => { const J = window.__game.jelly; J.hold(); J.day(null); J.wait(null); if (w.mark) window.__game.save.jelly = w.mark; else delete window.__game.save.jelly; }, was);
+    }
+  };
   const fenceEpisode = async (ep, where) => {
     const st = () => epState(ep.i);
     const said = async (k, n0, what) => {
@@ -1994,6 +2070,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'flight') { await calmBefore(where); await flightEpisode(ep, where); continue; }
       if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
       if (ep.kind === 'fence') { await calmBefore(where); await fenceEpisode(ep, where); continue; }
+      if (ep.kind === 'jelly') { await calmBefore(where); await jellyEpisode(ep, where); continue; }
       if (ep.kind === 'voyage') { await calmBefore(where); await voyageEpisode(ep, where); continue; }
       if (ep.kind === 'school') { await calmBefore(where); await schoolEpisode(ep, where); continue; }
       if (ep.kind === 'sprouts') { await calmBefore(where); await sproutsEpisode(ep, where); continue; }

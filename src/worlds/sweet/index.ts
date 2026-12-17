@@ -54,7 +54,7 @@ import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
 import { createSlide } from './slide-play';
-import { createJelly } from './jelly-play';
+import { createJelly, jellyEpisode } from './jelly-play';
 import { createSweetCritters } from './critters';
 import { buildSweetAir, buildSweetClouds, buildSweetGrass, buildSweetLife } from './life';
 import { SWEET_DOME_NAME, SWEET_SKY_STEPS, createSweetMagic } from './magic';
@@ -648,7 +648,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { slide: slide.debug, jelly: jelly.debug, pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { slide: slide.debug, jelly: jelly.debug, pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence), jellyEpisode(jelly)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c)
         winterCheck: { key: WINTER_KEY, resident: 'pastila', task: 'half', spots: [
           // the heaviest of the land in the plan of the seasons: the square with the fountain and the figurine in the frame
