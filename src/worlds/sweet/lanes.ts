@@ -1,5 +1,6 @@
 import { laneAlong, type LaneDef } from '../../game/star-lanes';
 import { COLLECT, DAILY_PLACES } from './collect';
+import { JELLY, JELLY_AT } from './jelly';
 import {
   CANDY_BOX, CAVE, COTTON_CLOUD, EASEL, FOUNTAIN, GUM_MACHINE, HOUSE_DOOR, MILLSTONE, MYSTERY_SPOTS, SCALES_AT, SPAWN, ZONES, pathBetween, type ZoneId,
 } from './layout';
@@ -17,6 +18,8 @@ export const AVOID: readonly { x: number; z: number; r: number }[] = [
   ...[CANDY_BOX, COTTON_CLOUD, GUM_MACHINE, HOUSE_DOOR, MILLSTONE, SCALES_AT, FOUNTAIN].map((p) => ({ x: p.x, z: p.z, r: KEEP })),
   { x: CAVE.x, z: CAVE.z, r: CAVE.r + KEEP },
   { x: EASEL.x, z: EASEL.z, r: KEEP },
+  // the jelly trampoline and the sweets over it (./jelly.ts)
+  { x: JELLY_AT.x, z: JELLY_AT.z, r: JELLY.r + KEEP },
   // the places of the residents and of the finale: every zone but the square, where she comes in
   ...(['palace', 'garden', 'town', 'market', 'mill'] as const).map((z) => ({ x: ZONES[z].x, z: ZONES[z].z, r: TALK_AT })),
 ];

@@ -39,9 +39,10 @@ export interface WorldGround {
   support?(x: number, z: number, feet: number): number | null;
   /**
    * A springy top (the forest's mushroom trampoline): landing on it from a jump or a fall she is thrown up again at this
-   * speed, m/s; null where there is none. Absent: the world has none.
+   * speed, m/s; null where there is none. Absent: the world has none. `sincePress`: s since the jump button was last
+   * pressed (the Sweet Land's jelly rewards a press just before the landing).
    */
-  bounce?(x: number, z: number): number | null;
+  bounce?(x: number, z: number, sincePress?: number): number | null;
   /**
    * Her jump's speed times this now (the Sweet Land's potion of lightness by the cake, src/worlds/sweet/potion.ts).
    * Absent: 1.

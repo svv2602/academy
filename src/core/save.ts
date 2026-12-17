@@ -355,6 +355,8 @@ export interface Save {
    * once. An optional field, no new version; what is damaged is dropped.
    */
   catRace?: CatRaceMark;
+  /** The jelly trampoline of the Sweet Land (src/worlds/sweet/jelly.ts): the same marks as the catch-up's, kept the same way. */
+  jelly?: CatRaceMark;
   /**
    * The schools of the worlds (src/game/school.ts; the customer's «школу пробуем на море» of 2026-12-11): by world id,
    * the days a lesson there was played to its end (the seals of the report card, the last SEAL_DAYS_KEPT), the lessons
@@ -980,6 +982,14 @@ function fromStored(s: Stored, d: Save): Save | null {
     const asked = day(m.asked), paid = day(m.paid);
     const kept: CatRaceMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}) };
     if (Object.keys(kept).length) out.catRace = kept; else delete out.catRace;
+  }
+  // The jelly trampoline: the same marks as the catch-up's.
+  if (s.jelly !== undefined) {
+    const m = isObject(s.jelly) ? s.jelly : {};
+    const day = (v: unknown) => (typeof v === 'string' && DAY.test(v) ? v : undefined);
+    const asked = day(m.asked), paid = day(m.paid);
+    const kept: CatRaceMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}) };
+    if (Object.keys(kept).length) out.jelly = kept; else delete out.jelly;
   }
   // The schools of the worlds: each world's mark mended - only sound days (each once, in order, the last 30) and ids
   if (s.school !== undefined) {

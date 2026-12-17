@@ -148,6 +148,8 @@ export function rearmed(d: number, again: number): boolean {
 export function createPlayer(g: Game): Player {
   const { hero, cat, cam, camera, touch, groundY, started } = g;
   let vy = 0, grounded = true, rise = 0, aloft = false;
+  /** s since the jump was last pressed (any press): a springy top may reward one pressed just before she lands (WorldGround.bounce). */
+  let sincePress = Infinity;
   // a place to sit up high (./perch.ts): she stands on one (`perch`), sits there (`sitting`), gets up (`rising` s left of
   // the clip; she stays where she is meanwhile); the camera is the sitting's while she sits
   let perch = false, sitting = false, rising = 0;
@@ -325,13 +327,14 @@ export function createPlayer(g: Game): Player {
       }
       else {
         rise = 0;
+        sincePress = input.jump ? 0 : sincePress + dt;
         if (input.jump && grounded && canMove) {
           vy = tuning.jump * (g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump');
         }
         [hp.y, vy] = jumpStep(hp.y, vy, dt);
         if (hp.y <= ground) {
           // landing on a springy top (WorldGround.bounce) from a jump or a fall throws her up again
-          const spring = vy < -BOUNCE_FROM ? g.ground.bounce?.(hp.x, hp.z) ?? null : null;
+          const spring = vy < -BOUNCE_FROM ? g.ground.bounce?.(hp.x, hp.z, sincePress) ?? null : null;
           hp.y = ground;
           if (spring) { vy = spring; grounded = false; sfx('jump'); } else { vy = 0; grounded = true; }
         }

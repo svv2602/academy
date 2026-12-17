@@ -452,6 +452,16 @@ describe('loadSave', () => {
     }
   });
 
+  it('the jelly trampoline keeps its marks through a load; what is damaged is dropped', () => {
+    const before = defaultSave(), m = { asked: '2026-12-17', paid: '2026-12-17', played: true };
+    storage.setItem(KEY, JSON.stringify({ ...before, jelly: m }));
+    expect(loadSave().jelly).toEqual(m);
+    for (const bad of ['x', { asked: 'soon', paid: 3, played: 'yes' }]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, jelly: bad }));
+      expect(loadSave(), JSON.stringify(bad)).not.toHaveProperty('jelly');
+    }
+  });
+
   it('the schools of the worlds (src/game/school.ts) are an optional field: absent in an old save, kept through a load and a store, a damaged mark mended', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

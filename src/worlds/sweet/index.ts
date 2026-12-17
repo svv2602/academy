@@ -54,6 +54,7 @@ import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
 import { createSlide } from './slide-play';
+import { createJelly } from './jelly-play';
 import { createSweetCritters } from './critters';
 import { buildSweetAir, buildSweetClouds, buildSweetGrass, buildSweetLife } from './life';
 import { SWEET_DOME_NAME, SWEET_SKY_STEPS, createSweetMagic } from './magic';
@@ -379,6 +380,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const pastila = FRIENDS.find((c) => c.id === 'pastila')!;
   // the glaze slide: the first green add/sub star of the day is answered by sliding to an arch (./slide.ts)
   const slide = createSlide({ g, ws }, scope);
+  // the jelly trampoline: she jumps on it, a jump pressed near the touch throws her higher (./jelly.ts)
+  const jelly = createJelly(g, scope);
   slideNow = slide; scope.own(() => { if (slideNow === slide) slideNow = null; });
   const figurine = createFigurePlay({ g, ws, due: () => (ws.quests.pastila ?? 0) >= pastila.steps.length,
     cheer: () => { const a = npc('pastila').actor; if (a.has('Cheer') && a.has('Idle')) a.once('Cheer', 'Idle'); } }, scope);
@@ -546,6 +549,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         // «Подай знак!» of hide-and-seek before them all - anywhere in the town while Imbir hides, any other button wins;
         // then the button of Imbir's sign - the door's ruby and room win where their reach meets it
         hide.spot,
+        jelly.spot,
         // «🔍 Роздивитися планки» and «✅ Готово» before his fence (./fence-play.ts)
         ...fence.spots,
         sign.spot,
@@ -594,6 +598,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         fence.update(dt, time);
         figurine.update(dt, canMove);
         slide.update(dt);
+        jelly.update(dt, time, canMove);
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
         if (ws.flags.ruby_house === true && ws.flags[INVITED] !== true && canMove && !speaking()
           && Math.hypot(hp.x - HOUSE_DOOR.x, hp.z - HOUSE_DOOR.z) < 4) { ws.flags[INVITED] = true; g.persist(); void g.speech.line('imbir_room', 'hint', 5000, imbir.emoji); }
@@ -643,7 +648,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { slide: slide.debug, pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { slide: slide.debug, jelly: jelly.debug, pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c)
         winterCheck: { key: WINTER_KEY, resident: 'pastila', task: 'half', spots: [
           // the heaviest of the land in the plan of the seasons: the square with the fountain and the figurine in the frame

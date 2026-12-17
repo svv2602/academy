@@ -179,8 +179,21 @@ export function printAt(x: number, z: number): PrintGround | null {
   return r < RIVER_HALF + 0.4 ? 'mud' : 'sand';
 }
 
+/**
+ * The jelly trampoline's own top and bounce (./jelly-play.ts sets them while the world is played and takes them back as
+ * it is left): the sloping top she walks up onto, and what a landing on it throws her up at.
+ */
+export const jellyGround: { support?: (x: number, z: number, feet: number) => number | null; bounce?: (x: number, z: number, sincePress: number) => number | null } = {};
+
+/** The height of the highest top under (x, z): the rectangles and rounds of `tops` and the jelly's. */
+function supportAny(x: number, z: number, feet: number): number | null {
+  const a = support(x, z, feet), b = jellyGround.support?.(x, z, feet) ?? null;
+  return a === null ? b : b === null ? a : Math.max(a, b);
+}
+
 export const ground: WorldGround = {
-  height, resolve, raycast, support, print: printAt,
+  height, resolve, raycast, support: supportAny, print: printAt,
+  bounce: (x, z, sincePress = Infinity) => jellyGround.bounce?.(x, z, sincePress) ?? null,
   jumpScale: () => jump.scale,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
 };

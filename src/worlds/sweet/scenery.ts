@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
 import { BRIDGE, CAKE, CAROUSEL, HALF, HOUSE, LANDMARKS, MILL, MYSTERY_ROCK, MYSTERY_ROCKS, ROUTE, SCALE, TREE_ARCH, ZONES, type Place } from './layout';
 import { inSlide } from './slide';
+import { inJelly } from './jelly';
 import { MOUND_WALL } from './hiding';
 import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type Part } from './landmarks';
 import { colliders, height, lineDist, pathDist, riverColliders, riverDist } from './terrain';
@@ -73,7 +74,7 @@ export function placeSweets(seed = 23): { lollipops: Put[]; candies: Put[]; hill
     hills.push({ x: Math.cos(b) * (HALF + 9 + rnd() * 3), z: Math.sin(b) * (HALF + 9 + rnd() * 3), s: 1.4 + rnd() * 0.6, rot: rnd() * 6.28 });
   }
   // the glaze slide's meadow stays open (./slide.ts): taken out after the placing, so that the other sweets stand as they stood
-  return { lollipops: lollipops.filter((t) => !inSlide(t.x, t.z, 5)), candies: candies.filter((t) => !inSlide(t.x, t.z, 5)), hills, rim };
+  return { lollipops: lollipops.filter((t) => !inSlide(t.x, t.z, 5) && !inJelly(t.x, t.z, 3)), candies: candies.filter((t) => !inSlide(t.x, t.z, 5) && !inJelly(t.x, t.z, 3)), hills, rim };
 }
 
 /** The houses of the gingerbread town round its square, in the quarters the ways leave free (m from the town's middle): off the ways, Imbir's house, the tower and the lines of sight. Their roofs are the gingerbread birds' (./creatures.ts). */
