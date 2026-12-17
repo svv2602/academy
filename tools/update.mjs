@@ -46,6 +46,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
+import { SLOW_PRESS_MS, pressWith } from './press.mjs';
 import { ART_BANK, CLIP_BANKS, artRevisions, clipRevisions } from './clip-revisions.mjs';
 import { failedRequest } from './cancelled.mjs';
 import { OUT_OF_ORDER, PROLOGUE_WORLD, PROLOGUE_ID } from './e2e-saves.mjs';
@@ -59,6 +60,10 @@ if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
 const slow = Number(process.env.E2E_SLOW || 1);
 if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}"`);
 const T = (ms) => Math.round(ms * slow);
+// Every press of this step is a real click with the limit of a task's cross (tools/press.mjs): the step plays with a second
+// build downloading beside the page, on a runner with a frame in 1-3 s (the publication 49992791341: the book button, 30 s).
+const pressOn = pressWith(T);
+const press = (page, sel) => pressOn(page, sel, { limit: SLOW_PRESS_MS });
 const MARK = 'e2e-build';
 // The character whose first task is a panel task: __game.cheat() solves it. Its chain then goes on to its part hidden in
 // the world (item 1 of 2026-12-11: one own task a resident), so the next task is another's first: NEXT_TO's own tale.
@@ -259,7 +264,7 @@ try {
   await page.waitForFunction(() => !!window.__game, null, { timeout: T(30000) }); /* clock: page-load */
   await page.evaluate(() => __game.ach.hold());
   await prologueSeen(page);
-  await page.click('#play');
+  await press(page, '#play');
   // A new save's introduction (WORLD-13, played through in the walkthrough's piece world1) comes first: skipped here.
   // After the prologue it waits for the heroine at the Crystal (src/game/intro-wait.ts): its time is over at once here.
   await page.waitForFunction(() => !!window.__game && (__game.intro?.waiting === true || !!__game.story?.active || !document.querySelector('#bubble').classList.contains('hidden')), null, { timeout: T(30000) }); /* clock: page-load */
@@ -335,7 +340,7 @@ try {
   await gameFor((sel) => !!document.querySelector(sel), next, 60).catch(async () => {
     throw new Error(`the task of "${NEXT_TO}" did not open in 60 s of game time (now ${JSON.stringify(await state())}; the voice: ${JSON.stringify(await page.evaluate(() => __game.voiceNow))})`);
   });
-  await page.locator(next).click({ timeout: T(30000) }); /* clock: input-event */
+  await press(page, next);
   await gameFor(() => !__game.busy, null, 60).catch(async () => {
     throw new Error(`the game stayed busy after the next task was closed (${JSON.stringify(await state())})`);
   });
@@ -365,8 +370,8 @@ try {
   // ---- 4. the parents' section of the played page: the new version comes after a restart ----
   step = '4. the parents\' section says ready';
   {
-    await page.click('#btnBook');
-    await page.click('#btnParents');
+    await press(page, '#btnBook');
+    await press(page, '#btnParents');
     const q = await page.textContent('#gateQ');
     const m = /(\d+) × (\d+)/.exec(q ?? '');
     if (!m) throw new Error(`the gate of the parents' section: no multiplication in "${q}"`);
@@ -475,20 +480,20 @@ try {
       .catch(async () => fail(`the button of the update: ${what} - the view says ${JSON.stringify(await say())}`));
     await blank.evaluate(() => __game.ach.hold());
     await prologueSeen(blank);
-    await blank.click('#play');
+    await press(blank, '#play');
     await blank.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
     if (await blank.evaluate(() => !!__game.story?.active)) await blank.evaluate(() => __game.story.skip());
     if (await blank.evaluate(() => !!__game.flyoverPlayer?.active)) await blank.evaluate(() => __game.flyoverPlayer.skip());
     await playedFor(() => !__game.busy, null, 60).catch(() => fail('build C: the game stayed busy after "Play"'));
-    await blank.click('#btnBook');
-    await blank.click('#btnParents');
+    await press(blank, '#btnBook');
+    await press(blank, '#btnParents');
     const q = await blank.textContent('#gateQ'), m = /(\d+) × (\d+)/.exec(q ?? '');
     if (!m) throw new Error(`the gate of the parents' section: no multiplication in "${q}"`);
     await blank.type('#gateA', String(Number(m[1]) * Number(m[2])));
     await blank.locator('#pUpd').waitFor({ state: 'visible', timeout: T(10000) }) /* clock: input-event */
       .catch(() => { throw new Error('the parents\' section has no button of the update'); });
     if (await blank.evaluate(() => document.querySelector('#pUpd').dataset.due) !== '0') fail('the button of the update is marked with nothing new published');
-    await blank.click('#pUpd');
+    await press(blank, '#pUpd');
     // (a) nothing new: the view asked the site as it opened
     await until('the view did not say what its own asking gave', () => document.querySelector('#pUpdSay')?.dataset.result === 'latest' && document.querySelector('#pUpdSay').dataset.checking === '0');
     let v = await say();
@@ -497,7 +502,7 @@ try {
     // (b) no network: said, nobody asked
     cut.was = true;
     await ctx.setOffline(true);
-    await blank.click('#pUpdDo');
+    await press(blank, '#pUpdDo');
     await until('"check" without network did not say so', () => document.querySelector('#pUpdSay')?.dataset.result === 'offline');
     v = await say();
     if (!v.text.includes('немає мережі')) fail(`without network the view says "${v.text}"`);
@@ -509,14 +514,14 @@ try {
     serving = copyD;
     await resetNavs(blank, logB);
     const changes = await blank.evaluate(() => window.__controllerChanges);
-    await blank.click('#pUpdDo');
+    await press(blank, '#pUpdDo');
     await until('"check" did not find build D ready to be switched on', () => document.querySelector('#pUpdDo')?.dataset.action === 'apply' && document.querySelector('#pUpdSay').dataset.state === 'ready');
     v = await say();
     if (!v.text.includes('нова версія готова') || !v.label.includes('Оновити зараз') || v.disabled) fail(`build D waits: the view says "${v.text}", the button "${v.label}"${v.disabled ? ' (disabled)' : ''}`);
     if (await mark(blank) !== 'C' || (await navs(blank, logB, 'build D waits')) || (await blank.evaluate(() => window.__controllerChanges)) !== changes) fail('build D was switched on before "update now" was pressed');
     const starsC = await blank.evaluate(() => __game.save.stars);
     // (d) "update now": one reload into build D, the same stars
-    await blank.click('#pUpdDo');
+    await press(blank, '#pUpdDo');
     await blank.waitForFunction((n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') === 'D', MARK, { timeout: T(60000) }) /* clock: page-load */
       .catch(() => {});
     await blank.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }) /* clock: page-load */
@@ -572,7 +577,7 @@ try {
     await resetNavs(blank, logB);
     await blank.evaluate(() => { __game.ach.hold(); __game.brk.hold(); });
     await prologueSeen(blank);
-    await blank.click('#play');
+    await press(blank, '#play');
     await blank.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
     if (await blank.evaluate(() => !!__game.story?.active)) await blank.evaluate(() => __game.story.skip());
     if (await blank.evaluate(() => !!__game.flyoverPlayer?.active)) await blank.evaluate(() => __game.flyoverPlayer.skip());
@@ -592,7 +597,7 @@ try {
     b = await came('31 minutes with a task open');
     if (b?.did !== 'busy') lost(`back after 31 minutes with a task on screen: the return is ${JSON.stringify(b)}, not "busy"`);
     await still('a task on screen');
-    await blank.locator('#task:not(.hidden):not(.won) #taskClose').click({ timeout: T(30000) }); /* clock: input-event */
+    await press(blank, '#task:not(.hidden):not(.won) #taskClose');
     await playedFor(() => !__game.busy, null, 60).catch(() => lost('the game stayed busy after the task was closed'));
     // (c) 31 minutes, a second page of the game open: nothing is taken from under it
     {
@@ -643,7 +648,7 @@ try {
     // "Play": she stands where she stood
     await blank.evaluate(() => { __game.ach.hold(); __game.brk.hold(); });
     await prologueSeen(blank);
-    await blank.click('#play');
+    await press(blank, '#play');
     await blank.waitForFunction(() => document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
     const stands = await blank.evaluate(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
     if (!(Math.hypot(stands[0] - leftAt[0], stands[1] - leftAt[1]) < 0.5)) lost(`build E: after "Play" she stands at ${JSON.stringify(stands)}, not where she stood (${JSON.stringify(leftAt)})`);

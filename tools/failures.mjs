@@ -27,6 +27,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { SLOW_PRESS_MS, pressWith } from './press.mjs';
 import { VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
 import { textOverButtons } from './layout-text.mjs';
 import { startSave } from './e2e-saves.mjs';
@@ -42,6 +43,9 @@ if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
 const slow = Number(process.env.E2E_SLOW || 1);
 if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}"`);
 const T = (ms) => Math.round(ms * slow);
+// real clicks with the limit of a task's cross and the words of a failure (tools/press.mjs)
+const pressOn = pressWith(T);
+const press = (page, sel) => pressOn(page, sel, { limit: SLOW_PRESS_MS });
 const SIZES = VIEWPORTS;
 const MIN_BUTTON = 44;
 // The model that is blocked: a quest character of the first world, loaded at its start like every model of it.
@@ -227,7 +231,7 @@ async function blockedModel(target = BLOCKED, full = true) {
     log.length = 0;
 
     await page.unroute(blocked, block);
-    if (await visible(page, '#retry')) await page.locator('#retry').click();
+    if (await visible(page, '#retry')) await press(page, '#retry');
     try { await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }); } catch { /* reported below */ } /* clock: page-load */
     if (!(await visible(page, '#play'))) fail(`${what}: after the block was lifted and "try again" was pressed, the game did not start ("Play" is not shown)`);
     else {
@@ -270,7 +274,7 @@ async function blockedPack() {
     await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }); /* clock: page-load */
     // the scenes of the achievements are held (the walkthrough's lever): this is about the tasks
     await page.evaluate(() => window.__game.ach.hold());
-    await page.locator('#play').click();
+    await press(page, '#play');
     const until = (fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: T(ms) }).then(() => true, () => false); /* clock: page-load */
     if (!(await until(() => window.__game.pack.state() === 'absent' && !window.__game.busy))) {
       fail(`${what}: after "Play" the pack is "${await page.evaluate(() => window.__game.pack.state())}" and the game is ${await page.evaluate(() => (window.__game.busy ? 'busy' : 'free'))}, expected "absent" and a game to play`);
@@ -354,7 +358,7 @@ async function blockedCode() {
       await page.waitForTimeout(T(1500)); /* clock: quiet-window */
       if (navs !== 2) fail(`${what} for good: the page went on reloading (${navs} navigations)`);
       await page.unroute(entry, block);
-      await page.locator('#retry').click();
+      await press(page, '#retry');
       const back = await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }).then(() => true, () => false); /* clock: page-load */
       if (!back) fail(`${what}: the block lifted, "try again" did not bring "Play"`);
       console.log(`[failures] ${what} for good: the message after ${before - 1} reload(s) by itself; "try again" with the block lifted - "Play" ${back ? 'shown' : 'NOT shown'}`);
