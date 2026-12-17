@@ -1292,15 +1292,6 @@ export async function playWorld(h, o = {}) {
     console.log(`episode ${ep.id}: open at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, seen at ${on.x}, ${on.y}; «${ep.showLabel}» - "${ep.lines.show}", the mark "${marked?.v}", the sail spread; closed as she walked away, open again with no button in the visit`);
   };
   /**
-   * An episode "fence" (Imbir and the case of the bitten fence, the Sweet Land, 2026-12-07; src/worlds/sweet/fence-play.ts):
-   * at `meet` the action button `lookLabel` - his ask (`lines.ask`), the three bitten planks float out (`lines.try`); real
-   * taps: the one bitten for beauty and one of the pair - they do not fit, back in their places; walked `away` - it starts
-   * over (no mark). Again: the pair - the round window, Zheleyka's nose (`lines.nose`), his owning up (`lines.own`), the
-   * icing gone; `lines.windows`, two planks of the fence tapped - their windows; `doneLabel` - his cookie through a window
-   * (`lines.cookie`), the mark (the planks' numbers), the controls hers. state() -> { due, phase, picked, joined, mark,
-   * windows, said, busy, icing, nose, floats, planks }. After the reload (step 6b): the windows kept, not due.
-   */
-  /**
    * An episode of the kind "jelly" (the Sweet Land's trampoline, the customer's word of 2026-12-17): `meet` - where the cat's
    * card comes, `edge` - by its button, `away` - off the play, `lookLabel` - the button's words; state() -> { active, level,
    * topLevel, bounces, goods, tops, topDone, open, cue, held, mark }. The pass: the card comes once and ✕ puts it off for the
@@ -1376,6 +1367,15 @@ export async function playWorld(h, o = {}) {
       await g((w) => { const J = window.__game.jelly; J.hold(); J.day(null); J.wait(null); if (w.mark) window.__game.save.jelly = w.mark; else delete window.__game.save.jelly; }, was);
     }
   };
+  /**
+   * An episode "fence" (Imbir and the case of the bitten fence, the Sweet Land, 2026-12-07; src/worlds/sweet/fence-play.ts):
+   * at `meet` the action button `lookLabel` - his ask (`lines.ask`), the three bitten planks float out (`lines.try`); real
+   * taps: the one bitten for beauty and one of the pair - they do not fit, back in their places; walked `away` - it starts
+   * over (no mark). Again: the pair - the round window, Zheleyka's nose (`lines.nose`), his owning up (`lines.own`), the
+   * icing gone; `lines.windows`, two planks of the fence tapped - their windows; `doneLabel` - his cookie through a window
+   * (`lines.cookie`), the mark (the planks' numbers), the controls hers. state() -> { due, phase, picked, joined, mark,
+   * windows, said, busy, icing, nose, floats, planks }. After the reload (step 6b): the windows kept, not due.
+   */
   const fenceEpisode = async (ep, where) => {
     const st = () => epState(ep.i);
     const said = async (k, n0, what) => {
