@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LANES_MIN_AVAILABLE, LANE_MEMORY, availableMemory, gameWaits, lanesFor } from './game-wait.mjs';
+import { LANES_MIN_AVAILABLE, LANE_MEMORY, availableMemory, gameWaits, lanesFor, limitOf } from './game-wait.mjs';
 
 /** A page stand-in: its scripts run here, against a made-up __game whose time the test moves (or holds). */
 function fakePage({ frames = true } = {}) {
@@ -11,7 +11,9 @@ function fakePage({ frames = true } = {}) {
   return {
     evaluate: async (fn, arg) => fn(arg),
     // `frames: false` - a page that draws no frames: a wait polled by frames is never read (only one by the clock is)
-    waitForFunction: (expr, _arg, { timeout, polling }) => new Promise((resolve, reject) => {
+    limits: [],
+    waitForFunction(expr, _arg, { timeout, polling }) { this.limits.push(timeout); return this.watch(expr, timeout, polling); },
+    watch: (expr, timeout, polling) => new Promise((resolve, reject) => {
       if (!frames && polling === undefined) { setTimeout(() => reject(new Error('the wall-clock ceiling')), timeout); return; }
       const t0 = Date.now();
       const tick = () => {
@@ -61,6 +63,27 @@ describe('waits by the game\'s clock (tools/game-wait.mjs)', () => {
     const t0 = Date.now();
     try { await expect(gameUntil(() => __game.busy, null, 5)).rejects.toThrow(/the game stands still.*the last frame read/); } finally { clearInterval(timer); }
     expect(Date.now() - t0).toBeLessThan(2500);
+  });
+
+  it('the ceiling names what was waited for and how far the game got (CI 49930868537: only "Timeout 600000ms exceeded")', async () => {
+    const page = fakePage();
+    const { gameUntil } = gameWaits(page, { ceiling: 300, stall: 250 });
+    const timer = setInterval(() => { __game.time += 0.001; }, 2);   // moves, far too slowly for 5 s of game time
+    try {
+      await expect(gameUntil(() => __game.busy, null, 5)).rejects.toThrow(/a wait of 5 s of game time ended at the ceiling.*s of game time passed over \d+ frames.*the condition: \(\) => __game\.busy/);
+    } finally { clearInterval(timer); }
+  });
+
+  it('a long wait is given more of the clock, a tenth of the ceiling for each second, twice the ceiling at most', async () => {
+    expect(limitOf(600000, 3)).toBe(600000);
+    expect(limitOf(600000, 20)).toBe(1200000);
+    expect(limitOf(600000, 60)).toBe(1200000);
+    expect(limitOf(600000, 8)).toBe(600000);
+    const page = fakePage();
+    const { gameUntil } = gameWaits(page, { ceiling: 1000, stall: 900 });
+    const timer = setInterval(() => { __game.time += 0.05; __game.busy = true; }, 2);
+    try { await gameUntil(() => __game.busy, null, 15); } finally { clearInterval(timer); }
+    expect(page.limits).toEqual([1500, 1500]);
   });
 
   it('a page that draws: the watch by the clock does not cut a long wait short', async () => {

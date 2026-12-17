@@ -21,6 +21,16 @@ import { freemem, loadavg, totalmem } from 'node:os';
 /** Wall-clock ms with no step of the game's time that count as a game standing still (the slowest runner: a frame in 2-3 s). */
 export const STALL_MS = 60000;
 
+/**
+ * The wall-clock ms one wait may take at most: `ceiling` for a game that keeps moving yet never comes to the condition,
+ * more for a long wait - a frame counts 0.05 s of game time at most, so a slow runner (a frame in 2 s) takes 40 s of the
+ * clock for each second of game time, and 20 s of game time (a card held for the window of an offer) took 790 s against a
+ * ceiling of 600 (CI 49930868537, day-problem, 2026-12-17). A tenth of the ceiling for each second asked, twice the ceiling
+ * at most: the wait still ends with its message before the limit of the whole walkthrough, and a game that stands still
+ * is cut at `stall` whatever this is.
+ */
+export const limitOf = (ceiling, seconds) => Math.min(2 * ceiling, Math.max(ceiling, (seconds * ceiling) / 10));
+
 /** The waits of one page. `ceiling`: wall-clock ms for a game that keeps moving yet never comes to the condition. */
 export function gameWaits(page, { ceiling = 600000, stall = STALL_MS } = {}) {
   let n = 0;
@@ -29,6 +39,7 @@ export function gameWaits(page, { ceiling = 600000, stall = STALL_MS } = {}) {
     const id = `__gw${++n}`;
     const t0 = await page.evaluate((id) => { window[id] = { t: __game.time, at: performance.now() }; return __game.time; }, id);
     const key = JSON.stringify(id);
+    const limit = limitOf(ceiling, seconds);
     // The condition is read on every frame (polling by frames: a state that lasts one frame is seen). A page that draws
     // no frames at all would never read it, nor see the game stand still - and the walkthrough hung to the ceiling, its
     // cause lost (2026-12-04, the part "episodes" killed after 600 s twice). So a second watch, by the clock once a
@@ -38,20 +49,35 @@ export function gameWaits(page, { ceiling = 600000, stall = STALL_MS } = {}) {
       if (!w) return 'gone';
       const now = __game.time;
       w.frame = performance.now();
+      w.n = (w.n ?? 0) + 1;
       if (now !== w.t) { w.t = now; w.at = performance.now(); }
       if ((${pred})(${JSON.stringify(arg)})) return 'yes';
       if (now - ${t0} > ${seconds}) return 'no';
       if (performance.now() - w.at > ${stall}) return 'stall';
       return false;
-    })()`, null, { timeout: ceiling }).then((h) => h.jsonValue()); /* clock: ceiling */
+    })()`, null, { timeout: limit }).then((h) => h.jsonValue()); /* clock: ceiling */
     const byClock = page.waitForFunction(`(() => {
       const w = window[${key}];
       if (!w) return 'gone';
       return performance.now() - Math.max(w.at, w.frame ?? w.at) > ${stall} ? 'stall' : false;
-    })()`, null, { timeout: ceiling, polling: 1000 }).then((h) => h.jsonValue()); /* clock: ceiling */
+    })()`, null, { timeout: limit, polling: 1000 }).then((h) => h.jsonValue()); /* clock: ceiling */
     // the one that loses ends as the record goes ('gone'), or at the ceiling - never an unhandled rejection
     byFrames.catch(() => {}); byClock.catch(() => {});
-    const how = await Promise.race([byFrames, byClock.then((v) => (v === 'gone' ? new Promise(() => {}) : v))]);
+    let how;
+    try {
+      how = await Promise.race([byFrames, byClock.then((v) => (v === 'gone' ? new Promise(() => {}) : v))]);
+    } catch (e) {
+      // the ceiling: say what was waited for and how far the game got - the words of Playwright say only "Timeout exceeded"
+      const at = await page.evaluate((id) => { const w = window[id]; return w ? { time: __game.time, frames: w.n ?? 0 } : null; }, id).catch(() => null);
+      const moved = at ? at.time - t0 : null;
+      const msg = `a wait of ${seconds} s of game time ended at the ceiling of ${Math.round(limit / 1000)} s of the clock: `
+        + (at ? `${moved.toFixed(1)} s of game time passed over ${at.frames} frames (${at.frames ? Math.round(limit / at.frames) : '?'} ms of the clock a frame; the game steps 0.05 s a frame at most), `
+          : 'the page did not answer, ')
+        + `the condition: ${String(pred).replace(/\s+/g, ' ').slice(0, 160)} (${String(e?.message ?? e).split('\n')[0]})`;
+      page.evaluate((id) => { delete window[id]; }, id).catch(() => {});
+      console.log(msg);   // in the log even where the caller's .catch() gives its own message
+      throw new Error(msg);
+    }
     const frames = await page.evaluate((id) => { const w = window[id]; delete window[id]; return w ? Math.round(performance.now() - (w.frame ?? w.at)) : null; }, id).catch(() => null);
     if (how === 'stall') {
       const st = await page.evaluate(() => ({ time: __game.time, paused: !!__game.paused, still: !!__game.isStill, busy: __game.busy, hidden: document.hidden,
