@@ -120,6 +120,12 @@ export interface Game extends GameWorld {
    */
   camPitchMin: number | null;
   /**
+   * A play that wants the camera low and to the side (the Sweet Land's jelly trampoline: the height of her jump must
+   * read): the camera looks at `y` (m, the world's height) over her, from `pitch` rad over the horizon; the world clears
+   * it when the play ends. Null: the camera behind her as always.
+   */
+  camLook: { pitch: number; y: number } | null;
+  /**
    * The frame of a task played in the world (src/game/worldtasks/core.ts `taskFrame`): the camera looks at `target` from
    * `yaw`, `pitch` and `dist`, gliding there by the game's clock and back once it is null. `catAt`: where the cat sits
    * meanwhile (beside the heroine, off the task).
@@ -340,7 +346,7 @@ export function createGame(o: {
     get easel() { return easel!; },
     get collect() { return collect!; },
     plan: createPlanner(save),
-    busy: false, paused: false, still: false, camSnap: false, frameStep: null, dark: false, auto: null, camOverride: null, camPitchMin: null, camTask: null, finale: 0, failNext: false,
+    busy: false, paused: false, still: false, camSnap: false, frameStep: null, dark: false, auto: null, camOverride: null, camPitchMin: null, camLook: null, camTask: null, finale: 0, failNext: false,
     // the world's part (GameWorld): everything `worldPart` made, the way `enter` swaps it
     ...part, groundY, get visit() { return visit; },
     started: () => el.start.classList.contains('hidden'),

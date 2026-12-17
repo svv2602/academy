@@ -99,6 +99,8 @@ body.touring #bubble p { font-size: clamp(14px, min(2.2vw, 4.4vh), 20px); }
 .round:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(120,80,160,.25); }
 #btnJump { right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); width: 84px; height: 84px; font-size: 34px; color: #6b8fe0; }
 body:not(.touch) #btnJump { display: none !important; }
+/* the jelly trampoline (src/worlds/sweet/jelly-play.ts): the jump button lights up with the ring on the jelly - press now */
+#btnJump.jelly-cue { background: #b8ffe0; box-shadow: 0 0 0 7px rgba(95, 240, 176, 0.6), 0 0 24px #5ff0b0; transform: scale(1.18); }
 /* the button down: over the jump, in the air and high in the water only (src/game/player.ts); C or Ctrl on a computer */
 /* (52 px: under the debug ⚙ at the middle of the right edge in a 384 px high window) */
 #btnDown { right: max(38px, calc(env(safe-area-inset-right) + 16px)); bottom: max(116px, calc(env(safe-area-inset-bottom) + 90px)); width: 52px; height: 52px;

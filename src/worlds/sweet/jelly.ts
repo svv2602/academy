@@ -15,11 +15,11 @@ export const JELLY_AT = { x: 58.5, z: -9.5 } as const;
 /** m: the jelly's radius at the ground and the width of its sloping rim; m: its height in the middle over its lowest ground. */
 export const JELLY = { r: 3.6, rim: 1.3, rise: 0.5 } as const;
 
-/** m up from the jelly's top to the middle of each sweet, in the order of the levels that reach it; the sweet's side-step from the middle (m, rad). */
+/** m up from the jelly's top to the middle of each sweet, in the order of the levels that reach it; the sweet's side-step from the middle (m, rad), its colour and its size (the highest is the biggest). */
 export const SWEETS = [
-  { h: 3.45, off: 1.0, turn: 0.4, tint: '#ff7ab8' },
-  { h: 4.3, off: 1.1, turn: 2.5, tint: '#6fe0a8' },
-  { h: 5.4, off: 0.9, turn: 4.6, tint: '#ffd84d' },
+  { h: 3.45, off: 1.0, turn: 0.4, tint: '#ff4fa3', size: 1.6 },
+  { h: 4.3, off: 1.1, turn: 2.5, tint: '#16d68a', size: 1.8 },
+  { h: 5.4, off: 0.9, turn: 4.6, tint: '#ffb400', size: 2.2 },
 ] as const;
 /** m: a sweet is touched this near across (a little more than a find's: she steers in the air). */
 export const SWEET_R = 1.3;

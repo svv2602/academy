@@ -16,6 +16,7 @@ import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
 import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
+import { el } from '../../ui/ui';
 import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../../ui/choice-card';
 import { t } from '../../ui/strings';
 import { JELLY, JELLY_AT, LEVEL_SPEED, PRESS_WINDOW, SWEETS, SWEET_R, SWEET_SLACK, TOP_LEVEL, jellyAsks, jellyReward, jellyState, landed, profile, timeToTouch } from './jelly';
@@ -26,8 +27,11 @@ export const ASK_WAIT_S = 6, ASK_NEAR = 24;
 const CARD = { id: 'jellyCard', who: '🐱', cls: 'jelly-card', closeId: 'jellyNo' } as const;
 /** m: the jelly and its sweets are drawn this near. */
 const SHOW = 45;
-/** The camera of a play: far and steep enough to see the highest sweet over her head (m, rad). */
-const CAM = { dist: 15, pitch: 0.42 } as const;
+/**
+ * The camera of a play: close, nearly from the side, so that the height of a jump reads against the sky; it looks at a
+ * point `mid` m over the jelly and climbs after her `follow` of her height over it, the jelly staying in sight below.
+ */
+const CAM = { dist: 9, pitch: 0.16, mid: 2.9, follow: 0.5 } as const;
 const PINK = new THREE.Color('#ff5f9e'), MINT = new THREE.Color('#5ff0b0');
 
 type SayKey = 'sweet_jelly_ask' | 'sweet_jelly_how' | 'sweet_jelly_high' | 'sweet_jelly_top' | 'sweet_jelly_end';
@@ -68,31 +72,38 @@ export function createJelly(g: Game, scope: WorldScope) {
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.name = 'jelly-ring';
   ring.position.set(C.x, top + 0.06, C.z);
+  const shadowMat = new THREE.MeshBasicMaterial({ color: '#5a0f33', transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const shadowGeo = new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2);
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+  shadow.name = 'jelly-shadow';
   const sweetGeo = sweetGeometry();
   const sweets = SWEETS.map((s, i) => {
-    const mat = new THREE.MeshStandardMaterial({ color: s.tint, roughness: 0.35, emissive: s.tint, emissiveIntensity: 0.25 });
+    const mat = new THREE.MeshStandardMaterial({ color: s.tint, roughness: 0.35, emissive: s.tint, emissiveIntensity: 0.55 });
     const mesh = new THREE.Mesh(sweetGeo, mat);
     mesh.name = `jelly-sweet-${i}`;
     const x = C.x + Math.cos(s.turn) * s.off, z = C.z + Math.sin(s.turn) * s.off, y = top + s.h;
     mesh.position.set(x, y, z);
-    return { mesh, mat, x, y, z, glow: 0, cool: 0 };
+    return { mesh, mat, x, y, z, glow: 0, cool: 0, size: s.size };
   });
   jelly.visible = ring.visible = false;
   sweets.forEach((s) => (s.mesh.visible = false));
-  g.scene.add(jelly, ring, ...sweets.map((s) => s.mesh));
+  g.scene.add(jelly, ring, shadow, ...sweets.map((s) => s.mesh));
   jellyState.held = g.debug;
 
   // the play: the level of the bounce (0 - not playing), what she touched, what the cat has said of it
   let level = 0, active = false, wobble = 0, cue = 0, topDone = false, highSaid = false, howSaid = false, plays = 0, tops = 0, bounces = 0, goods = 0, lastGood = false;
   let prevY = 0, vy = 0, open = false, calm = 0, actionsAt = '';
-  let camMine = false;
+  let camMine = false, lookY = top + CAM.mid;
   const say = (key: SayKey) => { void g.speech.line(key, 'hint', 2500); };
   const today = () => jellyState.day ?? dayKey(new Date());
   const helped = () => Object.values(g.ws.quests).some((n) => (n ?? 0) > 0);
 
   const camera = (on: boolean) => {
-    if (on) { camMine = true; g.camOverride = Math.max(CAM.dist, camDistance(g.camera.aspect)); g.camPitchMin = CAM.pitch; }
-    else if (camMine) { camMine = false; g.camOverride = null; g.camPitchMin = null; }
+    if (on) {
+      if (!camMine) lookY = top + CAM.mid;
+      camMine = true; g.camOverride = Math.max(CAM.dist, camDistance(g.camera.aspect) * 0.8);
+      g.camLook = { pitch: CAM.pitch, y: lookY };
+    } else if (camMine) { camMine = false; g.camOverride = null; g.camLook = null; }
   };
 
   jellyGround.support = (x, z, feet) => {
@@ -112,8 +123,8 @@ export function createJelly(g: Game, scope: WorldScope) {
   scope.own(() => {
     active = false; camera(false);
     delete jellyGround.support; delete jellyGround.bounce;
-    g.scene.remove(jelly, ring, ...sweets.map((s) => s.mesh));
-    jellyGeo.dispose(); jellyMat.dispose(); ringGeo.dispose(); ringMat.dispose(); sweetGeo.dispose(); sweets.forEach((s) => s.mat.dispose());
+    g.scene.remove(jelly, ring, shadow, ...sweets.map((s) => s.mesh)); el.btnJump.classList.remove('jelly-cue');
+    jellyGeo.dispose(); jellyMat.dispose(); ringGeo.dispose(); ringMat.dispose(); shadowGeo.dispose(); shadowMat.dispose(); sweetGeo.dispose(); sweets.forEach((s) => s.mat.dispose());
   });
 
   const begin = () => {
@@ -149,7 +160,12 @@ export function createJelly(g: Game, scope: WorldScope) {
       if (i >= 0) goOn();
     });
   };
-  const goOn = () => { if (!g.busy) g.auto = { x: C.x, z: C.z, stuck: 0, last: Infinity }; };
+  const goOn = () => {
+    if (g.busy) return;
+    // the rule is told on the way, before the first jump: the banner is gone by the time she jumps
+    if (!howSaid && !g.save.jelly?.played) { howSaid = true; say('sweet_jelly_how'); }
+    g.auto = { x: C.x, z: C.z, stuck: 0, last: Infinity };
+  };
 
   const spot: Spot = { pos: new THREE.Vector3(C.x, base, C.z), r: JELLY.r + 1.2, label: 'sweet_jelly_button', on: () => !active && !g.busy, run: goOn };
 
@@ -166,6 +182,7 @@ export function createJelly(g: Game, scope: WorldScope) {
       const onJelly = dist < JELLY.r + 0.2 && hp.y >= base + profile(Math.min(dist, JELLY.r)) - 0.3;
       if (onJelly && !active && canMove) begin();
       else if (active && (dist > JELLY.r + 1.2 || (!onJelly && hp.y < base + 0.35))) finish();
+      if (active) lookY += (top + CAM.mid + CAM.follow * Math.max(0, hp.y - top) - lookY) * Math.min(1, dt * 3);
       camera(active);
 
       // the cue: the ring closes and the jelly squashes and turns mint as she comes down within the press window
@@ -184,14 +201,21 @@ export function createJelly(g: Game, scope: WorldScope) {
       jellyMat.color.copy(PINK).lerp(MINT, cue * 0.8);
       jellyMat.emissiveIntensity = 0.12 + 0.5 * cue + (lastGood ? 0.5 * wobble : 0);
       ring.position.y = top + 0.06;
+      // the shadow under her on the jelly: it shrinks and pales as she rises (the height reads against it), and the jump button lights with the ring
+      const up = Math.max(0, hp.y - top0);
+      shadow.visible = active && onJelly;
+      shadow.position.set(hp.x, top0 + 0.025, hp.z);
+      shadow.scale.setScalar(Math.max(0.5, 1.3 - 0.16 * up));
+      shadowMat.opacity = Math.max(0.12, 0.5 - 0.07 * up);
+      el.btnJump.classList.toggle('jelly-cue', active && cue > 0.35);
 
       // the sweets: bobbing, turning, ringing and glowing when touched
       sweets.forEach((s, i) => {
         s.mesh.position.y = s.y + Math.sin(time * 2 + i * 2) * 0.12;
         s.mesh.rotation.y = time * 1.2 + i; s.mesh.rotation.z = Math.sin(time * 1.5 + i) * 0.25;
-        s.glow = Math.max(0, s.glow - dt * 1.1); s.cool = Math.max(0, s.cool - dt);
-        s.mat.emissiveIntensity = 0.25 + 1.6 * s.glow;
-        s.mesh.scale.setScalar(1 + 0.35 * s.glow);
+        s.glow = Math.max(0, s.glow - dt * 1.7); s.cool = Math.max(0, s.cool - dt);
+        s.mat.emissiveIntensity = 0.55 + 0.7 * s.glow;
+        s.mesh.scale.setScalar(s.size * (1 + 0.25 * s.glow));
         if (active && s.cool <= 0 && Math.hypot(hp.x - s.x, hp.z - s.z) < SWEET_R && s.y - SWEET_SLACK <= handsAt(hp.y, 1) && s.y + SWEET_SLACK >= hp.y) touched(i);
       });
 
