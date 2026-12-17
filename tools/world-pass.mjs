@@ -1313,21 +1313,22 @@ export async function playWorld(h, o = {}) {
     const problem = (m) => errors.push(`episodes: ${mode} ${worldId}: ${where}: ${m}`);
     const cardUp = () => !!document.querySelector('#trade:not(.hidden) #leapCard');
     const actionShown = () => g(() => { const b = document.getElementById('btnAct'); return b.classList.contains('hidden') ? null : b.textContent; });
-    /** Stands her on the deck at `u`, lets two frames pass, and presses jump in the page: `lit` - the button lit in that frame. */
-    const pressAt = (u) => page.evaluate(([u, touch]) => new Promise((done) => {
-      const G = window.__game, e = G.episodes.find((x) => x.kind === 'leap'), b = document.getElementById('btnJump');
-      const E = { x: e.deck.x - e.dir.x * 0.5, z: e.deck.z - e.dir.z * 0.5 };
-      G.teleport(E.x + e.dir.x * u, E.z + e.dir.z * u);
-      let n = 0;
-      const look = () => {
-        if (++n < 3) return requestAnimationFrame(look);
-        const lit = b.classList.contains('play-cue');
-        if (touch) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch' }));
-        else { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true })); }
-        done({ lit });
-      };
-      requestAnimationFrame(look);
-    }), [u, touch]);
+    /** Stands her on the deck at `u` (`onDeck`), lets two frames pass, and presses jump in the page: `lit` - the button lit in that frame. */
+    const pressAt = async (u) => {
+      await stand(onDeck(u));
+      return page.evaluate((touch) => new Promise((done) => {
+        const b = document.getElementById('btnJump');
+        let n = 0;
+        const look = () => {
+          if (++n < 3) return requestAnimationFrame(look);
+          const lit = b.classList.contains('play-cue');
+          if (touch) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch' }));
+          else { dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true })); }
+          done({ lit });
+        };
+        requestAnimationFrame(look);
+      }), touch);
+    };
     const onDeck = (u) => ({ x: ep.deck.x + ep.dir.x * (u - 0.5), z: ep.deck.z + ep.dir.z * (u - 0.5) });
     try {
       // ---- the cat's card, once: ✕ puts it off for the day ----
