@@ -194,7 +194,7 @@ export function createLeap(g: Game, scope: WorldScope) {
   let camMine = false, camX = mid.x, camZ = mid.z;
   // the flags: the gold one stands on her best (from the save, from the start of the play, and moves to a new best), the red ones on the
   // other leaps of the visit
-  type Flag = { u: number; w: number; m: number };
+  type Flag = { u: number; w: number; m: number; saved?: boolean };
   let record: Flag | null = null, lastAt: { u: number; w: number } | null = null;
   const reds: Flag[] = [];
   const flagList = (): Flag[] => (record ? [record, ...reds] : [...reds]);
@@ -249,7 +249,7 @@ export function createLeap(g: Game, scope: WorldScope) {
     const onField = leapSide(hp.x, hp.z) === 'field';
     phase = onField ? 'field' : 'run'; visit = 0; farthest = 0; endSaid = false; reds.length = 0; lastAt = null; bumped = 0; plays++;
     const best = g.save.leap?.best;
-    record = best ? { u: Math.min(LEAP.fieldTo - 0.6, Math.max(LEAP.fieldFrom + 0.6, LEAP.line + best)), w: 0, m: best } : null;
+    record = best ? { u: Math.min(LEAP.fieldTo - 0.6, Math.max(LEAP.fieldFrom + 0.6, LEAP.line + best)), w: 0, m: best, saved: true } : null;
     placeFlags();
     if (onField) bring(leapFrame(hp.x, hp.z).u);
     if (!howSaid && !g.save.leap?.played) { howSaid = true; say('sky_leap_how'); }
@@ -276,8 +276,12 @@ export function createLeap(g: Game, scope: WorldScope) {
     const before = g.save.leap?.best;
     lastWasRecord = isRecord(before, m);
     // the farthest she has ever leapt is gold (the first leap of all is her best so far); any other is red
-    if (before === undefined || m > before) record = { u: landU, w, m };
-    else { if (reds.length >= MAX_FLAGS - 1) reds.shift(); reds.push({ u: landU, w, m }); }
+    const addRed = (f: Flag) => { if (reds.length >= MAX_FLAGS - 1) reds.shift(); reds.push(f); };
+    if (before === undefined || m > before) {
+      // the gold of this visit's own leap stays where it is, red, to show how much farther she went; the gold of the save just goes
+      if (record && !record.saved) addRed({ u: record.u, w: record.w, m: record.m });
+      record = { u: landU, w, m };
+    } else addRed({ u: landU, w, m });
     lastAt = { u: landU, w };
     farthest = Math.max(farthest, m);
     placeFlags();

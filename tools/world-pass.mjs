@@ -1390,7 +1390,7 @@ export async function playWorld(h, o = {}) {
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'field', ep.i, 10))) fail(`${where}: the far jump did not come down on the field: ${JSON.stringify(await st())}`);
       await gameSeconds(0.8); await shot(`episode-${ep.id}-gold`);
       const b = await st();
-      if (b.flags.length !== 1 || b.lastM <= a.lastM || b.lastM < ep.reach.max - 1) problem(`a jump at the line should be farther than ${a.lastM} m and near ${ep.reach.max}: ${JSON.stringify(b)}`);
+      if (b.flags.length !== 2 || b.flags.filter((x) => x.gold).length !== 1 || !b.flags.some((x) => !x.gold && x.m === a.lastM) || b.lastM <= a.lastM || b.lastM < ep.reach.max - 1) problem(`a jump at the line should be farther than ${a.lastM} m and near ${ep.reach.max}: ${JSON.stringify(b)}`);
       if (!b.lastRecord) problem('a farther jump is not called a record');
       if ((await stars()) !== stars1) problem(`a record changed the stars: ${stars1} -> ${await stars()}`);
       if (b.mark?.best !== b.lastM) problem(`the best is not kept: ${JSON.stringify(b.mark)}`);
@@ -1414,7 +1414,7 @@ export async function playWorld(h, o = {}) {
       await pressAt(ep.press.near);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'field', ep.i, 10))) fail(`${where}: the third jump did not come down on the field: ${JSON.stringify(await st())}`);
       const c = await st();
-      if (c.flags.length !== 2 || c.lastRecord || c.flags.filter((x) => x.gold).length !== 1 || c.flags.find((x) => x.gold).m !== b.lastM || c.flags.find((x) => !x.gold).m !== c.lastM) problem(`a short jump after the far one: the gold flag stays on ${b.lastM} m, a red one on the short: ${JSON.stringify(c.flags)}`);
+      if (c.flags.length !== 3 || c.lastRecord || c.flags.filter((x) => x.gold).length !== 1 || c.flags.find((x) => x.gold).m !== b.lastM || c.flags.find((x) => !x.gold).m !== c.lastM) problem(`a short jump after the far one: the gold flag stays on ${b.lastM} m, a red one on the short: ${JSON.stringify(c.flags)}`);
       if ((await stars()) !== stars2) problem('a short jump later in the day changed the stars');
       // ---- a run to the end of the deck without a jump: the bumper stops her, the line flashes ----
       await act();
@@ -1422,7 +1422,7 @@ export async function playWorld(h, o = {}) {
       await g(([x, z]) => window.__game.walkTo(x, z), [ep.deck.x + ep.dir.x * 14, ep.deck.z + ep.dir.z * 14]);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().cue > 0.9, ep.i, 12))) problem(`ran to the end of the deck, the line did not flash: ${JSON.stringify(await st())}`);
       const end = await st();
-      if (end.phase !== 'run' || end.u > 12.6 || end.flags.length !== 2) problem(`the bumper did not hold her on the deck: ${JSON.stringify(end)}`);
+      if (end.phase !== 'run' || end.u > 12.6 || end.flags.length !== 3) problem(`the bumper did not hold her on the deck: ${JSON.stringify(end)}`);
       // ---- leaving in the middle: the play is given back, no fine ----
       await stand(ep.away);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'off', ep.i, REACTS))) fail(`${where}: she left the deck, the play goes on: ${JSON.stringify(await st())}`);

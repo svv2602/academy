@@ -133,6 +133,20 @@ describe('the leap: the gold flag is her farthest leap', () => {
     expect((g.save as { leap: { best: number } }).leap.best).toBe(st.lastM);
   });
 
+  it('a new best leaves the gold flag of this visit own leap red where it stood', () => {
+    const { leap, jumpAt, land, frame } = stub();
+    jumpAt(LEAP.windowFrom + 0.2); land();
+    const first = leap.debug.state().lastM;
+    leap.spots[1].run(); frame(60);
+    jumpAt(LEAP.line); land();
+    const st = leap.debug.state();
+    expect(st.lastRecord).toBe(true);
+    expect(st.flags).toHaveLength(2);
+    expect(st.flags.filter((x) => x.gold)).toHaveLength(1);
+    expect(st.flags.find((x) => x.gold)!.m).toBe(st.lastM);
+    expect(st.flags.find((x) => !x.gold)!.m).toBe(first);
+  });
+
   it('the cat and the pet are put by her on the field, not over the clouds', () => {
     const { g, jumpAt, land } = stub();
     jumpAt(LEAP.line); land();
