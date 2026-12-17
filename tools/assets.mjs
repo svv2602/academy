@@ -82,6 +82,8 @@ export const COLOR_QUALITY_OF = {
   'nature2/tex/T_Leaves_D.webp': 80, 'nature2/tex/T_LeavesTwistedTreeC_D.webp': 80, 'nature2/tex/T_Flowers_D.webp': 80,
   'nature2/tex/T_LeafPineC_D.webp': 80, 'nature2/tex/T_LeavesTreeC_N.webp': 80,
   'nature2/tex/T_Rocks_D.webp': 80, 'nature2/tex/T_PathRocks_D.webp': 80,
+  // the heroine's atlas, and the first world's queen (her dress and the buns: hero/ranger, hero/base, hero/hair_buns)
+  'hero-new/tex/T_HeroNew_BaseColor.webp': 80, 'hero/tex/T_Ranger_BaseColor.webp': 80, 'hero/tex/T_Hair_2_BaseColor.webp': 80,
 };
 /** WebP quality of the colour map shipped at `path` (under models/). */
 export const colorQualityOf = (path) => COLOR_QUALITY_OF[path] ?? COLOR_QUALITY;
