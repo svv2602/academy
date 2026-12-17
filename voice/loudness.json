@@ -4860,9 +4860,9 @@
   "sha256": "4e74d31b461bc53abb50bc74d125170b9110290500acfd995ba6eeffadf74cd1"
  },
  "worlds-data/sweet/voice/sweet/sweet_jelly_end.mp3": {
-  "lufs": -18.0,
-  "tp": -3.62,
-  "sha256": "b9a352c44beb3228048457b845b22a86186a7df464359e94c0583b5b276952e7"
+  "lufs": -17.93,
+  "tp": -2.43,
+  "sha256": "d8c54589f6a2b2b20e6a47aa68e1827bbe4ed9df4abbf1fcfdb5150ade680498"
  },
  "worlds-data/sweet/voice/sweet/sweet_jelly_high.mp3": {
   "lufs": -17.93,

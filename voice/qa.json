@@ -8131,8 +8131,8 @@
  },
  "sweet/sweet_jelly_end": {
   "text": "Фух! Вище за тебе ніхто не стрибає!",
-  "heard": "Фух, вище за тебе ніхто не стрибаля.",
-  "score": 0.955,
+  "heard": "Фух, вище за тебе ніхто не стрибає!",
+  "score": 1.0,
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
