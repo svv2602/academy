@@ -227,8 +227,16 @@ export async function hubWay(browser, url, shots, { slow = false, next = ['fores
       // through the sea's arch into the sea, as the forest's above: the way the save of an update takes first
       await p.act(HUB_ARCH[2].x * 0.9, HUB_ARCH[2].z * 0.9, 'at the sea\'s arch');
       await p.inWorld('sea');
+      const out = await p.at();
+      { const t0 = await p.g(() => __game.time); await p.until((t) => __game.time > t + 1.5, t0, 'the game time stood', 60000); }
       await p.page.screenshot({ path: join(shots, 'way-sea-from-hub.png') });
-      told.push(`the forest done before the sea: the sea's arch alone woke, the cat said hub_sea_wake, through it into the sea`);
+      // back by the arch of the Great Tree east of the spawn (src/worlds/sea/hub-way.ts, the customer's word of 2026-12-18:
+      // the sea had none): 7 m behind her where she came out (OUT), its spot 2 m round it - from 1.5 m in front of it
+      const OUT = 7;
+      await p.act(out.x - Math.sin(out.heading) * (OUT - 1.5), out.z - Math.cos(out.heading) * (OUT - 1.5), 'at the arch of the Great Tree in the sea');
+      await p.inWorld('hub');
+      p.near(await p.at(), HUB_ARRIVAL[2], 'back in the hub from the sea');
+      told.push(`the forest done before the sea: the sea's arch alone woke, the cat said hub_sea_wake, through it into the sea out of the arch of the Great Tree, back to the hub at the sea's arch`);
       await p.ctx.close();
     }
     // ---- with the Sweet Land in the build: the sea done, the arches of the forest and the sea awake already ----

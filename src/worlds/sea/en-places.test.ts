@@ -9,12 +9,12 @@ import { EN_GO_FAR, EN_GO_NEAR, enPlacesProblems, inRing, kindsAt } from '../../
 import { COLLECT, DAILY_PLACES } from './collect';
 import { BIG_SHELLS, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './en-places';
 import { readPlacesProblems } from '../../game/worldtasks/signpost';
-import { CORAL_NEST, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SPAWN, SQUARE_ARCH, ZONES } from './layout';
+import { CORAL_NEST, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SPAWN, SQUARE_ARCH, TREE_ARCH, ZONES } from './layout';
 import { pathDist } from './terrain';
 
 const d = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The residents in their zones and the things of the sea with a place of their own (the square is the way in). */
-const BUSY = [...Object.values(ZONES).filter((z) => z !== ZONES.square), ...Object.values(LANDMARKS), CORAL_NEST, LIFT_ROCK, LOOKOUT, GROTTO, SQUARE_ARCH, EASEL, SPAWN];
+const BUSY = [...Object.values(ZONES).filter((z) => z !== ZONES.square), ...Object.values(LANDMARKS), CORAL_NEST, LIFT_ROCK, LOOKOUT, GROTTO, SQUARE_ARCH, TREE_ARCH, EASEL, SPAWN];
 
 describe('Pip in the sea and the big shells of his command', () => {
   it('are in order by the rule of the task: each 15-25 m from his stone, clear of the residents; three, in three directions', () => {

@@ -16,7 +16,7 @@ import { grassTufts, motes, type MotesLook, type TuftLook } from '../../game/mea
 import { inTask } from '../../game/worldtasks/blockers';
 import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
-import { GROTTO, HALF, ZONES } from './layout';
+import { GROTTO, HALF, ZONES, nearTreeArch } from './layout';
 import { colliders, height, pathDist } from './terrain';
 
 /** Sea grass: how many tufts over the open floor, their look - taller blades, deep green to pale jade, swaying in the current. */
@@ -32,7 +32,7 @@ export const PLANKTON_LOOK: MotesLook = { color: '#d6f6ff', size: [0.06, 0.06], 
 /** Where nothing lies or grows on the open floor: the ways, the zones' middles, the grotto, what stands. */
 export function bare(x: number, z: number): boolean {
   return pathDist(x, z) < 1.6 || Object.values(ZONES).some((p) => Math.hypot(p.x - x, p.z - z) < 3)
-    || Math.hypot(GROTTO.x - x, GROTTO.z - z) < GROTTO.clear || colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.2);
+    || Math.hypot(GROTTO.x - x, GROTTO.z - z) < GROTTO.clear || nearTreeArch(x, z) || colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.2);
 }
 
 type Part = THREE.BufferGeometry;

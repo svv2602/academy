@@ -2,7 +2,7 @@
  * Where the sparkles lead for a world's wings short of their potion (the customer's «ок, делаем» of 2026-12-14, the order
  * the lead set the same day): the wings wish their potion (./potion-wish.ts `wingsWish`) and the stash lacks the finds of
  * its own world that the recipe asks (three common ones, ./recipes.ts) - to the nearest such find not taken yet; the finds
- * there (or none left in sight) - to the way to the Great Tree, where the cauldron is (the sea has no such arch: nowhere);
+ * there (or none left in sight) - to the way to the Great Tree, where the cauldron is (every world's arch «До Дерева»);
  * the potion in her stock - back to the resident with the wings. Below the chain's guide and a resident's ask of a potion
  * (./explore-lead.ts asks this after them). Pure: the places are given.
  */

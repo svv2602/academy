@@ -18,6 +18,7 @@ import type { WorldScope } from '../../game/scope';
 import { createStarLanes } from '../../game/star-lanes';
 import { LANES } from './lanes';
 import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
+import { arriveFrom, createHubWay } from './hub-way';
 import { createDolphin, dolphinEpisode } from './dolphin-play';
 import { createRings } from './rings-play';
 import { loadOwnPets } from '../../game/pets';
@@ -30,7 +31,7 @@ import { worldTaskDoor, worldTaskOf } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { SEA_FLYOVER } from './flyover-path';
 import { HOLD_TOLD, createSeaHold, holdOf } from './hold';
-import { CABIN, CORAL_NEST, EASEL, HALF, LANDMARKS, LOOKOUT, MYSTERY_SPOTS, PATHS, ROUTE, SCALE, SHIP, SPAWN, THRONE, ZONES } from './layout';
+import { CABIN, CORAL_NEST, EASEL, HALF, LANDMARKS, LOOKOUT, MYSTERY_SPOTS, PATHS, ROUTE, SCALE, SHIP, SPAWN, THRONE, ZONES, nearTreeArch } from './layout';
 import { buildScenery } from './scenery';
 import { WINTER_RAY_COLOUR, buildRays, buildSurface } from './sea-light';
 import { isWinter, season as seasonOfPlace, seasonAsked, uSnow } from '../../game/season';
@@ -360,7 +361,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     return Math.hypot(x - d.x - Math.sin(d.heading) * STORM_AT, z - d.z - Math.cos(d.heading) * STORM_AT) < STORM_CLEAR;
   };
   // nor on the dolphin's way (./dolphin.ts): its water stays open
-  const onDolphinWay = (x: number, z: number) => inDolphinWay(x, z, DOLPHIN_KEEP);
+  const onDolphinWay = (x: number, z: number) => inDolphinWay(x, z, DOLPHIN_KEEP) || nearTreeArch(x, z);   // nor in the Great Tree's arch (./hub-way.ts)
   // leaves torn off drift down about the way in and the zones
   const leaves = autumn ? buildStormLeaves(scene, STORM_LEAVES, groundY, (x, z) => inStorm(x, z) || onDolphinWay(x, z)) : null;
   if (leaves) scope.own(leaves.dispose);
@@ -397,6 +398,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // tap on him is his request, his commands given at EN_GIVEN; the big shells of his command (./en-places.ts)
   // his grandpa beside him from the first piece of the worlds 3-5 (WORLD-28, src/game/grandpa-world.ts): met in the scene of that piece
   let grandpa: WorldGrandpa | null = null;
+  // the arch back to the Great Tree east of the spawn (./hub-way.ts): she comes out of it from the hub, swims through it to go back
+  const hubWay = createHubWay(g);
   const starLanes = createStarLanes(g, g.starGeo, scope, LANES);   // the yellow stars in lanes (A5a, ./lanes.ts)
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, undefined, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
   grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> });
@@ -665,6 +668,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // «🪟 До ілюмінатора» behind Pantsyr, out of his talk's reach (./voyage-play.ts)
         voyage.spot,
         dolphin.spot,
+        hubWay.spot,
         // a resident the voyage holds (in the hold, in its window) has no talk; Pantsyr none while it goes on
         ...npcs.map((n) => {
           const s = talkSpot(n, () => finished(n), () => talkTo(n));
@@ -756,7 +760,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : throne);
       }),
-      animate: (_dt, time) => { flies.update(time); shafts.sway(time); surface.update(time); floor.sway(time); bigOnes.update(time); bubbles.update(time); player.update(time); },
+      animate: (_dt, time) => { flies.update(time); hubWay.update(time); shafts.sway(time); surface.update(time); floor.sway(time); bigOnes.update(time); bubbles.update(time); player.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => {
         sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp);
@@ -853,6 +857,8 @@ export const sea: WorldDef<SeaLoads, WorldSky> = {
   id: 'sea',
   shelf: 2,
   spawn: SPAWN,
+  // out of the arch of the Great Tree east of the spawn, from the hub (./hub-way.ts); else where she was, or at the spawn
+  arrive: arriveFrom,
   ground,
   characters: FRIENDS,
   strings,

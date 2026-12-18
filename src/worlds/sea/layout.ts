@@ -37,7 +37,7 @@ export const EDGE = 2;
 
 /** The zones of the map: their middles. */
 export const ZONES = {
-  square: at(20, -6),       // the square before the mermaids' castle: the way in (later the arch of the hub)
+  square: at(20, -6),       // the square before the mermaids' castle: the way in (the arch of the Great Tree by it, TREE_ARCH)
   ship: at(22, -32),        // the sunken ship, the turtle Pantsyr
   trench: at(-22, -32),     // the dark trench, the lantern fish Iskorka (turquoise lights)
   reef: at(-24, -6),        // the coral reef, the sea dragon Bulk (pink and orange corals)
@@ -50,6 +50,17 @@ export type ZoneId = keyof typeof ZONES;
 
 /** Where she appears: on the square, facing the castle. */
 export const SPAWN = at(17, 0);
+/**
+ * The arch back to the Great Tree (./hub-way.ts; the customer's word of 2026-12-18: the sea had no way out):
+ * east of the spawn, past the way from the square to the grotto, clear of the finds, the stars, the big shells, the easel, Pip
+ * and the residents (the water before the spawn is all taken: a search of 2026-12-18) - she comes out of it from the hub by
+ * the spawn, facing it (./hub-way.ts).
+ */
+export const TREE_ARCH = { x: SPAWN.x + 10.8 * (SCALE / DEFAULT_SCALE), z: SPAWN.z + 5 * (SCALE / DEFAULT_SCALE) };
+/** m round TREE_ARCH nothing of the floor grows or lies (its posts and the water she swims through it in). */
+export const TREE_ARCH_CLEAR = 3.5;
+/** Whether (x, z) is within TREE_ARCH_CLEAR (+ `margin`) of the Great Tree's arch. */
+export const nearTreeArch = (x: number, z: number, margin = 0): boolean => Math.hypot(TREE_ARCH.x - x, TREE_ARCH.z - z) < TREE_ARCH_CLEAR + margin;
 /**
  * The easel (PLAY-29, src/game/easel.ts): on the sand by the way in, 6.5 m from where she appears, off the ways and clear
  * of the corals and the finds (./collect.test.ts); its picture turned to the way in.
@@ -140,7 +151,7 @@ export const THRONE = { x: ZONES.throne.x, z: ZONES.throne.z };
 
 /**
  * What of each zone is seen from afar (WORLD-10, the landmark of a target): where it stands and how high its top is, m.
- * The square - the arch of the way in (where the hub's arch will stand; the castle is behind her from the grotto); the throne - the castle's towers; the gate - its lintel; the ship - its mast; the reef - its tall fan corals; the trench - the
+ * The square - the arch of the way in (the Great Tree's arch stands by the spawn, TREE_ARCH; the castle is behind her from the grotto); the throne - the castle's towers; the gate - its lintel; the ship - its mast; the reef - its tall fan corals; the trench - the
  * glowing arch of rock over it; the garden - its great shell; the grotto - the rock of the grotto with its chimney.
  */
 /** The arch of the way in on the square, east of its middle and out of the way of the camera behind her there: its two pillars stand `w` apart across x. */

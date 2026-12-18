@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BANNER_FRAC, BANNER_GAP, labelTopFrac } from '../../game/motion/room';
 import { centres, targetOf, toWorld } from '../../game/motion/course';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { CASTLE, CORAL_NEST, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SHIP, SPAWN, SQUARE_ARCH, ZONES } from './layout';
+import { CASTLE, CORAL_NEST, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SHIP, SPAWN, SQUARE_ARCH, TREE_ARCH, ZONES } from './layout';
 import { RINGS_COURSE, RINGS_HEIGHT, RINGS_ROW, RING_TOP, VIEW, inRings } from './rings';
 import { kelpGroves, placeLife } from './scenery';
 import { height } from './terrain';
@@ -17,7 +17,7 @@ const points = (() => {
   return out;
 })();
 /** The residents in their zones and the things of the sea with a place of their own. */
-const BUSY = [...Object.values(ZONES), ...Object.values(LANDMARKS), CORAL_NEST, LIFT_ROCK, LOOKOUT, GROTTO, SQUARE_ARCH, EASEL, SPAWN];
+const BUSY = [...Object.values(ZONES), ...Object.values(LANDMARKS), CORAL_NEST, LIFT_ROCK, LOOKOUT, GROTTO, SQUARE_ARCH, TREE_ARCH, EASEL, SPAWN];
 
 describe('the arena of the bubble rings', () => {
   it('lies in the open sea, well inside its edge', () => {

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../core/util';
 import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
-import { PATHS, SPAWN, ZONES, type Place } from './layout';
+import { PATHS, SPAWN, ZONES, nearTreeArch, type Place } from './layout';
 import { pathDist } from './terrain';
 
 export const FLOWER_COLOURS = ['#ff4f9a', '#ffd21f', '#b25cff', '#ff7a4d', '#ff8fd0'] as const;
@@ -65,5 +65,5 @@ export function springFlowers(seed = 29): Bloom[] {
     }
   }
   // the dolphin's way (./dolphin.ts) stays open water: what fell on it is left out after the placing, the rest stays where it was
-  return out.filter((b) => !inDolphinWay(b.x, b.z, DOLPHIN_KEEP));
+  return out.filter((b) => !inDolphinWay(b.x, b.z, DOLPHIN_KEEP) && !nearTreeArch(b.x, b.z));   // nor in the Great Tree's arch (./hub-way.ts)
 }

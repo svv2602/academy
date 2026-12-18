@@ -10,7 +10,7 @@ import { mulberry32 } from '../../core/util';
 import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { bare } from './floor';
-import { EASEL, PATHS, SCHOOL, SPAWN, ZONES, type Place } from './layout';
+import { EASEL, PATHS, SCHOOL, SPAWN, ZONES, nearTreeArch, type Place } from './layout';
 import { busyPlaces } from './wayside';
 
 /** The light from above in the summer: golden, and its rays this much brighter; the caustics on the sand this much stronger. */
@@ -86,7 +86,7 @@ export function beachPlaces(keep: readonly (Place & { r: number })[] = [], seed 
     }
   }
   // the dolphin's way (./dolphin.ts) stays open water: left out after the placing, the rest stays where it was
-  return out.filter((b) => !inDolphinWay(b.x, b.z, DOLPHIN_KEEP));
+  return out.filter((b) => !inDolphinWay(b.x, b.z, DOLPHIN_KEEP) && !nearTreeArch(b.x, b.z));   // nor in the Great Tree's arch (./hub-way.ts)
 }
 
 /** The starfish and the shells in the scene, one instanced mesh, half sunk in the sand; no collider, no shadow. */

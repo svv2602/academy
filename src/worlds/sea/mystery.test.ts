@@ -11,7 +11,7 @@ import { COLLECT, DAILY_PLACES } from './collect';
 import { HIDE, SPIRE_WALL, spireOccluders } from './hiding';
 import {
   CABIN, CASTLE, CORAL_NEST, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_HIDDEN, MYSTERY_OPEN, MYSTERY_ROCK, MYSTERY_ROCKS,
-  MYSTERY_SPOTS, PATHS, SHIP, SPAWN, SQUARE_ARCH, TOWERS, ZONES,
+  MYSTERY_SPOTS, PATHS, SHIP, SPAWN, SQUARE_ARCH, TOWERS, TREE_ARCH, ZONES,
 } from './layout';
 import { SIGHT, placeLife, sightLines } from './scenery';
 import { shellsOf } from './secrets';
@@ -22,7 +22,7 @@ const { BULCHIK, FRIENDS, sea: SEA } = await import('./index');
 
 const d = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const sh = shellsOf();
-const BUSY = [...Object.values(LANDMARKS), CABIN, CORAL_NEST, SQUARE_ARCH, ...sh.at, sh.front, SPAWN, EASEL, BULCHIK, ...FRIENDS, ...TOWERS];
+const BUSY = [...Object.values(LANDMARKS), CABIN, CORAL_NEST, SQUARE_ARCH, TREE_ARCH, ...sh.at, sh.front, SPAWN, EASEL, BULCHIK, ...FRIENDS, ...TOWERS];
 // the finds on the floor
 const FINDS = [...COLLECT.items, ...DAILY_PLACES];
 const life = placeLife(), LIFE = [...life.corals, ...life.kelp, ...life.rocks, ...life.reef, ...life.anemones];

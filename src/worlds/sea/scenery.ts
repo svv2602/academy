@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
-import { CASTLE, CORAL_NEST, GROTTO, HALF, LANDMARKS, MYSTERY_ROCK, MYSTERY_ROCKS, ROUTE, SHIP, SQUARE_ARCH, TOWERS, ZONES, type Place } from './layout';
+import { CASTLE, CORAL_NEST, GROTTO, HALF, LANDMARKS, nearTreeArch, MYSTERY_ROCK, MYSTERY_ROCKS, ROUTE, SHIP, SQUARE_ARCH, TOWERS, ZONES, type Place } from './layout';
 import { SPIRE_WALL } from './hiding';
 import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
@@ -139,7 +139,7 @@ export function placeLife(seed = 11): { corals: Put[]; kelp: Put[]; rocks: Put[]
   // scattering, so that everything else stands where it stood before the grotto was made
   const out = (puts: Put[]) => puts.filter((t) => Math.hypot(GROTTO.x - t.x, GROTTO.z - t.z) > GROTTO.clear);
   // the arena of the bubble rings (./rings.ts) stays open water: what fell in it is left out after the placing, the rest stays where it was
-  const open = (list: Put[]) => list.filter((p) => !inRings(p.x, p.z, 5) && !inDolphinWay(p.x, p.z, DOLPHIN_KEEP));   // and the dolphin's way (./dolphin.ts): after the placing too
+  const open = (list: Put[]) => list.filter((p) => !inRings(p.x, p.z, 5) && !inDolphinWay(p.x, p.z, DOLPHIN_KEEP) && !nearTreeArch(p.x, p.z, 1));   // and the dolphin's way (./dolphin.ts): after the placing too
   return { corals: open(out(corals)), kelp: open(out(kelp)), rocks: open(out(rocks)), rim, reef: open(out(reef)), anemones: open(out(anemones)), sprinkle: open(out(sprinkle)) };
 }
 

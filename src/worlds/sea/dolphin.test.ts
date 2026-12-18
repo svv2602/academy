@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { DOLPHIN, DOLPHIN_KEEP, HALF_AT, WAY_END, WAY_LEN, WAY_START, createChase, inDolphinWay, offWay, projectWay, wayAt, type Chase, type Event } from './dolphin';
 import { dolphinGeometry } from './dolphin-look';
-import { CABIN, CASTLE, CORAL_NEST, DOLPHIN_WAY, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_ROCKS, MYSTERY_SPOTS, SCHOOL, SHIP, SPAWN, SQUARE_ARCH, ZONES } from './layout';
+import { CABIN, CASTLE, CORAL_NEST, DOLPHIN_WAY, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_ROCKS, MYSTERY_SPOTS, SCHOOL, SHIP, SPAWN, SQUARE_ARCH, TREE_ARCH, ZONES } from './layout';
 import { RINGS_COURSE, inRings } from './rings';
 import { placeFloorBits } from './floor';
 import { kelpGroves, placeLife } from './scenery';
@@ -26,7 +26,7 @@ describe('the way of the dolphin', () => {
   it('is clear of the residents, the things of the sea, the finds, the stars, the school, the rocks, the ship and the castle', () => {
     const lists: [string, P[], number][] = [
       ['a resident or a zone', Object.values(ZONES), 8],
-      ['a thing of the sea', [...Object.values(LANDMARKS), LIFT_ROCK, LOOKOUT, GROTTO, CORAL_NEST, SQUARE_ARCH, EASEL, CABIN], 5],
+      ['a thing of the sea', [...Object.values(LANDMARKS), LIFT_ROCK, LOOKOUT, GROTTO, CORAL_NEST, SQUARE_ARCH, TREE_ARCH, EASEL, CABIN], 5],
       ['a find or a star', [...MYSTERY_SPOTS, ...COLLECT.items, ...DAILY_PLACES], 3.5],
       ['the school', [SCHOOL], 6],
       ['a mystery rock', [...MYSTERY_ROCKS], 4],

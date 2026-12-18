@@ -8,7 +8,7 @@
  */
 import type { VoiceStyle, WorldStrings } from '../../ui/strings';
 
-const uk = { subtitle: 'Підводне королівство', sea_part: 'Перлинка!', sea_count: '{n} з 5', sea_cabin: 'Каюта', sea_hold: 'Трюм', sea_out: 'Вийти', sea_listen: 'Послухати', sea_story_title_intro: 'Початок історії моря', sea_story_title_pearl: 'Перлина глибин повернулася', sea_lock: 'Пливи до воріт замку! 🐚',
+const uk = { subtitle: 'Підводне королівство', sea_part: 'Перлинка!', sea_count: '{n} з 5', sea_cabin: 'Каюта', sea_hold: 'Трюм', sea_out: 'Вийти', sea_to_tree: 'До Дерева', sea_listen: 'Послухати', sea_story_title_intro: 'Початок історії моря', sea_story_title_pearl: 'Перлина глибин повернулася', sea_lock: 'Пливи до воріт замку! 🐚',
   // the cat's lines heard only in this world, in its voice (moved out of the core's voice 2026-12-04): the reminder of
   // the potion its resident spoke of (src/game/explore-lead.ts) and Pip's command of its place (src/game/pip-world.ts)
   remember_kleshnya: 'Пам\'ятаєш, Клішня казав про зілля легкості? Тепер можна зварити!',

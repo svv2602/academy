@@ -1,6 +1,6 @@
 import { laneAlong, type LaneDef } from '../../game/star-lanes';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { CABIN, CORAL_NEST, EASEL, GROTTO, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SCHOOL, SQUARE_ARCH, ZONES, pathBetween, type ZoneId } from './layout';
+import { CABIN, CORAL_NEST, EASEL, GROTTO, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SCHOOL, SQUARE_ARCH, TREE_ARCH, ZONES, pathBetween, type ZoneId } from './layout';
 
 /** m: a star of a lane keeps this far from a find, a secret, a mysterious star, the easel. */
 export const KEEP = 3.5;
@@ -12,7 +12,7 @@ export const AVOID: readonly { x: number; z: number; r: number }[] = [
   ...COLLECT.items.map((i) => ({ x: i.x, z: i.z, r: KEEP })),
   ...DAILY_PLACES.map((p) => ({ ...p, r: KEEP })),
   ...MYSTERY_SPOTS.map((p) => ({ ...p, r: KEEP })),
-  ...[CABIN, CORAL_NEST, SCHOOL, SQUARE_ARCH].map((p) => ({ x: p.x, z: p.z, r: KEEP + 1.5 })),
+  ...[CABIN, CORAL_NEST, SCHOOL, SQUARE_ARCH, TREE_ARCH].map((p) => ({ x: p.x, z: p.z, r: KEEP + 1.5 })),
   ...[LIFT_ROCK, LOOKOUT].map((p) => ({ x: p.x, z: p.z, r: p.r + KEEP })),
   { x: GROTTO.x, z: GROTTO.z, r: GROTTO.clear },
   { x: EASEL.x, z: EASEL.z, r: KEEP },

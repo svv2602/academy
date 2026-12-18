@@ -3,7 +3,7 @@ import { sfx } from '../../core/audio';
 import type { Game } from '../../game/context';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { creatureMaterial, shape, type Bit } from './creatures';
-import { CABIN, CASTLE, CORAL_NEST, EDGE, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, PATHS, SHIP, SQUARE_ARCH, ZONES } from './layout';
+import { CABIN, CASTLE, CORAL_NEST, EDGE, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, PATHS, SHIP, SQUARE_ARCH, TREE_ARCH, ZONES } from './layout';
 import { placeLife } from './scenery';
 import { shellsOf } from './secrets';
 import { height, pathDist } from './terrain';
@@ -36,7 +36,7 @@ export const WAY_GAP = 14, FIND_GAP = 4, SHIP_GAP = 12;
 const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** The things of the world a creature of the way keeps clear of: the landmarks, the secrets, the pet's spot (./collect.test.ts). */
-export const busyPlaces = (): { x: number; z: number }[] => [...Object.values(LANDMARKS), LIFT_ROCK, LOOKOUT, CABIN, CORAL_NEST, SQUARE_ARCH, ...shellsOf().at,
+export const busyPlaces = (): { x: number; z: number }[] => [...Object.values(LANDMARKS), LIFT_ROCK, LOOKOUT, CABIN, CORAL_NEST, SQUARE_ARCH, TREE_ARCH, ...shellsOf().at,
   { x: ZONES.garden.x - 6.1, z: ZONES.garden.z + 4.6 }];
 
 /** Why a place is no place for a creature of the way ('' - it is fine): the rules of the finds, and the ship's ring. */

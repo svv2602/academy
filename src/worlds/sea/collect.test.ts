@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLLECT_KINDS, collectProblems } from '../../game/collections';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { CABIN, CASTLE, EASEL, CORAL_NEST, EDGE, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, SHIP, SQUARE_ARCH, ZONES } from './layout';
+import { CABIN, CASTLE, EASEL, CORAL_NEST, EDGE, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, SHIP, SQUARE_ARCH, TREE_ARCH, ZONES } from './layout';
 import { placeLife } from './scenery';
 import { shellsOf } from './secrets';
 import { pathDist } from './terrain';
@@ -24,7 +24,7 @@ describe('the collections of the sea (PLAY-25, the customer\'s word of 2026-11-2
 
   it('seen from a way and a few strokes aside; clear of the zones, the landmarks and the secrets', () => {
     // the secrets' places (./secrets.ts) and the pet's spot behind the garden's great shell (garden + (-6.1, 4.6))
-    const busy = [...Object.values(LANDMARKS), LIFT_ROCK, LOOKOUT, CABIN, CORAL_NEST, SQUARE_ARCH, ...shellsOf().at,
+    const busy = [...Object.values(LANDMARKS), LIFT_ROCK, LOOKOUT, CABIN, CORAL_NEST, SQUARE_ARCH, TREE_ARCH, ...shellsOf().at,
       { x: ZONES.garden.x - 6.1, z: ZONES.garden.z + 4.6 }];
     const bad = places.flatMap((it, i) => [
       Math.hypot(it.x, it.z) > HALF - EDGE - 3 && 'at the edge',
