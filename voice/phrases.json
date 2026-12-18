@@ -720,7 +720,7 @@
  "pantsyr_trip_light@Charon": ["Маяк… Отже, берег уже близько.", "calm", "pantsyr", "sea"],
  "bulk_trip_bubbles@Leda": ["Буль-буль-буль! Повний вперед!", "joy", "bulk", "sea"],
  "sea_dolphin_ask": ["Пограємо з дельфіном у доганялки?", "joy", "cat", "sea"],
- "sea_dolphin_how": ["Доганяй дельфіна!", "joy", "cat", "sea"],
+ "sea_dolphin_how": ["Доганяй його!", "joy", "cat", "sea"],
  "sea_dolphin_swap": ["Тепер тікай!", "joy", "cat", "sea"],
  "sea_dolphin_end": ["Гарно плаваєш! Пограємо знову?", "joy", "cat", "sea"],
  "pantsyr_trip_bubbles@Charon": ["Чуєш? Ми пливемо… Вперше за сто років.", "warm", "pantsyr", "sea"],

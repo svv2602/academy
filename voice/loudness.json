@@ -3544,6 +3544,26 @@
   "tp": -2.25,
   "sha256": "5b25b7a365801c5732a727f75b937b4bbacb6ab5eb716e85a79e37e20c41fe35"
  },
+ "worlds-data/sea/voice/sea/sea_dolphin_ask.mp3": {
+  "lufs": -17.93,
+  "tp": -3.24,
+  "sha256": "83a5f952548a44bab55ee79bc690601a5593bad770c9f91cb533c8d305bef273"
+ },
+ "worlds-data/sea/voice/sea/sea_dolphin_end.mp3": {
+  "lufs": -18.24,
+  "tp": -2.83,
+  "sha256": "38833dc7b56650cbba81c58c42158d0325365d4340ea68619b944553c7886c4f"
+ },
+ "worlds-data/sea/voice/sea/sea_dolphin_how.mp3": {
+  "lufs": -18.27,
+  "tp": -4.05,
+  "sha256": "91ddf6e3805d6cd660f347841a53aaa9a8fbc310c03e50565ed75cd2b2d5b9c9"
+ },
+ "worlds-data/sea/voice/sea/sea_dolphin_swap.mp3": {
+  "lufs": -18.12,
+  "tp": -4.86,
+  "sha256": "c385fd9651e8c706dfafdf7fc0d9e74cf90202b30a14ccd597be0d42a6a563f1"
+ },
  "worlds-data/sea/voice/sea/sea_final_text.mp3": {
   "lufs": -17.97,
   "tp": -4.71,

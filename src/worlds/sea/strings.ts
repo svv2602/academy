@@ -131,7 +131,7 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   // the chase with the dolphin (./dolphin-play.ts; the customer's word of 2026-12-18): the cat asks, says the rule, says the roles
   // are swapped, cheers the end; the two buttons are not spoken
   sea_dolphin_ask: 'Пограємо з дельфіном у доганялки?',
-  sea_dolphin_how: 'Доганяй дельфіна!',
+  sea_dolphin_how: 'Доганяй його!',
   sea_dolphin_swap: 'Тепер тікай!',
   sea_dolphin_end: 'Гарно плаваєш! Пограємо знову?',
   sea_dolphin_button: '🐬 Доганялки', sea_dolphin_yes: 'Доганялки',

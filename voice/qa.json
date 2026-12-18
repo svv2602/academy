@@ -8178,5 +8178,39 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_dolphin_ask": {
+  "text": "Пограємо з дельфіном у доганялки?",
+  "heard": "Пограємо з дельфіном у доганялки?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_dolphin_how": {
+  "text": "Доганяй його!",
+  "heard": "Доганяй його!",
+  "score": 1.0,
+  "lead": "Так…",
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_dolphin_swap": {
+  "text": "Тепер тікай!",
+  "heard": "Тепер тікай!",
+  "score": 1.0,
+  "lead": "Так…",
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_dolphin_end": {
+  "text": "Гарно плаваєш! Пограємо знову?",
+  "heard": "Гарно плаваєш! Пограємо знову?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
