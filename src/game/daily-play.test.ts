@@ -21,4 +21,13 @@ describe('the card and the star of a play of the day', () => {
     s.jelly = { played: true };
     expect(dailyAsks(s, 'jelly', '2026-12-30', true)).toBe(false);
   });
+
+  it('the sea dolphin keeps its own mark: three stars the first play of a day, none after, none for a clock turned back', () => {
+    const s: { dolphin?: { asked?: string; paid?: string; played?: true } } = {};
+    expect(dailyReward(s, 'dolphin', '2026-12-18')).toBe(3);
+    expect(dailyReward(s, 'dolphin', '2026-12-18')).toBe(0);
+    expect(dailyReward(s, 'dolphin', '2026-12-17')).toBe(0);
+    expect(dailyReward(s, 'dolphin', '2026-12-19')).toBe(3);
+    expect(dailyAsks({ dolphin: { played: true } }, 'dolphin', '2026-12-30', true)).toBe(false);
+  });
 });

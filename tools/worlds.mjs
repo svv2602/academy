@@ -293,6 +293,9 @@ export const EPISODES_PASSES = [
   { part: 'sweet-episodes', world: 'sweet', episodes: ['jelly'] },
   // the sky's leap «Хто далі» (2026-12-17): a pass of its own - the start and the reload, and its scene once with four jumps
   { part: 'episodes-2', world: 'sky', episodes: ['leap'] },
+  // the sea's chase with the dolphin (2026-12-18): a pass of its own - the start and the reload, and its play four times (one whole,
+  // some 40 s of game time, three cut short)
+  { part: 'episodes', world: 'sea', episodes: ['dolphin'] },
   // Pantsyr's voyage at the captain's porthole (2026-12-07): a pass of its own - its scene twice in the hold
   { part: 'episodes', world: 'sea', episodes: ['voyage'] },
   // Pantsyr's school of the measures (2026-12-11): a pass of its own - three lessons at the bell and the book's «Табель»
@@ -343,6 +346,9 @@ export const EPISODES_SLOWEST_S = {
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
   // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65
   'sea:voyage': 240,
+  // the sea's chase with the dolphin (2026-12-18): estimated before its first run on a runner - the start and the reload of a pass (some
+  // 220 s on a slow runner) and its play four times, some 70 s of game time (the sky's leap: 60 s of game time, 234 s at the most), times 1.65
+  'sea:dolphin': 450,
   // Pantsyr's school (2026-12-11): 205 s in the gate 48758716636 on a runner 1.38 times as long as the fast one (the
   // voyage there 198 s, 143 s in the gate of 2026-12-07) - some 148 s on a fast one, times 1.65
   'sea:school': 250,

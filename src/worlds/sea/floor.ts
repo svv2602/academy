@@ -15,6 +15,7 @@ import { mulberry32 } from '../../core/util';
 import { grassTufts, motes, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
 import { inTask } from '../../game/worldtasks/blockers';
 import type { WorldTaskShow } from '../../game/worldtasks/core';
+import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
 import { GROTTO, HALF, ZONES } from './layout';
 import { colliders, height, pathDist } from './terrain';
 
@@ -66,7 +67,7 @@ export function placeFloorBits(seed = 37) {
   const rnd = mulberry32(seed), out: { x: number; z: number; s: number; rot: number }[] = [];
   for (let tries = 0; out.length < FLOOR_BITS && tries < FLOOR_BITS * 40; tries++) {
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (HALF - 3), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (bare(x, z) || out.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5)) continue;
+    if (bare(x, z) || inDolphinWay(x, z, DOLPHIN_KEEP) || out.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5)) continue;   // nor on the dolphin's way (./dolphin.ts)
     out.push({ x, z, s: 1.4 + rnd() * 0.8, rot: rnd() * 6.28 });
   }
   return out;

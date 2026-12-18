@@ -128,6 +128,13 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   // the world's wings, given by iskorka for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
   iskorka_wings_offer: 'Хочеш плавцеві крила? Принеси зілля бульбашок і двадцять пʼять зірочок!',
   iskorka_wings_give: 'Ура, плавцеві крила твої! Помахай ними — як рибка хвостиком!',
+  // the chase with the dolphin (./dolphin-play.ts; the customer's word of 2026-12-18): the cat asks, says the rule, says the roles
+  // are swapped, cheers the end; the two buttons are not spoken
+  sea_dolphin_ask: 'Пограємо з дельфіном у доганялки?',
+  sea_dolphin_how: 'Доганяй дельфіна!',
+  sea_dolphin_swap: 'Тепер тікай!',
+  sea_dolphin_end: 'Гарно плаваєш! Пограємо знову?',
+  sea_dolphin_button: '🐬 Доганялки', sea_dolphin_yes: 'Доганялки',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -206,6 +213,7 @@ const spoken = {
   sea_magic_3: 'joy',
   sea_magic_5: 'joy',
   pantsyr_trip_ask: 'calm', sea_trip_pick: 'warm', iskorka_trip_light: 'joy', pantsyr_trip_light: 'calm', bulk_trip_bubbles: 'joy',
+  sea_dolphin_ask: 'joy', sea_dolphin_how: 'joy', sea_dolphin_swap: 'joy', sea_dolphin_end: 'joy',
   pantsyr_trip_bubbles: 'warm', kleshnya_trip_monster: 'joy', pantsyr_trip_monster: 'calm', pantsyr_trip_turn: 'warm', pantsyr_trip_again: 'calm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 

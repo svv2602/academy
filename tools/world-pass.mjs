@@ -1446,6 +1446,107 @@ export async function playWorld(h, o = {}) {
       await g((w) => { const L = window.__game.leap; L.hold(); L.day(null); L.wait(null); if (w.mark) window.__game.save.leap = w.mark; else delete window.__game.save.leap; }, was);
     }
   };
+  /**
+   * The sea's chase with the dolphin (src/worlds/sea/dolphin-play.ts): kind "dolphin". state() -> { phase, swapped, dolphin,
+   * plays, finished, touches, quits, free, mark, shown, open, held, camLook, cue, jumpHidden }; ep: start, meet, near, away,
+   * end, lines { how, swap, end }, lookLabel. The pass: the cat's card once (✕ puts it off), the button by the dolphin, no
+   * other button and no jump button in the play, the boost free and lit; she catches it (the roles swap, «Тепер тікай!»),
+   * it catches her (a touch takes nothing, a round), boosted she swims to the end: the jump, 3 ⭐ once; leaving the way or a
+   * taken game ends it quietly; the second finish of the day gives no stars; the card does not come again.
+   * Held under ?debug: let go here, held again and the day and mark put back.
+   */
+  const dolphinEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const stars = () => g(() => window.__game.save.stars);
+    const was = await g(() => ({ mark: window.__game.save.dolphin ?? null }));
+    await g(() => { const D = window.__game.dolphin; delete window.__game.save.dolphin; D.day('2026-12-07'); D.wait(Number('1')); D.release(); });
+    const problem = (m) => errors.push(`episodes: ${mode} ${worldId}: ${where}: ${m}`);
+    const cardUp = () => !!document.querySelector('#trade:not(.hidden) #dolphinCard');
+    const actionShown = () => g(() => { const b = document.getElementById('btnAct'); return b.classList.contains('hidden') ? null : b.textContent; });
+    /** She swims by herself (the game's own walk) after the dolphin (`follow`) or to a place, until the play is at `until`. */
+    const swim = (aim, until, seconds) => gameUntil(([aim, until]) => {
+      const G = window.__game, s = G.dolphin.state();
+      if (aim === 'follow') { if (s.dolphin) G.walkTo(s.dolphin.x, s.dolphin.z); } else G.walkTo(aim.x, aim.z);
+      return until === 'swapped' ? s.swapped : until === 'touches2' ? s.touches >= 2 : until === 'end' ? s.phase === 'jump' || s.phase === 'cheer' || s.phase === null : s.phase === until;
+    }, [aim, until], seconds);
+    /** Takes the play by the button of the dolphin. */
+    const begin = async (what) => {
+      await stand(ep.near);
+      if (!(await button())) fail(`${where}: ${what}: no action button by the dolphin at ${JSON.stringify(ep.near)}: ${JSON.stringify(await st())}`);
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.lookLabel) problem(`${what}: the action button says "${label}", "${ep.lookLabel}" expected`);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase !== null, ep.i, 6))) fail(`${where}: ${what}: the button did not begin the play: ${JSON.stringify(await st())}`);
+    };
+    try {
+      // ---- the cat's card, once: ✕ puts it off for the day ----
+      await stand(ep.meet);
+      if (!(await comesClosingCards(cardUp, null, 20, where))) fail(`${where}: the cat's card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
+      await gameSeconds(1); await shot(`episode-${ep.id}-card`);
+      await tapOn('#dolphinNo').catch((e) => fail(`${where}: its ✕ cannot be pressed: ${why(e)}`));
+      if (await gameUntil(cardUp, null, 3)) problem('after ✕ the card came again the same day');
+      // ---- the button by the dolphin: the play ----
+      const how0 = await startsOf(ep.lines.how), swap0 = await startsOf(ep.lines.swap), end0 = await startsOf(ep.lines.end);
+      const stars0 = await stars();
+      await begin('the first play');
+      await gameSeconds(1.5); await shot(`episode-${ep.id}-start`);
+      const on = await g(() => ({ look: window.__game.dolphin.state().camLook, free: window.__game.dolphin.state().free, jumpHidden: window.__game.dolphin.state().jumpHidden, cue: window.__game.dolphin.state().cue, boostHidden: document.getElementById('btnBoost')?.classList.contains('hidden') ?? null }));
+      if (!on.look) problem('in the play the camera is not its own (camLook)');
+      if (!on.free) problem('in the play the boost is not free');
+      if (!on.jumpHidden) problem('in the play the jump button is shown: the play holds her height');
+      if (!on.cue || on.boostHidden) problem(`in the play the boost button is not the lit one: ${JSON.stringify(on)}`);
+      if (await actionShown()) problem(`in the play a button of action "${await actionShown()}" is shown`);
+      if ((await startsOf(ep.lines.how)) <= how0) problem(`"${ep.lines.how}" was not said at the start`);
+      // ---- the first half: she catches it, the roles swap ----
+      if (!(await swim('follow', 'swapped', 80))) fail(`${where}: she did not catch the dolphin in the first half: ${JSON.stringify(await st())}`);
+      await gameSeconds(0.7); await shot(`episode-${ep.id}-touch`);
+      if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [ep.lines.swap, swap0], REACTS + 6))) problem(`"${ep.lines.swap}" was not said at the touch`);
+      // ---- the second half: it catches her, a touch of its nose takes nothing ----
+      const mid = await stars();
+      if (!(await swim(ep.end, 'touches2', 60))) fail(`${where}: the dolphin did not catch her in the second half: ${JSON.stringify(await st())}`);
+      await gameSeconds(0.6); await shot(`episode-${ep.id}-round`);
+      if ((await stars()) !== mid) problem(`a touch of the dolphin's nose changed the stars: ${mid} -> ${await stars()}`);
+      if ((await st()).phase === null) problem(`a touch of the dolphin's nose ended the play: ${JSON.stringify(await st())}`);
+      // ---- boosted to the end of the way: the jump, three stars once; the boost took none ----
+      await page.keyboard.down('ShiftLeft');
+      try {
+        if (!(await swim(ep.end, 'end', 80))) fail(`${where}: she did not come to the end of the way: ${JSON.stringify(await st())}`);
+      } finally { await page.keyboard.up('ShiftLeft'); }
+      await gameSeconds(1.2); await shot(`episode-${ep.id}-jump`);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().finished >= 1, ep.i, 6))) fail(`${where}: the end of the way did not finish the play: ${JSON.stringify(await st())}`);
+      if ((await stars()) - stars0 !== 3) problem(`the first play of a day gave ${(await stars()) - stars0} stars, 3 expected (the boost is free, a touch takes nothing)`);
+      if ((await startsOf(ep.lines.end)) <= end0) problem(`"${ep.lines.end}" was not said at the end`);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === null, ep.i, 12))) fail(`${where}: the gladness at the end did not stop: ${JSON.stringify(await st())}`);
+      const off = await g(() => ({ look: window.__game.dolphin.state().camLook, cue: window.__game.dolphin.state().cue, free: window.__game.dolphin.state().free, mark: window.__game.save.dolphin ?? null }));
+      if (off.look || off.cue || off.free) problem(`after the play the camera, the cue or the free boost is not given back: ${JSON.stringify(off)}`);
+      const saved = await g(() => { try { return JSON.parse(localStorage.getItem('amw-save')).dolphin ?? null; } catch { return null; } });
+      if (!saved?.paid || saved.played !== true) problem(`the mark is not in the stored save: ${JSON.stringify(saved)}`);
+      // ---- leaving the way, a game taken from her: the play ends quietly, nothing is lost ----
+      const stars1 = await stars();
+      await begin('the second play');
+      await stand(ep.away);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === null, ep.i, REACTS))) fail(`${where}: she left the way, the play goes on: ${JSON.stringify(await st())}`);
+      await begin('the third play');
+      await g(() => window.__game.dolphin.busy(true));
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === null, ep.i, REACTS))) fail(`${where}: the game taken from her, the play goes on: ${JSON.stringify(await st())}`);
+      await g(() => window.__game.dolphin.busy(false));
+      if ((await st()).quits < 2) problem(`two plays left quietly, quits: ${(await st()).quits}`);
+      // ---- the second finish of the day: no stars ----
+      await begin('the fourth play');
+      await gameSeconds(1.6);
+      await stand(ep.end);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().finished >= 2, ep.i, 6))) fail(`${where}: the second play did not finish at the end: ${JSON.stringify(await st())}`);
+      if ((await stars()) !== stars1) problem(`the second finish of the day changed the stars: ${stars1} -> ${await stars()}`);
+      await gameUntil((i) => window.__game.episodes[i].state().phase === null, ep.i, 12);
+      // ---- she has played it: the cat asks no more ----
+      await g(() => { window.__game.dolphin.day('2026-12-08'); });
+      await stand(ep.meet);
+      if (await gameUntil(cardUp, null, 4)) problem('she has played it, and the cat asks again');
+      console.log(`episode ${ep.id}: the card once and put off, the button, no other button and no jump button in the play, the boost free and lit, caught it (the roles swap), it caught her (a touch takes nothing), boosted to the end (the jump, +3 ⭐ once), leaving and a taken game, the second finish gives no stars`);
+    } finally {
+      await g((w) => { const D = window.__game.dolphin; D.hold(); D.day(null); D.wait(null); if (w.mark) window.__game.save.dolphin = w.mark; else delete window.__game.save.dolphin; }, was);
+    }
+  };
   const jellyEpisode = async (ep, where) => {
     const st = () => epState(ep.i);
     const stars = () => g(() => window.__game.save.stars);
@@ -2210,7 +2311,7 @@ export async function playWorld(h, o = {}) {
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
       lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null,
       helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null, inviteLabel: e.inviteLabel ?? null, lessonLabel: e.lessonLabel ?? null, seat: e.seat ?? null, near: e.near ?? null,
-      start: e.start ?? null, deck: e.deck ?? null, press: e.press ?? null, reach: e.reach ?? null, line: e.line ?? null, windowTo: e.windowTo ?? null, dir: e.dir ?? null, backLabel: e.backLabel ?? null })));
+      start: e.start ?? null, end: e.end ?? null, deck: e.deck ?? null, press: e.press ?? null, reach: e.reach ?? null, line: e.line ?? null, windowTo: e.windowTo ?? null, dir: e.dir ?? null, backLabel: e.backLabel ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -2242,6 +2343,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
       if (ep.kind === 'fence') { await calmBefore(where); await fenceEpisode(ep, where); continue; }
       if (ep.kind === 'leap') { await calmBefore(where); await leapEpisode(ep, where); continue; }
+      if (ep.kind === 'dolphin') { await calmBefore(where); await dolphinEpisode(ep, where); continue; }
       if (ep.kind === 'jelly') { await calmBefore(where); await jellyEpisode(ep, where); continue; }
       if (ep.kind === 'voyage') { await calmBefore(where); await voyageEpisode(ep, where); continue; }
       if (ep.kind === 'school') { await calmBefore(where); await schoolEpisode(ep, where); continue; }

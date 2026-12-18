@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../core/util';
+import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
 import { PATHS, SPAWN, ZONES, type Place } from './layout';
 import { pathDist } from './terrain';
 
@@ -63,5 +64,6 @@ export function springFlowers(seed = 29): Bloom[] {
       }
     }
   }
-  return out;
+  // the dolphin's way (./dolphin.ts) stays open water: what fell on it is left out after the placing, the rest stays where it was
+  return out.filter((b) => !inDolphinWay(b.x, b.z, DOLPHIN_KEEP));
 }

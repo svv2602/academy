@@ -154,7 +154,9 @@ LEAD_IN = {'lq_read': 'Так…', 'lh_read': 'Так…',
            # Short shouts: one came back as other words, one with no sound at all (2026-12-16)
            'cat_race_catch': 'Так…', 'cat_race_go': 'Так…',
            # The leap's short lines of the sky came back as other words, one in another language (2026-12-17)
-           'sky_leap_ask': 'Так…', 'sky_leap_land': 'Так…'}
+           'sky_leap_ask': 'Так…', 'sky_leap_land': 'Так…',
+           # The dolphin's short shouts of the sea: the same lead-in from the start (2026-12-18)
+           'sea_dolphin_how': 'Так…', 'sea_dolphin_swap': 'Так…'}
 # A short imperative line («Тепер повтори!») is taken for an instruction: the model reads the style prompt aloud.
 # The second try says where the words to speak begin.
 STRICT = ' Скажи лише ці слова:'

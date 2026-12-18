@@ -292,7 +292,7 @@ export function createPlayer(g: Game): Player {
       } else g.auto = null;
 
       // boosted: only in the open and only while she goes - a task, a talk, a scene, the water or standing still pay nothing
-      const boosted = boost.step(dt, input.boostHeld && canMove && !sitting && mag > 0.08 && !swimming(g), g.save, () => { g.sparks.burst(g.above(hp, 0.2), '#ffe066', 10, 2); g.refreshHud(); g.persist(); }, catRaceOf(g)?.free());
+      const boosted = boost.step(dt, input.boostHeld && canMove && !sitting && mag > 0.08 && (!swimming(g) || !!catRaceOf(g)?.free()), g.save, () => { g.sparks.burst(g.above(hp, 0.2), '#ffe066', 10, 2); g.refreshHud(); g.persist(); }, catRaceOf(g)?.free());
       tellBoost(g, canMove);
       const speed = tuning.speed * Math.min(1, mag) * (boosted ? BOOST.speed : 1);
       if (mag > 0.08) {
@@ -315,7 +315,8 @@ export function createPlayer(g: Game): Player {
           rise = 0; aloft = false; perch = true;
         } else {
           const base = g.world.move!.height;
-          rise = swimRise(rise, input.jumpHeld && canMove, base, dt, input.downHeld && canMove);
+          const led = !!catRaceOf(g)?.free();   // a play of the sea (the dolphin's chase) holds her height: up and down are not hers then
+          rise = swimRise(rise, input.jumpHeld && canMove && !led, base, dt, input.downHeld && canMove && !led);
           aloft = rise > ALOFT;
           perch = perchedSwim(ground, groundY(hp.x, hp.z), rise);
           hp.y = swimY(ground, groundY(hp.x, hp.z), base, rise);

@@ -5,6 +5,7 @@ import { SPIRE_WALL } from './hiding';
 import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
 import { buildLandmarks } from './landmarks';
+import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
 import { inRings } from './rings';
 import { FLOWER_COLOURS, flowerGeometry, springFlowers } from './spring-flowers';
 import { FAR_RIDGES as FAR_RIDGES_N, FLOOR_LIVELY, farRidgeGeometry, farRidges, laminariaGeometry, litThrough, richRockGeometry, rockMaterial, type Grove } from './sea-look';
@@ -43,7 +44,7 @@ export const sightLines = (): Place[][] => ROUTE.slice(1).map((b, i) => {
  * octopus's burrows, the seahorses' weeds, the puffers' rocks): no grove of kelp covers them.
  */
 export const WAYSIDE_KEEP: readonly Place[] = [
-  { x: 37, z: -18 }, { x: -29, z: 33 }, { x: -32, z: -39 }, { x: 30, z: -37 }, { x: -11, z: 31 }, { x: 20, z: -7 }, { x: -9, z: -9 }, { x: 13, z: 40 }, { x: -22, z: -16 },
+  { x: 37, z: -18 }, { x: -29, z: 33 }, { x: -32, z: -39 }, { x: 30, z: -37 }, { x: -11, z: 31 }, { x: 18, z: -16 }, { x: -9, z: -9 }, { x: 13, z: 40 }, { x: -22, z: -16 },
 ];
 /** The groves of tall laminaria (2026-12-07, «заросли»): how many at most, their radius, how far apart. */
 export const GROVES = 5, GROVE_R = 4.2, GROVE_GAP = 16;
@@ -67,7 +68,19 @@ export function kelpGroves(): Grove[] {
     if (out.length && bd < GROVE_GAP) break;
     out.push(free.splice(best, 1)[0]);
   }
-  return out.filter((g) => !inRings(g.x, g.z, g.r + 4));   // the arena of the bubble rings stays open water (./rings.ts)
+  // the dolphin's way (./dolphin.ts) stays open water: a grove that fell on it is chosen again from the rest, the others stay where they were
+  const kept = out.filter((g) => !inDolphinWay(g.x, g.z, g.r + DOLPHIN_KEEP));
+  for (let n = out.length - kept.length; n > 0; n--) {
+    let best = -1, bd = -1;
+    free.forEach((g, i) => {
+      if (inDolphinWay(g.x, g.z, g.r + DOLPHIN_KEEP)) return;
+      const d = Math.min(...kept.map((o) => Math.hypot(o.x - g.x, o.z - g.z)));
+      if (d > bd) { bd = d; best = i; }
+    });
+    if (best < 0 || bd < GROVE_GAP * 0.7) break;
+    kept.push(free.splice(best, 1)[0]);
+  }
+  return kept.filter((g) => !inRings(g.x, g.z, g.r + 4));   // the arena of the bubble rings stays open water (./rings.ts)
 }
 
 /** A placed thing: where, how big, turned how. */
@@ -126,7 +139,7 @@ export function placeLife(seed = 11): { corals: Put[]; kelp: Put[]; rocks: Put[]
   // scattering, so that everything else stands where it stood before the grotto was made
   const out = (puts: Put[]) => puts.filter((t) => Math.hypot(GROTTO.x - t.x, GROTTO.z - t.z) > GROTTO.clear);
   // the arena of the bubble rings (./rings.ts) stays open water: what fell in it is left out after the placing, the rest stays where it was
-  const open = (list: Put[]) => list.filter((p) => !inRings(p.x, p.z, 5));
+  const open = (list: Put[]) => list.filter((p) => !inRings(p.x, p.z, 5) && !inDolphinWay(p.x, p.z, DOLPHIN_KEEP));   // and the dolphin's way (./dolphin.ts): after the placing too
   return { corals: open(out(corals)), kelp: open(out(kelp)), rocks: open(out(rocks)), rim, reef: open(out(reef)), anemones: open(out(anemones)), sprinkle: open(out(sprinkle)) };
 }
 

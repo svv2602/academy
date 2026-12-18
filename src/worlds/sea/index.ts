@@ -17,6 +17,8 @@ import { swimming } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { createStarLanes } from '../../game/star-lanes';
 import { LANES } from './lanes';
+import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
+import { createDolphin, dolphinEpisode } from './dolphin-play';
 import { createRings } from './rings-play';
 import { loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
@@ -357,8 +359,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     const d = FRIENDS.find((c) => c.id === 'kleshnya')!;
     return Math.hypot(x - d.x - Math.sin(d.heading) * STORM_AT, z - d.z - Math.cos(d.heading) * STORM_AT) < STORM_CLEAR;
   };
+  // nor on the dolphin's way (./dolphin.ts): its water stays open
+  const onDolphinWay = (x: number, z: number) => inDolphinWay(x, z, DOLPHIN_KEEP);
   // leaves torn off drift down about the way in and the zones
-  const leaves = autumn ? buildStormLeaves(scene, STORM_LEAVES, groundY, inStorm) : null;
+  const leaves = autumn ? buildStormLeaves(scene, STORM_LEAVES, groundY, (x, z) => inStorm(x, z) || onDolphinWay(x, z)) : null;
   if (leaves) scope.own(leaves.dispose);
   // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
   // the summer's starfish and shells on the sand (./summer-things.ts): none where Khvylia's heaps are laid
@@ -370,7 +374,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const butterflies = summer ? buildSwimmingFry(scene, SUMMER_FISH, 'sea-summer-butterflies', groundY, butterflyGeometry, [new THREE.Color(1, 1, 1)]) : null;
   if (butterflies) scope.own(butterflies.dispose);
   // the autumn of the sea (WORLD-31): what the storm has left over the floor, none where his request is played
-  if (autumn) scope.own(buildStormLitter(scene, HALF - 6, groundY, (x, z) => bare(x, z) || inStorm(x, z)).dispose);
+  if (autumn) scope.own(buildStormLitter(scene, HALF - 6, groundY, (x, z) => bare(x, z) || inStorm(x, z) || onDolphinWay(x, z)).dispose);
   // the turtles and the manta ray swimming wide rounds over the floor (./big.ts): met up high, a tap makes one roll over
   const bigOnes = buildBigOnes(scene, g);
   // the chest in the hold: the world's secret `ship_chest` (./secrets.ts) opens it; its lid to the room
@@ -480,6 +484,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   scope.own(() => lock.dispose());
   lock.opened(finished(npc('khvylia')));
   // Bulk's search among the corals (WORLD-17): its last shell found brings his pearl to light (the mark of his `part`)
+  const dolphin = createDolphin(g, scope);   // the chase with the dolphin at the way in (./dolphin-play.ts)
   const rings = createRings({ g, ws }, scope);
   ringsNow = rings; scope.own(() => { if (ringsNow === rings) ringsNow = null; });
   const corals = createCoralsSearch(g, () => { ws.flags.bulk_hint = true; g.persist(); });
@@ -659,6 +664,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         ...hold.spots,
         // «🪟 До ілюмінатора» behind Pantsyr, out of his talk's reach (./voyage-play.ts)
         voyage.spot,
+        dolphin.spot,
         // a resident the voyage holds (in the hold, in its window) has no talk; Pantsyr none while it goes on
         ...npcs.map((n) => {
           const s = talkSpot(n, () => finished(n), () => talkTo(n));
@@ -704,6 +710,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         lock.update(dt, canMove);
         corals.update(dt, time, canMove);
         rings.update(dt);
+        dolphin.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
         potion.update(dt, time, canMove);
         hold.update(dt, time);
@@ -763,7 +770,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       // the episodes of the world for the walkthrough (tools/world-pass.mjs step 4e):       // a place to sit under water (src/game/perch.ts; the customer's «да» of 2026-12-09): the lookout of the whale, by its
       // rim (from its middle the edge of its gentle side is farther than she looks); the walkthrough's step of it
       // (tools/world-pass.mjs) puts her there
-      more: { rings: rings.debug, episodes: [voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { rings: rings.debug, dolphin: dolphin.debug, episodes: [voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school), dolphinEpisode(dolphin)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c): no snow under water, the garland a mesh of its own,
         // the numbers of the lanterns tapped as cards; the chest in the hold in the picture, not white
         winterCheck: { key: WINTER_KEY, resident: 'iskorka', task: 'lanterns', snowless: true, mesh: 'sea-winter-lanterns', cards: true, spots: [

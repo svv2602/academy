@@ -357,6 +357,8 @@ export interface Save {
   catRace?: CatRaceMark;
   /** The jelly trampoline of the Sweet Land (src/worlds/sweet/jelly.ts): the same marks as the catch-up's, kept the same way. */
   jelly?: CatRaceMark;
+  /** The chase with the dolphin of the sea (src/worlds/sea/dolphin.ts): the same marks as the catch-up's, kept the same way. */
+  dolphin?: CatRaceMark;
   /** The leap «Хто далі» of the Sky Islands (src/worlds/sky/leap.ts): the catch-up's marks and the farthest leap, whole metres; mended where read. */
   leap?: LeapMark;
   /**
@@ -994,6 +996,14 @@ function fromStored(s: Stored, d: Save): Save | null {
     const asked = day(m.asked), paid = day(m.paid);
     const kept: CatRaceMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}) };
     if (Object.keys(kept).length) out.jelly = kept; else delete out.jelly;
+  }
+  // The chase with the dolphin of the sea: the same marks as the catch-up's.
+  if (s.dolphin !== undefined) {
+    const m = isObject(s.dolphin) ? s.dolphin : {};
+    const day = (v: unknown) => (typeof v === 'string' && DAY.test(v) ? v : undefined);
+    const asked = day(m.asked), paid = day(m.paid);
+    const kept: CatRaceMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}) };
+    if (Object.keys(kept).length) out.dolphin = kept; else delete out.dolphin;
   }
   // The leap of the sky: the same marks as the catch-up's and the farthest leap, a whole number of metres.
   if (s.leap !== undefined) {

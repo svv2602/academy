@@ -462,6 +462,16 @@ describe('loadSave', () => {
     }
   });
 
+  it('the chase with the sea dolphin keeps its marks through a load; what is damaged is dropped', () => {
+    const before = defaultSave(), m = { asked: '2026-12-18', paid: '2026-12-18', played: true };
+    storage.setItem(KEY, JSON.stringify({ ...before, dolphin: m }));
+    expect(loadSave().dolphin).toEqual(m);
+    for (const bad of ['x', { asked: 'soon', paid: 3, played: 'yes' }]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, dolphin: bad }));
+      expect(loadSave(), JSON.stringify(bad)).not.toHaveProperty('dolphin');
+    }
+  });
+
   it('the leap of the sky keeps its marks and the farthest leap through a load; what is damaged is dropped or mended', () => {
     const before = defaultSave(), m = { asked: '2026-12-17', paid: '2026-12-17', played: true, best: 14 };
     storage.setItem(KEY, JSON.stringify({ ...before, leap: m }));
