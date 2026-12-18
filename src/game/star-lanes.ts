@@ -102,7 +102,7 @@ const FLOAT = 0.8;
  * cost the forest its budget (a world's draw counts every star near her).
  */
 let lightStar: THREE.BufferGeometry | null = null;
-function lightGeometry(like: THREE.BufferGeometry): THREE.BufferGeometry {
+export function lightGeometry(like: THREE.BufferGeometry): THREE.BufferGeometry {
   if (lightStar) return lightStar;
   like.computeBoundingBox();
   const size = like.boundingBox ? like.boundingBox.getSize(new THREE.Vector3()) : new THREE.Vector3(1, 1, 1);

@@ -44,7 +44,7 @@ export const sightLines = (): Place[][] => ROUTE.slice(1).map((b, i) => {
  * octopus's burrows, the seahorses' weeds, the puffers' rocks): no grove of kelp covers them.
  */
 export const WAYSIDE_KEEP: readonly Place[] = [
-  { x: 37, z: -18 }, { x: -29, z: 33 }, { x: -32, z: -39 }, { x: 30, z: -37 }, { x: -11, z: 31 }, { x: 18, z: -16 }, { x: -9, z: -9 }, { x: 13, z: 40 }, { x: -22, z: -16 },
+  { x: 37, z: -18 }, { x: -29, z: 33 }, { x: -32, z: -39 }, { x: 30, z: -37 }, { x: -11, z: 31 }, { x: 20, z: -7 }, { x: -9, z: -9 }, { x: 13, z: 40 }, { x: -22, z: -16 },
 ];
 /** The groves of tall laminaria (2026-12-07, «заросли»): how many at most, their radius, how far apart. */
 export const GROVES = 5, GROVE_R = 4.2, GROVE_GAP = 16;

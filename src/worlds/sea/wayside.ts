@@ -3,6 +3,7 @@ import { sfx } from '../../core/audio';
 import type { Game } from '../../game/context';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { creatureMaterial, shape, type Bit } from './creatures';
+import { DOLPHIN_KEEP, inDolphinWay } from './dolphin';
 import { CABIN, CASTLE, CORAL_NEST, EDGE, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, PATHS, SHIP, SQUARE_ARCH, TREE_ARCH, ZONES } from './layout';
 import { placeLife } from './scenery';
 import { shellsOf } from './secrets';
@@ -49,6 +50,7 @@ export function wayProblem(p: { x: number; z: number }, life = placeLife()): str
   if (busyPlaces().some((b) => near(b, p) < 5)) return 'at a thing of the world';
   if (near(CASTLE, p) < CASTLE.ring + 4) return 'at the castle';
   if (near(SHIP, p) < SHIP_GAP) return 'at the ship';
+  if (inDolphinWay(p.x, p.z, DOLPHIN_KEEP)) return 'on the dolphin\'s way';
   if ([...COLLECT.items, ...DAILY_PLACES].some((f) => near(f, p) < FIND_GAP)) return 'at a find';
   if (floor.some((t) => near(t, p) < 1.2 + 1.2 * t.s)) return 'on the floor\'s life';
   return '';

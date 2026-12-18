@@ -195,10 +195,13 @@ export function pathBetween(a: ZoneId, b: ZoneId): readonly Place[] | null {
 }
 
 /**
- * The way of the chase with the dolphin (./dolphin.ts; the customer's word of 2026-12-18): five bends of open water from
- * the water before the spawn to the shell garden, 65 m. Picked by a search so that no resident, find, star, school, rock,
- * wayside creature, the ship, the castle, the arena of the rings or the edge lies near it (dolphin.test.ts holds the
- * clearances); the floor life is taken off it after the placing (`inDolphinWay`). Given at the size of the document (1.6).
+ * The way of the chase with the dolphin (./dolphin.ts; the customer's words of 2026-12-18, the second take «всё вместе, делай по
+ * таблице»): a loop of open water about 116 m from the water west of the spawn, north past the shell finds, east along the
+ * castle's side, round the grotto's far side and south down to the square by the pearl arch; three bends sharp enough for
+ * the dolphin's leap. Picked by a search so that no resident, find, star, school, rock, Pip, big shell, the ship, the castle,
+ * the arches, the arena of the rings or the edge lies near it and no two stretches of it come near each other (dolphin.test.ts
+ * holds the clearances); the floor life and the wayside creatures are kept off it (`inDolphinWay`). Given at the size of the
+ * document (1.6).
  */
-export const DOLPHIN_WAY: readonly Place[] = ([[15, -12], [11.6, 0.4], [-0.8, 3.8], [-13.3, 7.2], [-16.7, 19.7], [-18.9, 33.3]] as const)
+export const DOLPHIN_WAY: readonly Place[] = ([[9.9, 7], [13.6, 24.1], [21.6, 39], [35.2, 37.1], [52, 37.7], [55.8, 30.1], [53.1, 0.2], [48.1, -11.6]] as const)
   .map(([x, z]) => ({ x: (x / DEFAULT_SCALE) * SCALE, z: (z / DEFAULT_SCALE) * SCALE }));

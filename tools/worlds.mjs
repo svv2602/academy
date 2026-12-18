@@ -346,9 +346,9 @@ export const EPISODES_SLOWEST_S = {
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
   // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65
   'sea:voyage': 240,
-  // the sea's chase with the dolphin (2026-12-18): estimated before its first run on a runner - the start and the reload of a pass (some
-  // 220 s on a slow runner) and its play four times, some 70 s of game time (the sky's leap: 60 s of game time, 234 s at the most), times 1.65
-  'sea:dolphin': 450,
+  // the sea's chase with the dolphin (2026-12-18): 221, 240 and 324 s in the probe 50255714771 (48 s locally); its second take the same day
+  // (a way of 116 m, a tease before the catch) plays 56 s locally: 324 × 56 / 48 ≈ 380 s, written with a margin; not yet measured on a runner
+  'sea:dolphin': 400,
   // Pantsyr's school (2026-12-11): 205 s in the gate 48758716636 on a runner 1.38 times as long as the fast one (the
   // voyage there 198 s, 143 s in the gate of 2026-12-07) - some 148 s on a fast one, times 1.65
   'sea:school': 250,

@@ -1448,10 +1448,12 @@ export async function playWorld(h, o = {}) {
   };
   /**
    * The sea's chase with the dolphin (src/worlds/sea/dolphin-play.ts): kind "dolphin". state() -> { phase, swapped, dolphin,
-   * plays, finished, touches, quits, free, mark, shown, open, held, camLook, cue, jumpHidden }; ep: start, meet, near, away,
-   * end, lines { how, swap, end }, lookLabel. The pass: the cat's card once (✕ puts it off), the button by the dolphin, no
-   * other button and no jump button in the play, the boost free and lit; she catches it (the roles swap, «Тепер тікай!»),
-   * it catches her (a touch takes nothing, a round), boosted she swims to the end: the jump, 3 ⭐ once; leaving the way or a
+   * ahead, plays, finished, touches, quits, teases, leaps, trail, trailPaid, spin, free, mark, shown, open, held, camLook, cue,
+   * jumpHidden }; ep: start, meet, near, away, end, lines { how, swap, end }, lookLabel. The pass: the cat's card once (✕ puts it
+   * off), the button by the dolphin, no other button and no jump button in the play, the boost free and lit; unboosted she is
+   * left behind and it teases her, boosted she catches it (the roles swap, «Тепер тікай!»), it catches her along the way (a
+   * touch takes nothing: she spins), boosted she swims along the way to the end: the leap over her, 3 ⭐ once besides the trail's
+   * stars (at least one taken), a leap up at a bend seen; leaving the way or a
    * taken game ends it quietly; the second finish of the day gives no stars; the card does not come again.
    * Held under ?debug: let go here, held again and the day and mark put back.
    */
@@ -1466,7 +1468,7 @@ export async function playWorld(h, o = {}) {
     /** She swims by herself (the game's own walk) after the dolphin (`follow`) or to a place, until the play is at `until`. */
     const swim = (aim, until, seconds) => gameUntil(([aim, until]) => {
       const G = window.__game, s = G.dolphin.state();
-      if (aim === 'follow') { if (s.dolphin) G.walkTo(s.dolphin.x, s.dolphin.z); } else G.walkTo(aim.x, aim.z);
+      if (aim === 'follow') { if (s.dolphin) G.walkTo(s.dolphin.x, s.dolphin.z); } else if (aim === 'ahead') G.walkTo(s.ahead.x, s.ahead.z); else G.walkTo(aim.x, aim.z);
       return until === 'swapped' ? s.swapped : until === 'touches2' ? s.touches >= 2 : until === 'end' ? s.phase === 'jump' || s.phase === 'cheer' || s.phase === null : s.phase === until;
     }, [aim, until], seconds);
     /** Takes the play by the button of the dolphin. */
@@ -1497,24 +1499,36 @@ export async function playWorld(h, o = {}) {
       if (!on.cue || on.boostHidden) problem(`in the play the boost button is not the lit one: ${JSON.stringify(on)}`);
       if (await actionShown()) problem(`in the play a button of action "${await actionShown()}" is shown`);
       if ((await startsOf(ep.lines.how)) <= how0) problem(`"${ep.lines.how}" was not said at the start`);
-      // ---- the first half: she catches it, the roles swap ----
-      if (!(await swim('follow', 'swapped', 80))) fail(`${where}: she did not catch the dolphin in the first half: ${JSON.stringify(await st())}`);
+      // ---- the first half: unboosted she is left behind and it teases her; boosted she catches it, the roles swap ----
+      if (!(await swim('follow', 'tease', 40))) fail(`${where}: left behind unboosted, the dolphin did not turn to tease her: ${JSON.stringify(await st())}`);
+      await gameSeconds(0.5); await shot(`episode-${ep.id}-tease`);
+      await page.keyboard.down('ShiftLeft');
+      try {
+        if (!(await swim('follow', 'swapped', 80))) fail(`${where}: boosted, she did not catch the dolphin in the first half: ${JSON.stringify(await st())}`);
+      } finally { await page.keyboard.up('ShiftLeft'); }
       await gameSeconds(0.7); await shot(`episode-${ep.id}-touch`);
       if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [ep.lines.swap, swap0], REACTS + 6))) problem(`"${ep.lines.swap}" was not said at the touch`);
       // ---- the second half: it catches her, a touch of its nose takes nothing ----
-      const mid = await stars();
-      if (!(await swim(ep.end, 'touches2', 60))) fail(`${where}: the dolphin did not catch her in the second half: ${JSON.stringify(await st())}`);
+      // the stars of the trail are hers as she swims through them: every count of stars below leaves them out
+      const own = async () => (await stars()) - (await st()).trailPaid;
+      const mid = await own();
+      if (!(await swim('ahead', 'touches2', 60))) fail(`${where}: the dolphin did not catch her in the second half: ${JSON.stringify(await st())}`);
+      if (!(await st()).spin) problem(`the dolphin's tickle did not spin her: ${JSON.stringify(await st())}`);
       await gameSeconds(0.6); await shot(`episode-${ep.id}-round`);
-      if ((await stars()) !== mid) problem(`a touch of the dolphin's nose changed the stars: ${mid} -> ${await stars()}`);
+      if ((await own()) !== mid) problem(`a touch of the dolphin's nose changed the stars: ${mid} -> ${await own()}`);
       if ((await st()).phase === null) problem(`a touch of the dolphin's nose ended the play: ${JSON.stringify(await st())}`);
       // ---- boosted to the end of the way: the jump, three stars once; the boost took none ----
       await page.keyboard.down('ShiftLeft');
       try {
-        if (!(await swim(ep.end, 'end', 80))) fail(`${where}: she did not come to the end of the way: ${JSON.stringify(await st())}`);
+        if (!(await swim('ahead', 'end', 80))) fail(`${where}: she did not come to the end of the way: ${JSON.stringify(await st())}`);
       } finally { await page.keyboard.up('ShiftLeft'); }
       await gameSeconds(1.2); await shot(`episode-${ep.id}-jump`);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().finished >= 1, ep.i, 6))) fail(`${where}: the end of the way did not finish the play: ${JSON.stringify(await st())}`);
-      if ((await stars()) - stars0 !== 3) problem(`the first play of a day gave ${(await stars()) - stars0} stars, 3 expected (the boost is free, a touch takes nothing)`);
+      const first = await st();
+      if ((await stars()) - stars0 - first.trailPaid !== 3) problem(`the first play of a day gave ${(await stars()) - stars0 - first.trailPaid} stars besides the trail's ${first.trailPaid}, 3 expected (the boost is free, a touch takes nothing)`);
+      if (!first.trail || first.trailPaid < 1) problem(`the first play had no trail of stars, or she took none of it: ${JSON.stringify(first)}`);
+      if (first.leaps < 1) problem(`the dolphin did not leap up at a bend of the way: ${JSON.stringify(first)}`);
+      if (first.teases < 1) problem(`the dolphin never teased her: ${JSON.stringify(first)}`);
       if ((await startsOf(ep.lines.end)) <= end0) problem(`"${ep.lines.end}" was not said at the end`);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === null, ep.i, 12))) fail(`${where}: the gladness at the end did not stop: ${JSON.stringify(await st())}`);
       const off = await g(() => ({ look: window.__game.dolphin.state().camLook, cue: window.__game.dolphin.state().cue, free: window.__game.dolphin.state().free, mark: window.__game.save.dolphin ?? null }));
@@ -1542,7 +1556,7 @@ export async function playWorld(h, o = {}) {
       await g(() => { window.__game.dolphin.day('2026-12-08'); });
       await stand(ep.meet);
       if (await gameUntil(cardUp, null, 4)) problem('she has played it, and the cat asks again');
-      console.log(`episode ${ep.id}: the card once and put off, the button, no other button and no jump button in the play, the boost free and lit, caught it (the roles swap), it caught her (a touch takes nothing), boosted to the end (the jump, +3 ⭐ once), leaving and a taken game, the second finish gives no stars`);
+      console.log(`episode ${ep.id}: the card once and put off, the button, no other button and no jump button in the play, the boost free and lit, left behind it teased her, boosted she caught it (the roles swap), it caught her (a touch takes nothing, she spun), boosted to the end (the leap over her, +3 ⭐ once besides ${first.trailPaid} of the trail; ${first.leaps} leap(s) up at the bends), leaving and a taken game, the second finish gives no stars`);
     } finally {
       await g((w) => { const D = window.__game.dolphin; D.hold(); D.day(null); D.wait(null); if (w.mark) window.__game.save.dolphin = w.mark; else delete window.__game.save.dolphin; }, was);
     }
