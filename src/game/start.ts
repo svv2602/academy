@@ -2,6 +2,8 @@ import { inTask, speaking, unlockAudio } from '../core/audio';
 import { initInput } from '../core/input';
 import { applyControls } from '../core/tuning';
 import { clearSave } from '../core/save';
+import { applySeasonLater } from './season-apply';
+import { travelAgain, travelling } from './travel';
 import '../ui/session';   // PLAY-20: the cat's offer of a break joins the stop points (its card and the sleeping cat)
 import { initShop } from '../ui/shop';
 import { wearPetGear, type PetGearId } from './petgear';
@@ -161,7 +163,8 @@ export function initStartScreen(g: Game, o: {
     // PLAY-22: the controls the parent chose apply at once (what the debug panel changed gives way to them)
     controls: () => { applyControls(save.controls); persist(); },
     reset: () => { clearSave(); location.reload(); },
-    open: (v) => { g.paused = v; if (v) englishWas = save.english !== false; else pipFlewOff(); },
+    // closed: the season the parent chose applies at once - the place built anew where she stands (./season-apply.ts)
+    open: (v) => { g.paused = v; if (v) englishWas = save.english !== false; else { pipFlewOff(); applySeasonLater(g, save, { again: travelAgain, active: travelling }); } },
     shop: openShop,
     // the world's cut-scenes already seen (WORLD-13): shown again from the book, nothing recorded
     // the prologue first, once seen (./prologue.ts)

@@ -46,9 +46,9 @@ function debugSet(): boolean {
  * The season pinned under ?debug: the summer, or the one the walkthrough set (`__game.season.set`); `set` - the walkthrough
  * set it (the summer of ?debug by itself is not set).
  */
-export const seasonState: { pinned: Season | null; set: boolean } = (() => {
+export const seasonState: { pinned: Season | null; set: boolean; calendar: Season | null } = (() => {
   const pinned = debugSeason();
-  return { pinned, set: pinned !== null && debugSet() };
+  return { pinned, set: pinned !== null && debugSet(), calendar: null };
 })();
 
 /**
@@ -62,7 +62,8 @@ export const seasonAsked = (): boolean => seasonState.pinned === null || seasonS
 export function realSeason(save: Pick<Save, 'season'>, now: Date = new Date()): Season {
   if (seasonState.pinned) return seasonState.pinned;
   if (save.season === 'summer') return 'summer';
-  return seasonOfMonth(now.getMonth());
+  // (`calendar`: the walkthrough's device calendar under ?debug, `__game.season.calendar` - the parent's choice then counts)
+  return seasonState.calendar ?? seasonOfMonth(now.getMonth());
 }
 
 /**
@@ -143,13 +144,14 @@ export function snowByHour(place: string, dusk: number, dawn: number, night: num
 }
 
 /** The season of the world being built and played. */
-export const season: { now: Season; place: string; real: Season } = { now: 'summer', place: '', real: 'summer' };
+export const season: { now: Season; place: string; real: Season; chosen: Season | null } = { now: 'summer', place: '', real: 'summer', chosen: null };
 
 /** The world `place` is entered: its season is taken now and kept until the next world. */
 export function enterSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date(), chosen: Season | null = null): Season {
   season.now = placeSeason(place, save, now, chosen);
   season.place = place;
   season.real = chosen ?? realSeason(save, now);
+  season.chosen = chosen;
   uSnow.value = season.now === 'winter' ? 1 : 0;
   uSeason.value = season.now === 'summer' && SUMMER_LOOK.has(place) ? SUMMER_OWN : SEASON_CODE[season.now];
   const tint = SNOW_TINT[place] ?? SNOW_WHITE;
@@ -158,3 +160,12 @@ export function enterSeason(place: string, save: Pick<Save, 'season'>, now: Date
 }
 
 export const isWinter = () => season.now === 'winter';
+
+/**
+ * Whether the place played would show another season now than the one it was entered in: the parent changed «Пора року»
+ * in their section (the customer's word of 2026-12-19: the change applies at once, not at the next launch). The season
+ * chosen at its arch with the amulet stays chosen; under ?debug the walkthrough's pin wins, as in `realSeason`.
+ */
+export function seasonStale(save: Pick<Save, 'season'>, now: Date = new Date()): boolean {
+  return season.place !== '' && placeSeason(season.place, save, now, season.chosen) !== season.now;
+}

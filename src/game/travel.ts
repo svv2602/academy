@@ -1,4 +1,4 @@
-import { enterSeason } from './season';
+import { enterSeason, season, type Season } from './season';
 import { chosenFor, forgetChoice } from './amulet';
 import { wearPlaceSeason } from './wardrobe';
 import { loadingGuard } from '../core/crash-guard';
@@ -77,7 +77,7 @@ export interface Opening {
  * Opens a world: its scope is made first, so the sky, the sun and the fog are the world's too (what is in the scene
  * at that moment is the game's - the heroine, the cat and the parts of the loop, once they exist).
  */
-export function openWorld(world: WorldDef, scene: THREE.Scene): Opening {
+export function openWorld(world: WorldDef, scene: THREE.Scene, chosen?: Season | null): Opening {
   const scope = createWorldScope(scene);
   let sky: WorldSky;
   // A sky that broke half-made leaves nothing behind: nobody else holds this scope yet.
@@ -88,7 +88,8 @@ export function openWorld(world: WorldDef, scene: THREE.Scene): Opening {
     // one chosen at its arch with the amulet (./amulet.ts), once; she puts on her season things of it (./wardrobe.ts) -
     // on the first launch the game binds them later and puts them on then (src/main.ts)
     load: (save, touch) => {
-      void wearPlaceSeason(enterSeason(world.id, save, new Date(), chosenFor(world.id))); forgetChoice();
+      // (`chosen` given: the place built again where she is, `again` below - the season it was chosen in kept)
+      void wearPlaceSeason(enterSeason(world.id, save, new Date(), chosen !== undefined ? chosen : chosenFor(world.id))); forgetChoice();
       return withScope(world.id, () => world.load(scene, save, touch, scope));
     },
     build: (g, L) => world.build(g, L, sky, scope),
@@ -193,6 +194,8 @@ export interface Travel {
    * in the world before; a change is already on; it is the world played). An id the registry does not know is an error.
    */
   go(id: string): Promise<boolean>;
+  /** Builds the place played anew where she stands, in the season it shows now (see `again` in createTravel). */
+  again(): Promise<boolean>;
 }
 
 /** A world that is played: what opened it, what it built, and what gives the heroine's items back. */
@@ -207,6 +210,12 @@ let installed: Travel | null = null;
 export function travel(id: string): Promise<boolean> {
   return installed ? installed.go(id) : Promise.resolve(false);
 }
+/** Builds the place played anew where she stands (see `Travel.again`); false before the game has made its travel. */
+export function travelAgain(): Promise<boolean> {
+  return installed ? installed.again() : Promise.resolve(false);
+}
+/** A change of world (or a build anew) is on. */
+export const travelling = (): boolean => installed?.active ?? false;
 
 export function createTravel(host: TravelHost): Travel {
   const { g, scene, save, touch } = host;
@@ -235,11 +244,11 @@ export function createTravel(host: TravelHost): Travel {
   }
 
   /** Opens and builds `world` behind the closed frame. Null = it could not be: nothing of it is left in the scene or in the loader. */
-  async function open(world: WorldDef, from: string | null): Promise<Played | null> {
+  async function open(world: WorldDef, from: string | null, chosen?: Season | null): Promise<Played | null> {
     let opening: Opening | null = null, entered = false;
     try {
       resetProgress();
-      const o = opening = openWorld(world, scene);
+      const o = opening = openWorld(world, scene, chosen);
       const loads = await o.load(save, touch);
       if (loads !== null) {
         // The game's part of the world, then the world itself. What a watcher of the change (g.onWorld) adds to the
@@ -386,6 +395,29 @@ export function createTravel(host: TravelHost): Travel {
       return false;
     }
     // ---- 6. the built world is shown, the frame opens ----
+    await reveal(now);
+    if (!fetched) {
+      // Back in the world before: the world could not be downloaded - as without network, the cat says so.
+      host.refuse();
+    } else if (!arrived) {
+      // Back in the world before. The world's load has said why on the start screen, which the game covers: the
+      // same text goes to the bubble (text only, it is for the grown-ups), and the start screen gets its panel back.
+      el.notice.classList.add('hidden'); el.setup.classList.remove('hidden');
+      bubble('load_failed', 8000);
+    } else {
+      // The world asked for: it is where she stopped (src/core/save.ts `lastWorld`), and the next world is downloaded.
+      save.lastWorld = id;
+      g.persist();
+      host.arrived(id);
+      // the part of the Tree first (./prologue.ts), as she first comes to it: then the world's own entry
+      // and its tour no more (./flyover.ts markToured): the frames have shown the Tree, the cat's sparkles lead on
+      if (g.started()) void (async () => { if (id === TREE_PART_WORLD && await playProloguePart(g, 'tree')) markToured(g); await host.welcome(first); })();
+    }
+    return arrived;
+  }
+
+  /** Step 6 of a change: the built world is shown behind the closed frame, the frame opens, the heroine walks again. */
+  async function reveal(now: Played) {
     current = now; worldId = now.opening.world.id;
     wearSaved(save, now.built.gear);
     host.show(now.built, now.opening.sky);
@@ -408,24 +440,47 @@ export function createTravel(host: TravelHost): Travel {
     g.busy = false;
     active = false;
     loadingGuard.done();
-    if (!fetched) {
-      // Back in the world before: the world could not be downloaded - as without network, the cat says so.
-      host.refuse();
-    } else if (!arrived) {
-      // Back in the world before. The world's load has said why on the start screen, which the game covers: the
-      // same text goes to the bubble (text only, it is for the grown-ups), and the start screen gets its panel back.
-      el.notice.classList.add('hidden'); el.setup.classList.remove('hidden');
-      bubble('load_failed', 8000);
-    } else {
-      // The world asked for: it is where she stopped (src/core/save.ts `lastWorld`), and the next world is downloaded.
-      save.lastWorld = id;
-      g.persist();
-      host.arrived(id);
-      // the part of the Tree first (./prologue.ts), as she first comes to it: then the world's own entry
-      // and its tour no more (./flyover.ts markToured): the frames have shown the Tree, the cat's sparkles lead on
-      if (g.started()) void (async () => { if (id === TREE_PART_WORLD && await playProloguePart(g, 'tree')) markToured(g); await host.welcome(first); })();
+  }
+
+  /**
+   * The place played built anew where she stands (the parent changed its season, src/game/start.ts): the same closed
+   * frame as a change of world, no gate, no download (its files are here), no entry and no tour; the season it was
+   * chosen in with the amulet kept. False - a change is already on, or it could not be built (the notice with "try again").
+   */
+  async function again(): Promise<boolean> {
+    const was = current;
+    if (active || !was) return false;
+    active = true;
+    const chosen = season.chosen, id = was.opening.world.id;
+    g.busy = true; g.auto = null; setAct(null);
+    endScenes();
+    g.leave();
+    hideControls();
+    transition.start({ center: heroOnScreen() });
+    await transition.whenClosed();
+    quiet();
+    beginTask();
+    clearLater();
+    setMusic(null);
+    g.persist();                                 // where she stands: the world built anew puts her there (`open` from null)
+    current = null;
+    host.setFrame(NO_WORLD);
+    close(was.opening, was.undo);
+    transition.hideWorld(true);
+    loadingGuard.mark(id, save.tier ?? 2);
+    setProgressHandler((f) => transition.setProgress(f));
+    const now = await open(was.opening.world, null, chosen);
+    if (!now) {
+      endTask();
+      active = false;
+      transition.hideWorld(false);
+      loadingGuard.clear();
+      el.start.classList.remove('hidden');
+      showNotice('load_failed', () => location.reload());
+      return false;
     }
-    return arrived;
+    await reveal(now);
+    return true;
   }
 
   const api: Travel = {
@@ -438,6 +493,7 @@ export function createTravel(host: TravelHost): Travel {
       return current.built;
     },
     go,
+    again,
   };
   installed = api;
   return api;

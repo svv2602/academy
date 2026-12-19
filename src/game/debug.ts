@@ -36,7 +36,7 @@ import { drawingView } from '../ui/drawing-view';
 import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
 import { daytimeWordsState } from './daytime-words';
-import { SEASON_KEY, season, seasonState, uSnow, type Season } from './season';
+import { SEASON_KEY, placeSeason, season, seasonState, uSnow, type Season } from './season';
 import { seasonsHere } from './season-pack';
 import { snowState } from './snow';
 import { CHANGES } from './changes';
@@ -392,6 +392,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     daytime: {
       set(h: number | null) { daytimeState.pinned = h ?? 12; try { if (h === null) sessionStorage.removeItem(DAYTIME_HOUR); else sessionStorage.setItem(DAYTIME_HOUR, String(h)); } catch { /* ignore */ } },
       get state() { return { ...daytime.state }; },
+      /** No pin: the hour of the device's clock and the parent's «Час доби», as in the game (not kept through a reload; `set` pins again). */
+      free() { daytimeState.pinned = null; },
       /** The cat's words of the night and the morning let while the hour is pinned (./daytime-words.ts); `said` - what the save holds. */
       words(on: boolean) { daytimeWordsState.let = on; },
       get said() { return { ...(g.save.daytimeSaid ?? {}) }; },
@@ -404,8 +406,13 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * the map of the year in the save.
      */
     season: {
-      set(s: Season | null) { seasonState.pinned = s ?? 'summer'; seasonState.set = s !== null; try { if (s === null) sessionStorage.removeItem(SEASON_KEY); else sessionStorage.setItem(SEASON_KEY, s); } catch { /* ignore */ } },
-      get state() { return { ...season, pinned: seasonState.pinned, pack: seasonsHere(), snow: snowState.count, year: structuredClone(g.save.year ?? {}) }; },
+      set(s: Season | null) { seasonState.pinned = s ?? 'summer'; seasonState.set = s !== null; seasonState.calendar = null; try { if (s === null) sessionStorage.removeItem(SEASON_KEY); else sessionStorage.setItem(SEASON_KEY, s); } catch { /* ignore */ } },
+      get state() { return { ...season, pinned: seasonState.pinned, pack: seasonsHere(), snow: snowState.count, year: structuredClone(g.save.year ?? {}), wants: placeSeason(season.place, g.save, new Date(), season.chosen) }; },
+      /**
+       * No pin: the season goes by a device calendar showing `s` and by the parent's «Пора року», as in the game (not kept
+       * through a reload; `set` pins again). `wants` of `state` - what the place played would show now (./season-apply.ts).
+       */
+      calendar(s: Season) { seasonState.pinned = null; seasonState.set = true; seasonState.calendar = s; },
       /** The strength of the snow of the shaders (./snow.ts): 0 in a world with none, the sea's winter. */
       get uSnow() { return uSnow.value; },
     },

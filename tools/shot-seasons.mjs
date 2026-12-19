@@ -317,6 +317,40 @@ export async function seasonsBlock(x) {
   const left = await g(() => __game.hub.amulet().chosen);
   if (left.world !== null) fail(`the choice is kept after the entry: ${JSON.stringify(left)}`);
   await g(() => __game.season.set(null));
+
+  // 7. the parent's «Пора року» and «Час доби» apply at once (the customer's word of 2026-12-19; src/game/season-apply.ts):
+  // no pin, a device calendar of the winter - the hub entered in the summer is built anew in the winter as the book is
+  // closed, «Завжди літо» builds it back in the summer, with no reload of the page and she where she stood; «Завжди
+  // день» is noon at the next frame, «Як на годиннику» the device's hour. The pins as they were after.
+  const page0 = await g(() => (window.__pageMark ??= Math.random()));
+  const closed = async (what) => {
+    await tapOn('#btnBook'); await calm(); await closeBook();
+    if (!(await gameUntil(() => { const s = __game.season.state; return s.now === s.wants && !__game.transitioning && !__game.busy; }, null, 90))) fail(`${what}: the place does not show the season it wants in 90 s of game time: ${JSON.stringify(await state())}`);
+    return state();
+  };
+  const at0 = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
+  await g(() => __game.season.calendar('winter'));
+  const w1 = await closed('the calendar of the winter, the book closed');
+  if (w1.now !== 'winter' || w1.place !== 'hub') fail(`the hub is not built anew in the winter: ${JSON.stringify(w1)}`);
+  await wears([[54, true], [50, false]], 'the hub built anew in the winter: her jacket on again (the helmet left off in the shop stays off)');
+  await g(() => { __game.save.season = 'summer'; });
+  const w2 = await closed('«Завжди літо», the book closed');
+  if (w2.now !== 'summer') fail(`«Завжди літо» did not build the hub back in the summer: ${JSON.stringify(w2)}`);
+  await wears([[54, false], [50, false]], 'the hub built anew in the summer: none of her winter things');
+  const page1 = await g(() => window.__pageMark ?? null);
+  if (page1 !== page0) fail('the page was loaded anew: the season is to apply without it');
+  const at1 = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
+  if (Math.hypot(at1[0] - at0[0], at1[1] - at0[1]) > 1) fail(`she is not where she stood after the place was built anew: ${at0.map((v) => v.toFixed(1))} -> ${at1.map((v) => v.toFixed(1))}`);
+  const dayWas = await g(() => __game.save.daytime ?? null);
+  await g(() => { __game.daytime.free(); __game.save.daytime = 'day'; });
+  if (!(await gameUntil(() => __game.daytime.state.hour === 12 && __game.daytime.state.pinned === null, null, 5))) fail(`«Завжди день» is not noon at once: ${JSON.stringify(await g(() => __game.daytime.state))}`);
+  await g(() => { __game.save.daytime = 'clock'; });
+  const clockOk = await gameUntil(() => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return Math.abs(__game.daytime.state.hour - h) < 0.1; }, null, 5);
+  if (!clockOk) fail(`«Як на годиннику» is not the device's hour at once: ${JSON.stringify(await g(() => __game.daytime.state))}`);
+  await g((d) => { if (d === null) delete __game.save.daytime; else __game.save.daytime = d; delete __game.save.season; __game.persist?.(); __game.daytime.set(null); __game.season.set(null); }, dayWas);
+  const w3 = await closed('the pins back, the book closed');
+  if (w3.now !== 'summer') fail(`the hub is not back in the summer of the pin: ${JSON.stringify(w3)}`);
+  console.log(`seasons: the parent's choice applies at once - the hub built anew in the winter and back in the summer as the book was closed, no reload, she ${Math.hypot(at1[0] - at0[0], at1[1] - at0[1]).toFixed(2)} m from where she stood; «Завжди день» noon and «Як на годиннику» the device's hour at the next frames`);
   if (errors.length) console.log(`seasons: ${mode}: ${errors.length} problem(s) so far`);
   console.log(`seasons: the pack brought; the summer without snow; the unicorn's wreath on the pond (${summer0} -> ${wreath.pack} vertices); the queen's pysanka aside (${spring0} -> ${egg.pack} vertices); the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards; the amulet given (${a1.a.stones.length} stones), the fairies entered in the autumn by its stone (${autumn.leafy} leafy materials turned, ${autumn.pack} vertices in its pack); the deer's leaves sorted, the heaps in the pack at once (${autumn.pack} -> ${leaves.pack} vertices)`);
 }
