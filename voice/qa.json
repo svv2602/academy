@@ -8239,8 +8239,9 @@
  },
  "fox_errand_berries_thx@Leda": {
   "text": "Ням! Дякую, подружко!",
-  "heard": "Ням, дякую подушка!",
-  "score": 0.857,
+  "heard": "Ням, дзякую, падружка!",
+  "score": 0.865,
+  "lead": "Так…",
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
@@ -8286,9 +8287,9 @@
   "model": "gemini-2.5-flash-preview-tts"
  },
  "forest/shustrik_errand_cones_thx@Leda": {
-  "text": "Шишечки! Мої улюблені! Дякую!",
-  "heard": "Сосички! Мої улюблені! Дякую!",
-  "score": 0.885,
+  "text": "Ой, які шишки! Мої улюблені! Дякую!",
+  "heard": "Ой, які шишки, мої улюблені, дякую!",
+  "score": 1.0,
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
@@ -8407,8 +8408,9 @@
  },
  "sea/kleshnya_errand_shells@Orus": {
   "text": "Збери три мушлі для мого супу!",
-  "heard": "Збары тры мушлі для мога супу.",
-  "score": 0.862,
+  "heard": "Збери три мушлі для мого супу.",
+  "score": 1.0,
+  "lead": "Так…",
   "style": "joy",
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
@@ -8518,9 +8520,9 @@
   "model": "gemini-2.5-flash-preview-tts"
  },
  "sky/veterok_errand_kite@Leda": {
-  "text": "Віднеси Громихалові цього змія!",
-  "heard": "Віднеси Громихалові цього Зібря.",
-  "score": 0.951,
+  "text": "Віднеси повітряного змія Громихалові!",
+  "heard": "Віднеси повітряного змія Громи-Халові.",
+  "score": 0.986,
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"

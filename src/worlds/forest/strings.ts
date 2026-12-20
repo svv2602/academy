@@ -122,7 +122,7 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   yasen_wings_give: 'Тримай… листяні крила. У моєму лісі… вони піднімуть найвище.',
   // --- the errands of the day after the finale (src/game/errand-play.ts, the list in ./index.ts ERRANDS)
   shustrik_errand_cones: 'Збери три шишки під ялинками!',
-  shustrik_errand_cones_thx: 'Шишечки! Мої улюблені! Дякую!',
+  shustrik_errand_cones_thx: 'Ой, які шишки! Мої улюблені! Дякую!',
   mudrena_errand_book: 'Віднеси цю книжку Колючці!',
   kolyuchka_errand_book_thx: 'Книжка від Мудрени? Пирх! Дякую!',
   borovik_errand_water: 'Принеси відерце води зі струмка — грибочки хочуть пити!',

@@ -171,7 +171,7 @@ const uk = {
   lazur_errand_fluff_thx: 'Мʼякенькі! Дякую!',
   gromykhalo_errand_shipbell: 'Принеси з пристані мій дзвоник!',
   gromykhalo_errand_shipbell_thx: 'Бом! Дякую, маленька!',
-  veterok_errand_kite: 'Віднеси Громихалові цього змія!',
+  veterok_errand_kite: 'Віднеси повітряного змія Громихалові!',
   gromykhalo_errand_kite_thx: 'Змій! Політаємо! Дякую!',
 };
 

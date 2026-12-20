@@ -988,8 +988,10 @@ describe('recorded clips', () => {
 
   it('a line with a lead-in (LEAD_IN of tools/gen_voice.py) has every recorded clip made with it, and no other clip claims one', () => {
     const lead = JSON.parse(py('print(json.dumps(v.LEAD_IN))').out);
-    expect(Object.keys(lead).filter((key) => !Object.hasOwn(phrases, key)), 'a lead-in of no line of the game').toEqual([]);
+    // a line of a resident's own voice is keyed `<key>@<voice>` in phrases.json: LEAD_IN names it by its key (key_of)
     const keyOf = (name) => name.split('/').pop().split('@')[0];
+    const keys = new Set(Object.keys(phrases).map(keyOf));
+    expect(Object.keys(lead).filter((key) => !keys.has(key)), 'a lead-in of no line of the game').toEqual([]);
     const wrong = Object.keys(phrases).filter((key) => Object.hasOwn(lead, keyOf(key)) && hasClip(key) && qa[nameOf(key)]?.lead !== lead[keyOf(key)]);
     expect(wrong, `clips not recorded with the lead-in of their line: ${wrong.join(' ')}. ${HOW}`).toEqual([]);
     const stray = Object.keys(qa).filter((name) => qa[name].lead !== undefined && qa[name].lead !== lead[keyOf(name)]);
