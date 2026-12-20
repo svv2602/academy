@@ -33,12 +33,14 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'fairy', key: 'caterpillar', icon: '🐛', caption: 'chg_caterpillar_pond', art: 'book-chg-caterpillar_pond', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'crown', icon: '👑', caption: 'chg_crown_stump', art: 'book-chg-crown_stump', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'castle_door', icon: '🚪', caption: 'chg_castle_door_open', art: 'book-chg-castle_door_open', n: 0, got: false, day: null, fresh: false },
+      { world: 'fairy', key: 'errand_', icon: '🤝', caption: 'chg_errand_done', art: 'book-chg-errand_done', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', art: 'book-chg-sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', art: 'book-chg-dance', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'hide', icon: '🙈', caption: 'chg_hide_played', art: 'book-chg-hide_played', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'fence', icon: '🍪', caption: 'chg_fence', art: 'book-chg-fence', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'figure', icon: '🧩', caption: 'chg_figure_matched', art: 'book-chg-figure_matched', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'wings', icon: '🍯', caption: 'chg_wings_caramel', art: 'book-chg-wings_caramel', n: 0, got: false, day: null, fresh: false },
+      { world: 'sweet', key: 'errand_', icon: '🤝', caption: 'chg_errand_done', art: 'book-chg-errand_done', n: 0, got: false, day: null, fresh: false },
     ]);
     expect(changedCount(tiles)).toBe(1);
   });
@@ -121,8 +123,8 @@ describe('what changed in the worlds (PLAY-54)', () => {
     const sil = changesOf(saveOf({ ...BED, hub: world({ flags: { toured: true } }) }), TODAY, ORDER);
     expect(sil.at(-1)).toEqual({ world: 'hub', key: 'tree', icon: '🌸', caption: 'chg_tree_bloomed', art: 'book-chg-tree_bloomed', n: 0, got: false, day: null, fresh: false });
     const got = changesOf(saveOf({ sea: world(), hub: world({ marks: { tree: { v: 'bloomed', day: TODAY } } }) }), TODAY, ORDER);
-    expect(got.map((c) => `${c.world}/${c.key}`)).toEqual(['sea/voyage', 'sea/wings', 'hub/tree']);
-    expect(got[2]).toMatchObject({ got: true, n: 1, fresh: true });
+    expect(got.map((c) => `${c.world}/${c.key}`)).toEqual(['sea/voyage', 'sea/wings', 'sea/errand_', 'hub/tree']);
+    expect(got[3]).toMatchObject({ got: true, n: 1, fresh: true });
   });
 
   it('reads the save without changing it', () => {

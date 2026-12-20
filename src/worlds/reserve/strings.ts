@@ -133,6 +133,15 @@ const uk = {
   reserve_story_back_2: 'Дивись: звірі вийшли з усіх країв, а в небі грає сяйво!',
   reserve_story_back_3: 'Тепер тут усі здорові, а малеча їде жити на нашу галявину!',
   reserve_story_title_intro: 'Початок історії заповідника', reserve_story_title_feather: 'Перо Лелеки повернулося',
+  // --- the errands of the day after the finale (src/game/errand-play.ts, the list in ./index.ts ERRANDS)
+  shustriachka_errand_nuts: 'Збери три горішки під дубом!',
+  shustriachka_errand_nuts_thx: 'Горішки! Дякую!',
+  kovzanchyk_errand_ice: 'Віднеси Повільній крижинку — їй спекотно!',
+  povilna_errand_ice_thx: 'Ох, прохолодно… Дякую…',
+  leleka_errand_twig: 'Принеси гілочку з берега для гнізда!',
+  leleka_errand_twig_thx: 'Гніздо буде міцне! Дякую!',
+  burmylo_errand_honey: 'Однеси Ковзанчикові мед!',
+  kovzanchyk_errand_honey_thx: 'Мед на льоду? Смакота! Дякую!',
 };
 
 export const strings = { id: 'reserve', table: { uk }, spoken: {
@@ -228,6 +237,7 @@ export const strings = { id: 'reserve', table: { uk }, spoken: {
   reserve_saved_polar: 'warm',
   reserve_story_intro_1: 'calm', reserve_story_intro_2: 'calm', reserve_story_intro_3: 'joy',
   reserve_story_back_1: 'joy', reserve_story_back_2: 'joy', reserve_story_back_3: 'warm',
+  shustriachka_errand_nuts: 'joy', shustriachka_errand_nuts_thx: 'joy', kovzanchyk_errand_ice: 'joy', povilna_errand_ice_thx: 'calm', leleka_errand_twig: 'warm', leleka_errand_twig_thx: 'joy', burmylo_errand_honey: 'warm', kovzanchyk_errand_honey_thx: 'joy',
 } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

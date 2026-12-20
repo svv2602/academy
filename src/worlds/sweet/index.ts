@@ -78,6 +78,8 @@ import { FENCE_MARK, windowsOf } from './fence';
 import { markOf } from '../../game/marks';
 import { SWEET_FIGURES } from '../residents';
 import type { WingsOffer } from '../../game/world-wings';
+import { createErrands, npcHost } from '../../game/errand-play';
+import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): tyanuchka gives them for a potion of the world and 30 stars, once the chain is done. */
 const WINGS: WingsOffer = { who: 'tyanuchka', wings: 'wings_caramel', potion: 'light', price: 30 };
@@ -542,6 +544,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     buildSweetAutumnPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[AUTUMN_KEY] === true });
   }
   const wayPoint = new THREE.Vector3();
+  const errands = createErrands(g, scope, npcHost(npcs, ERRANDS, () => ws.final));
   return {
     frame: {
       spots: [
@@ -564,10 +567,13 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         ...rubySpots,
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
+        // the errand of the day (src/game/errand-play.ts) last: by the one it is for «Віддати» stands over the talk while she carries
+        ...errands.spots,
       ],
       tap: (screenDist) => player.tap(screenDist) || fence.tap(screenDist) || dance.tap(screenDist) || creatures.tap(screenDist) || critters.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        errands.update(dt, time, canMove);
         starLanes.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
@@ -631,6 +637,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       },
       // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
       goal: pip.goal(() => {
+        const errand = errands.goal();
+        if (errand) return errand;
         const h = house.goal() ?? bridge.goal();
         if (h) return h;
         const r = rubies.find(waiting);
@@ -638,7 +646,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         const n = npcs.find((x) => !finished(x));
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
-        return g.easel.goal() ?? (finaleItem.done() ? null : shrine);
+        return g.easel.goal() ?? (finaleItem.done() ? errands.invite() : shrine);
       }),
       animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); pinwheels?.update(time); },
       focusDist: () => 6.5,
@@ -648,7 +656,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { slide: slide.debug, jelly: jelly.debug, pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence), jellyEpisode(jelly)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { errands: errands.debug, slide: slide.debug, jelly: jelly.debug, pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence), jellyEpisode(jelly)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c)
         winterCheck: { key: WINTER_KEY, resident: 'pastila', task: 'half', spots: [
           // the heaviest of the land in the plan of the seasons: the square with the fountain and the figurine in the frame

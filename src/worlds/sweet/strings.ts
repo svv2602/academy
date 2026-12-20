@@ -193,6 +193,15 @@ const uk = {
   sweet_jelly_top: 'Дістала до цукерки! Оце стрибок!',
   sweet_jelly_end: 'Фух! Вище за тебе ніхто не стрибає!',
   sweet_jelly_button: '🍮 Батут', sweet_jelly_yes: 'Стрибаю!',
+  // --- the errands of the day after the finale (src/game/errand-play.ts, the list in ./index.ts ERRANDS)
+  pastila_errand_cupcake: 'Віднеси цей кекс Какао!',
+  kakao_errand_cupcake_thx: 'Кекс! До мого какао! Дякую!',
+  polosatik_errand_lollipops: 'Збери три льодяники біля річки!',
+  polosatik_errand_lollipops_thx: 'Смугасті! Дякую!',
+  imbir_errand_icing: 'Принеси відерце глазурі від палацу-торта!',
+  imbir_errand_icing_thx: 'Тепер паркан буде гарний! Дякую!',
+  tyanuchka_errand_jelly: 'Однеси Пастилі мармеладку!',
+  pastila_errand_jelly_thx: 'Мармеладка! Дякую!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -285,6 +294,7 @@ const spoken = {
   sweet_magic_1: 'joy',
   sweet_magic_3: 'joy',
   sweet_magic_5: 'joy',
+  pastila_errand_cupcake: 'warm', kakao_errand_cupcake_thx: 'warm', polosatik_errand_lollipops: 'joy', polosatik_errand_lollipops_thx: 'joy', imbir_errand_icing: 'joy', imbir_errand_icing_thx: 'joy', tyanuchka_errand_jelly: 'joy', pastila_errand_jelly_thx: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'sweet', table: { uk }, spoken } satisfies WorldStrings;

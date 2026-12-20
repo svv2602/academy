@@ -164,6 +164,15 @@ const uk = {
   sky_leap_record: 'Твій найдальший стрибок! Золотий прапорець!',
   sky_leap_end: 'Гарно літаєш! Стрибнемо ще?',
   sky_leap_button: '🚩 Хто далі', sky_leap_yes: 'Біжу!', sky_leap_back: '☁️ Назад',
+  // --- the errands of the day after the finale (src/game/errand-play.ts, the list in ./index.ts ERRANDS)
+  mertsal_errand_starmap: 'Віднеси Вітерцю мою карту зірок!',
+  veterok_errand_starmap_thx: 'Тепер не заблукаю! Дякую!',
+  lazur_errand_fluff: 'Збери три пушинки хмар біля млинів!',
+  lazur_errand_fluff_thx: 'Мʼякенькі! Дякую!',
+  gromykhalo_errand_shipbell: 'Принеси з пристані мій дзвоник!',
+  gromykhalo_errand_shipbell_thx: 'Бом! Дякую, маленька!',
+  veterok_errand_kite: 'Віднеси Громихалові цього змія!',
+  gromykhalo_errand_kite_thx: 'Змій! Політаємо! Дякую!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -246,6 +255,7 @@ export const strings = { id: 'sky', table: { uk }, spoken: {
   gromykhalo_again_flown: 'joy',
   sky_leap_ask: 'joy', sky_leap_how: 'joy', sky_leap_land: 'joy', sky_leap_record: 'joy', sky_leap_end: 'joy',
   chirika_post_ask: 'warm', sky_post_pick: 'warm', sky_post_signs: 'warm', chirika_post_map: 'joy', chirika_post_mine: 'calm', chirika_post_open: 'joy', chirika_post_again: 'warm',
+  mertsal_errand_starmap: 'warm', veterok_errand_starmap_thx: 'joy', lazur_errand_fluff: 'warm', lazur_errand_fluff_thx: 'joy', gromykhalo_errand_shipbell: 'warm', gromykhalo_errand_shipbell_thx: 'joy', veterok_errand_kite: 'joy', gromykhalo_errand_kite_thx: 'joy',
 } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

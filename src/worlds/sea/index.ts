@@ -72,6 +72,8 @@ import { worldGrandpa, type WorldGrandpa } from '../../game/grandpa-world';
 import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './en-places';
 import { SEA_FIGURES, SEA_MODELS } from '../residents';
 import type { WingsOffer } from '../../game/world-wings';
+import { createErrands, npcHost } from '../../game/errand-play';
+import { ERRANDS } from './errands';
 
 /** The key of the winter of the sea in the map of the year (`save.year`): its sticker, the cat's word said. */
 export const WINTER_KEY = 'sea:winter';
@@ -659,6 +661,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   let swamFrom: THREE.Vector3 | null = null, swum = 0, quiet = 0;   // where she was a frame ago; m swum since the cat spoke of his bubble
   const cabin = point(CABIN);
 
+  const errands = createErrands(g, scope, npcHost(npcs, ERRANDS, () => ws.final));
   return {
     frame: {
       spots: [
@@ -680,10 +683,13 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         school.spot,
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
+        // the errand of the day (src/game/errand-play.ts) last: by the one it is for «Віддати» stands over the talk while she carries
+        ...errands.spots,
       ],
       tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist) || wayside.tap(screenDist) || nest.tap(screenDist) || bigOnes.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        errands.update(dt, time, canMove);
         starLanes.update(dt, time, canMove);
         const hp = hero.root.position;
         school.update();
@@ -751,6 +757,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       },
       // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
       goal: pip.goal(() => {
+        const errand = errands.goal();
+        if (errand) return errand;
         const l = lock.goal() ?? corals.goal();
         if (l) return l;
         const p = pearls.find(waiting);
@@ -758,7 +766,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         const n = npcs.find((x) => !finished(x));
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
-        return g.easel.goal() ?? (finaleItem.done() ? null : throne);
+        return g.easel.goal() ?? (finaleItem.done() ? errands.invite() : throne);
       }),
       animate: (_dt, time) => { flies.update(time); hubWay.update(time); shafts.sway(time); surface.update(time); floor.sway(time); bigOnes.update(time); bubbles.update(time); player.update(time); },
       focusDist: () => 6.5,
@@ -774,7 +782,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       // the episodes of the world for the walkthrough (tools/world-pass.mjs step 4e):       // a place to sit under water (src/game/perch.ts; the customer's «да» of 2026-12-09): the lookout of the whale, by its
       // rim (from its middle the edge of its gentle side is farther than she looks); the walkthrough's step of it
       // (tools/world-pass.mjs) puts her there
-      more: { rings: rings.debug, dolphin: dolphin.debug, episodes: [voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school), dolphinEpisode(dolphin)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { errands: errands.debug, rings: rings.debug, dolphin: dolphin.debug, episodes: [voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school), dolphinEpisode(dolphin)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // what the walkthrough checks of the winter (tools/world-pass.mjs 5c): no snow under water, the garland a mesh of its own,
         // the numbers of the lanterns tapped as cards; the chest in the hold in the picture, not white
         winterCheck: { key: WINTER_KEY, resident: 'iskorka', task: 'lanterns', snowless: true, mesh: 'sea-winter-lanterns', cards: true, spots: [

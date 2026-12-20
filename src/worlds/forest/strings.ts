@@ -120,6 +120,15 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   // the world's wings, given by yasen for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
   yasen_wings_offer: 'Ох… крила… з листя. Принеси зілля світлячків… і двадцять зірочок.',
   yasen_wings_give: 'Тримай… листяні крила. У моєму лісі… вони піднімуть найвище.',
+  // --- the errands of the day after the finale (src/game/errand-play.ts, the list in ./index.ts ERRANDS)
+  shustrik_errand_cones: 'Збери три шишки під ялинками!',
+  shustrik_errand_cones_thx: 'Шишечки! Мої улюблені! Дякую!',
+  mudrena_errand_book: 'Віднеси цю книжку Колючці!',
+  kolyuchka_errand_book_thx: 'Книжка від Мудрени? Пирх! Дякую!',
+  borovik_errand_water: 'Принеси відерце води зі струмка — грибочки хочуть пити!',
+  borovik_errand_water_thx: 'Грибочки пʼють! Дякую!',
+  yasen_errand_acorn: 'Віднеси Шустрикові цей жолудь!',
+  shustrik_errand_acorn_thx: 'Жолудь! Сховаю на зиму! Дякую!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -155,6 +164,7 @@ const spoken = {
   forest_all_leaves: 'joy', forest_emerald_whole: 'joy', yasen_chorus: 'joy', forest_final_text: 'joy', forest_free: 'warm',
   forest_burrow_peek: 'warm', forest_burrow_bring: 'warm', forest_burrow_lit: 'joy',
   forest_owlet_ask: 'joy', forest_owlet_go: 'joy', forest_owlet_here: 'warm', forest_owlet_found: 'joy',
+  shustrik_errand_cones: 'joy', shustrik_errand_cones_thx: 'joy', mudrena_errand_book: 'warm', kolyuchka_errand_book_thx: 'joy', borovik_errand_water: 'warm', borovik_errand_water_thx: 'joy', yasen_errand_acorn: 'warm', shustrik_errand_acorn_thx: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'forest', table: { uk }, spoken } satisfies WorldStrings;

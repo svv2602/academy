@@ -65,6 +65,8 @@ import { createPond } from './pond';
 import { createFairyLanterns } from './lanterns';
 import { FAIRY_FLYOVER } from './flyover-path';
 import { HOUSE, MYSTERY_SPOTS, ROOM, SHOP_SIGN, EASEL, FROM_GLADE, GLADE_WICKET } from './layout';
+import { createErrands, npcHost } from '../../game/errand-play';
+import { ERRANDS } from './errands';
 import { buildWicket } from '../../game/meadow/wicket';
 import { loadFairy, type FairyLoads, type FairyOwnLoads } from './load';
 import { createMagic } from './magic';
@@ -342,6 +344,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const earlyBed = createEarlyBed(g, scope);
   const catRace = createCatRace(g, scope);   // the catch-up with the cat (./cat-race-play.ts)
 
+  // the errand of the day after the finale (src/game/errand-play.ts): a friend not in the world now neither asks nor takes
+  const errands = createErrands(g, scope, npcHost(npcs, ERRANDS, () => ws.final, () => crown.moves('queen') || crown.moves('deer')));
   const spots: Spot[] = [
     { pos: gladeWicket, r: 1.8, label: 'open', on: () => ws.final, run: () => { void travel(GLADE_WICKET.world); } },
     earlyBed.spot,
@@ -368,6 +372,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     ...stones.spots,
     ...lanterns.spots,
     catRace.spot,
+    // last: by the one it is for «Віддати» stands over the talk while she carries
+    ...errands.spots,
   ];
 
   // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
@@ -384,6 +390,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // the world's scene waits at the broken Crystal (src/game/intro-wait.ts): the sparkles lead there first
     if (introWaits(ws)) return introSpot; // the story of the world waits by the broken crystal
     if (search.active) return starSearch.goal();
+    const errand = errands.goal();
+    if (errand) return errand;
     const shard = parts.goal();
     if (shard) return shard;
     // the cat's seed in her hands, or the ripe carrot whose rabbit she has not met: the sparkles lead to the bed by the wicket (./early-bed.ts)
@@ -395,7 +403,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     const easel = g.easel.goal();
     if (easel) return easel;
     // the crystal whole: to the way to the Great Tree until she has been there (R28: also a save from before the hub)
-    if (ws.final) return TREE_WAY_OPEN && !hubVisited(g.save) ? treeWay.pos : null;
+    if (ws.final) return TREE_WAY_OPEN && !hubVisited(g.save) ? treeWay.pos : errands.invite();
     return shrine.pos;
   }
 
@@ -452,6 +460,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       magic.update(dt);
       bridge.update(dt, time);
       earlyBed.update(dt);
+      errands.update(dt, time, canMove);
     },
     goal,
     animate: (dt, time) => {
@@ -490,7 +499,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
     // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the first rock of the waterfall glade's
     // ring; the walkthrough's block perch (tools/shot.mjs) puts her there
-    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, catRace: catRace.debug, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, starFlower: starFlower.debug, gates: gates.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
+    more: { errands: errands.debug, perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, catRace: catRace.debug, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, starFlower: starFlower.debug, gates: gates.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),

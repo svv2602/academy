@@ -89,6 +89,8 @@ import { createSprouts, sproutsEpisode } from './sprouts-play';
 import { FOREST_FIGURES, FOREST_MODELS } from '../residents';
 import { perform } from '../../game/hero-acts';
 import type { WingsOffer } from '../../game/world-wings';
+import { createErrands, npcHost } from '../../game/errand-play';
+import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): yasen gives them for a potion of the world and 20 stars, once the chain is done. */
 const WINGS: WingsOffer = { who: 'yasen', wings: 'wings_leaf', potion: 'firefly', price: 20 };
@@ -615,6 +617,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     });
   };
 
+  const errands = createErrands(g, scope, npcHost(npcs, ERRANDS, () => ws.final));
   return {
     frame: {
       spots: [
@@ -634,11 +637,14 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         pip.spot(),
         ...secrets.spots,
         ...notes.spots,
+        // the errand of the day (src/game/errand-play.ts) last: by the one it is for «Віддати» stands over the talk while she carries
+        ...errands.spots,
       ],
       // a firefly of the hollow while they wait for her, else the tasks played in the world
       tap: (screenDist) => secrets.tap(screenDist) || player.tap(screenDist) || critters.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        errands.update(dt, time, canMove);
         pip.update(dt, time, canMove);
         starLanes.update(dt, time, canMove);
         leafFlight.update(dt);
@@ -689,6 +695,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       },
       // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
       goal: pip.goal(() => {
+        const errand = errands.goal();
+        if (errand) return errand;
         const nut = nuts.goal() ?? winterAsk.goal() ?? maze.goal();
         if (nut) return nut;
         // the fireflies hers and the burrow dark (PLAY-48): the sparkles lead to it, the step she brewed them for
@@ -698,7 +706,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         const n = npcs.find((x) => !finished(x));
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
-        return g.easel.goal() ?? (finaleItem.done() ? null : altar);
+        return g.easel.goal() ?? (finaleItem.done() ? errands.invite() : altar);
       }),
       animate: (dt, time) => { clouds.update(dt); flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
       focusDist: () => 6.5,
@@ -710,7 +718,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
       // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60)
-      more: { hop: hop.debug, leafFlight: leafFlight.debug, carrot: carrot.debug, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, rootPrints: rootPrints.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { errands: errands.debug, hop: hop.debug, leafFlight: leafFlight.debug, carrot: carrot.debug, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, rootPrints: rootPrints.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // the winter's step of the pass (tools/world-pass.mjs 5c): Shustrik's request in two talks - the nuts by the prints

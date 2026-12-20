@@ -4,7 +4,7 @@ export type Lang = 'uk';
 const S = {
   uk: {
     title: 'Академія чарівних світів', play: 'Грати', cont: 'Продовжити',
-    dress: 'Сукня', name: 'Як тебе звати?', namePh: 'Імʼя', hair: 'Волосся', loading: 'Чари завантажуються…', jump: 'Стриб', talk: 'Привіт!', take: 'Взяти', open: 'Відкрити', brew: 'Зварити', board: 'Дошка', board_title: 'Що потренуємо?', board_days: 'Днів поспіль: {n}', board_earn: 'Можна заробити:', board_choose: 'Обери знахідку', treat: 'Пригостити',
+    dress: 'Сукня', name: 'Як тебе звати?', namePh: 'Імʼя', hair: 'Волосся', loading: 'Чари завантажуються…', jump: 'Стриб', talk: 'Привіт!', take: 'Взяти', open: 'Відкрити', brew: 'Зварити', board: 'Дошка', board_title: 'Що потренуємо?', board_days: 'Днів поспіль: {n}', board_earn: 'Можна заробити:', board_choose: 'Обери знахідку', treat: 'Пригостити', errand_give: 'Віддати',
     welcome_back: 'З поверненням{, name}! Продовжимо нашу пригоду?',
     found: 'Знайдено!', ok: 'Далі',
     // --- the shared conversation (a world's own lines are in src/worlds/<id>/strings.ts)
@@ -361,6 +361,7 @@ const S = {
     chg_burrow_lit: 'Нора під деревом Мудрени світиться', chg_sign_star: 'Вивіска із зірочкою на будиночку Імбиря',
     chg_sign_heart: 'Вивіска із сердечком на будиночку Імбиря',
     chg_letter_delivered: 'Листів Цвіріньки доставлено: {n}',
+    chg_errand_done: 'Доручень виконано: {n}',
     chg_flowerbed: 'Клумба біля альтанки цвіте',
     chg_drawing_found: 'Рисунок фей: дерево з двома стовбурами, біля коріння два грибочки з одного боку',
     chg_drawing_tree: 'Ти знайшла дерево з рисунка фей',

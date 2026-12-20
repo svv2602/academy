@@ -51,6 +51,8 @@ import { voices } from './voices';
 import { magicWords } from './words';
 import CLIPS from './clips.json';
 import type { SpokenKey } from '../../ui/strings';
+import { createErrands, npcHost } from '../../game/errand-play';
+import { ERRANDS } from './errands';
 
 /**
  * «Заповідник» (world 6, docs/worlds/world-6.md): the keeper's yard and the five lands round it on flat ground
@@ -392,6 +394,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   }).then(() => playStory(g, 'story_feather')).then(() => g.speech.line('reserve_go_home', 'hint', 6000));
   const featherSpots = feathers.map((f): Spot => ({ pos: point(f.spot), r: FEATHER_R, label: f.label, on: () => waiting(f), run: () => take(f) }));
 
+  const errands = createErrands(g, scope, npcHost(npcs, ERRANDS, () => ws.final));
   return {
     frame: {
       spots: [
@@ -402,10 +405,13 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         { pos: fanSpot, r: FAN_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         { pos: point(HOME_WICKET), r: WICKET_R, label: 'reserve_home', on: () => true, run: () => { void travel(HOME_WICKET.to); } },
         { pos: point(TREE_WICKET), r: WICKET_R, label: 'reserve_to_tree', on: () => true, run: () => { void travel(TREE_WICKET.to); } },
+        // the errand of the day (src/game/errand-play.ts) last: by the one it is for «Віддати» stands over the talk while she carries
+        ...errands.spots,
       ],
       tap: (screenDist) => player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        errands.update(dt, time, canMove);
         starLanes.update(dt, time, canMove);
         weigh.update(dt, time);
         rink.update(dt, time, canMove);
@@ -462,6 +468,8 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         if (gatherEnd && (gatherLeft -= dt) <= 0) { const done = gatherEnd; gatherEnd = null; done(); }
       },
       goal: () => {
+        const errand = errands.goal();
+        if (errand) return errand;
         const r = rink.goal() ?? trail.goal() ?? sapling.goal() ?? feeding.goal();
         if (r) return r;
         const f = feathers.find(waiting);
@@ -469,7 +477,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         const n = npcs.find((x) => !finished(x));
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
-        return g.easel.goal() ?? (finaleItem.done() ? null : fanSpot);
+        return g.easel.goal() ?? (finaleItem.done() ? errands.invite() : fanSpot);
       },
       animate: (_dt, time) => { flies.update(time); player.update(time); },
       focusDist: () => 6.5,
@@ -479,7 +487,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
     },
     debug: {
       npcs,
-      more: {
+      more: { errands: errands.debug,
         // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/reserve-grey.mjs)
         story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: RESERVE_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/reserve-grey.mjs): its lands, the route, the

@@ -109,6 +109,13 @@ export const CHANGES: readonly ChangeRow[] = [
     [`${n}:${q}`, { icon: n === 3 ? '🌳' : '🌱', caption: (['chg_sapling_acorn', 'chg_sapling_young', 'chg_sapling_shade'] as const)[n - 1] }]))) },
   // the trail camera in the reserve's yard, set in a land of her choosing (src/worlds/reserve/camera.ts; `<land>:<phase>`)
   { world: 'reserve', key: 'camera', looks: { '*': { icon: '📷', caption: 'chg_camera' } } },
+  // the errands of the day done for the residents after a world's finale, a mark an errand (src/game/errand-rule.ts `errand_<id>`)
+  { world: 'fairy', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'forest', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'sea', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'sweet', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'sky', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'reserve', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
   // the Great Tree in bloom: all five artifacts back, the final chapter played (WORLD-06, ./bloom.ts); the hub is on no
   // place of the shelf, so its row comes after the worlds'
   { world: 'hub', key: 'tree', looks: { bloomed: { icon: '🌸', caption: 'chg_tree_bloomed' } } },

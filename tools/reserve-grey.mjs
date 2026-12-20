@@ -93,9 +93,13 @@ export function passEnv(base, out) {
  * its 30 min on the runner): the easel, the days by their lever, the way in from the glade, the time of day, the rounds
  * to the hub - tools/world-pass.mjs plays them from the save of the world done (E2E_WORLD_ONLY=late).
  */
-export const LATE_STEPS = ['easel', 'days', 'entry', 'hours', 'rounds'];
-/** The spoken lines only those steps bring: the trail camera's and the sapling's later days. The late part hears them. */
-export const LATE_LINES = ['burmylo_cam_set', 'burmylo_cam_ready', 'burmylo_cam_most', 'burmylo_cam_done', 'shustriachka_tree_grew', 'shustriachka_tree_shade'];
+export const LATE_STEPS = ['easel', 'days', 'entry', 'hours', 'rounds', 'errand'];
+/**
+ * The spoken lines only those steps bring: the trail camera's and the sapling's later days, and the errands of the day the
+ * step "errand" plays (the first of src/worlds/reserve/errands.ts and the one to bring). The late part hears them.
+ */
+export const LATE_LINES = ['burmylo_cam_set', 'burmylo_cam_ready', 'burmylo_cam_most', 'burmylo_cam_done', 'shustriachka_tree_grew', 'shustriachka_tree_shade',
+  'shustriachka_errand_nuts', 'shustriachka_errand_nuts_thx', 'leleka_errand_twig', 'leleka_errand_twig_thx'];
 
 /**
  * What is wrong with the report of the walkthrough (`report`: the parsed E2E_WORLD_OUT, null - none): [] when it came to
@@ -122,6 +126,7 @@ export function reserveSpoken(text = readFileSync(join(HERE, '../src/worlds/rese
  * The lines of the reserve the walkthrough may not hear, each with why: said only on what the pass does not do (the
  * lead's word of 2026-12-12: the pass hears every line it brings about, by a check; the rest are the deeds' unit tests).
  */
+const ERRAND = 'an errand of the day to carry: one a day, and the step "errand" plays two - the first of the list and one to bring (tools/world-pass.mjs; src/worlds/errands.test.ts holds every line)';
 const AGAIN = "a resident's word on a talk after its chain is done: the pass does not come back to talk (the again lines of every world, src/game/dialogue.test.ts)";
 export const UNHEARD_OK = {
   burmylo_again_1: AGAIN,
@@ -139,6 +144,10 @@ export const UNHEARD_OK = {
   reserve_cam_hint_1: 'a picture put to another kind\'s row: the pass lays every picture right (src/worlds/reserve/camera.test.ts «its words»)',
   reserve_flyover: 'the cat says nothing over the tour that follows the world\'s first scene (src/game/start.ts, 0bdd7a33: it buried "run after the sparkles"); the line sounds only from the tour asked again (__game.flyover), which the grey pass of the reserve plays',
   reserve_cam_hint_2: 'a wrong answer of the trail camera: the pass answers right (src/worlds/reserve/camera.test.ts «its words»)',
+  kovzanchyk_errand_ice: ERRAND,
+  povilna_errand_ice_thx: ERRAND,
+  burmylo_errand_honey: ERRAND,
+  kovzanchyk_errand_honey_thx: ERRAND,
 };
 /**
  * Every spoken line of the reserve but UNHEARD_OK started as a clip in the pass (`heard`: the report's clip names,

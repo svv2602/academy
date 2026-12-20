@@ -434,7 +434,9 @@ describe('the world of a line to record (the voice of a next world)', () => {
       // the unicorn's words of his fifth butterfly (src/worlds/fairy/caterpillar-play.ts)
       'unicorn_cat_hi', 'unicorn_cat_where', 'unicorn_cat_branch', 'unicorn_cocoon', 'unicorn_butterfly', 'unicorn_again_butterfly',
       // the queen's, the fox's and the deer's words of the crown and the stump (src/worlds/fairy/crown-play.ts)
-      'queen_hide_ask', 'queen_crown_give', 'queen_count', 'queen_giggle', 'queen_won', 'fox_stump_bow', 'fox_deer_bow', 'deer_crown', 'deer_crown_off'].sort());
+      'queen_hide_ask', 'queen_crown_give', 'queen_count', 'queen_giggle', 'queen_won', 'fox_stump_bow', 'fox_deer_bow', 'deer_crown', 'deer_crown_off',
+      // the errands of the day after the finale (src/worlds/fairy/errands.ts, 2026-12-20): four asks and four thanks
+      'queen_errand_wreath', 'unicorn_errand_wreath_thx', 'fox_errand_berries', 'fox_errand_berries_thx', 'mushking_errand_basket', 'deer_errand_basket_thx', 'deer_errand_bell', 'deer_errand_bell_thx'].sort());
     for (const k of alone) expect(Object.keys(file).filter((f) => f.startsWith(`${k}@`)).length, k).toBeGreaterThan(0);
   });
 });

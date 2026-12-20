@@ -78,6 +78,8 @@ import { TRADES } from './trade';
 import { CHIRIKA_COLOURS, CHIRIKA_MARKS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '../residents';
 import { wearBirdMarks } from '../../game/bird-marks';
 import type { WingsOffer } from '../../game/world-wings';
+import { createErrands, npcHost } from '../../game/errand-play';
+import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): mertsal gives them for a potion of the world and 40 stars, once the chain is done. */
 const WINGS: WingsOffer = { who: 'mertsal', wings: 'wings_cloud', potion: 'cloud', price: 40 };
@@ -525,6 +527,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   }
 
   const wayPoint = new THREE.Vector3();
+  const errands = createErrands(g, scope, npcHost(npcs, ERRANDS, () => ws.final));
   return {
     frame: {
       spots: [
@@ -552,10 +555,13 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         ...winds.spots,
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
+        // the errand of the day (src/game/errand-play.ts) last: by the one it is for «Віддати» stands over the talk while she carries
+        ...errands.spots,
       ],
       tap: (screenDist) => winds.tap() || flight.tap(screenDist) || postcard.tap(screenDist) || player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
+        errands.update(dt, time, canMove);
         starLanes.update(dt, time, canMove);
         bridge.update(dt, time, canMove);
         clock.update(dt, time, canMove);
@@ -633,6 +639,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       },
       // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
       goal: pip.goal(() => {
+        const errand = errands.goal();
+        if (errand) return errand;
         const b = bridge.goal() ?? clock.goal() ?? winds.goal();
         if (b) return b;
         const r = rays.find(waiting);
@@ -640,7 +648,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         const n = npcs.find((x) => !finished(x));
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
-        return g.easel.goal() ?? (finaleItem.done() ? null : shrine);
+        return g.easel.goal() ?? (finaleItem.done() ? errands.invite() : shrine);
       }),
       animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); },
       focusDist: () => 6.5,
@@ -655,7 +663,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the east edge of the pier's island
       // over the sea of clouds - away from Veterok's ledge (west), the bridge (north) and the airship (south); the walkthrough's
       // step of it (tools/world-pass.mjs) puts her there
-      more: { ride: ride.debug, leap: leap.debug, episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard), leapEpisode(leap)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { errands: errands.debug, ride: ride.debug, leap: leap.debug, episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard), leapEpisode(leap)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         // the seasons' step of the pass (tools/world-pass.mjs 5c, the part sky-late): the winter's Chirika's «Годівничка» in

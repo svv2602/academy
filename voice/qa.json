@@ -8212,5 +8212,389 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "queen_errand_wreath@Sulafat": {
+  "text": "Віднеси цей віночок Єдинорогові, будь ласка!",
+  "heard": "Віднеси цей віночок єдинорогові, будь ласка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "unicorn_errand_wreath_thx@Sulafat": {
+  "text": "Який гарний віночок! Дякую!",
+  "heard": "Який гарний віночок! Дякую.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_errand_berries@Leda": {
+  "text": "Збери мені три ягідки біля ставка!",
+  "heard": "Збери мені три ягідки біля ставка.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_errand_berries_thx@Leda": {
+  "text": "Ням! Дякую, подружко!",
+  "heard": "Ням, дякую подушка!",
+  "score": 0.857,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "mushking_errand_basket@Orus": {
+  "text": "Однеси Оленю кошик грибів!",
+  "heard": "Однеси оленю кошик грибів.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "deer_errand_basket_thx@Charon": {
+  "text": "Гриби від короля? Дякую!",
+  "heard": "Гриби від короля? Дякую!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "deer_errand_bell@Charon": {
+  "text": "Знайди мій дзвіночок біля метеликів!",
+  "heard": "Знайди мій дзвіночок біля метеликів.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "deer_errand_bell_thx@Charon": {
+  "text": "Дзень-дзелень! Ось він! Дякую!",
+  "heard": "Дзень-дзень! Вось він. Дзякую!",
+  "score": 0.926,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_errand_cones@Leda": {
+  "text": "Збери три шишки під ялинками!",
+  "heard": "Збери три шишки під ялинками.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_errand_cones_thx@Leda": {
+  "text": "Шишечки! Мої улюблені! Дякую!",
+  "heard": "Сосички! Мої улюблені! Дякую!",
+  "score": 0.885,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/mudrena_errand_book@Charon": {
+  "text": "Віднеси цю книжку Колючці!",
+  "heard": "Віднеси цю книжку Колючці.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/kolyuchka_errand_book_thx@Leda": {
+  "text": "Книжка від Мудрени? Пирх! Дякую!",
+  "heard": "Книжка від Мудрени? Пирх! Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/borovik_errand_water@Orus": {
+  "text": "Принеси відерце води зі струмка — грибочки хочуть пити!",
+  "heard": "Принеси відерце води зі струмка. Рибочки хочуть пити.",
+  "score": 0.99,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/borovik_errand_water_thx@Orus": {
+  "text": "Грибочки пʼють! Дякую!",
+  "heard": "Рибочки п'ють, дякую.",
+  "score": 0.974,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/yasen_errand_acorn@Charon": {
+  "text": "Віднеси Шустрикові цей жолудь!",
+  "heard": "Віднеси, шустрикові, цей жолудь.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_errand_acorn_thx@Leda": {
+  "text": "Жолудь! Сховаю на зиму! Дякую!",
+  "heard": "Жолудь сховаю на зиму. Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_errand_nuts@Leda": {
+  "text": "Збери три горішки під дубом!",
+  "heard": "Збери три горішки під дубом.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_errand_nuts_thx@Leda": {
+  "text": "Горішки! Дякую!",
+  "heard": "Горішки, дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_errand_ice@Leda": {
+  "text": "Віднеси Повільній крижинку — їй спекотно!",
+  "heard": "Віднеси повільній Крижинку, їй спекотно.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_errand_ice_thx@Charon": {
+  "text": "Ох, прохолодно… Дякую…",
+  "heard": "Ох, прохолодно. Дякую.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_errand_twig@Sulafat": {
+  "text": "Принеси гілочку з берега для гнізда!",
+  "heard": "Принеси ялиночку з берега для гнізда.",
+  "score": 0.93,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_errand_twig_thx@Sulafat": {
+  "text": "Гніздо буде міцне! Дякую!",
+  "heard": "Гніздо буде міцне, дякую.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_errand_honey@Charon": {
+  "text": "Однеси Ковзанчикові мед!",
+  "heard": "Однеси Ковзанчикові мед.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_errand_honey_thx@Leda": {
+  "text": "Мед на льоду? Смакота! Дякую!",
+  "heard": "Мед на льоду – смакота! Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/kleshnya_errand_shells@Orus": {
+  "text": "Збери три мушлі для мого супу!",
+  "heard": "Збары тры мушлі для мога супу.",
+  "score": 0.862,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/kleshnya_errand_shells_thx@Orus": {
+  "text": "Суп буде смачнючий! Дякую!",
+  "heard": "Суп буде смачнючий, дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/khvylia_errand_comb@Sulafat": {
+  "text": "Віднеси Панцирю цей гребінець!",
+  "heard": "Віднеси панцирю цей гребінець.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_errand_comb_thx@Charon": {
+  "text": "Гребінець для мого панцира? Дякую!",
+  "heard": "Ребінець для мого панцира? Дякую!",
+  "score": 0.984,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/iskorka_errand_coral@Leda": {
+  "text": "Принеси мені гілочку корала з рифу!",
+  "heard": "Принеси мені гілочку корала з рифу.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/iskorka_errand_coral_thx@Leda": {
+  "text": "Ой, як блищить! Дякую!",
+  "heard": "Ой, як блищить! Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/bulk_errand_seaweed@Leda": {
+  "text": "Однеси Клешні оберемок водоростей!",
+  "heard": "Однеси клешні оберемок водоростей.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/kleshnya_errand_seaweed_thx@Orus": {
+  "text": "Водорості! Якраз для супу! Дякую!",
+  "heard": "Водорості, якраз для супу! Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/mertsal_errand_starmap@Charon": {
+  "text": "Віднеси Вітерцю мою карту зірок!",
+  "heard": "Віднеси вітерцю мою карту зірок.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/veterok_errand_starmap_thx@Leda": {
+  "text": "Тепер не заблукаю! Дякую!",
+  "heard": "Тепер не заблукаю, дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/lazur_errand_fluff@Sulafat": {
+  "text": "Збери три пушинки хмар біля млинів!",
+  "heard": "Збери три пушинки хмар біля млинів.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/lazur_errand_fluff_thx@Sulafat": {
+  "text": "Мʼякенькі! Дякую!",
+  "heard": "Мякеньке. Дзякую.",
+  "score": 0.867,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_errand_shipbell@Orus": {
+  "text": "Принеси з пристані мій дзвоник!",
+  "heard": "Принеси з пристані мідь звонік.",
+  "score": 0.9,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_errand_shipbell_thx@Orus": {
+  "text": "Бом! Дякую, маленька!",
+  "heard": "Бом, дякую, маленька.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/veterok_errand_kite@Leda": {
+  "text": "Віднеси Громихалові цього змія!",
+  "heard": "Віднеси Громихалові цього Зібря.",
+  "score": 0.951,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_errand_kite_thx@Orus": {
+  "text": "Змій! Політаємо! Дякую!",
+  "heard": "Змій, політаємо? Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_errand_cupcake@Sulafat": {
+  "text": "Віднеси цей кекс Какао!",
+  "heard": "Віднеси цей кекс какао.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/kakao_errand_cupcake_thx@Charon": {
+  "text": "Кекс! До мого какао! Дякую!",
+  "heard": "Кекс, домого какао, дякую.",
+  "score": 0.979,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/polosatik_errand_lollipops@Leda": {
+  "text": "Збери три льодяники біля річки!",
+  "heard": "Збери три льодяники біля річки.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/polosatik_errand_lollipops_thx@Leda": {
+  "text": "Смугасті! Дякую!",
+  "heard": "Смугасті, дзякую!",
+  "score": 0.966,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_errand_icing@Leda": {
+  "text": "Принеси відерце глазурі від палацу-торта!",
+  "heard": "Принеси відерце глазурі від Палацу торта.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_errand_icing_thx@Leda": {
+  "text": "Тепер паркан буде гарний! Дякую!",
+  "heard": "Тепер паркан буде гарний. Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/tyanuchka_errand_jelly@Orus": {
+  "text": "Однеси Пастилі мармеладку!",
+  "heard": "Поднеси пастыли мармеладку.",
+  "score": 0.902,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_errand_jelly_thx@Sulafat": {
+  "text": "Мармеладка! Дякую!",
+  "heard": "Мармеладка, дякую.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

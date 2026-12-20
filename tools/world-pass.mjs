@@ -3512,6 +3512,77 @@ export async function playWorld(h, o = {}) {
     }
   }
 
+  // ---- 4e''. the errand of the day (src/game/errand-play.ts; `__game.errands`, every world but the first, whose scenario is
+  // tools/shot.mjs): the world's finale done, today's errand is the first of its list; her talk with its asker asks it (src/game/dialogue.ts `errandBy`); the things of
+  // a `collect` or `bring` lie at their place and are picked up by walking onto them; with the thing in her hands,
+  // «Віддати» by the one it is for: the mark `errand_<id>` in the stored save, 10 stars, no errand more today. Then the
+  // world's `bring` errand by the lever `force` (so every kind is played by some world).
+  if (!skipLate) {
+    const has = await g(() => !!window.__game.errands);
+    if (has) {
+      const where = 'the errand of the day';
+      // held under ?debug until now (src/game/errand-play.ts errandHold): every piece before this step met no errand
+      await g(() => window.__game.errands.release());
+      const E = () => g(() => window.__game.errands.state());
+      const list = await g(() => window.__game.errands.list.map((e) => ({ id: e.id, kind: e.kind })));
+      const near = (p) => ({ x: p.x + 1.4, z: p.z + 1.4, look: p });
+      const label = () => g(() => document.getElementById('btnAct').textContent.trim());
+      const playOne = async (id, kind, tag) => {
+        const s0 = await E();
+        if (s0.due !== id || s0.id !== null || s0.ground || s0.carried) fail(`${where}: today's errand is not "${id}" waiting: ${JSON.stringify(s0)}`);
+        const w0 = await g(() => window.__game.errands.where());
+        if (!w0.asker || !w0.target) fail(`${where}: "${id}": its asker or the one it is for is not in the world: ${JSON.stringify(w0)}`);
+        const stars0 = await g(() => window.__game.save.stars);
+        await stand(near(w0.asker));
+        if (!(await button())) fail(`${where}: "${id}": by its asker no button of talk (${JSON.stringify(await E())})`);
+        await act();
+        if (!(await gameUntil((i) => window.__game.errands.state().id === i, id, REACTS))) fail(`${where}: "${id}": the talk with its asker («${await label()}») did not ask it: ${JSON.stringify(await E())}`);
+        await gameSeconds(1); await shot(`errand-${tag}-ask`);
+        // the talk over (the asker's line said): the controls hers again
+        if (!(await gameUntil(() => !window.__game.busy, null, 30))) fail(`${where}: "${id}": the talk that asked it does not end: ${JSON.stringify(await E())}`);
+        if (kind !== 'carry') {
+          const s1 = await E(), w1 = await g(() => window.__game.errands.where());
+          if (s1.phase !== 'pick' || !s1.ground || s1.left !== w1.things.length || s1.left !== (kind === 'collect' ? 3 : 1)) fail(`${where}: "${id}": its things do not lie at their place: ${JSON.stringify(s1)} ${JSON.stringify(w1)}`);
+          await stand({ x: w1.things[0].x + 2.4, z: w1.things[0].z + 2.4, look: w1.things[0] });
+          await gameSeconds(2); await shot(`errand-${tag}-things`);
+          for (const [k, t] of w1.things.entries()) {
+            await stand(t);
+            if (!(await gameUntil((n) => window.__game.errands.state().left <= n, w1.things.length - k - 1, REACTS))) fail(`${where}: "${id}": walked onto its thing ${k + 1}, it was not picked up: ${JSON.stringify(await E())}`);
+          }
+        }
+        const s2 = await E();
+        if (s2.phase !== 'carry' || !s2.carried || s2.ground) fail(`${where}: "${id}": the thing is not in her hands: ${JSON.stringify(s2)}`);
+        const w2 = await g(() => window.__game.errands.where());
+        await stand(near(w2.target));
+        await gameSeconds(2); await shot(`errand-${tag}-carry`);
+        if (!(await button()) || !(await label()).includes('Віддати')) fail(`${where}: "${id}": by the one it is for no «Віддати» (the button: «${await label()}»)`);
+        await act();
+        if (!(await gameUntil(() => window.__game.errands.state().id === null, null, REACTS))) fail(`${where}: "${id}": «Віддати» did not give it: ${JSON.stringify(await E())}`);
+        const s3 = await E(), kept = (await stored()).worlds?.[worldId]?.marks?.[`errand_${id}`], stars = await g(() => window.__game.save.stars);
+        if (s3.due !== null || s3.carried || !s3.days[id]) fail(`${where}: "${id}" given: another errand is due today or the thing stays in her hands: ${JSON.stringify(s3)}`);
+        if (kept?.v !== 'done' || kept?.day !== s3.days[id]) errors.push(`errand: ${mode} ${worldId}: the stored mark of "${id}" is ${JSON.stringify(kept)}`);
+        if (stars < stars0 + 10) errors.push(`errand: ${mode} ${worldId}: "${id}" given, the stars went ${stars0} -> ${stars}, not 10 more`);
+        await gameSeconds(1); await shot(`errand-${tag}-done`);
+        return `"${id}" (${kind}) ${stars0} -> ${stars} stars`;
+      };
+      const first = await playOne(list[0].id, list[0].kind, 'first');
+      const bring = list.find((e) => e.kind === 'bring' && e.id !== list[0].id);
+      let second = 'none';
+      if (bring) {
+        await g((i) => window.__game.errands.force(i), bring.id);
+        second = await playOne(bring.id, bring.kind, 'bring');
+      }
+      // her walks to the things left prints where the ground keeps them (the forest's brook, the sea's sand): melted here, so
+      // that step 4h, which finds no run of such ground near the spawn, does not meet prints it did not lay (red: 13 lay)
+      if (await g(() => !!window.__game.heroPrints)) {
+        await g(() => window.__game.heroPrints.age(1e4));
+        if (!(await gameUntil(() => window.__game.heroPrints.state().count === 0, null, 5))) errors.push(`errand: ${mode} ${worldId}: the prints of her walks did not melt`);
+      }
+      lateRan.push('errand');
+      console.log(`errand: ${first}, then ${second}; marks kept, no errand more today`);
+    }
+  }
+
   // ---- 4f. the days of «Заповідник» (docs/worlds/world-6.md, piece 10; `__game.sapling`, `__game.trailCamera`, the
   // reserve only): what grows by real days is walked by the day's lever. Shustriachka's sapling, planted in her chain
   // (stage 1 answered): twice a day later - the next stage, its question of centimetres on the panel by it, answered and

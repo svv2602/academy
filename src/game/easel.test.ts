@@ -247,7 +247,7 @@ describe('the worlds put the easel after their friends, before their finale', ()
   it.each(['fairy', 'forest', 'sea', 'sweet', 'sky'])('%s', (w) => {
     const src = SRC[`../worlds/${w}/index.ts`];
     const friend = src.search(/return (n|next)\.pos;/), easel = src.indexOf('g.easel.goal()');
-    const finale = w === 'fairy' ? src.indexOf('return shrine.pos;') : src.search(/finaleItem\.done\(\) \? null/);
+    const finale = w === 'fairy' ? src.indexOf('return shrine.pos;') : src.search(/finaleItem\.done\(\) \? (null|errands\.invite\(\))/)   // after the finale: the errand of the day's asker (src/game/errand-play.ts);
     expect(friend).toBeGreaterThan(0);
     expect(easel).toBeGreaterThan(friend);
     expect(finale).toBeGreaterThan(easel);

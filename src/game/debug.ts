@@ -28,6 +28,7 @@ import { heroPrintsOf } from './hero-prints';
 import { giftsOf, giftsState } from './gift-card';
 import { jobsOf, jobsState } from './job-offer';
 import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
+import { ERRAND_LET, errandHold } from './errand-play';
 import { catRaceState } from './cat-race';
 import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
@@ -171,6 +172,9 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { jobsState.held = sessionStorage.getItem(JOBS_LET) !== '1'; } catch { /* ignore */ }
   earlyBedState.held = true;
   try { earlyBedState.held = sessionStorage.getItem(EARLY_BED_LET) !== '1'; } catch { /* ignore */ }
+  // the errands of the day (./errand-play.ts) are held as well, until the walkthrough's step of them lets them go
+  errandHold.held = true;
+  try { errandHold.held = sessionStorage.getItem(ERRAND_LET) !== '1'; } catch { /* ignore */ }
   bookNewState.held = true;
   try { bookNewState.held = sessionStorage.getItem(BOOK_NEW_LET) !== '1'; } catch { /* ignore */ }
   juiceState.on = false;
