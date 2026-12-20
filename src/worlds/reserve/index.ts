@@ -23,7 +23,7 @@ import { playStory, setStories } from '../../game/story';
 import { playScene } from '../../game/stage';
 import { travel } from '../../game/travel';
 import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
-import { worldTaskDoor } from '../../game/worldtasks/core';
+import { worldTaskDoor, worldTaskOf } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOCK, EASEL, FAN_SPOT, FROM_TREE, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, MYSTERY_SHOW_R, MYSTERY_SPOTS, RADIUS, RINK_FAR, ROUTE, SPAWN, TREE_WICKET, landOf, printAt } from './layout';
 import { createCamera } from './camera';
@@ -237,7 +237,8 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   const starLanes = createStarLanes(g, g.starGeo, scope, LANES);   // the yellow stars in lanes (A5a, ./lanes.ts)
   scope.own(() => setCast({ narrator: '', cast: {} }));
   scope.own(worldClips('reserve', CLIPS));
-  const scenery = buildScenery(scene, L.flora, ground.block);
+  // the air of the lands keeps off the place of any task open in the world (./look/more.ts overTask)
+  const scenery = buildScenery(scene, L.flora, ground.block, () => worldTaskOf(g));
   for (const s of SUPPORTS) colliders.push({ x: s.x, z: s.z, r: s.r, top: s.top - STEP_UP });
   // the wicket home to «Моя галявина»: the glade's own look (src/game/meadow/wicket.ts), she walks south through it
   buildWicket(scene, HOME_WICKET.x, HOME_WICKET.z, 0, ground.block);

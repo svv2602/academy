@@ -7,7 +7,7 @@ import { plantOak, plantTrees, scatterFlora, type Flora } from './look/flora';
 import { groundMesh } from './look/ground';
 import { desert, featherTuft, forest, heap, palm, polar, shore, steppe } from './look/lands';
 import { scatter, type Put } from './look/places';
-import { createAir, createBeasts, desertMore, forestMore, gapThings, polarMore, shoreMore, steppeMore, wayside } from './look/more';
+import { createAir, createBeasts, desertMore, forestMore, gapThings, polarMore, shoreMore, steppeMore, wayside, type TaskPlace } from './look/more';
 import { createWater } from './look/water';
 import { house, houseLights, yard } from './look/yard';
 
@@ -50,7 +50,7 @@ export function forestTrees(): Put[] {
 }
 
 /** Builds the scenery into `scene`; `block` takes the round obstacles a walker keeps out of. */
-export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number, z: number, r: number) => void): Scenery {
+export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number, z: number, r: number) => void, task: () => TaskPlace | null = () => null): Scenery {
   scene.add(groundMesh());
   const water = createWater();
   scene.add(water.mesh);
@@ -70,7 +70,7 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
   batch('reserve-polar', (b) => { polar(b); polarMore(b, block); });
   batch('reserve-wayside', (b) => { wayside(b); gapThings(b, block); });
   const beasts = createBeasts(scene, () => new Batch(), block);
-  const air = createAir(scene);
+  const air = createAir(scene, task);
 
   const trees = forestTrees();
   for (const t of trees) block(t.x, t.z, 0.5);

@@ -6,6 +6,8 @@ import type { Batch } from './batch';
 import { PATH_HALF, SEA, onPath } from './ground';
 import { bar, heap, type Block } from './lands';
 import { reserved, scatter, type Put } from './places';
+import { inTask } from '../../../game/worldtasks/blockers';
+import type { WorldTaskShow } from '../../../game/worldtasks/core';
 
 /**
  * The second pass of the reserve's look (the customer 2026-12-20: «мне кажется он мало детализирован»): what the other
@@ -394,7 +396,7 @@ const AIR = {
  * The air of the lands: falling leaves in the forest, fluff of the feather grass over the steppe, sand blowing low over
  * the desert, snow over the polar land - one instanced mesh of tiny flat flakes, each coloured by its land.
  */
-export function createAir(scene: THREE.Scene): { mesh: THREE.InstancedMesh; update(time: number): void } {
+export function createAir(scene: THREE.Scene, task: () => TaskPlace | null = () => null): { mesh: THREE.InstancedMesh; update(time: number): void } {
   type Flake = { land: keyof typeof AIR; x: number; z: number; ph: number; sp: number; top: number };
   const rnd = mulberry32(4040), flakes: Flake[] = [];
   for (const land of Object.keys(AIR) as (keyof typeof AIR)[]) {
@@ -413,7 +415,11 @@ export function createAir(scene: THREE.Scene): { mesh: THREE.InstancedMesh; upda
   // none drifts over the place of a deed (a task's things are judged by what stands on them, src/game/worldtasks/blockers.ts):
   // a flake there is put away under the ground until it drifts out
   const keep = reserved();
+  let open: TaskPlace | null = null;
   const update = (time: number) => {
+    // and none over the place of a task open in the world, whatever its height (the CI of 2026-12-20: a leaf on the
+    // place of Burmylo's «whose», which stands off every reserved place): every task, by its own place
+    open = task();
     flakes.forEach((f, i) => {
       const t = time * f.sp + f.ph, kind = AIR[f.land].kind;
       if (kind === 'fall') {
@@ -428,7 +434,7 @@ export function createAir(scene: THREE.Scene): { mesh: THREE.InstancedMesh; upda
         p.set(f.x + run, 0.1 + Math.abs(Math.sin(t * 2)) * 0.25, f.z + Math.sin(t) * 0.4);
         s.setScalar(0.5);
       }
-      if (keep.some((k) => Math.hypot(p.x - k.x, p.z - k.z) < k.r + 0.5)) p.y = -50;
+      if (keep.some((k) => Math.hypot(p.x - k.x, p.z - k.z) < k.r + 0.5) || overTask(open, p)) p.y = -50;
       e.set(t * 1.3, t * 0.7, 0);
       mesh.setMatrixAt(i, m4.compose(p, q.setFromEuler(e), s));
     });
@@ -532,4 +538,19 @@ function copseTree(b: Batch, x: number, z: number, s: number, i: number): void {
     const a = rnd() * Math.PI * 2, r = (k === 0 ? 0 : 0.7) * s, cr = (birch ? 0.95 : 1.3) * s * (k === 0 ? 1.15 : 0.9);
     b.add(new THREE.IcosahedronGeometry(cr, 1).scale(1, birch ? 1.3 : 1, 1), greens[k], x + Math.cos(a) * r, h + (k === 0 ? 0.5 : -0.1) * s, z + Math.sin(a) * r);
   }
+}
+
+/** The place of a task open in the world (src/game/worldtasks/blockers.ts inTask): its middle, turn and footprint. */
+export type TaskPlace = Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>;
+/** m beyond a task's place (and its own margin) that no flake of the air comes nearer than. */
+export const AIR_CLEAR = 0.6;
+const probe = new THREE.Vector3();
+/**
+ * Whether a flake at `p` is over the open task's place `t` (or within AIR_CLEAR of it), at any height: it is put away
+ * under the ground then. Null - no task open.
+ */
+export function overTask(t: TaskPlace | null, p: THREE.Vector3): boolean {
+  if (!t) return false;
+  const wide = { center: t.center, facing: t.facing, extent: { side: t.extent.side + AIR_CLEAR, depth: t.extent.depth + AIR_CLEAR } };
+  return inTask(wide, probe.set(p.x, t.center.y, p.z));
 }
