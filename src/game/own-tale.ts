@@ -6,12 +6,11 @@
  * a chain pays as before; the questions go to its games again (CharacterDef.plays).
  */
 import type { Rng } from '../core/rng';
-import { pick } from '../core/util';
 import type { Save } from '../core/save';
 import { residentTale } from '../s3/resident-tales';
 import { recentShare } from './planner';
 import { LEVELS, levelFor } from './skills';
-import { riddleExample, taleFits, talesFor, type RiddleSpec } from './tasks/riddle';
+import { freshTale, riddleExample, taleFits, talesFor, type RiddleSpec } from './tasks/riddle';
 import { NO_CAPS, type NumberCaps } from './tasks/number-cap';
 import type { CharacterDef } from './world';
 
@@ -37,9 +36,9 @@ export function taleLevel(save: Save): { level: number; up: boolean } {
  * numbers within her addition and subtraction (`caps`, ./tasks/number-cap.ts) - an own story that cannot keep to them
  * gives way to a shared one that can.
  */
-export function ownTale(who: string, level: number, rng: Rng, caps: NumberCaps = NO_CAPS): RiddleSpec {
+export function ownTale(who: string, level: number, rng: Rng, caps: NumberCaps = NO_CAPS, recent: readonly string[] = []): RiddleSpec {
   const own = residentTale(who, level);
-  return riddleExample(level, own && taleFits(own, caps) ? own : pick(talesFor(level, caps), rng), rng, caps);
+  return riddleExample(level, own && taleFits(own, caps) ? own : freshTale(talesFor(level, caps), rng, recent), rng, caps);
 }
 
 /** Steps that are no deed of the world: the story and the part (a resident with nothing else has only its story). */

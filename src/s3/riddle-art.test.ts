@@ -40,9 +40,9 @@ describe('the pictures of the funny word problems', () => {
     for (const name of Object.values(JOB_ART)) expect(name).toMatch(/^(job|plot)-[a-z-]+$/);
   });
 
-  it('the picture names are 40 (the lead\'s order of 2026-12-10: 29 stories, 7 orders, 4 of her plot; the 4 catches without)', () => {
+  it('the picture names are 48 (the lead\'s order of 2026-12-10: 29 stories, 7 orders, 4 of her plot; the 4 catches without; 8 stories of 2026-12-20, named, no file yet: their cards go without)', () => {
     const names = new Set([...TALES.map((t) => artOfRiddle(t.id)).filter((x) => x !== null), ...Object.values(JOB_ART)]);
-    expect(names.size).toBe(40);
+    expect(names.size).toBe(48);
   });
 
   it('every picture of public/art/ is shown by something: a story, an order, a card of a school, or the book', () => {

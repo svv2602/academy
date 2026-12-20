@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import { TALES, TALE_MAX, formOf, holds, isFixedTale, placesOf, sumOf, tell, termsOf, type Noun, type Slot, type TaleTemplate } from '../../s3/riddle-tales';
-import { exampleOf, generate, riddleExample, talesFor } from './riddle';
+import { RECENT_TALES, TALES_ENOUGH, exampleOf, freshTale, generate, recentTales, riddleExample, talesFor } from './riddle';
+import { capOfLevel } from './number-cap';
 import { STRINGS, isSharedKey } from '../../ui/strings';
 
 const SEEDS = 500;
@@ -106,17 +107,40 @@ describe('a funny word problem (src/game/tasks/riddle.ts, LEARN-41)', () => {
     }
   });
 
-  it('a level takes the stories of that level; a seed gives the same task again', () => {
+  it('a level takes the stories of that level, and of the levels below while they are too few; a seed gives the same task again', () => {
     for (const level of [1, 2, 3, 4, 5]) {
-      expect(talesFor(level).every((t) => t.level === level), `level ${level}`).toBe(true);
+      const own = TALES.filter((t) => t.level === level), all = talesFor(level);
+      expect(all.slice(0, own.length), `level ${level}`).toEqual(own);
+      expect(all.every((t) => t.level <= level), `level ${level}`).toBe(true);
+      expect(all.length > own.length, `level ${level}: the levels below come in`).toBe(own.length < TALES_ENOUGH && level > 1);
       for (let i = 0; i < 50; i++) {
         const spec = generate(level, createRng(`g${level}:${i}`));
         expect(spec.type).toBe('riddle');
         expect(spec.level).toBe(level);
-        expect(TALES.find((t) => t.id === spec.body.id)!.level).toBe(level);
+        expect(all.map((t) => t.id)).toContain(spec.body.id);
         expect(generate(level, createRng(`g${level}:${i}`))).toEqual(spec);
       }
     }
+  });
+
+  it('few stories keep to her numbers: the level below comes in, and the stories played last do not come again (the customer 2026-12-20)', () => {
+    // her addition well ahead of her subtraction: of level 4 only the stories that add can keep to them
+    const caps = { add: capOfLevel(4), sub: capOfLevel(1) };
+    for (const level of [4, 5]) {
+      const pool = talesFor(level, caps);
+      expect(pool.length, `level ${level}`).toBeGreaterThanOrEqual(TALES_ENOUGH);
+      for (let seed = 0; seed < 30; seed++) {
+        const rng = createRng(`fresh${level}:${seed}`), log: { id: string }[] = [], ids: string[] = [];
+        for (let i = 0; i < RECENT_TALES + 1; i++) {
+          const id = generate(level, rng, caps, recentTales(log)).body.id;
+          ids.push(id); log.push({ id });
+        }
+        expect(new Set(ids).size, `level ${level}, seed ${seed}: ${ids.join(' ')}`).toBe(ids.length);
+      }
+    }
+    // every story played lately: one of them all the same
+    const pool = talesFor(4, caps);
+    expect(pool.map((t) => t.id)).toContain(freshTale(pool, createRng('all'), pool.map((t) => t.id)).id);
   });
 
   it('the hint: rung 1 says "read slowly" and underlines the question, rung 2 draws the numbers, rung 3 lights the answer', () => {

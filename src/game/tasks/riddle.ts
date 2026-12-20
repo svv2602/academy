@@ -39,17 +39,29 @@ export const NO_PICTURE = '●';
 /** How many draws of the numbers a template gets to meet its conditions before it counts as broken. */
 export const DRAWS = 200;
 
+/** How few stories of her level make the choice too narrow: the levels below that can keep to her numbers add theirs (the customer 2026-12-20). */
+export const TALES_ENOUGH = 5;
+/** How many of the stories played last a new pick passes over while others are left (the customer 2026-12-20: the same story came in every world). */
+export const RECENT_TALES = 4;
+
 /**
- * The stories of `level`: those of it; a level with none takes those of the nearest level below. With `caps` (her
- * addition and subtraction, ./number-cap.ts) only the stories whose numbers can keep to them, from the nearest level
- * below that has one; none on any level - those of level 1 as they are (the lowest there is).
+ * The stories of `level`: those of it, and while they are fewer than TALES_ENOUGH, those of the levels below as well,
+ * the nearest first. With `caps` (her addition and subtraction, ./number-cap.ts) only the stories whose numbers can keep
+ * to them; none on any level - those of level 1 as they are (the lowest there is).
  */
 export function talesFor(level: number, caps: NumberCaps = NO_CAPS): readonly Tale[] {
-  for (let l = level; l >= 1; l--) {
-    const own = TALES.filter((t) => t.level === l && taleFits(t, caps));
-    if (own.length) return own;
-  }
-  return TALES.filter((t) => t.level === 1);
+  const out: Tale[] = [];
+  for (let l = level; l >= 1 && out.length < TALES_ENOUGH; l--) out.push(...TALES.filter((t) => t.level === l && taleFits(t, caps)));
+  return out.length ? out : TALES.filter((t) => t.level === 1);
+}
+
+/** The ids of the stories played last (Save.riddleLog, the oldest first): the RECENT_TALES a pick passes over. */
+export const recentTales = (log: readonly { id: string }[] | undefined): string[] => (log ?? []).slice(-RECENT_TALES).map((e) => e.id);
+
+/** A story of `pool` drawn by `rng`, of those not in `recent` while there is such; one draw either way. */
+export function freshTale(pool: readonly Tale[], rng: Rng, recent: readonly string[] = []): Tale {
+  const fresh = pool.filter((t) => !recent.includes(t.id));
+  return pick(fresh.length ? fresh : pool, rng);
 }
 
 /** The numbers of a template as a task counts them: the terms of its answer, the number too many beside. */
@@ -134,8 +146,9 @@ export function riddleExample(level: number, tale: Tale, rng: Rng, caps: NumberC
   return { type: 'riddle', level, prompt: 't_riddle', hint: RIDDLE_HINT, body };
 }
 
-export function generate(level: number, rng: Rng, caps: NumberCaps = NO_CAPS): RiddleSpec {
-  return riddleExample(level, pick(talesFor(level, caps), rng), rng, caps);
+/** A story of `level` within `caps`, not one of `recent` (the ids played last, recentTales) while others are left. */
+export function generate(level: number, rng: Rng, caps: NumberCaps = NO_CAPS, recent: readonly string[] = []): RiddleSpec {
+  return riddleExample(level, freshTale(talesFor(level, caps), rng, recent), rng, caps);
 }
 
 export const riddle: TaskModel<RiddleSpec, null, number> = {

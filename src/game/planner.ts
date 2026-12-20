@@ -30,7 +30,7 @@ import { isLogicType, type TaskType } from './tasks/types';
 import { example as addExample } from './tasks/add';
 import { example as subExample } from './tasks/sub';
 import { example as missingExample } from './tasks/missing';
-import { generate as riddleGenerate } from './tasks/riddle';
+import { generate as riddleGenerate, recentTales } from './tasks/riddle';
 import { capsOf } from './tasks/number-cap';
 import { answerOf, showTask, type TaskHooks, type TaskResult } from './taskviews/panel';
 
@@ -231,7 +231,7 @@ export function createPlanner(save: Save): Planner {
     }
     if (!spec) {
       // a funny word problem keeps its numbers to her addition and subtraction (./tasks/number-cap.ts)
-      const make = (): TaskSpec => (type === 'riddle' ? riddleGenerate(level, rng, capsOf(save)) : generate(type, level, rng));
+      const make = (): TaskSpec => (type === 'riddle' ? riddleGenerate(level, rng, capsOf(save), recentTales(save.riddleLog)) : generate(type, level, rng));
       spec = make();
       for (let i = 0; i < REDRAWS && (sameness(spec) === last || early(sameness(spec), n)); i++) spec = make();
     }
