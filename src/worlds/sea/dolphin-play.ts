@@ -14,6 +14,8 @@ import { LANE, camDistance } from '../../core/tuning';
 import { setCatRace } from '../../game/cat-race';
 import type { Game } from '../../game/context';
 import { createDailyCard, dailyReward } from '../../game/daily-play';
+import { noteRecord, recordCaption } from '../../game/records';
+import { showRecordCaption } from '../../ui/record-caption';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
 import { lightGeometry } from '../../game/star-lanes';
@@ -43,7 +45,7 @@ const SPIN_S = 1;
 /** The walkthrough's lever (`__game.dolphin`, ?debug only): the game never pulls it. Held: no card. */
 export const dolphinState: { held: boolean; day: string | null; wait: number | null } = { held: false, day: null, wait: null };
 
-type SayKey = 'sea_dolphin_ask' | 'sea_dolphin_how' | 'sea_dolphin_swap' | 'sea_dolphin_end';
+type SayKey = 'sea_dolphin_ask' | 'sea_dolphin_how' | 'sea_dolphin_swap' | 'sea_dolphin_end' | 'sea_dolphin_record';
 
 /** The point of the way `m` m ahead of where she is against it (the walkthrough swims her along it, not across a bend). */
 export const aheadOf = (p: { x: number; z: number }, m = 8): { x: number; z: number } => {
@@ -77,7 +79,7 @@ export function createDolphin(g: Game, scope: WorldScope) {
   let next = 0, sinceBubble = 0, wasX = 0, wasZ = 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
-  let run: Chase | null = null, plays = 0, finished = 0, touches = 0, quits = 0, teases = 0, leaps = 0, camMine = false, camX = WAY_START.x, camZ = WAY_START.z, camYaw = 0;
+  let run: Chase | null = null, plays = 0, finished = 0, touches = 0, tickles = 0, records = 0, quits = 0, teases = 0, leaps = 0, camMine = false, camX = WAY_START.x, camZ = WAY_START.z, camYaw = 0;
   let y = 0, liftS = 0, boostCue = false, idleT = 0, pictured = false, hidden = false;
   /** The trail: on in this play; the game seconds since the last play that had it; stars it has paid. */
   let trailOn = false, sinceTrail = Infinity, trailPaid = 0, spinT = -1;
@@ -108,7 +110,11 @@ export function createDolphin(g: Game, scope: WorldScope) {
     trailOn = sinceTrail >= LANE.regrowS;
     if (trailOn) sinceTrail = 0;
     for (const st of stars) { st.shown = false; st.taken = false; }
+    tickles = 0;
     say('sea_dolphin_how');
+    // her record, written under the cat's word (src/game/records.ts): not spoken
+    const cap = recordCaption(g.save, 'dolphin');
+    if (cap) showRecordCaption(cap);
   };
   const goOn = () => {
     if (g.busy || run) return;
@@ -126,8 +132,8 @@ export function createDolphin(g: Game, scope: WorldScope) {
         // the stars of the second half come out along the way ahead of her
         if (trailOn) for (const st of stars) if (st.at > HALF_AT) st.shown = true;
       } else {
-        // the tickle: she spins, a cloud of bubbles round her
-        spinT = 0;
+        // the tickle: she spins, a cloud of bubbles round her; the dolphin caught up with her (her record counts them)
+        spinT = 0; tickles++;
         for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; bubble(hp.x + Math.sin(a) * 1.2, hp.y + 1.3 + Math.random() * 0.9, hp.z + Math.cos(a) * 1.2, 0, 0); }
         g.sparks.burst(g.above(hp, 1.2), '#ffffff', 10, 2);
       }
@@ -143,8 +149,11 @@ export function createDolphin(g: Game, scope: WorldScope) {
     } else if (e === 'finish') {
       finished++;
       g.sparks.burst(g.above(hp, 0.6), '#ffd24a', 20, 2.4); sfx('chime');
-      say('sea_dolphin_end');
+      // fewer catches of the dolphin than ever: the word of the record instead of the end's, and two stars on any play
+      const record = noteRecord(g.save, 'dolphin', tickles);
+      say(record ? 'sea_dolphin_record' : 'sea_dolphin_end');
       if (dailyReward(g.save, 'dolphin', today()) > 0) g.addStars(3, g.above(hp, 1.4));   // a number in the call (src/game/no-penalties.test.ts)
+      if (record) { records++; g.addStars(2, g.above(hp, 1.8)); }   // RECORD_STARS, a number in the call
       g.persist();
     } else if (e === 'quit') quits++;
   };
@@ -270,7 +279,7 @@ export function createDolphin(g: Game, scope: WorldScope) {
       card.update(dt, canMove, !run && !dolphinState.held && Math.hypot(hp.x - WAY_START.x, hp.z - WAY_START.z) < ASK_NEAR);
     },
     debug: {
-      state: () => ({ phase: run?.phase ?? null, swapped: run?.swapped ?? false, dolphin: run ? { x: +run.dolphin.x.toFixed(2), z: +run.dolphin.z.toFixed(2) } : null, ahead: aheadOf(hp), lift: +liftS.toFixed(2), plays, finished, touches, quits, teases, leaps, trail: trailOn, trailPaid, trailShown: stars.filter((st) => st.shown && !st.taken).length, spin: spinT >= 0, free: run !== null, mark: g.save.dolphin ?? null, shown: root.visible, open: card.open, held: dolphinState.held, start: { ...WAY_START }, camLook: g.camLook !== null, cue: boostCue, jumpHidden: el.btnJump.classList.contains('hidden') }),
+      state: () => ({ phase: run?.phase ?? null, swapped: run?.swapped ?? false, dolphin: run ? { x: +run.dolphin.x.toFixed(2), z: +run.dolphin.z.toFixed(2) } : null, ahead: aheadOf(hp), lift: +liftS.toFixed(2), plays, finished, touches, tickles, records, best: g.save.records?.dolphin ?? null, quits, teases, leaps, trail: trailOn, trailPaid, trailShown: stars.filter((st) => st.shown && !st.taken).length, spin: spinT >= 0, free: run !== null, mark: g.save.dolphin ?? null, shown: root.visible, open: card.open, held: dolphinState.held, start: { ...WAY_START }, camLook: g.camLook !== null, cue: boostCue, jumpHidden: el.btnJump.classList.contains('hidden') }),
       hold() { dolphinState.held = true; },
       release() { dolphinState.held = false; },
       busy(on: boolean) { g.busy = on; },

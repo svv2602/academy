@@ -61,6 +61,8 @@ import type { SpokenKey } from '../ui/strings';
 import { achState, queue } from '../ui/achieve';
 import { breakHold } from '../ui/session';
 import { giftState } from '../ui/welcome';
+import { waitingKey, waitingState } from './waiting';
+import { dayKey } from './playtime';
 import { mysteryHold } from './mystery-stars';
 import { dailyStars, englishStars } from './mystery';
 import { exploreOf, fillExplore } from './explore';
@@ -163,6 +165,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   handHint.on = false;   // and the hand that shows how to walk (src/game/hand-hint.ts)
   idleLead.on = false;   // the nudge after a stand-still is off under ?debug too (src/game/idle-lead.ts)
   offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
+  waitingState.held = true;   // the cat's line of what waits today after the meeting: `__game.waitToday.release()`
   catRaceState.held = true;   // the ball of yarn and the cat's card of the catch-up: `__game.catRaceLever.release()`
   riddleDayState.held = true;
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
@@ -314,6 +317,13 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       take: (kind: OfferKind) => offers.took(kind),
       may: (kind: OfferKind) => offers.may(kind),
       state: () => offers.state(),
+    },
+    waitToday: {
+      get held() { return waitingState.held; },
+      hold() { waitingState.held = true; },
+      release() { waitingState.held = false; },
+      /** The line the meeting would say now: `newDay` - a meeting of a new day. */
+      key: (newDay: boolean) => waitingKey(g.save, dayKey(new Date()), g.world.id, newDay),
     },
     catRaceLever: {
       hold() { catRaceState.held = true; },

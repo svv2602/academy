@@ -362,6 +362,13 @@ export interface Save {
   /** The leap «Хто далі» of the Sky Islands (src/worlds/sky/leap.ts): the catch-up's marks and the farthest leap, whole metres; mended where read. */
   leap?: LeapMark;
   /**
+   * Her own record in the games of motion (src/game/records.ts; the customer's «подходит» of 2026-12-20): by play, the best
+   * number - the catches of the catch-up with the cat and of the dolphin (fewer is better), the highest bounces one after
+   * another on the jelly, the rings of a flight of the flower and of the leaf. Absent until the first play ends. An optional
+   * field, no new version: a number that is not a whole one from 0 to 999 is dropped, an unknown play kept as it is.
+   */
+  records?: Partial<Record<'cat' | 'jelly' | 'dolphin' | 'flower' | 'leaf', number>>;
+  /**
    * The schools of the worlds (src/game/school.ts; the customer's «школу пробуем на море» of 2026-12-11): by world id,
    * the days a lesson there was played to its end (the seals of the report card, the last SEAL_DAYS_KEPT), the lessons
    * played to their end, the cards of the world's nature given, in their order. Absent until the first lesson. An optional
@@ -1013,6 +1020,13 @@ function fromStored(s: Stored, d: Save): Save | null {
     const best = typeof m.best === 'number' && Number.isInteger(m.best) && m.best >= 1 && m.best <= 99 ? m.best : undefined;
     const kept: LeapMark = { ...(asked ? { asked } : {}), ...(paid ? { paid } : {}), ...(m.played === true ? { played: true as const } : {}), ...(best ? { best } : {}) };
     if (Object.keys(kept).length) out.leap = kept; else delete out.leap;
+  }
+  // Her records in the games of motion: whole numbers from 0 to 999, by play; the rest dropped.
+  if (s.records !== undefined) {
+    const m = isObject(s.records) ? s.records : {};
+    const kept: Record<string, number> = {};
+    for (const [k, v] of Object.entries(m)) if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 999) kept[k] = v;
+    if (Object.keys(kept).length) out.records = kept as Save['records']; else delete out.records;
   }
   // The schools of the worlds: each world's mark mended - only sound days (each once, in order, the last 30) and ids
   if (s.school !== undefined) {

@@ -36,6 +36,7 @@ const uk = {
   cat_race_catch: 'Тиць! Упіймав!',
   cat_race_far: 'Ой, яка ти швидка!',
   cat_race_end: 'Уф, не наздожену! Ти найшвидша!',
+  cat_race_record: 'Новий рекорд! Я тебе майже не впіймав!',
   cat_race_button: '🧶 Доганялки',
   cat_race_yes: 'Тікаю!',
   // the questions of the English kinds of step 3 in the bubble: never said - the voice of English asks them (`ScreenAsk`)
@@ -60,7 +61,7 @@ const spoken = {
   h3_note_7: 'warm',
   h3_note_8: 'warm',
   q_tell: 'warm', q_signpost: 'warm', cat_boost: 'joy',
-  cat_race_ask: 'joy', cat_race_go: 'joy', cat_race_catch: 'joy', cat_race_far: 'joy', cat_race_end: 'joy',
+  cat_race_ask: 'joy', cat_race_go: 'joy', cat_race_catch: 'joy', cat_race_far: 'joy', cat_race_end: 'joy', cat_race_record: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 's2-tasks', table: { uk }, spoken } satisfies PartStrings;

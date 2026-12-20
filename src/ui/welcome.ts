@@ -23,6 +23,8 @@
 import { speaking } from '../core/audio';
 import type { Game } from '../game/context';
 import { dailyGift } from '../game/session';
+import { dayKey } from '../game/playtime';
+import { waitingKey, waitingState } from '../game/waiting';
 import type { WorldState } from '../core/save';
 import { pictureNow } from './explore-word';
 import { pickOther } from './session';
@@ -122,6 +124,9 @@ function showCaption() {
 /** What the meeting needs of the game. */
 type Host = Pick<Game, 'save' | 'speech' | 'addStars' | 'above' | 'cat' | 'persist' | 'world' | 'hero'>;
 
+/** The line of what waits for her today (src/game/waiting.ts), null - none or held by the walkthrough. */
+const waitingNow = (g: Host, now: number, newDay: boolean) => (waitingState.held ? null : waitingKey(g.save, dayKey(new Date(now)), g.world.id, newDay));
+
 /**
  * The meeting after "Play" / "Continue" of a game played before: hello and the star of the day on the first launch on a
  * new date, else the old welcome back. Settles when the cat has said its lines.
@@ -133,6 +138,9 @@ export async function meet(g: Host, now = Date.now()): Promise<void> {
   if (home) await g.world.greeted?.();
   const gift = giftState.held ? 0 : dailyGift(g.save, giftState.at ?? now);
   if (!gift) {
+    // later the same day: what waits for her takes the place of the welcome back (src/game/waiting.ts)
+    const wait = waitingNow(g, giftState.at ?? now, false);
+    if (wait) { await g.speech.line(wait, 'hint', HOLD_MS); return; }
     // at home her family meets her: no «welcome back» of the cat there (the customer 2026-12-14: «Убрать дома»)
     if (!home) await g.speech.line('welcome_back', 'hint', 5000);
     return;
@@ -145,6 +153,9 @@ export async function meet(g: Host, now = Date.now()): Promise<void> {
   const hide = showCaption();
   await g.speech.line(pickOther(GIFTS, null), 'hint', HOLD_MS);
   hide();
+  // one line of what waits for her today, the most interesting (src/game/waiting.ts)
+  const wait = waitingNow(g, giftState.at ?? now, true);
+  if (wait) await g.speech.line(wait, 'hint', HOLD_MS);
 }
 
 /**

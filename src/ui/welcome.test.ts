@@ -7,6 +7,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave, type Save, type WorldState } from '../core/save';
 import { dayKey } from '../game/playtime';
+import { waitingState } from '../game/waiting';
 import { STRINGS } from './strings';
 
 // The tour of the world is not this test's: the entry into the world goes straight to the meeting.
@@ -50,10 +51,34 @@ function game(gift?: string) {
 }
 
 beforeEach(() => {
+  // what waits for her today has tests of its own at the end (src/game/waiting.ts): the meeting's own lines here
+  waitingState.held = true;
   mod.giftState.held = false;
   mod.giftState.at = null;
   localStorage.clear();
   $('bubble').classList.add('hidden');
+});
+
+describe('what waits for her today after the meeting (src/game/waiting.ts)', () => {
+  it('a new day: the hello, the star, then one line of what waits - the record when nothing else does', async () => {
+    waitingState.held = false;
+    const { g, save, said } = game(dayKey(new Date(NOW - DAY)));
+    save.riddleDay = { day: dayKey(new Date(NOW)), id: 'x', end: 'solved' };
+    await mod.meet(g, NOW);
+    expect(said).toHaveLength(3);
+    expect(said[2]).toBe('wait_record');
+  });
+
+  it('the same day: what waits takes the place of the welcome back; nothing waits - the welcome back', async () => {
+    waitingState.held = false;
+    const a = game(dayKey(new Date(NOW)));
+    await mod.meet(a.g, NOW);
+    expect(a.said).toEqual(['wait_riddle']);
+    const b = game(dayKey(new Date(NOW)));
+    b.save.riddleDay = { day: dayKey(new Date(NOW)), id: 'x', end: 'later' };
+    await mod.meet(b.g, NOW);
+    expect(b.said).toEqual(['welcome_back']);
+  });
 });
 
 describe('the meeting after "Play" (R37, R40, R44)', () => {

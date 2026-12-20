@@ -16,6 +16,8 @@ import { dayKey } from '../../game/playtime';
 import type { WorldScope } from '../../game/scope';
 import { el } from '../../ui/ui';
 import { t } from '../../ui/strings';
+import { noteRecord, recordCaption } from '../../game/records';
+import { showRecordCaption } from '../../ui/record-caption';
 import { JELLY, JELLY_AT, LEVEL_SPEED, PRESS_WINDOW, SWEETS, SWEET_R, SWEET_SLACK, TOP_LEVEL, jellyReward, jellyState, landed, profile, timeToTouch } from './jelly';
 import { jellyGround } from './terrain';
 import { dayPlay } from '../../game/potion-anywhere';
@@ -32,7 +34,7 @@ const SHOW = 45;
 const CAM = { dist: 9, pitch: 0.16, mid: 2.9, follow: 0.5 } as const;
 const PINK = new THREE.Color('#ff5f9e'), MINT = new THREE.Color('#3df5b0'), GLOW_PINK = new THREE.Color('#ff2f80'), GLOW_MINT = new THREE.Color('#00e090');
 
-type SayKey = 'sweet_jelly_ask' | 'sweet_jelly_how' | 'sweet_jelly_high' | 'sweet_jelly_top' | 'sweet_jelly_end';
+type SayKey = 'sweet_jelly_ask' | 'sweet_jelly_how' | 'sweet_jelly_high' | 'sweet_jelly_top' | 'sweet_jelly_end' | 'sweet_jelly_record';
 
 /** The jelly: a lathe over the profile of `profile`, with a skirt down to `skirt` m under its rim so no gap shows on a slope. */
 function jellyGeometry(skirt: number): THREE.BufferGeometry {
@@ -90,6 +92,8 @@ export function createJelly(g: Game, scope: WorldScope) {
 
   // the play: the level of the bounce (0 - not playing), what she touched, what the cat has said of it
   let level = 0, active = false, wobble = 0, cue = 0, topDone = false, highSaid = false, howSaid = false, plays = 0, tops = 0, bounces = 0, goods = 0, lastGood = false;
+  // her record (src/game/records.ts): the bounces of the highest level one after another, now and the most of this play
+  let streak = 0, playBest = 0, records = 0;
   let prevY = 0, vy = 0;
   let camMine = false, lookY = top + CAM.mid;
   const say = (key: SayKey) => { void g.speech.line(key, 'hint', 2500); };
@@ -113,6 +117,7 @@ export function createJelly(g: Game, scope: WorldScope) {
     if (Math.hypot(x - C.x, z - C.z) >= JELLY.r) return null;
     const r = landed(level, sincePress);
     level = r.level; lastGood = r.good; bounces++; wobble = 1;
+    streak = level === TOP_LEVEL ? streak + 1 : 0; playBest = Math.max(playBest, streak);
     if (r.good) { goods++; g.sparks.burst(g.above(g.hero.root.position, 0.3), '#8ffff0', 14, 2.2); sfx('good'); } else sfx('soft');
     if (!highSaid && level >= 3) { highSaid = true; say('sweet_jelly_high'); }
     return LEVEL_SPEED[level];
@@ -126,14 +131,21 @@ export function createJelly(g: Game, scope: WorldScope) {
   });
 
   const begin = () => {
-    active = true; level = 0; topDone = false; highSaid = false; plays++; wobble = 0;
+    active = true; level = 0; topDone = false; highSaid = false; plays++; wobble = 0; streak = 0; playBest = 0;
+    const cap = recordCaption(g.save, 'jelly');
+    if (cap) showRecordCaption(cap);
     sweets.forEach((s) => { s.glow = 0; });
     if (!howSaid && !g.save.jelly?.played) { howSaid = true; say('sweet_jelly_how'); }
   };
   /** The play ends: she stepped off, or something took the game (a task, a talk, a scene) - then without the word of the end. */
   const finish = (word = true) => {
     active = false; level = 0; cue = 0;
-    if (word && topDone) say('sweet_jelly_end');
+    // more highest bounces one after another than ever: two stars, and the word of the record instead of the end's
+    const record = playBest > 0 && noteRecord(g.save, 'jelly', playBest);
+    playBest = 0; streak = 0;
+    if (record) { records++; g.addStars(2, g.above(g.hero.root.position, 1.4)); g.persist(); }   // RECORD_STARS, a number in the call (src/game/no-penalties.test.ts)
+    if (word && record) say('sweet_jelly_record');
+    else if (word && topDone) say('sweet_jelly_end');
   };
 
   const touched = (i: number) => {
@@ -236,7 +248,7 @@ export function createJelly(g: Game, scope: WorldScope) {
       card.update(dt, canMove, !active && !jellyState.held && dist < ASK_NEAR);
     },
     debug: {
-      state: () => ({ active, level, topLevel: TOP_LEVEL, plays, bounces, goods, tops, topDone, at: { x: C.x, z: C.z }, base, top, open: card.open, held: jellyState.held, mark: g.save.jelly ?? null, sweets: sweets.map((s) => ({ x: s.x, y: s.y, z: s.z })), cue, shown: jelly.visible, camLook: g.camLook !== null, camOver: g.camOverride }),
+      state: () => ({ active, level, topLevel: TOP_LEVEL, plays, bounces, goods, tops, topDone, streak, playBest, records, best: g.save.records?.jelly ?? null, at: { x: C.x, z: C.z }, base, top, open: card.open, held: jellyState.held, mark: g.save.jelly ?? null, sweets: sweets.map((s) => ({ x: s.x, y: s.y, z: s.z })), cue, shown: jelly.visible, camLook: g.camLook !== null, camOver: g.camOverride }),
       hold() { jellyState.held = true; },
       release() { jellyState.held = false; },
       day(key: string | null) { jellyState.day = key; },

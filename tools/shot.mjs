@@ -7468,11 +7468,18 @@ async (ids) => {
           await gameFor(() => __game.catRace.state().phase === null, null, 20).catch(() => fail('the gladness at the end does not end'));
           if ((await st()).free) fail('the boost is still free after the run');
           // again the same day: for the fun of it, and the cat does not ask by itself any more
-          const stars1 = await stars();
+          const stars1 = await stars(), run1 = await st();
+          if (run1.best !== run1.runCaught || run1.records !== 0) fail(`the first run is no record, it sets the best: ${JSON.stringify(run1)}`);
           await byButton('the second run');
+          // her record before the run, written under the cat's word (src/game/records.ts): not spoken
+          const cap = await g(() => document.getElementById('recordCaption')?.textContent ?? null);
+          if (!cap?.includes(`упіймань: ${run1.best}`)) fail(`the second run has no caption of her record: ${cap}`);
           for (let i = 0; i < 6; i++) await toLight(i);
           await gameFor(() => __game.catRace.state().finished === 2 && __game.catRace.state().phase === null, null, 30).catch(async () => fail(`the second run: ${JSON.stringify(await st())}`));
-          if ((await stars()) !== stars1) fail(`the second run of a day changed the stars: ${stars1} -> ${await stars()}`);
+          // no stars of the day twice; fewer catches than the first run (taken light by light, none) - a record: two stars on any run
+          const run2 = await st();
+          if (run2.runCaught >= run1.runCaught || run2.records !== 1 || run2.best !== run2.runCaught) fail(`fewer catches, no record: ${JSON.stringify(run2)}`);
+          if ((await stars()) - stars1 !== 2) fail(`the second run of a day with a record gave ${(await stars()) - stars1} stars, 2 expected (the record's only)`);
           await g(() => { __game.catRaceLever.day('2026-12-08'); __game.teleport(2.5, 12.5); });
           if (await gameUntil(cardUp, null, 3)) fail('she has played it, and the cat asks again');
           // off the way: the run ends quietly, the boost is paid for again

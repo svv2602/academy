@@ -1550,7 +1550,10 @@ export async function playWorld(h, o = {}) {
       await gameSeconds(1.6);
       await stand(ep.end);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().finished >= 2, ep.i, 6))) fail(`${where}: the second play did not finish at the end: ${JSON.stringify(await st())}`);
-      if ((await stars()) !== stars1) problem(`the second finish of the day changed the stars: ${stars1} -> ${await stars()}`);
+      // no stars of the day twice; fewer catches of the dolphin than the first play - her record, two stars (src/game/records.ts)
+      const fourth = await st(), rec = fourth.tickles < first.tickles;
+      if (rec !== (fourth.records === 1) || fourth.best !== Math.min(first.tickles, fourth.tickles)) problem(`the record of the catches is wrong: the first play ${first.tickles}, the fourth ${JSON.stringify(fourth)}`);
+      if ((await stars()) - stars1 !== (rec ? 2 : 0)) problem(`the second finish of the day gave ${(await stars()) - stars1} stars, ${rec ? '2 (the record\'s)' : 'none'} expected`);
       await gameUntil((i) => window.__game.episodes[i].state().phase === null, ep.i, 12);
       // ---- she has played it: the cat asks no more ----
       await g(() => { window.__game.dolphin.day('2026-12-08'); });

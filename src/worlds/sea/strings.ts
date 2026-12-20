@@ -134,6 +134,7 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   sea_dolphin_how: 'Доганяй його!',
   sea_dolphin_swap: 'Тепер тікай!',
   sea_dolphin_end: 'Гарно плаваєш! Пограємо знову?',
+  sea_dolphin_record: 'Новий рекорд! Дельфін тебе майже не наздогнав!',
   sea_dolphin_button: '🐬 Доганялки', sea_dolphin_yes: 'Доганялки',
   // --- the errands of the day after the finale (src/game/errand-play.ts, the list in ./index.ts ERRANDS)
   kleshnya_errand_shells: 'Збери три мушлі для мого супу!',
@@ -222,7 +223,7 @@ const spoken = {
   sea_magic_3: 'joy',
   sea_magic_5: 'joy',
   pantsyr_trip_ask: 'calm', sea_trip_pick: 'warm', iskorka_trip_light: 'joy', pantsyr_trip_light: 'calm', bulk_trip_bubbles: 'joy',
-  sea_dolphin_ask: 'joy', sea_dolphin_how: 'joy', sea_dolphin_swap: 'joy', sea_dolphin_end: 'joy',
+  sea_dolphin_ask: 'joy', sea_dolphin_how: 'joy', sea_dolphin_swap: 'joy', sea_dolphin_end: 'joy', sea_dolphin_record: 'joy',
   pantsyr_trip_bubbles: 'warm', kleshnya_trip_monster: 'joy', pantsyr_trip_monster: 'calm', pantsyr_trip_turn: 'warm', pantsyr_trip_again: 'calm',
   kleshnya_errand_shells: 'joy', kleshnya_errand_shells_thx: 'joy', khvylia_errand_comb: 'warm', pantsyr_errand_comb_thx: 'warm', iskorka_errand_coral: 'joy', iskorka_errand_coral_thx: 'joy', bulk_errand_seaweed: 'joy', kleshnya_errand_seaweed_thx: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;

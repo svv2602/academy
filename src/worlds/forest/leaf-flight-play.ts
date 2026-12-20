@@ -82,7 +82,7 @@ export function createLeafFlight(host: StarFlightHost, scope: WorldScope) {
   let carrying = false;
   const flight = createStarFlight(host, scope, {
     mark: MARK, path: leafPath, ringAt: LEAF_RING_AT, ringOff: LEAF_RING_OFF,
-    at: new THREE.Vector3(STUMP.x, ground, STUMP.z), r: LEAF_BUTTON_R, labels: ['forest_leaf_go', 'forest_leaf_go_paid', 'forest_leaf_short'],
+    at: new THREE.Vector3(STUMP.x, ground, STUMP.z), r: LEAF_BUTTON_R, labels: ['forest_leaf_go', 'forest_leaf_go_paid', 'forest_leaf_short'], record: 'leaf',
     fadeBeyond: LEAF_FADE_BEYOND, cam: LEAF_CAM,
     carry(at, heading) {
       carrying = at !== null;

@@ -61,7 +61,7 @@ export function createStarFlower(host: StarFlightHost, scope: WorldScope) {
 
   const flight = createStarFlight(host, scope, {
     mark: MARK, path, ringAt: RING_AT, ringOff: RING_OFF,
-    at: new THREE.Vector3(FLOWER.x, ground, FLOWER.z), r: BUTTON_R, labels: ['flower_go', 'flower_go_paid', 'flower_short'],
+    at: new THREE.Vector3(FLOWER.x, ground, FLOWER.z), r: BUTTON_R, labels: ['flower_go', 'flower_go_paid', 'flower_short'], record: 'flower',
   });
   return {
     spots: flight.spots,

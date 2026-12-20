@@ -21,6 +21,8 @@ import { ringGeometry } from '../../game/star-flight-play';
 import { laneSpots } from '../../game/star-lanes';
 import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../../ui/choice-card';
 import { t } from '../../ui/strings';
+import { noteRecord, recordCaption } from '../../game/records';
+import { showRecordCaption } from '../../ui/record-caption';
 
 /** The ball of yarn: ahead and left of the spawn, off the path, the stars of the lanes and the signboard. */
 export const BALL = { x: -2, z: 8.5 };
@@ -72,7 +74,7 @@ export function createCatRace(g: Game, scope: WorldScope) {
     if (on) { camMine = true; g.camOverride = Math.max(CAT_RACE.camM, camDistance(g.camera.aspect)); g.camPitchMin = CAT_RACE.camPitch; }
     else if (camMine) { camMine = false; g.camOverride = null; g.camPitchMin = null; }
   };
-  let run: CatRun | null = null, caught = 0, finished = 0, quits = 0, calm = 0, open = false, actionsAt = '';
+  let run: CatRun | null = null, runCaught = 0, records = 0, caught = 0, finished = 0, quits = 0, calm = 0, open = false, actionsAt = '';
   setCatRace(g, {
     free: () => run !== null,   // the gladness at the end is the run's too: ⚡ still held there takes none of the stars just won
     cat: () => (!run ? null : run.phase === 'run' ? 'chase' : run.phase === 'cheer' ? 'glad' : 'sit'),
@@ -83,24 +85,30 @@ export function createCatRace(g: Game, scope: WorldScope) {
   /** Not in the first minutes of a new game: once a request of a resident is done. */
   const helped = () => Object.values(g.ws.quests).some((n) => (n ?? 0) > 0);
   const offered = () => !catRaceState.held && helped();
-  const say = (key: 'cat_race_ask' | 'cat_race_go' | 'cat_race_catch' | 'cat_race_far' | 'cat_race_end') => { void g.speech.line(key, 'hint', 2500); };
+  const say = (key: 'cat_race_ask' | 'cat_race_go' | 'cat_race_catch' | 'cat_race_far' | 'cat_race_end' | 'cat_race_record') => { void g.speech.line(key, 'hint', 2500); };
 
   const start = () => {
     if (run || g.busy) return;
-    run = createRun(lights, way);
+    run = createRun(lights, way); runCaught = 0;
     say('cat_race_go');
+    // her record, written under the cat's word (src/game/records.ts): not spoken
+    const cap = recordCaption(g.save, 'cat');
+    if (cap) showRecordCaption(cap);
   };
 
   const on = (e: RaceEvent) => {
     const hp = g.hero.root.position;
     if (e === 'light') { g.sparks.burst(g.above(hp, 0.8), '#8ff0ff', 24, 2.5); sfx('pop'); }
-    else if (e === 'catch') { caught++; g.sparks.burst(g.above(hp, 0.6), '#ffb0d8', 16, 2); say('cat_race_catch'); }
+    else if (e === 'catch') { caught++; runCaught++; g.sparks.burst(g.above(hp, 0.6), '#ffb0d8', 16, 2); say('cat_race_catch'); }
     else if (e === 'far') say('cat_race_far');
     else if (e === 'quit') quits++;
     else if (e === 'finish') {
       finished++;
-      say('cat_race_end');
+      // fewer catches than ever before: the cat's word of the record instead of the end's, and two stars on any run
+      const record = noteRecord(g.save, 'cat', runCaught);
+      say(record ? 'cat_race_record' : 'cat_race_end');
       if (raceReward(g.save, today()) > 0) g.addStars(3, g.above(hp, 1.4));   // CAT_RACE.reward, a number in the call (src/game/no-penalties.test.ts)
+      if (record) { records++; g.addStars(2, g.above(hp, 1.8)); }   // RECORD_STARS, a number in the call
       g.persist();
     }
   };
@@ -145,7 +153,7 @@ export function createCatRace(g: Game, scope: WorldScope) {
       if ((calm += dt) >= (catRaceState.wait ?? ASK_WAIT_S)) ask();
     },
     debug: {
-      state: () => ({ free: run !== null, phase: run?.phase ?? null, light: run?.light ?? 0, open, held: catRaceState.held, ball: { ...BALL }, lights, caught, finished, quits, mark: g.save.catRace ?? null, shown: ball.visible }),
+      state: () => ({ free: run !== null, phase: run?.phase ?? null, light: run?.light ?? 0, open, held: catRaceState.held, ball: { ...BALL }, lights, caught, runCaught, records, best: g.save.records?.cat ?? null, finished, quits, mark: g.save.catRace ?? null, shown: ball.visible }),
     },
   };
 }

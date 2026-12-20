@@ -285,6 +285,19 @@ const S = {
     hello_5: 'Мур! Як добре, що ти повернулася!',
     gift_star_1: 'А це тобі зірочка — подарунок на сьогодні!',
     gift_star_2: 'Мур! Зірочка для тебе — просто так!',
+    // what waits for her today (src/game/waiting.ts): one of them after the meeting of «Грати»; spoken
+    wait_harvest: 'На грядці вже достигло! Ходімо зберемо?',
+    wait_errand: 'Жителі світів просять твоєї допомоги!',
+    wait_letter: 'На Небесних островах на тебе чекає лист!',
+    wait_race: 'Пограємо сьогодні в доганялки? Я вже готовий!',
+    wait_riddle: 'На тебе чекає нова смішна задачка!',
+    wait_record: 'Побʼємо сьогодні рекорд?',
+    // her own record (src/game/records.ts): the cat's word of a new record of a flight through rings (spoken), and the
+    // captions before a play (not spoken; the number after a colon - no word agrees with it)
+    flight_record: 'Новий рекорд! Стільки кілець ти ще не ловила!',
+    rec_try_fewer: '🏆 Твій рекорд — упіймань: {n}. Спробуєш менше?',
+    rec_try_more: '🏆 Твій рекорд — найвищих стрибків поспіль: {n}. Спробуєш більше?',
+    rec_try_rings: '🏆 Твій рекорд — кілець: {n} з {of}. Спробуєш більше?',
     // the mysterious stars (src/game/mystery-stars.ts)
     mystery_found: 'Загадкова зірка! Розвʼяжи — і вона твоя.', mystery_won: 'Зірка твоя! Молодчинка!',
     // after the final (src/game/explore-lead.ts): the picture still to set, the portal it woke; every point of the key
@@ -498,7 +511,7 @@ const SPOKEN = {
   pet_found: 'joy', pet_chosen: 'warm', shelf_first: 'warm',
   // PLAY-20, PLAY-21: the break and the welcome of a new day (batch 2 of stage 4)
   cat_night_yawn: 'calm', cat_good_morning: 'joy', break_1: 'warm', break_2: 'calm', break_3: 'warm', break_4: 'calm', break_5: 'warm', break_more_1: 'warm', break_more_2: 'joy', break_more_3: 'joy', break_bye_1: 'warm', break_bye_2: 'warm',
-  hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
+  hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', wait_harvest: 'joy', wait_errand: 'warm', wait_letter: 'joy', wait_race: 'joy', wait_riddle: 'joy', wait_record: 'joy', flight_record: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_picture: 'warm', explore_woke: 'joy', explore_full: 'joy',
   collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_advice: 'warm', board_homework: 'joy', board_streak: 'joy', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', wings_where: 'warm', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', npc_rare: 'joy', trade_hi: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',

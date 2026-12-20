@@ -14,6 +14,8 @@ import { sfx } from '../core/audio';
 import { angleDiff, damp } from '../core/util';
 import type { WorldState } from '../core/save';
 import type { Key } from '../ui/strings';
+import { noteRecord, recordCaption } from './records';
+import { showRecordCaption } from '../ui/record-caption';
 import { el, hideAnswers, setAct, showClose } from '../ui/ui';
 import type { Game } from './context';
 import { dayKey } from './playtime';
@@ -48,6 +50,8 @@ export interface StarFlightPlan {
   fadeBeyond?: number;
   /** m: how far behind her the camera stays in the air; CAM m without it. */
   cam?: number;
+  /** Her record of this flight (src/game/records.ts): the rings of a flight flown to its end. */
+  record?: 'flower' | 'leaf';
   /** The thing that carries her, if one does: every frame in the air with her place and heading, null once she has landed. */
   carry?: (at: THREE.Vector3 | null, heading: number) => void;
 }
@@ -60,7 +64,7 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
   g.scene.add(ringMesh);
 
   type Phase = 'idle' | 'lift' | 'fly' | 'land';
-  let phase: Phase = 'idle', t = 0, u = 0, o = 0, caughtN = 0, stick = 0, gone = false, lean = 0, clock = 0;
+  let phase: Phase = 'idle', t = 0, u = 0, o = 0, caughtN = 0, whole = false, records = 0, stick = 0, gone = false, lean = 0, clock = 0;
   const judged: (null | 'got' | 'miss')[] = all.map(() => null), shown: number[] = all.map(() => 1), past: number[] = all.map(() => 0);
   const from = new THREE.Vector3(), to = new THREE.Vector3();
   const today = () => dayKey(new Date());
@@ -124,7 +128,10 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     listen(true); overlay();
     g.camOverride = plan.cam ?? CAM; g.camPitchMin = 0.3;
     from.copy(g.hero.root.position);
-    phase = 'lift'; t = 0; u = 0; o = 0; caughtN = 0; stick = 0; keyAxis = 0; keys.clear(); lean = 0;
+    phase = 'lift'; t = 0; u = 0; o = 0; caughtN = 0; whole = false; stick = 0; keyAxis = 0; keys.clear(); lean = 0;
+    // her record, written for a moment as she takes off (src/game/records.ts): not spoken
+    const cap = plan.record ? recordCaption(g.save, plan.record, all.length) : null;
+    if (cap) showRecordCaption(cap);
     judged.fill(null); shown.fill(1); past.fill(0);
     ringMesh.visible = true;
     g.hero.play('Jump', 0.15);
@@ -166,6 +173,13 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     g.persist();
     sfx('soft');
     showGain(caughtN);
+    // a flight flown to its end with more rings than ever: two stars and the cat's word (a flight landed early is no record)
+    if (plan.record && whole && noteRecord(g.save, plan.record, caughtN)) {
+      records++;
+      g.addStars(2, g.above(g.hero.root.position, 1.4));   // RECORD_STARS, a number in the call (src/game/no-penalties.test.ts)
+      g.persist();
+      void g.speech.line('flight_record', 'hint', 4000);
+    } else if (plan.record && whole) g.persist();
   }
 
   scope.own(() => {
@@ -226,7 +240,7 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
             g.addStars(1, hero.root.position.clone().setY(hero.root.position.y + 1));
           } else judged[i] = 'miss';   // nothing: no sound, no word
         }
-        if (u >= 1) land();
+        if (u >= 1) { whole = true; land(); }
       } else if (faded) {
         // behind the white: she is put where she lands, the camera with her, and the white goes
         if (!moved && t >= FADE_S) {
@@ -254,7 +268,7 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     /** ?debug: the walkthrough's levers. */
     debug: {
       start, land,
-      state: () => ({ phase, u, o, caught: caughtN, mood: mood() }),
+      state: () => ({ phase, u, o, caught: caughtN, mood: mood(), whole, records, best: plan.record ? g.save.records?.[plan.record] ?? null : null }),
       steer: (v: number) => { stick = Math.max(-1, Math.min(1, v)); },
       /** The rings she has: where, at what share of the arc, how far across it. */
       rings: () => all.map((r, i) => ({ x: r.x, y: r.y, z: r.z, u: r.u, off: plan.ringOff[i] })),
