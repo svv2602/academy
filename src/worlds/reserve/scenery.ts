@@ -7,6 +7,7 @@ import { plantOak, plantTrees, scatterFlora, type Flora } from './look/flora';
 import { groundMesh } from './look/ground';
 import { desert, featherTuft, forest, heap, palm, polar, shore, steppe } from './look/lands';
 import { scatter, type Put } from './look/places';
+import { createAir, createBeasts, desertMore, forestMore, polarMore, shoreMore, steppeMore, wayside } from './look/more';
 import { createWater } from './look/water';
 import { house, houseLights, yard } from './look/yard';
 
@@ -62,11 +63,14 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
   };
   // the clock by the oasis is the feeding's own (./feeding.ts): nothing of the scenery stands on its place
   batch('reserve-yard', (b) => yard(b, block));
-  batch('reserve-forest', (b) => forest(b, block));
-  batch('reserve-steppe', steppe);
-  batch('reserve-shore', (b) => shore(b, block));
-  batch('reserve-desert', (b) => desert(b, block));
-  batch('reserve-polar', polar);
+  batch('reserve-forest', (b) => { forest(b, block); forestMore(b, block); });
+  batch('reserve-steppe', (b) => { steppe(b); steppeMore(b, block); });
+  batch('reserve-shore', (b) => { shore(b, block); shoreMore(b, block); });
+  batch('reserve-desert', (b) => { desert(b, block); desertMore(b, block); });
+  batch('reserve-polar', (b) => { polar(b); polarMore(b, block); });
+  batch('reserve-wayside', wayside);
+  const beasts = createBeasts(scene, () => new Batch(), block);
+  const air = createAir(scene);
 
   const trees = forestTrees();
   for (const t of trees) block(t.x, t.z, 0.5);
@@ -127,6 +131,6 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
   return {
     landmarks: { yard: keeper, forest: oak, steppe: mound, shore: duneBig, desert: big, polar: berg },
     fanTop: new THREE.Vector3(HOUSE.x, HOUSE.h + 2.6, HOUSE.z),
-    update: water.update,
+    update: (time: number) => { water.update(time); beasts.update(time); air.update(time); },
   };
 }
