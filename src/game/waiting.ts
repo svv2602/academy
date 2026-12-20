@@ -4,8 +4,7 @@
  *
  *   1. a crop ripe on a bed (the garden by the Tree, src/game/garden.ts; the beds of «Моя галявина»,
  *      src/worlds/glade/plot-rules.ts) - not in the hub, whose own word on entry tells of the garden already;
- *   2. the residents' requests of the day (the errands after the amulet - another branch makes them: `errandsWaiting`
- *      is their seam, false until they come);
+ *   2. a resident's request of the day (./errand-rule.ts): a world done whose errand of today is not done yet;
  *   3. a letter on the Sky Islands once the sky is done: none delivered today (the rule of src/worlds/sky/letter-rule.ts
  *      `letterDue`, read off its marks `letter_<island>` here - the shared code imports no world);
  *   4. the catch-up with the cat not played today (src/game/cat-race.ts; once a request in the first world is done);
@@ -16,17 +15,28 @@
  * Pure: read off the save, never stored.
  */
 import type { Save } from '../core/save';
+import { DONE, errandMark } from './errand-rule';
 import { anyRipe } from './garden';
 import { marksOf } from './marks';
 import { riddleDayDue } from './riddle-day';
 
 export type WaitKey = 'wait_harvest' | 'wait_errand' | 'wait_letter' | 'wait_race' | 'wait_riddle' | 'wait_record';
 
+/** The worlds whose residents ask an errand a day once the world is done (src/worlds/<id>/errands.ts). */
+export const ERRAND_WORLDS: readonly string[] = ['fairy', 'forest', 'sea', 'sweet', 'sky', 'reserve'];
+
 /**
- * The seam of the errands of the day (run/day-errands): whether a resident of a world done has a request today. False
- * here until that branch replaces it with its own rule.
+ * Whether a world done has its errand of today still to take: the rule of ./errand-rule.ts `errandDue` - one a day, none
+ * once an errand of the world is done today - read off the world's marks `errand_<id>` (the lists are the worlds' own:
+ * the shared code imports no world).
  */
-export const errandsWaiting = (_s: Save, _day: string): boolean => false;
+export function errandsWaiting(s: Save, day: string): boolean {
+  return ERRAND_WORLDS.some((id) => {
+    const ws = s.worlds?.[id];
+    if (!ws?.final) return false;
+    return !Object.entries(marksOf(ws)).some(([k, m]) => k.startsWith(errandMark('')) && m.v === DONE && m.day === day);
+  });
+}
 
 /** The walkthrough's lever (`__game.waitToday`, ?debug only): held - no line of this list. The game never pulls it. */
 export const waitingState: { held: boolean } = { held: false };

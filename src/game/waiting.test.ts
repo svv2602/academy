@@ -33,18 +33,29 @@ describe('what waits for her today (src/game/waiting.ts)', () => {
     expect(waitingKey(s, DAY, 'fairy', false)).toBeNull();
   });
 
+  it('an errand of a world done, not done today, before the letter', () => {
+    const s = played();
+    s.worlds = { ...s.worlds, sky: { quests: {}, final: true, marks: { letter_mills: { v: 'delivered', day: DAY } } } } as unknown as Save['worlds'];
+    // the sky is done, its errand of today still to take
+    expect(waitingKey(s, DAY, 'fairy', false)).toBe('wait_errand');
+    s.worlds!.sky!.marks = { ...s.worlds!.sky!.marks, errand_mills: { v: 'done', day: DAY } };
+    expect(waitingKey(s, DAY, 'fairy', false)).toBeNull();
+    s.worlds!.sky!.marks = { ...s.worlds!.sky!.marks, errand_mills: { v: 'done', day: '2026-12-19' } };
+    expect(waitingKey(s, DAY, 'fairy', false)).toBe('wait_errand');
+  });
+
   it('a letter on the Sky Islands once the sky is done, before the catch-up', () => {
     const s = played();
     s.catRace = { paid: '2026-12-19', played: true };
-    s.worlds = { ...s.worlds, sky: { quests: {}, final: true } } as unknown as Save['worlds'];
+    s.worlds = { ...s.worlds, sky: { quests: {}, final: true, marks: { errand_x: { v: 'done', day: DAY } } } } as unknown as Save['worlds'];
     expect(waitingKey(s, DAY, 'fairy', false)).toBe('wait_letter');
-    s.worlds!.sky!.marks = { letter_mills: { v: 'delivered', day: DAY } };
+    s.worlds!.sky!.marks = { ...s.worlds!.sky!.marks, letter_mills: { v: 'delivered', day: DAY } };
     expect(waitingKey(s, DAY, 'fairy', false)).toBe('wait_race');
   });
 
   it('a ripe bed comes first: the garden by the Tree (not in the hub - its own word tells it) and the beds of the glade', () => {
     const s = played();
-    s.worlds = { ...s.worlds, sky: { quests: {}, final: true } } as unknown as Save['worlds'];
+    s.worlds = { ...s.worlds, sky: { quests: {}, final: true, marks: { errand_x: { v: 'done', day: DAY } } } } as unknown as Save['worlds'];
     s.garden = { fairy: { planted: '2026-12-17', picked: 0 } };
     expect(waitingKey(s, DAY, 'fairy', false)).toBe('wait_harvest');
     expect(waitingKey(s, DAY, 'hub', false)).toBe('wait_letter');

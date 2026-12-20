@@ -8598,5 +8598,77 @@
   "style": "joy",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wait_harvest": {
+  "text": "На грядці вже достигло! Ходімо зберемо?",
+  "heard": "На грядці вже достигло, ходімо зберемо.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wait_errand": {
+  "text": "Жителі світів просять твоєї допомоги!",
+  "heard": "Жителі світів просять твоєї допомоги.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wait_letter": {
+  "text": "На Небесних островах на тебе чекає лист!",
+  "heard": "На небесних островах на тебе чекає лист.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wait_race": {
+  "text": "Пограємо сьогодні в доганялки? Я вже готовий!",
+  "heard": "Пограємо сьогодні в доганялки? Я вже готовий!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wait_riddle": {
+  "text": "На тебе чекає нова смішна задачка!",
+  "heard": "На тебе чекає нова смішна задачка.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wait_record": {
+  "text": "Побʼємо сьогодні рекорд?",
+  "heard": "Поб'ємо сьогодні рекорд?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "flight_record": {
+  "text": "Новий рекорд! Стільки кілець ти ще не ловила!",
+  "heard": "Новий рекорд! Стільки кілець ти ще не ловила!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_race_record": {
+  "text": "Новий рекорд! Я тебе майже не впіймав!",
+  "heard": "Новий рекорд! Я тебе майже не впіймав!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_dolphin_record": {
+  "text": "Новий рекорд! Дельфін тебе майже не наздогнав!",
+  "heard": "Новий рекорд! Дельфін тебе майже не наздогнав.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

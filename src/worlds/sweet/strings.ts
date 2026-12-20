@@ -192,7 +192,6 @@ const uk = {
   sweet_jelly_high: 'Ого, як високо!',
   sweet_jelly_top: 'Дістала до цукерки! Оце стрибок!',
   sweet_jelly_end: 'Фух! Вище за тебе ніхто не стрибає!',
-  sweet_jelly_record: 'Новий рекорд! Стільки найвищих стрибків поспіль!',
   sweet_jelly_button: '🍮 Батут', sweet_jelly_yes: 'Стрибаю!',
   // --- the errands of the day after the finale (src/game/errand-play.ts, the list in ./index.ts ERRANDS)
   pastila_errand_cupcake: 'Віднеси цей кекс Какао!',
@@ -209,7 +208,7 @@ const uk = {
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
-  sweet_jelly_ask: 'joy', sweet_jelly_how: 'joy', sweet_jelly_high: 'joy', sweet_jelly_top: 'joy', sweet_jelly_end: 'joy', sweet_jelly_record: 'joy',
+  sweet_jelly_ask: 'joy', sweet_jelly_how: 'joy', sweet_jelly_high: 'joy', sweet_jelly_top: 'joy', sweet_jelly_end: 'joy',
   tyanuchka_wings_offer: 'joy', tyanuchka_wings_give: 'joy',
   imbir_fence_ask: 'joy', sweet_fence_try: 'warm', imbir_fence_nose: 'joy', imbir_fence_own: 'warm', sweet_fence_windows: 'warm', imbir_fence_cookie: 'joy', imbir_fence_again: 'warm',
   remember_pastila: 'warm',

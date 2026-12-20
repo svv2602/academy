@@ -229,6 +229,11 @@
   "tp": -4.94,
   "sha256": "835c0109a2428c881e4f4266b4ee63aaacf7ec6ea33a4e4edea7cd7fbfc07be0"
  },
+ "public/voice/cat_race_record.mp3": {
+  "lufs": -17.98,
+  "tp": -4.55,
+  "sha256": "d151a3b9cb9bdf93fd41403bbb3531f3168becc05da8337a57405d3c22b8f03c"
+ },
  "public/voice/cauldron_board.mp3": {
   "lufs": -17.98,
   "tp": -2.45,
@@ -383,6 +388,11 @@
   "lufs": -18.29,
   "tp": -2.52,
   "sha256": "f80c1a24d208d220fc2099b6689cf72b45ab3a723b9898651a8bea3a259176ee"
+ },
+ "public/voice/flight_record.mp3": {
+  "lufs": -17.98,
+  "tp": -1.92,
+  "sha256": "3e3af3f57a1f9d240aea180b96deaaddc0451f876a297841e5695444f84af12a"
  },
  "public/voice/fox_deer_bow@Leda.mp3": {
   "lufs": -18.09,
@@ -1798,6 +1808,36 @@
   "lufs": -18.04,
   "tp": -5.75,
   "sha256": "ac2aecbb2621ca4cbe8d8b2fe6e57971d80dc6b6d90102216f643bb5564c7f28"
+ },
+ "public/voice/wait_errand.mp3": {
+  "lufs": -17.97,
+  "tp": -2.31,
+  "sha256": "7e08db7257766584f9c0c389f55fb2ab29ba55a668e6e74eecf9432572884ad8"
+ },
+ "public/voice/wait_harvest.mp3": {
+  "lufs": -18.0,
+  "tp": -2.1,
+  "sha256": "307fd322584c6a9a987a4ae6047b2583a66f870e9ed8ad00b665b1950b13d33a"
+ },
+ "public/voice/wait_letter.mp3": {
+  "lufs": -18.01,
+  "tp": -2.45,
+  "sha256": "5379d150c544b7c40a2604d8d48ee03f5b932078e3b8c32cb935c7f7a17c2d6d"
+ },
+ "public/voice/wait_race.mp3": {
+  "lufs": -17.95,
+  "tp": -3.38,
+  "sha256": "ff04335cbe1cd4930475b85914d667cb4a6620dce788ebfbd83ce7c67413f3a5"
+ },
+ "public/voice/wait_record.mp3": {
+  "lufs": -18.02,
+  "tp": -4.07,
+  "sha256": "08295de43d437259073cca50d282ab81a7df94e20aad777cb6eaebfeff5691d6"
+ },
+ "public/voice/wait_riddle.mp3": {
+  "lufs": -18.0,
+  "tp": -3.2,
+  "sha256": "45dbb7df5de9cdfa9a08be2120ab7581e2852cb0f0186500aa7349eff92b3909"
  },
  "public/voice/welcome_back.mp3": {
   "lufs": -18.04,
@@ -3718,6 +3758,11 @@
   "lufs": -18.27,
   "tp": -4.05,
   "sha256": "91ddf6e3805d6cd660f347841a53aaa9a8fbc310c03e50565ed75cd2b2d5b9c9"
+ },
+ "worlds-data/sea/voice/sea/sea_dolphin_record.mp3": {
+  "lufs": -18.16,
+  "tp": -3.68,
+  "sha256": "c4ccc3250e6deef7aa88d25c27ab983a06b61dc96bd3ba155bb823db11f035a5"
  },
  "worlds-data/sea/voice/sea/sea_dolphin_swap.mp3": {
   "lufs": -18.12,
