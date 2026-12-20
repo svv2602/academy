@@ -23,6 +23,7 @@ describe('the air of the lands and an open task', () => {
     const air = createAir(new THREE.Scene(), () => task);
     const m = new THREE.Matrix4(), p = new THREE.Vector3();
     let near = 0;
+    const bad: string[] = [];   // one expect at the end: an expect per flake took over 5 s on the runner
     for (const t of places) {
       task = t;
       for (let time = 0; time < 40; time += 0.7) {
@@ -31,13 +32,14 @@ describe('the air of the lands and an open task', () => {
           air.mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m);
           // as the gate looks (blockers.ts onPlace): the middle, or the middle at the task's height when it reaches it
           if (p.y < -10) continue;
-          expect(inTask(t, p.clone().setY(t.center.y)), `a flake at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) on the task at (${t.center.x}, ${t.center.z})`).toBe(false);
+          if (inTask(t, p.clone().setY(t.center.y))) bad.push(`a flake at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) on the task at (${t.center.x}, ${t.center.z})`);
           if (Math.hypot(p.x - t.center.x, p.z - t.center.z) < 6) near++;
         }
       }
     }
+    expect(bad.slice(0, 3)).toEqual([]);
     expect(near).toBeGreaterThan(0);   // the flakes are there round the places, only off them
-  });
+  }, 30_000);
 
   it('is free to drift with no task open', () => {
     expect(overTask(null, new THREE.Vector3())).toBe(false);
