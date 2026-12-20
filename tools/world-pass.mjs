@@ -574,7 +574,7 @@ export function reloadProblems(stored, worldId, was, kept, stars) {
   return out;
 }
 
-/** The stored save after "start again" (`restart`: is the button of a returning player shown): what is left of the old progress, [] when nothing. */
+/** The stored save after "start again" (`restart`: is a "start again" button on the start screen, none since 2026-12-20): what is left of the old progress, [] when nothing. */
 /**
  * The world's mark that its chains are counted in the steps of item 1 of 2026-12-11 (CHAINS_FLAG of src/game/chains.ts,
  * held equal by its test): set as a world is built, a new save's too - a mark of the save's form, not progress.
@@ -593,7 +593,7 @@ export function restartProblems(stored, restart) {
     if (w.starsTaken?.length) left.push(`stars taken ${JSON.stringify(w.starsTaken)} (${id})`);
     if (Object.entries(w.flags ?? {}).some(([k, v]) => v && k !== CHAINS_FLAG && k !== DROPPED_FLAG)) left.push(`flags ${JSON.stringify(w.flags)} (${id})`);
   }
-  if (restart) left.push('the "start again" button of a returning player');
+  if (restart) left.push('a "start again" button on the start screen');
   return left;
 }
 
@@ -3936,7 +3936,25 @@ export async function playWorld(h, o = {}) {
   // "start again": the save of a new player, every world of it cleared
   {
     const had = await stored();
-    await Promise.all([page.waitForEvent('load', { timeout: T(90000) }), tapOn('#restart')]).catch((e) => fail(`start again: the button did not reload the game: ${why(e)}`)); /* clock: page-load */
+    // since 2026-12-20 (the customer: a child could press it there) the start screen has no "start again": the game is
+    // started again by «Скинути прогрес» of the parents' section, behind its gate and a second tap
+    if (await visible('#restart')) fail('start again: the start screen still has a "start again" button');
+    await page.click('#play');
+    await passPrologue(page, T);
+    if (!(await gameUntil(() => document.querySelector('#start')?.classList.contains('hidden') && !document.querySelector('#btnBook')?.classList.contains('hidden'), null, OPENS))) fail(`start again: the game did not start in ${OPENS} s of game time after "play"`);
+    await g(() => { if (window.__game.story?.active) window.__game.story.skip?.(); });
+    await tapOn('#btnBook');
+    await tapOn('#btnParents');
+    const q = await page.textContent('#gateQ'), m = /(\d+) × (\d+)/.exec(q ?? '');
+    if (!m) fail(`start again: no multiplication in the gate of the parents' section: "${q}"`);
+    await page.fill('#gateA', String(Number(m[1]) * Number(m[2])));
+    if (!(await visible('#pBody'))) fail('start again: the answer did not open the parents\' section');
+    const reset = await g(() => ['#pResetLow', '#pReset'].find((s) => { const b = document.querySelector(s); return !!b && b.offsetWidth > 0 && b.offsetHeight > 0; }) ?? null);
+    if (!reset) fail('start again: the parents\' section shows no "reset progress" button');
+    const words = await page.textContent(reset);
+    await tapOn(reset);
+    if ((await page.textContent(reset)) === words) fail('start again: the first tap of "reset progress" did not ask to be sure');
+    await Promise.all([page.waitForEvent('load', { timeout: T(90000) }), tapOn(reset)]).catch((e) => fail(`start again: the second tap of "reset progress" did not reload the game: ${why(e)}`)); /* clock: page-load */
     await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
     const left = restartProblems(await stored(), await visible('#restart'));
     if (left.length) fail(`start again: after the reload the old progress is back: ${left.join(', ')}`);

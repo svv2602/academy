@@ -208,7 +208,6 @@ h3 { margin: 2px 0 14px; font-size: clamp(16px, 2.6vw, 24px); color: #b07ad6; fo
   #start .row { margin: 0; padding: 2px 0; }
   #start .big { margin-top: 2px; }
   #setup > .row:first-child { padding-top: 8px; }   /* (the name's row clear of the language buttons) */
-  #restart { display: inline-block; margin: 4px 0 0 12px; vertical-align: top; }
 }
 /* Narrow and tall windows (a phone held upright): a label goes above its buttons, so that five colours fit in a row. */
 @media (max-aspect-ratio: 5/4) {
@@ -374,6 +373,9 @@ button.it { min-width: 44px; min-height: 44px; }
 .prow button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; } .prow button.sel { background: #a56bff; color: #fff; }
 .prow input[type=range] { width: 150px; accent-color: #a56bff; }
 #pReset, .presetbtn { background: #ffe3ea; color: #d0496f; }
+/* Asked a second time, «Скинути прогрес» takes its row alone, its question on one line: beside five buttons it wrapped to three lines
+   and the section scrolled on the phone held sideways (the only way to start again since 2026-12-20). */
+.preset.armed > :not(#pReset) { display: none !important; } .preset.armed #pReset { flex: 1 1 auto; white-space: nowrap; }
 /* "subjects" and "reset" of the row of "close": a phone held upright shows them (below), every other layout shows the
    two of the section itself. */
 #parents .sheet-btns .plow { display: none; }

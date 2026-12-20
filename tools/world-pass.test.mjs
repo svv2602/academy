@@ -244,7 +244,7 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
     expect(restartProblems({ worlds: { meadow: { quests: {}, flags: { [CHAINS_FLAG]: true } } } }, false)).toEqual([]);
     expect(restartProblems({ worlds: { meadow: { quests: {}, flags: { [CHAINS_FLAG]: true, toured: true } } } }, false)).toHaveLength(1);
     expect(restartProblems({ stars: 12, played: true, worlds: { meadow: PART, other: { starsTaken: [1] } } }, true))
-      .toEqual(['12 stars', '"played"', 'the final (meadow)', 'quests {"owl":2} (meadow)', 'flags {"pet":true} (meadow)', 'stars taken [1] (other)', 'the "start again" button of a returning player']);
+      .toEqual(['12 stars', '"played"', 'the final (meadow)', 'quests {"owl":2} (meadow)', 'flags {"pet":true} (meadow)', 'stars taken [1] (other)', 'a "start again" button on the start screen']);
   });
 
   it('the book: a part for every chain, lit for every chain done, the stars of the save', () => {
@@ -503,9 +503,10 @@ function standIn(o = {}) {
   const els = {};
   const el = (id, hidden) => {
     const classes = new Set(hidden ? ['hidden'] : []);
-    return (els[id] = { id, textContent: '', className: '', classList: { contains: (c) => classes.has(c), add: (...c) => c.forEach((x) => classes.add(x)), remove: (...c) => c.forEach((x) => classes.delete(x)) } });
+    return (els[id] = { id, textContent: '', className: '', offsetWidth: 60, offsetHeight: 44, classList: { contains: (c) => classes.has(c), add: (...c) => c.forEach((x) => classes.add(x)), remove: (...c) => c.forEach((x) => classes.delete(x)) } });
   };
   let shards = [];
+  let resetAsked = false;   // the parents' «Скинути прогрес» asked to be sure
   const document = {
     getElementById: (id) => els[id] ?? null,
     querySelector: (sel) => els[sel.replace(/^#/, '')] ?? null,
@@ -515,7 +516,7 @@ function standIn(o = {}) {
     createElement: () => ({ getContext: () => ({ font: '', measureText(t) { return { width: t.length * (this.font.includes('Nunito') ? 40 : 44) }; } }) }),
   };
   const show = (id, on = true) => els[id].classList[on ? 'remove' : 'add']('hidden');
-  const shown = (id) => !els[id].classList.contains('hidden');
+  const shown = (id) => !!els[id] && !els[id].classList.contains('hidden');
 
   // ---- the game ----
   let save, ws, time, started, busy, hero, timers, raf, input, line, inTask, searchLeft, tapsLeft, forgot = false, here, entries = 0, hour = 12;
@@ -710,9 +711,9 @@ function standIn(o = {}) {
     time = 0; started = false; busy = false; hero = { x: 0, z: 6 }; timers = []; raf = []; input = { act: false, walk: false }; line = null; inTask = false; searchLeft = 0; tapsLeft = 0; wt = null;
     globalThis.__starts = fault.unheard ? { other_ask: 1 } : { 'meadow/owl_ask': 1 };   // a world's clip, under its folder
     on.clear();
-    for (const id of ['bubble', 'task', 'fanfare', 'btnAct', 'book', 'restart']) el(id, true);
-    for (const id of ['play', 'taskStage', 'fanfareTitle', 'fanfareOk', 'crystals', 'colStats', 'bubbleText', 'fps']) el(id, false);
-    if (st.played) show('restart');
+    for (const id of ['bubble', 'task', 'fanfare', 'btnAct', 'book', 'gate', 'pBody', 'pReset']) el(id, true);
+    for (const id of ['play', 'start', 'taskStage', 'fanfareTitle', 'fanfareOk', 'crystals', 'colStats', 'bubbleText', 'fps']) el(id, false);
+    els.gateQ = el('gateQ', false); els.gateQ.textContent = '3 × 4 = ?'; resetAsked = false;
     els.fps.textContent = fault.fps ?? '60 fps · q2 · 54k tris · 58 calls · voice 12';
     delete globalThis.__stars;
     globalThis.__game = game();
@@ -721,7 +722,7 @@ function standIn(o = {}) {
   };
   const play = () => {
     log.playedAt ??= time;
-    started = true; show('play', false); show('restart', false);
+    started = true; show('play', false); show('start', false);
     save.played = true;
     if (fault.touchesOther === 'play') save.worlds.other.final = true;
     persist();
@@ -755,6 +756,7 @@ function standIn(o = {}) {
     waitForEvent: () => new Promise((res) => { sim.onLoad = res; }),
     async click(sel) { if (sel !== '#play' || !shown('play')) throw new Error(`cannot click ${sel}`); play(); },
     async reload() { boot(); },
+    async fill(sel, v) { if (sel === '#gateA' && shown('gate') && v === '12') { show('gate', false); show('pBody'); show('pReset'); els.pReset.textContent = 'reset'; } },
     textContent: async (sel) => els[sel.replace(/^#/, '')].textContent,
     viewportSize: () => ({ ...VIEWPORTS.mobile }),
     touchscreen: { tap: async (x, y) => { tapScreen(x, y); tapAt(); } },
@@ -782,7 +784,11 @@ function standIn(o = {}) {
       shards = chains.map((d) => ({ classList: { contains: (c) => c === 'got' && (fault.bookDark ? false : done(d)) } }));
       els.colStats.textContent = `⭐ ${save.stars}`;
       show('book');
-    } else if (sel === '#restart' && shown('restart')) {
+    } else if (sel === '#btnParents' && shown('book')) {
+      show('book', false); show('gate');
+    } else if (sel === '#pReset' && shown('pReset')) {
+      // the parents' «Скинути прогрес»: the first tap asks to be sure, the second clears the save and reloads
+      if (!resetAsked) { resetAsked = true; els.pReset.textContent = 'sure?'; return; }
       if (!fault.restartKeeps) storage.delete('amw-save');
       boot(); sim.onLoad?.();
     } else throw new Error(`Timeout 15000ms exceeded.\n- waiting for ${sel}`);
@@ -1196,7 +1202,7 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
 
   it('"start again" must clear every world: progress that comes back ends the pass', async () => {
     const r = await pass({ fault: { restartKeeps: true } });
-    expect(r.thrown).toMatch(/^world "meadow": start again: after the reload the old progress is back: 13 stars, "played", quests \{"elder":2\} \(other\), stars taken \[1\] \(other\), flags \{"chest":true\} \(other\), the final \(meadow\), quests \{"owl":2\} \(meadow\), flags \{.*\} \(meadow\), the "start again" button of a returning player$/);
+    expect(r.thrown).toMatch(/^world "meadow": start again: after the reload the old progress is back: 13 stars, "played", quests \{"elder":2\} \(other\), stars taken \[1\] \(other\), flags \{"chest":true\} \(other\), the final \(meadow\), quests \{"owl":2\} \(meadow\), flags \{.*\} \(meadow\)$/);
   });
 
   it('the voice and the planner: a line left to the synthesizer, a line turned away, a task the planner does not know', async () => {

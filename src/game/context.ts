@@ -188,6 +188,10 @@ export interface WorldEntry {
   id: string; ground: WorldGround; spawn: { x: number; z: number }; crystals: () => string;
   /** The icon of that counter (BuiltWorld.hudIcon); absent - the shard, 💎. */
   crystalsIcon?: () => string;
+  /** The world's place on the shelf (WorldDef.shelf): a world with one is walked only by its own pet (src/game/pets.ts followerOf); absent: the hub. */
+  shelf?: number;
+  /** The probe world (WorldDef.test): walked by the pet chosen in the book, as the hub. */
+  test?: boolean;
   /** The world's pet (WorldDef.pet); absent: the world has none. */
   pet?: WorldDef['pet'];
   /** The world's characters: a pet that comes after a chain waits until it is finished; absent: such a pet never comes. */

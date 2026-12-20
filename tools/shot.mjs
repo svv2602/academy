@@ -1558,31 +1558,26 @@ try {
     else {
       await calm(); await shot('00-start'); await checkLinks('start screen');
       // ---- the start screen in a tab of Chrome held sideways: the S22 with the browser's bars, 757×298 (the customer,
-      // 2026-12-05: «Только стартовый экран»). A new player's and a returning one's (its «Почати спочатку» shown, no
-      // reload) - each picture measured by the check of every picture - then the size's window again. Ukrainian only: the
-      // game has no Russian since 2026-12-08 (the customer: «2 - русский - убираем») ----
+      // 2026-12-05: «Только стартовый экран»), measured by the check of every picture, then the size's window again. A
+      // returning player's screen is the same since «Почати спочатку» moved to the parents' section (the customer,
+      // 2026-12-20). Ukrainian only: the game has no Russian since 2026-12-08 (the customer: «2 - русский - убираем») ----
       if (has('tab-start')) {
         if (mode === 'mobile') {
-          const was = await g(() => ({ restart: document.getElementById('restart').classList.contains('hidden') }));
           const told = [];
           await page.setViewportSize(TAB_WINDOW); await calm();
           try {
             for (const lang of ['uk']) {
-              for (const back of [false, true]) {
-                await g((b) => document.getElementById('restart').classList.toggle('hidden', !b), back); await calm();
-                await shot(`start-tab-${lang}${back ? '-again' : ''}`);
-                // the panel whole in the window with 8 px to spare at least: a bar of the browser a little higher must not
-                // make it scroll
-                const m = await g(() => {
-                  const p = document.querySelector('#start .panel');
-                  return { scrolls: p.scrollHeight > p.clientHeight + 1, spare: Math.round(innerHeight - p.scrollHeight) };
-                });
-                if (m.scrolls || m.spare < 8) errors.push(`start screen in a tab (${TAB_WINDOW.width}x${TAB_WINDOW.height}), ${lang}${back ? ', a returning player' : ''}: ${m.scrolls ? 'the panel scrolls' : `${m.spare} px to spare in the window, 8 expected`}`);
-                told.push(`${lang}${back ? ' again' : ''} ${m.spare} px to spare`);
-              }
+              await shot(`start-tab-${lang}`);
+              // the panel whole in the window with 8 px to spare at least: a bar of the browser a little higher must not
+              // make it scroll
+              const m = await g(() => {
+                const p = document.querySelector('#start .panel');
+                return { scrolls: p.scrollHeight > p.clientHeight + 1, spare: Math.round(innerHeight - p.scrollHeight) };
+              });
+              if (m.scrolls || m.spare < 8) errors.push(`start screen in a tab (${TAB_WINDOW.width}x${TAB_WINDOW.height}), ${lang}: ${m.scrolls ? 'the panel scrolls' : `${m.spare} px to spare in the window, 8 expected`}`);
+              told.push(`${lang} ${m.spare} px to spare`);
             }
           } finally {
-            await g((w) => { document.getElementById('restart').classList.toggle('hidden', w.restart); }, was);
             await page.setViewportSize({ width: size.width, height: size.height }); await calm();
           }
           console.log(`start screen in a tab (${TAB_WINDOW.width}x${TAB_WINDOW.height}): ${told.join(', ')}`);
@@ -11951,16 +11946,36 @@ async (ids) => {
           if (st.buttons || (st.lang !== null && st.lang !== 'uk')) errors.push(`start screen: language buttons ${st.buttons}, amw-lang "${st.lang}" - none and Ukrainian expected`);
         }
         // "Start again" really starts again: after the reload the save is the one of a new player. The game saves itself
-        // on the way out (pagehide), and that once wrote the whole progress straight back.
+        // on the way out (pagehide), and that once wrote the whole progress straight back. Since 2026-12-20 (the customer:
+        // a child could press it on the start screen) the start screen has none: the game is started again by «Скинути прогрес» of the
+        // parents' section, behind its gate and a second tap.
         {
           const fail = (what) => { throw new Error(`start again: ${what}`); };
+          if (await g(() => !!document.getElementById('restart'))) fail('the start screen still has a "start again" button');
+          await tapOn('#play').catch((e) => fail(`"play" of a returning player cannot be pressed: ${why(e)}`));
+          await page.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden') && !!window.__game,
+            null, { timeout: T(90000) }).catch(() => fail('the game did not start after "play"')); /* clock: page-load */
+          if (await g(() => !!window.__game.story?.active)) await g(() => __game.story.skip());
+          await tapOn('#btnBook'); await calm();
+          await tapOn('#btnParents'); await calm();
+          const q = await page.textContent('#gateQ'), m = /(\d+) × (\d+)/.exec(q);
+          if (!m) fail(`no multiplication in the gate "${q}"`);
+          await page.fill('#gateA', String(Number(m[1]) * Number(m[2]))); await calm();
+          if (!(await visible('#pBody'))) fail('the answer did not open the parents\' section');
+          // «Скинути прогрес»: the section's own, or the one in the row of "close" on a phone held upright (style.css)
+          const reset = await g(() => ['#pResetLow', '#pReset'].find((s) => { const b = document.querySelector(s); return !!b && b.offsetWidth > 0 && b.offsetHeight > 0; }) ?? null);
+          if (!reset) fail('the parents\' section shows no "reset progress" button');
+          const words = await page.textContent(reset);
+          await tapOn(reset); await calm();
+          if ((await page.textContent(reset)) === words) fail('the first tap of "reset progress" did not ask to be sure');
+          await shot('40-start-again-ask');
           const had = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}'));
           // Save v3 (ARCH-07): a world's progress lies under worlds.<id>. The check has to see the progress it clears, or
           // reading it from the wrong place would pass in silence: the walkthrough restored the crystal and did every quest.
           const hadW = had.worlds?.fairy;
           if (!(had.stars > 0)) fail(`the walkthrough left no stars to clear: ${had.stars}`);
           if (!hadW?.final || Object.keys(hadW.quests ?? {}).length === 0) fail(`the walkthrough left no world progress to clear under worlds.fairy: ${JSON.stringify(hadW)}`);
-          await Promise.all([page.waitForEvent('load', { timeout: T(90000) }), tapOn('#restart')]).catch((e) => fail(`the button did not reload the game: ${why(e)}`)); /* clock: page-load */
+          await Promise.all([page.waitForEvent('load', { timeout: T(90000) }), tapOn(reset)]).catch((e) => fail(`the second tap of "reset progress" did not reload the game: ${why(e)}`)); /* clock: page-load */
           await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           const now = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}'));
           const left = [];
@@ -11973,7 +11988,6 @@ async (ids) => {
             if (w.starsTaken?.length) left.push(`stars taken ${JSON.stringify(w.starsTaken)} (${id})`);
             if (w.chestOpen || w.flags?.chest) left.push(`the open chest (${id})`);
           }
-          if (await visible('#restart')) left.push('the "start again" button of a returning player');
           if (left.length) fail(`after the reload the old progress is back: ${left.join(', ')}`);
           console.log(`start again: ${had.stars} stars and quests ${JSON.stringify(hadW.quests)} cleared, the start screen of a new player`);
         }

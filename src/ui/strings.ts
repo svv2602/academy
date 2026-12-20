@@ -3,7 +3,7 @@ export type Lang = 'uk';
 /** The shared strings; a world's own lines are in src/worlds/<id>/strings.ts. */
 const S = {
   uk: {
-    title: 'Академія чарівних світів', play: 'Грати', cont: 'Продовжити', again: 'Почати спочатку',
+    title: 'Академія чарівних світів', play: 'Грати', cont: 'Продовжити',
     dress: 'Сукня', name: 'Як тебе звати?', namePh: 'Імʼя', hair: 'Волосся', loading: 'Чари завантажуються…', jump: 'Стриб', talk: 'Привіт!', take: 'Взяти', open: 'Відкрити', brew: 'Зварити', board: 'Дошка', board_title: 'Що потренуємо?', board_days: 'Днів поспіль: {n}', board_earn: 'Можна заробити:', board_choose: 'Обери знахідку', treat: 'Пригостити',
     welcome_back: 'З поверненням{, name}! Продовжимо нашу пригоду?',
     found: 'Знайдено!', ok: 'Далі',

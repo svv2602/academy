@@ -222,7 +222,7 @@ async function boot() {
   // (the first frame, the start button, a reward).
   const entryOf = (world: WorldDef): WorldEntry => ({
     id: world.id, ground: world.ground, spawn: world.spawn, crystals: () => travel.built?.hud() ?? '', crystalsIcon: () => travel.built?.hudIcon ?? '💎',
-    pet: world.pet, characters: world.characters, secrets: world.secrets, chest: world.chest, groundStars: world.groundStars,
+    shelf: world.shelf, test: world.test, pet: world.pet, characters: world.characters, secrets: world.secrets, chest: world.chest, groundStars: world.groundStars,
     move: world.move, worldTasks: world.worldTasks, noSkill: world.noSkill, arrive: world.arrive?.bind(world), left: world.left?.bind(world), indoors: world.indoors, greeted: world.greeted, mystery: world.mystery, collect: world.collect,
     daily: world.daily, easel: world.easel, enPlaces: world.enPlaces, readPlaces: world.readPlaces,
     introAt: world.introAt, inOrder: world.inOrder,

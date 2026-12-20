@@ -24,7 +24,7 @@
   /* "subjects" and "reset" to the right of their line, "reset" on two lines of text: the buttons under the tables reach
      into this column on a phone held sideways (by 8 px on the CI runner's wider font), so this line keeps clear of them */
   #pBody .pset .preset { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: flex-end; }
-  #pBody .pset .preset button { flex: 0 1 auto; min-width: 0; padding: 4px 8px; line-height: 1.15; } #pBody .pset .preset #pReset { max-width: 96px; }
+  #pBody .pset .preset button { flex: 0 1 auto; min-width: 0; padding: 4px 8px; line-height: 1.15; } #pBody .pset .preset #pReset { max-width: 96px; } #pBody .pset .preset.armed #pReset { max-width: none; }   /* asked a second time: its question on one line (style.css) */
   .psubj .pnote { margin: 2px 0; }
   .psubj .pen { margin-top: 4px; font-size: 14px; }
   /* ("close" stands on the title's line: the card's grid puts the body under that line, PLAY-67) */

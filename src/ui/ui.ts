@@ -43,7 +43,7 @@ export const el = {
   bubble: $('bubble'), bubbleText: $('bubbleText'), answers: $('answers'), answersClose: $('answersClose'),
   joy: $('joy'), knob: $('knob'), btnJump: $('btnJump'), btnBoost: $('btnBoost'), btnDown: $('btnDown'), btnAct: $('btnAct'),
   fanfare: $('fanfare'), fanfareTitle: $('fanfareTitle'), fanfareText: $('fanfareText'), fanfareOk: $('fanfareOk'),
-  start: $('start'), loading: $('loading'), bar: $('bar'), setup: $('setup'), play: $('play'), restart: $('restart'),
+  start: $('start'), loading: $('loading'), bar: $('bar'), setup: $('setup'), play: $('play'),
   notice: $('notice'), noticeText: $('noticeText'), retry: $('retry'),
 };
 
@@ -234,7 +234,7 @@ export function initStart(sel: Pick<Save, 'dress' | 'hair' | 'name' | 'wardrobe'
     $('title').textContent = t('title'); $('subtitle').textContent = t('subtitle');
     $('loadingText').textContent = t('loading'); $('lblDress').innerHTML = `<i>👗</i>${t('dress')}`;
     $('lblName').textContent = t('name'); $<HTMLInputElement>('name').placeholder = t('namePh'); $('lblHair').innerHTML = `<i>💇‍♀️</i>${t('hair')}`; $('lblLooks').innerHTML = `<i>✨</i>${t('looks')}`;
-    el.play.textContent = hasSave ? t('cont') : t('play'); el.restart.textContent = t('again');
+    el.play.textContent = hasSave ? t('cont') : t('play');
     renderNotice();
   };
   applyText();
@@ -259,7 +259,6 @@ export function initStart(sel: Pick<Save, 'dress' | 'hair' | 'name' | 'wardrobe'
     }
   };
   fill('dress', DRESS, 'dress'); fill('hair', HAIR, 'hair');
-  el.restart.classList.toggle('hidden', !hasSave);
 }
 
 /**

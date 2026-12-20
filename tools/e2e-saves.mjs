@@ -18,7 +18,7 @@
 /** The blocks of tools/shot.mjs a group may play, in the order the whole walkthrough plays them. */
 export const BLOCKS = [
   'no-debug',       // the built game without ?debug: no window.__game, no frame counter, the quality lowered by itself
-  'tab-start',      // the start screen in a tab of Chrome held sideways (757×298, the phone size only): a new player's and a returning one's
+  'tab-start',      // the start screen in a tab of Chrome held sideways (757×298, the phone size only)
   'story',          // the cut-scenes (WORLD-13): a new save's introduction before the tour - taps, skip, every frame; none for a save played; the return of the crystal after the finale; shown again from the book
   'flyover',        // the tour of the world: a new save flies it and a tap ends it, a picture per point, none on a second entry or an old save (WORLD-11)
   'hidden-page',    // a hidden page pauses the introduction (TECH-05)
@@ -103,7 +103,7 @@ export const BLOCKS = [
   'gifts',          // the gifts of tasks (PLAY-65): the problem of the day solved owes the card of three, a gift taken and stored, ✕, the book takes it away, the seed of an empty bed, the longest words in uk and ru
   'orders',         // the orders of the building (LEARN-45), in grown: the cat's card on the glade, an order with two mistakes and rung 2, solved - «Задачі», the day's count, a card of a piece of the yard and the first world's pieces, the yard's taken; the save given back whole
   'family',         // (piece glade) mum and dad at home (src/worlds/glade/family.ts): a morning in the family's room, «Продовжити», supper; the save given back whole
-  'start-again',    // "start again" clears the save
+  'start-again',    // "start again" (the parents' «Скинути прогрес»; none on the start screen) clears the save
 ];
 
 /** The friends of the first world in the order the walkthrough plays them (src/worlds/fairy/quests.ts). */

@@ -110,7 +110,6 @@ export function initStartScreen(g: Game, o: {
   // the number tasks are drawn by the step of the world played (things, picture, numbers: src/game/tasks/cpa.ts)
   setCpaWorld(() => g.world.id, () => Object.keys(g.save.worlds ?? {}));
   el.loading.classList.add('hidden'); el.setup.classList.remove('hidden');
-  el.restart.addEventListener('click', () => { clearSave(); location.reload(); });
   el.play.addEventListener('click', async () => {
     unlockAudio(); o.applyVolume();
     el.start.classList.add('hidden');
