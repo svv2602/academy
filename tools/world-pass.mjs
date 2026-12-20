@@ -3943,6 +3943,10 @@ export async function playWorld(h, o = {}) {
     await passPrologue(page, T);
     if (!(await gameUntil(() => document.querySelector('#start')?.classList.contains('hidden') && !document.querySelector('#btnBook')?.classList.contains('hidden'), null, OPENS))) fail(`start again: the game did not start in ${OPENS} s of game time after "play"`);
     await g(() => { if (window.__game.story?.active) window.__game.story.skip?.(); });
+    // an achievement's scene comes up after "play" now and then and lies over the book's button (CI 50606955214, forest):
+    // the later ones held, one already up ended by its button (a card of the world's own: closed)
+    await g(() => window.__game.ach.hold());
+    if (await fanfareUp('start again')) await tapOn('#fanfareOk');
     await tapOn('#btnBook');
     await tapOn('#btnParents');
     const q = await page.textContent('#gateQ'), m = /(\d+) × (\d+)/.exec(q ?? '');

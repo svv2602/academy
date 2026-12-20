@@ -698,6 +698,8 @@ function standIn(o = {}) {
     // the time of day (src/game/daytime.ts): noon under ?debug, `set` another hour; `hourCalls`: an hour draws that many more
     daytime: { set(h) { hour = h ?? 12; }, get state() { return { hour, dusk: hour === 19 ? 1 : 0, dawn: hour === 7 ? 1 : 0, night: hour === 22 ? 1 : 0, pinned: hour }; } },
     scene: { children: [] },
+    // the hold of the achievements' scenes (src/game/debug.ts): none come up on this page
+    ach: { held: false, hold() { this.held = true; }, release() { this.held = false; } },
     // what the world reports of itself for its pass tool (the forest's maze, tools/forest-pass.mjs); `check`: one
     ...(fault.check ? { worldCheck: () => fault.check } : {}),
     npcs: [{ def: { id: 'owl', after: 'owl_ask', steps: { length: 0 } } }],

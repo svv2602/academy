@@ -11956,6 +11956,10 @@ async (ids) => {
           await page.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden') && !!window.__game,
             null, { timeout: T(90000) }).catch(() => fail('the game did not start after "play"')); /* clock: page-load */
           if (await g(() => !!window.__game.story?.active)) await g(() => __game.story.skip());
+          // an achievement's scene comes up after "play" now and then and lies over the book's button (CI 50606955214):
+          // the later ones held, one already up ended by its button (the block's own card: closed)
+          await g(() => __game.ach.hold());
+          if (await fanfareUp('start again')) await tapOn('#fanfareOk');
           await tapOn('#btnBook'); await calm();
           await tapOn('#btnParents'); await calm();
           const q = await page.textContent('#gateQ'), m = /(\d+) × (\d+)/.exec(q);
