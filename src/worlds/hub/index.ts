@@ -15,7 +15,7 @@ import type { WorldScope } from '../../game/scope';
 import { travel } from '../../game/travel';
 import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines, WorldSky } from '../../game/world';
 import { HUB_FLYOVER } from './flyover-path';
-import { PORTALS, RADIUS, WICKET, WICKET_ARRIVAL, arrivalAt } from './layout';
+import { PORTALS, RADIUS, RESERVE_WAY, RESERVE_WAY_ARRIVAL, WICKET, WICKET_ARRIVAL, arrivalAt, reserveWayStands } from './layout';
 import { NEST_SEAT } from './nest-seat';
 import { buildWicket } from '../../game/meadow/wicket';
 import { dozingArches, openArches, portalWorlds, sleepingToSpeakOf, somethingNew, wakingArches, woke } from './portals';
@@ -281,6 +281,10 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // the wicket of «Моя галявина» (WORLD-29): open once the first world is played (the customer's «5 - да»)
   const wicketAt = new THREE.Vector3(WICKET.x, 0, WICKET.z);
   buildWicket(scene, WICKET.x, WICKET.z, WICKET.facing, ground.block).name = 'glade-wicket';
+  // the wicket of «Заповідник» (./layout.ts RESERVE_WAY): only once the registry lists it and the Sky Islands are done
+  const reserveAt = new THREE.Vector3(RESERVE_WAY.x, 0, RESERVE_WAY.z);
+  const toReserve = reserveWayStands(knownWorlds().some((w) => w.id === RESERVE_WAY.world), save.worlds.sky?.final === true);
+  if (toReserve) buildWicket(scene, RESERVE_WAY.x, RESERVE_WAY.z, RESERVE_WAY.facing, ground.block).name = 'reserve-wicket';
   ground.block(CAULDRON.x, CAULDRON.z, CAULDRON.r);
   const cauldronAt = new THREE.Vector3(CAULDRON.x, 0, CAULDRON.z);
   // the wings of a world short of their potion (src/game/potion-wish.ts `wingsWish`, the customer's «ок, делаем» of
@@ -502,6 +506,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       spots: [...open.map((p): Spot => ({ pos: p.at, r: PORTAL_SPOT, label: 'open', on: () => true, run: () => { void travel(p.world!); } })),
         { pos: cauldronAt, r: 2.2, label: 'brew', on: () => shownRecipes(save).length > 0, run: openPot },
         { pos: wicketAt, r: 1.8, label: 'open', on: () => save.worlds.fairy?.final === true, run: () => { void travel(WICKET.world); } },
+        { pos: reserveAt, r: 1.8, label: 'hub_to_reserve', on: () => toReserve, run: () => { void travel(RESERVE_WAY.world); } },
         { pos: boardAt, r: 2.2, label: 'board', on: () => training.skill === null, run: openTrainer },
         ...bedsAt.map((pos, i): Spot => ({ pos, r: 1.3, label: 'take', on: () => fruitsLeft(save, GARDEN_BEDS[i].world, dailyDay()) > 0, run: () => pickBed(i) }))],
       // a tap on a mushroom of the ring round the stump: its note and its flash (./ring-notes.ts); only while she is free
@@ -601,6 +606,7 @@ export const hub: WorldDef<HubLoads, WorldSky> = {
   // At the arch of the world she came from, facing the tree (R9, R30); a world with no arch here - where she stood.
   arrive: (from) => {
     if (from === WICKET.world) return WICKET_ARRIVAL;
+    if (from === RESERVE_WAY.world) return RESERVE_WAY_ARRIVAL;
     const at = portalWorlds(knownWorlds()).indexOf(from);
     return at < 0 ? null : arrivalAt(at);
   },

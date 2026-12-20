@@ -7,7 +7,7 @@ import { plantOak, plantTrees, scatterFlora, type Flora } from './look/flora';
 import { groundMesh } from './look/ground';
 import { desert, featherTuft, forest, heap, palm, polar, shore, steppe } from './look/lands';
 import { scatter, type Put } from './look/places';
-import { createAir, createBeasts, desertMore, forestMore, polarMore, shoreMore, steppeMore, wayside } from './look/more';
+import { createAir, createBeasts, desertMore, forestMore, gapThings, polarMore, shoreMore, steppeMore, wayside } from './look/more';
 import { createWater } from './look/water';
 import { house, houseLights, yard } from './look/yard';
 
@@ -68,7 +68,7 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
   batch('reserve-shore', (b) => { shore(b, block); shoreMore(b, block); });
   batch('reserve-desert', (b) => { desert(b, block); desertMore(b, block); });
   batch('reserve-polar', (b) => { polar(b); polarMore(b, block); });
-  batch('reserve-wayside', wayside);
+  batch('reserve-wayside', (b) => { wayside(b); gapThings(b, block); });
   const beasts = createBeasts(scene, () => new Batch(), block);
   const air = createAir(scene);
 

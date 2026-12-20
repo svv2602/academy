@@ -46,6 +46,14 @@ export function landOf(x: number, z: number, margin = 2): LandId | null {
 /** The wicket «Додому» (to «Моя галявина»): on the yard's south edge; she arrives in front of it, facing the house. */
 export const HOME_WICKET = { x: 0, z: YARD_R - 1, to: 'glade' } as const;
 export const SPAWN: Place = { x: 0, z: YARD_R - 3.5 };
+/**
+ * The wicket «До Дерева» (the customer 2026-12-20: the way from the hub too, src/worlds/hub/layout.ts RESERVE_WAY): on
+ * the yard's south edge west of the wicket home, between it and the path to the polar land, facing out of the yard; she
+ * arrives from the hub in front of it (FROM_TREE), facing the yard's middle.
+ */
+const TREE_A = 1.95;   // rad from +x round to +z: the wicket home is at pi / 2, the polar path at about 2.34
+export const TREE_WICKET = { x: Math.cos(TREE_A) * (YARD_R - 1), z: Math.sin(TREE_A) * (YARD_R - 1), facing: Math.atan2(Math.cos(TREE_A), Math.sin(TREE_A)), to: 'hub' } as const;
+export const FROM_TREE = { x: Math.cos(TREE_A) * (YARD_R - 3.5), z: Math.sin(TREE_A) * (YARD_R - 3.5), facing: Math.atan2(-Math.cos(TREE_A), -Math.sin(TREE_A)) } as const;
 /** The keeper's house in the yard's north: its door faces south; on its roof the fan of the feathers (the finale). */
 export const HOUSE = { x: 0, z: -5, w: 6, d: 4.5, h: 3.2 } as const;
 /** Where the finale is started: in front of the house's door. */

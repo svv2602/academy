@@ -52,3 +52,16 @@ export const trunkR = (y: number) => TREE.r * (1.3 - 0.5 * Math.min(1, Math.max(
 const WICKET_A = ((3 + 4) / 2 / 5) * Math.PI * 2, WICKET_D = 14;
 export const WICKET = { x: Math.sin(WICKET_A) * WICKET_D, z: Math.cos(WICKET_A) * WICKET_D, facing: WICKET_A, world: 'glade' } as const;
 export const WICKET_ARRIVAL = { x: Math.sin(WICKET_A) * (WICKET_D - 1.6), z: Math.cos(WICKET_A) * (WICKET_D - 1.6), facing: WICKET_A + Math.PI };
+
+/**
+ * The wicket of «Заповідник» (the customer 2026-12-20, the way to the reserve from the hub as well as through «Моя
+ * галявина»): at the edge of the glade as the glade's wicket is, half way round between the arches of the sea and the
+ * sweets, past the garden's row, facing out from the trunk. It stands once the registry lists the reserve and the Sky
+ * Islands are done (as the glade's wicket to it, src/worlds/glade/layout.ts reserveWicketStands); she arrives back
+ * from the reserve in front of it, facing the Tree.
+ */
+const RESERVE_A = ((2 + 3) / 2 / 5) * Math.PI * 2;
+export const RESERVE_WAY = { x: Math.sin(RESERVE_A) * WICKET_D, z: Math.cos(RESERVE_A) * WICKET_D, facing: RESERVE_A, world: 'reserve' } as const;
+export const RESERVE_WAY_ARRIVAL = { x: Math.sin(RESERVE_A) * (WICKET_D - 1.6), z: Math.cos(RESERVE_A) * (WICKET_D - 1.6), facing: RESERVE_A + Math.PI };
+/** Whether the hub's wicket of the reserve stands: the registry lists the reserve and the Sky Islands are done. */
+export const reserveWayStands = (listed: boolean, skyDone: boolean): boolean => listed && skyDone;

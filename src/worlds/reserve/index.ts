@@ -25,7 +25,7 @@ import { travel } from '../../game/travel';
 import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
-import { CLOCK, EASEL, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, MYSTERY_SHOW_R, MYSTERY_SPOTS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf, printAt } from './layout';
+import { CLOCK, EASEL, FAN_SPOT, FROM_TREE, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, MYSTERY_SHOW_R, MYSTERY_SPOTS, RADIUS, RINK_FAR, ROUTE, SPAWN, TREE_WICKET, landOf, printAt } from './layout';
 import { createCamera } from './camera';
 import { COLLECT, DAILY_PLACES, STEP_UP, SUPPORTS, support } from './collect';
 import { FEED_STEP, createFeeding } from './feeding';
@@ -241,6 +241,8 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
   for (const s of SUPPORTS) colliders.push({ x: s.x, z: s.z, r: s.r, top: s.top - STEP_UP });
   // the wicket home to «Моя галявина»: the glade's own look (src/game/meadow/wicket.ts), she walks south through it
   buildWicket(scene, HOME_WICKET.x, HOME_WICKET.z, 0, ground.block);
+  // the wicket «До Дерева» to the hub (./layout.ts TREE_WICKET): the same look, she walks out of the yard through it
+  buildWicket(scene, TREE_WICKET.x, TREE_WICKET.z, TREE_WICKET.facing, ground.block).name = 'reserve-tree-wicket';
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
   const point = (p: { x: number; z: number }, y = 0) => new THREE.Vector3(p.x, groundY(p.x, p.z) + y, p.z);
 
@@ -398,6 +400,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         camera.spot,
         { pos: fanSpot, r: FAN_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         { pos: point(HOME_WICKET), r: WICKET_R, label: 'reserve_home', on: () => true, run: () => { void travel(HOME_WICKET.to); } },
+        { pos: point(TREE_WICKET), r: WICKET_R, label: 'reserve_to_tree', on: () => true, run: () => { void travel(TREE_WICKET.to); } },
       ],
       tap: (screenDist) => player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
@@ -530,7 +533,7 @@ export const reserve: WorldDef<Loaded, WorldSky> = {
   id: 'reserve',
   spawn: SPAWN,
   // in front of the wicket «Додому» coming from the glade; else at the spawn (the same place)
-  arrive: (from) => (from === HOME_WICKET.to ? FROM_GLADE : null),
+  arrive: (from) => (from === HOME_WICKET.to ? FROM_GLADE : from === TREE_WICKET.to ? FROM_TREE : null),
   ground,
   characters: FRIENDS,
   strings,

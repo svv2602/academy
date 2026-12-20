@@ -20,7 +20,7 @@ import { CAULDRON } from './cauldron-look';
 import { BOARD } from './board-look';
 import { bedAt } from './garden-look';
 import { GARDEN_BEDS } from '../../game/garden';
-import { PORTALS, TREE, WICKET } from './layout';
+import { PORTALS, RESERVE_WAY, TREE, WICKET } from './layout';
 import { STUMP, stumpAt } from './tree-look';
 
 /** How a resident is drawn: a model of the game's files (its path and height), or the first world's queen (a grown-up of the heroine's kind). */
@@ -118,6 +118,7 @@ export function glade(): { what: string; x: number; z: number; r: number }[] {
     { what: 'the board', x: BOARD.x, z: BOARD.z, r: BOARD.r },
     { what: 'the stump', x: s.x, z: s.z, r: STUMP.ring + 0.3 },
     { what: 'the wicket of the glade', x: WICKET.x, z: WICKET.z, r: 1.6 },
+    { what: 'the wicket of the reserve', x: RESERVE_WAY.x, z: RESERVE_WAY.z, r: 1.6 },
     ...GARDEN_BEDS.map((b, i) => ({ what: `the bed of ${b.world}`, ...bedAt(i), r: 0.7 })),
   ];
 }

@@ -13,7 +13,7 @@
 import type { WorldStrings } from '../../ui/strings';
 
 const uk = {
-  subtitle: 'Заповідник', reserve_home: 'Додому', reserve_part: 'Перо Лелеки!', reserve_count: '{n} з 5',
+  subtitle: 'Заповідник', reserve_home: 'Додому', reserve_to_tree: 'До Дерева', reserve_part: 'Перо Лелеки!', reserve_count: '{n} з 5',
   // the buttons of the six deeds in the world (docs/worlds/world-6.md, WORLD-32 - WORLD-36 and the tracks)
   reserve_tracks: 'Сліди', reserve_scales: 'Терези', reserve_clock: 'Годинник', reserve_rink: 'Ковзанка',
   reserve_rink_way: 'Ковзанчик чекає біля ковзанки.',

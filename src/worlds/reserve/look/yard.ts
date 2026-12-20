@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mat } from '../../../core/style';
 import { lamp } from '../../../game/daytime';
-import { HOUSE, LANDS, LAND_IDS, YARD_R, type LandId } from '../layout';
+import { HOUSE, LANDS, LAND_IDS, TREE_WICKET, YARD_R, type LandId } from '../layout';
 import { Batch } from './batch';
 import { bar, type Block } from './lands';
 
@@ -110,7 +110,8 @@ export function yard(b: Batch, block: Block): void {
   // the fence round the yard: low posts and a rail, open where each path goes out, a signpost beside each gate
   const gates = LAND_IDS.filter((id): id is Exclude<LandId, 'yard'> => id !== 'yard').map((id) => ({ id, a: Math.atan2(LANDS[id].z, LANDS[id].x) }));
   const home = Math.PI / 2;     // the wicket «Додому», south
-  const open = (a: number) => [...gates.map((g) => g.a), home].some((g) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < 0.2);
+  const tree = Math.atan2(TREE_WICKET.z, TREE_WICKET.x);     // the wicket «До Дерева», west of it
+  const open = (a: number) => [...gates.map((g) => g.a), home, tree].some((g) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < 0.2);
   const N = 60, R = YARD_R + 0.6;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2, a2 = ((i + 1) / N) * Math.PI * 2;

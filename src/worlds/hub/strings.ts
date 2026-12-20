@@ -11,7 +11,7 @@
  */
 import type { WorldStrings } from '../../ui/strings';
 
-const uk = { subtitle: 'Велике Дерево', hub_title: 'Велике Дерево', hub_count: '{n} з 5',
+const uk = { subtitle: 'Велике Дерево', hub_title: 'Велике Дерево', hub_count: '{n} з 5', hub_to_reserve: 'Заповідник',
   // the cat on the tour of the first entry (./flyover-path.ts, R34)
   // the cat with nothing new in the hub: on a tap, and as she comes in (./index.ts hubLeft)
   hub_asleep: 'Інші світи ще сплять. Повернемося до фей?',
