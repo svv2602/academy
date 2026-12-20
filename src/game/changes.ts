@@ -39,6 +39,11 @@ export interface ChangeRow {
    * shown with this value and no day.
    */
   flag?: { name: string; v: string };
+  /**
+   * No silhouette: the tile is on the page only once a mark is kept (the errands of the day - a thing she cannot begin,
+   * a resident asks it after the world's final; a silhouette of it before would only stand there).
+   */
+  quiet?: true;
 }
 
 /**
@@ -110,12 +115,12 @@ export const CHANGES: readonly ChangeRow[] = [
   // the trail camera in the reserve's yard, set in a land of her choosing (src/worlds/reserve/camera.ts; `<land>:<phase>`)
   { world: 'reserve', key: 'camera', looks: { '*': { icon: '📷', caption: 'chg_camera' } } },
   // the errands of the day done for the residents after a world's finale, a mark an errand (src/game/errand-rule.ts `errand_<id>`)
-  { world: 'fairy', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
-  { world: 'forest', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
-  { world: 'sea', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
-  { world: 'sweet', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
-  { world: 'sky', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
-  { world: 'reserve', key: 'errand_', prefix: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'fairy', key: 'errand_', prefix: true, quiet: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'forest', key: 'errand_', prefix: true, quiet: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'sea', key: 'errand_', prefix: true, quiet: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'sweet', key: 'errand_', prefix: true, quiet: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'sky', key: 'errand_', prefix: true, quiet: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
+  { world: 'reserve', key: 'errand_', prefix: true, quiet: true, looks: { done: { icon: '🤝', caption: 'chg_errand_done' } } },
   // the Great Tree in bloom: all five artifacts back, the final chapter played (WORLD-06, ./bloom.ts); the hub is on no
   // place of the shelf, so its row comes after the worlds'
   { world: 'hub', key: 'tree', looks: { bloomed: { icon: '🌸', caption: 'chg_tree_bloomed' } } },
@@ -183,7 +188,9 @@ export function changesOf(save: Pick<Save, 'worlds'>, today: string, order: read
   const at = (w: string) => { const i = order.indexOf(w); return i < 0 ? order.length : i; };
   const tiles = list.map((row, i) => ({ row, i })).filter(({ row }) => stored(save, row.world) !== null)
     .sort((a, b) => at(a.row.world) - at(b.row.world) || a.i - b.i)
-    .map(({ row }) => tileOf(row, stored(save, row.world)!, today));
+    .map(({ row }) => ({ row, tile: tileOf(row, stored(save, row.world)!, today) }))
+    .filter(({ row, tile }) => !row.quiet || tile.got)
+    .map(({ tile }) => tile);
   return tiles.some((c) => c.got) ? tiles : [];
 }
 
