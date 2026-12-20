@@ -20,6 +20,7 @@ import { t } from '../../ui/strings';
 import { LEAP, leapAt, leapFrame } from './layout';
 import { APEX, BACK_S, REACH, FLAG_GAP, FLIGHT_S, arcY, bestOf, inWindow, isRecord, landingU, leapState, leapReward, leapSide, metres } from './leap';
 import { leapPath } from './terrain';
+import { dayPlay } from '../../game/potion-anywhere';
 
 /** The seconds of a calm screen before the cat's card, and how near the deck she is for it (m). */
 export const ASK_WAIT_S = 6, ASK_NEAR = 30;
@@ -229,6 +230,7 @@ export function createLeap(g: Game, scope: WorldScope) {
     } else if (camMine) { camMine = false; g.camOverride = null; g.camLook = null; }
   };
 
+  scope.own(() => { dayPlay('leap', false); });
   scope.own(() => {
     phase = 'off'; leapPath.leaping = false; camera(false);
     g.scene.remove(deck, field, flags, line, label); el.btnJump.classList.remove('play-cue');
@@ -321,6 +323,7 @@ export function createLeap(g: Game, scope: WorldScope) {
   return {
     spots: [spot, backSpot],
     update(dt: number, time: number, canMove: boolean) {
+      dayPlay('leap', phase !== 'off');   // no potion bends her jump in the leap (src/game/potion-anywhere.ts)
       const f = leapFrame(hp.x, hp.z), dist = Math.hypot(hp.x - mid.x, hp.z - mid.z);
       const near = dist < SHOW;
       deck.visible = field.visible = line.visible = near; flags.visible = near && flags.count > 0;

@@ -18,6 +18,7 @@ import { el } from '../../ui/ui';
 import { t } from '../../ui/strings';
 import { JELLY, JELLY_AT, LEVEL_SPEED, PRESS_WINDOW, SWEETS, SWEET_R, SWEET_SLACK, TOP_LEVEL, jellyReward, jellyState, landed, profile, timeToTouch } from './jelly';
 import { jellyGround } from './terrain';
+import { dayPlay } from '../../game/potion-anywhere';
 
 /** The seconds of a calm screen before the cat's card, and how near the jelly she is for it (m). */
 export const ASK_WAIT_S = 6, ASK_NEAR = 24;
@@ -116,6 +117,7 @@ export function createJelly(g: Game, scope: WorldScope) {
     if (!highSaid && level >= 3) { highSaid = true; say('sweet_jelly_high'); }
     return LEVEL_SPEED[level];
   };
+  scope.own(() => { dayPlay('jelly', false); });
   scope.own(() => {
     active = false; camera(false);
     delete jellyGround.support; delete jellyGround.bounce;
@@ -176,6 +178,7 @@ export function createJelly(g: Game, scope: WorldScope) {
       else if (active && (dist > JELLY.r + 1.2 || (!onJelly && hp.y < base + 0.35))) finish();
       if (active) lookY += (top + CAM.mid + CAM.follow * Math.max(0, hp.y - top) - lookY) * Math.min(1, dt * 3);
       camera(active);
+      dayPlay('jelly', active);   // no potion bends her jump on the trampoline (src/game/potion-anywhere.ts)
       // the boost button is not needed here and lay over her and her shadow (the player shows it again the next frame)
       if (active) el.btnBoost?.classList.add('hidden');
 

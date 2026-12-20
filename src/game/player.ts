@@ -16,6 +16,7 @@ import { createRipple } from './ripple';
 import { GROUND, pace, speedometer } from './stride';
 import { createBoost, tellBoost } from './boost';
 import { catRaceOf } from './cat-race';
+import { BUBBLE_FALL as BUBBLE_FALL_AT, bubbleFall, createCloudWalk, jumpScaleOf, ON_CLOUD, potionWalk, walkFor } from './potion-anywhere';
 import type { Key } from '../ui/strings';
 import type { Game } from './context';
 import type { WorldFrame } from './loop';
@@ -198,6 +199,7 @@ export function createPlayer(g: Game): Player {
   const risen = () => { hero.afterPose = null; hero.model.position.y = modelBase; };
   // The clip this frame itself last put on her (Run, Walk, Jump, Idle): what a scene plays on her is the scene's own.
   let mine = '';
+  const clouds = createCloudWalk();   // the potion of clouds: the height she walks at (./potion-anywhere.ts)
   const boost = createBoost();   // the key ⚡ / Shift held while she runs in the open: faster for a star each few seconds (./boost.ts)
   const real = speedometer();   // her speed over the ground as it is (a wall stops her, the pace too)
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), ray = new THREE.Raycaster();
@@ -302,7 +304,10 @@ export function createPlayer(g: Game): Player {
         // her radius grows and shrinks with her (the funny potion, src/game/supplies.ts)
         g.ground.resolve(hp, 0.4 * hero.root.scale.x);
       } else if (cam.focus) hero.face(Math.atan2(cam.focus.x - hp.x, cam.focus.z - hp.z), dt, 5);
-      const ground = groundUnder(g.ground, groundY(hp.x, hp.z), hp.x, hp.z, hp.y);
+      // the potions of the worlds act on her walk wherever drunk (./potion-anywhere.ts): not while a scene, a task, a race or a play of the day holds her
+      const fx = walkFor(g.save, { swim: swimming(g), busy: g.busy, race: !!catRaceOf(g)?.free() });
+      const solid = groundUnder(g.ground, groundY(hp.x, hp.z), hp.x, hp.z, hp.y), ground = clouds.floor(fx.cloud && !sitting, solid, hp.y, dt);
+      potionWalk.onCloud = false;
       // In the water (WorldDef.move): no gravity and no jump, she keeps her height above the ground - or rises while the
       // button of the jump is held; standing, walking and running are played by the swimming clips (Actor.rename).
       const swim = swimming(g);
@@ -330,9 +335,13 @@ export function createPlayer(g: Game): Player {
         rise = 0;
         sincePress = input.jump ? 0 : sincePress + dt;
         if (input.jump && grounded && canMove) {
-          vy = tuning.jump * (g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump');
+          vy = tuning.jump * jumpScaleOf(fx, g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump');
+        } else if (input.jump && !grounded && canMove && clouds.airJump(fx.cloud, hp.y, groundY(hp.x, hp.z))) {
+          // a cloud puffs under her in the air and she jumps again from it
+          vy = tuning.jump * jumpScaleOf(fx, 1); sfx('jump'); g.sparks.burst(g.above(hp, 0), '#ffffff', 10, 1.2);
         }
-        [hp.y, vy] = jumpStep(hp.y, vy, dt);
+        if (fx.bubbles && vy <= -BUBBLE_FALL_AT) { hp.y += vy * dt; vy = bubbleFall(fx, vy); }
+        else { [hp.y, vy] = jumpStep(hp.y, vy, dt); vy = bubbleFall(fx, vy); }
         if (hp.y <= ground) {
           // landing on a springy top (WorldGround.bounce) from a jump or a fall throws her up again
           const spring = vy < -BOUNCE_FROM ? g.ground.bounce?.(hp.x, hp.z, sincePress) ?? null : null;
@@ -342,6 +351,9 @@ export function createPlayer(g: Game): Player {
         const relief = groundY(hp.x, hp.z);
         perch = perched(grounded, ground, relief, hp.y)
           || (!!g.ground.ledges && !g.ground.noSeat?.(hp.x, hp.z) && onLedge(grounded, ground, relief, hp.y, (x, z) => groundUnder(g.ground, groundY(x, z), x, z, hp.y + 0.01), hp.x, hp.z));
+        // on the clouds of the potion: nothing to sit on there, and they are drawn under her (src/game/supplyfx.ts)
+        potionWalk.onCloud = grounded && hp.y - solid > ON_CLOUD;
+        if (potionWalk.onCloud) perch = false;
       }
       if (sitting && !perch) stand();
       // the umbrella of her season wear only in a free hand (src/game/hero.ts handFree; the new heroine only)
