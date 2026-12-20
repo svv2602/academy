@@ -157,7 +157,7 @@ describe('"how many" in English (en_count)', () => {
       expect(s.body.n).toBeLessThanOrEqual(5);
       expect(s.body.options).toEqual([1, 2, 3, 4, 5]);
       expect(s.prompt).toBe('t_count');
-      expect(numberClip(s.body.n)).toBe(`wb_w_${['one', 'two', 'three', 'four', 'five'][s.body.n - 1]}`);
+      expect(numberClip(s.body.n)).toBe(`en_n_${s.body.n}`);
     }
   });
 
@@ -168,7 +168,7 @@ describe('"how many" in English (en_count)', () => {
     const things = [...stage().querySelectorAll<HTMLElement>('.it')];
     said.length = 0;
     tap(things[0]);
-    expect(said).toEqual([['wb_w_one']]);
+    expect(said).toEqual([['en_n_1']]);
     const wrong = [...document.querySelectorAll<HTMLElement>('#taskOpts .opt')].find((b) => Number(b.textContent) !== spec.body.n)!;
     tap(wrong);
     expect(said.at(-1)).toEqual([numberClip(Number(wrong.textContent))]);

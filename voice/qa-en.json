@@ -318,5 +318,165 @@
   "style": "en",
   "voice": "Zephyr",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_1": {
+  "text": "One.",
+  "heard": "One",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_2": {
+  "text": "Two.",
+  "heard": "Two",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_3": {
+  "text": "Three.",
+  "heard": "Three",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_4": {
+  "text": "Four.",
+  "heard": "Four.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_5": {
+  "text": "Five.",
+  "heard": "Ffive",
+  "score": 0.889,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_6": {
+  "text": "Six.",
+  "heard": "Six",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_7": {
+  "text": "Seven.",
+  "heard": "Seven",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_8": {
+  "text": "Eight.",
+  "heard": "eit",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_9": {
+  "text": "Nine.",
+  "heard": "Nine.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_10": {
+  "text": "Ten.",
+  "heard": "Ten",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_11": {
+  "text": "Eleven.",
+  "heard": "Eleven.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_12": {
+  "text": "Twelve.",
+  "heard": "Twelve",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_13": {
+  "text": "Thirteen.",
+  "heard": "Thirteen.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_14": {
+  "text": "Fourteen.",
+  "heard": "Fourteen",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_15": {
+  "text": "Fifteen.",
+  "heard": "Sifteen",
+  "score": 0.857,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_16": {
+  "text": "Sixteen.",
+  "heard": "Sixteen.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_17": {
+  "text": "Seventeen.",
+  "heard": "Seventeen.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_18": {
+  "text": "Eighteen.",
+  "heard": "Eighteen.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_19": {
+  "text": "Nineteen.",
+  "heard": "Nineteen.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_n_20": {
+  "text": "Twenty.",
+  "heard": "Twenty",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

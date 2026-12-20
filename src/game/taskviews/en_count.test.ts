@@ -13,10 +13,10 @@ import { OPTIONS, RANGE, TOP_20, generate, numberClip } from '../tasks/en_count'
 import { showTask, type TaskHooks } from './panel';
 
 describe('"how many?" in English: up to twenty on level 5', () => {
-  it('a clip for every number 1-20: the words of the book, then its numbers; none outside', () => {
+  it('a clip for every number 1-20, all of Pip (en_n_<n>); none outside', () => {
     for (let n = 1; n <= TOP_20; n++) expect(EN.has(numberClip(n)!), String(n)).toBe(true);
     expect([numberClip(0), numberClip(21)]).toEqual([null, null]);
-    expect([numberClip(5), numberClip(6), numberClip(20)]).toEqual(['wb_w_five', 'en_n_6', 'en_n_20']);
+    expect([numberClip(5), numberClip(6), numberClip(20)]).toEqual(['en_n_5', 'en_n_6', 'en_n_20']);
   });
 
   it.each([1, 2, 3, 4, 5])('level %i: the things of its range; the five buttons up to level 4, four numbers around it on 5', (level) => {
@@ -51,7 +51,7 @@ describe('"how many?" in English: up to twenty on level 5', () => {
       expect(document.querySelectorAll('#taskStage .tf').length).toBe(Math.ceil(s.body.n / 10));
       const things = [...document.querySelectorAll<HTMLElement>('#taskStage .it')];
       for (const t of things.slice(0, 7)) t.dispatchEvent(new PointerEvent('pointerdown'));
-      expect(said.slice(0, 7)).toEqual(['wb_w_one', 'wb_w_two', 'wb_w_three', 'wb_w_four', 'wb_w_five', 'en_n_6', 'en_n_7']);
+      expect(said.slice(0, 7)).toEqual(['en_n_1', 'en_n_2', 'en_n_3', 'en_n_4', 'en_n_5', 'en_n_6', 'en_n_7']);
     });
   });
 });

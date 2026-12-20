@@ -4,7 +4,7 @@
  * recorded lines of "count" (no new line: the lead's decision 2026-11-27); every number is said in English: a thing
  * tapped, the count of the hint, the answer given (./../taskviews/en_count.ts).
  * Step 3 (docs/18, LEARN-22): on level 5 of the English words up to 20 - 11-20 things in frames of ten, as "count" on its
- * top levels, the answer one of four numbers around it; six…twenty in the book's voice (`en_n_<n>`).
+ * top levels, the answer one of four numbers around it; every number said by Pip (`en_n_<n>`, Zephyr; 2026-12-20).
  */
 import { pick, randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
@@ -19,9 +19,11 @@ export const EN_NUMBERS = ['one', 'two', 'three', 'four', 'five'] as const satis
 export const TOP = EN_NUMBERS.length;
 /** The most things counted, on level 5. */
 export const TOP_20 = 20;
-/** The clip of number `n`: one…five are the words of the book, six…twenty its numbers (step 3); null outside 1..20. */
-export const numberClip = (n: number): string | null =>
-  n >= 1 && n <= TOP ? `wb_w_${EN_NUMBERS[n - 1]}` : n > TOP && n <= TOP_20 ? `en_n_${n}` : null;
+/**
+ * The clip of number `n`: `en_n_<n>` in Pip's voice (Zephyr) for 1-20 (the customer 2026-12-20: the numbers re-recorded in
+ * his voice; the book's words one…five keep their own clips); null outside 1..20.
+ */
+export const numberClip = (n: number): string | null => (Number.isInteger(n) && n >= 1 && n <= TOP_20 ? `en_n_${n}` : null);
 /** The fewest and the most things of a level: up to five, and on level 5 up to twenty. */
 export const RANGE = (level: number): [number, number] => (level <= 1 ? [1, 3] : level === 2 ? [2, 4] : level <= 4 ? [3, 5] : [11, TOP_20]);
 export const OPTIONS = [1, 2, 3, 4, 5];
