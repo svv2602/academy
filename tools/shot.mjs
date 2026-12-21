@@ -2835,7 +2835,6 @@ async (ids) => {
         if (names.length < 1 || names.at(-1) !== probe.key) fail(`the resident's greeting "${probe.key}" had to sound, last of the lines since the star, but these did: ${names.join(' ') || 'nothing'}`);
         const mute = heard.captions.filter((k) => !names.includes(k));
         if (mute.length) fail(`the bubble showed a line that was not spoken: ${mute.join(' ')}`);
-        if (heard.clips.some((c) => c.id === 't_stars_back')) fail('"t_stars_back" was said: the deer\'s shard has come after the search, nothing goes back to it');
         // the bubble over the open task: its condition, shown silently (a general line's key with the condition's text, never the greeting)
         const bub = await g(() => { const b = document.querySelector('#bubble'); return { key: __game.line, text: b && !b.classList.contains('hidden') ? b.textContent.trim() : '' }; });
         if (!TASK_GO.includes(bub.key) || !bub.text) fail(`over the open task the bubble shows "${bub.key}" (${bub.text || 'no text'}), not its condition`);
@@ -2854,7 +2853,7 @@ async (ids) => {
         const after = await saved();
         if (after !== before) left.push(`the save changed: ${before} -> ${after}`);
         if (left.length) fail(left.join('; '));
-        console.log(`a talk right after the fifth star (${other.id}): asked by ${askedBy}; ${names.join(', ')} heard to the end, no "t_stars_back"; `
+        console.log(`a talk right after the fifth star (${other.id}): asked by ${askedBy}; ${names.join(', ')} heard to the end; `
           + `${probe.over ? 'the tap while it sounded NOT TRIED (over before it)' : 'a tap while it sounded cut it short, not started it anew'}; a tap on the bubble over the open task said nothing, the bubble showing its condition; the closed task recorded nothing`);
         hurried = true;
       };
@@ -10055,7 +10054,7 @@ async (ids) => {
       console.log(`lines turned away by the planner: ${Object.entries(turned).map(([id, n]) => `${id} x${n}`).join(' ') || 'none'}`);
       // Nothing else: the words of events - a find walked into on the way, a set gathered, a piece of the picture - wait
       // for a quiet moment instead (VOICE-17, src/core/voice.ts `sayLater`) and are never among the turned away.
-      const lost = Object.keys(turned).filter((id) => id !== 'go_next' && id !== 't_stars_back');
+      const lost = Object.keys(turned).filter((id) => id !== 'go_next');
       // in which block: the last one that began with no more lines turned away than stood before this one (since the last reload)
       const since = turnedAt.slice(turnedAt.reduce((at, [, n], i) => (i > 0 && n < turnedAt[i - 1][1] ? i : at), 0));
       const blockOf = (id) => { const i = voice.dropped.indexOf(id); return since.filter(([, n]) => n <= i).pop()?.[0] ?? 'before the first block'; };

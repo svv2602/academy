@@ -880,6 +880,7 @@
  "sweet_jelly_high": ["Ого, як високо!", "joy", "cat", "sweet"],
  "sweet_jelly_top": ["Дістала до цукерки! Оце стрибок!", "joy", "cat", "sweet"],
  "sweet_jelly_end": ["Фух! Вище за тебе ніхто не стрибає!", "joy", "cat", "sweet"],
+ "sweet_jelly_record": ["Новий рекорд! Стільки найвищих стрибків поспіль!", "joy", "cat", "sweet"],
  "tyanuchka_wings_offer@Orus": ["Карамельні крила! Міцні, як я! Зілля легкості й тридцять зірочок — і вони твої.", "joy", "tyanuchka", "sweet"],
  "tyanuchka_wings_give@Orus": ["Тримай! Трошки липкі, зате тримають міцно!", "joy", "tyanuchka", "sweet"],
  "imbir_fence_ask@Leda": ["Ой-ой! Хтось покусав мій паркан! Я сам знайду, хто це!", "joy", "imbir", "sweet"],

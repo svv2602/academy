@@ -8670,5 +8670,13 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_jelly_record": {
+  "text": "Новий рекорд! Стільки найвищих стрибків поспіль!",
+  "heard": "Новий рекорд! Стільки найвищих стрибків поспіль!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

@@ -5199,6 +5199,11 @@
   "tp": -4.01,
   "sha256": "bf79b6a3c37f74e6bb578e790ce806d711e9326ec28e4918f46098056be22b4d"
  },
+ "worlds-data/sweet/voice/sweet/sweet_jelly_record.mp3": {
+  "lufs": -17.98,
+  "tp": -4.76,
+  "sha256": "bec14e29cab23c4ee2accb041d11a1876c8d0f16b98a5ddb529f1fa598527fa2"
+ },
  "worlds-data/sweet/voice/sweet/sweet_jelly_top.mp3": {
   "lufs": -17.98,
   "tp": -2.44,

@@ -34,7 +34,7 @@ const SHOW = 45;
 const CAM = { dist: 9, pitch: 0.16, mid: 2.9, follow: 0.5 } as const;
 const PINK = new THREE.Color('#ff5f9e'), MINT = new THREE.Color('#3df5b0'), GLOW_PINK = new THREE.Color('#ff2f80'), GLOW_MINT = new THREE.Color('#00e090');
 
-type SayKey = 'sweet_jelly_ask' | 'sweet_jelly_how' | 'sweet_jelly_high' | 'sweet_jelly_top' | 'sweet_jelly_end';
+type SayKey = 'sweet_jelly_ask' | 'sweet_jelly_how' | 'sweet_jelly_high' | 'sweet_jelly_top' | 'sweet_jelly_end' | 'sweet_jelly_record';
 
 /** The jelly: a lathe over the profile of `profile`, with a skirt down to `skirt` m under its rim so no gap shows on a slope. */
 function jellyGeometry(skirt: number): THREE.BufferGeometry {
@@ -144,8 +144,8 @@ export function createJelly(g: Game, scope: WorldScope) {
     const record = playBest > 0 && noteRecord(g.save, 'jelly', playBest);
     playBest = 0; streak = 0;
     if (record) { records++; g.addStars(2, g.above(g.hero.root.position, 1.4)); g.persist(); }   // RECORD_STARS, a number in the call (src/game/no-penalties.test.ts)
-    // a new best is said with the end word (its own line waits for the voice: the day's quota ran out on 2026-12-20)
-    if (word && (record || topDone)) say('sweet_jelly_end');
+    if (word && record) say('sweet_jelly_record');
+    else if (word && topDone) say('sweet_jelly_end');
   };
 
   const touched = (i: number) => {
