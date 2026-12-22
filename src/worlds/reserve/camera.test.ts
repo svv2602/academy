@@ -37,6 +37,35 @@ function host() {
 }
 const solveAll = async () => { for (let i = 0; i < 20 && cameraView.open; i++) { cameraView.step(); await flush(); } };
 
+/** One game with the camera on the day of the clock: every word said, two pictures put to rows of another kind, two wrong answers. */
+const words = async () => {
+  const { g, ws } = host(), c = createCamera(g as never, ws);
+  const said = () => g.speech.line.mock.calls.map((a: unknown[]) => a[0]);
+  c.spot.run(); await flush();
+  expect(said()).toEqual(['burmylo_cam_set']);
+  click('#camLand_forest'); await flush();
+  expect(said()).toContain('burmylo_cam_ready');
+  // a picture to another kind's row, twice: the cat's word of the rows once
+  const rows = [...document.querySelectorAll<HTMLElement>('[id^="camRow"]')];
+  const shot = document.querySelector<HTMLElement>('#camShots .cs-shot')!, others = rows.filter((r) => r.dataset.kind !== shot.dataset.kind);
+  expect(others).toHaveLength(2);
+  shot.click();
+  for (const r of others) { r.click(); expect(shot.isConnected, 'the picture stays: the row is another kind\'s').toBe(true); }
+  expect(said().filter((x) => x === 'reserve_cam_hint_1')).toHaveLength(1);
+  while (cameraView.stage === 'sort') cameraView.step();
+  await flush();
+  expect(said()).toContain('burmylo_cam_most');
+  // wrong answers: the longest row first, then the shared rung
+  const counts = rows.map((r) => r.querySelectorAll('.cs-in').length), most = counts.indexOf(Math.max(...counts));
+  const wrongs = [...document.querySelectorAll<HTMLElement>('[id^="camPick"]')].filter((b) => b.id !== `camPick${most}`);
+  wrongs[0].click(); wrongs[1].click();
+  expect(said()).toContain('reserve_cam_hint_2');
+  expect(said()).toContain('h2_compare');
+  await solveAll();
+  expect(said()).toContain('burmylo_cam_done');
+  c.dispose();
+};
+
 describe('the trail camera in the world', () => {
   it('the first time at once: a land picked, its pictures laid out and answered - «Порівняння»; then a later day', async () => {
     const { g, ws } = host(), c = createCamera(g as never, ws);
@@ -75,35 +104,15 @@ describe('the trail camera in the world', () => {
   });
 
   it('its words: Burmylo asks, says the pictures are ready, asks the question, is glad; the cat hints at a picture to another row and at wrong answers', async () => {
-    const { g, ws } = host(), c = createCamera(g as never, ws);
-    const said = () => g.speech.line.mock.calls.map((a: unknown[]) => a[0]);
-    c.spot.run(); await flush();
-    expect(said()).toEqual(['burmylo_cam_set']);
-    click('#camLand_forest'); await flush();
-    expect(said()).toContain('burmylo_cam_ready');
-    // a picture to another kind's row, twice: the cat's word of the rows once
-    const rows = [...document.querySelectorAll<HTMLElement>('[id^="camRow"]')];
-    let miss = 0;
-    for (const r of rows) {
-      const shot = document.querySelector<HTMLElement>('#camShots .cs-shot')!;
-      shot.click(); r.click();
-      if (shot.isConnected) miss++;
-      if (miss === 2) break;
-    }
-    expect(miss).toBe(2);
-    expect(said().filter((x) => x === 'reserve_cam_hint_1')).toHaveLength(1);
-    while (cameraView.stage === 'sort') cameraView.step();
-    await flush();
-    expect(said()).toContain('burmylo_cam_most');
-    // wrong answers: the longest row first, then the shared rung
-    const counts = rows.map((r) => r.querySelectorAll('.cs-in').length), most = counts.indexOf(Math.max(...counts));
-    const wrongs = [...document.querySelectorAll<HTMLElement>('[id^="camPick"]')].filter((b) => b.id !== `camPick${most}`);
-    wrongs[0].click(); wrongs[1].click();
-    expect(said()).toContain('reserve_cam_hint_2');
-    expect(said()).toContain('h2_compare');
-    await solveAll();
-    expect(said()).toContain('burmylo_cam_done');
-    c.dispose();
+    // the pictures are drawn by the day (`camera:<land>:<day>`), so the words are tried on twelve days in a row (sixty were,
+    // by hand): read off the clock of the machine, the deal of 2026-12-23 failed the test on every commit of that day
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      for (let k = 0; k < 12; k++) {
+        vi.setSystemTime(new Date(2026, 11, 18 + k, 12));
+        await words();
+      }
+    } finally { vi.useRealTimers(); }
   });
 
   it('✕ on the card of the lands: nothing set', async () => {
