@@ -110,6 +110,7 @@ import { seasonsBlock } from './shot-seasons.mjs';
 import { yearGiftsBlock } from './shot-year-gifts.mjs';
 import { dominoBlock } from './shot-domino.mjs';
 import { vushkoBlock } from './shot-vushko.mjs';
+import { pathBlock } from './shot-path.mjs';
 import { passPrologue, prologueBlock } from './shot-prologue.mjs';
 import { SHELF_SILHOUETTES, SHELF_WITH_CHANGES, shelfRowOk, shelfRows } from './shelf-pages.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
@@ -196,7 +197,7 @@ let jankEnd = async () => {};
  * among the blocks played.
  */
 // build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
-const ONLINE_ONLY = ['pip3', 'build', 'family', 'farm', 'north', 'orders', 'year-gifts', 'domino', 'vushko'];
+const ONLINE_ONLY = ['pip3', 'build', 'family', 'farm', 'north', 'orders', 'year-gifts', 'domino', 'vushko', 'path'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
@@ -7754,6 +7755,8 @@ async (ids) => {
           if (!(await gameUntil(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, 10))) fail('no action button by him');
           const stars0 = await g(() => __game.save.stars), ground0 = await g(() => __game.save.worlds.fairy.starsTaken.length);
           await act();
+          // the first request after the meeting tells the next part of his story, in place of «look, look!» (src/game/pip-told.ts)
+          if (!(await gameUntil(() => (__game.save.pip.told ?? []).includes('meet_2'), null, 60))) fail(`his first request did not go on with his story (told: ${JSON.stringify(await g(() => __game.save.pip.told ?? null))})`);
           const kinds = [];
           for (let n = 0; n < ORDER.length; n++) {
             if (!(await gameUntil((p) => (!!document.querySelector('#task:not(.hidden) #taskStage > *')) || !!__game.pip().go, null, 90))) {
@@ -11610,6 +11613,8 @@ async (ids) => {
       if (has('domino')) await dominoBlock({ page, g, gameUntil, shot, calm, tapOn, T, touch, checkLayout });
       // ---- Вушко, the rabbit of the glade a step nearer on each day of her visits: tools/shot-vushko.mjs ----
       if (has('vushko')) await vushkoBlock({ page, g, gameUntil, shot, calm, tapOn, T, touch });
+      // ---- What comes next is never silent and never a surprise: tools/shot-path.mjs ----
+      if (has('path')) await pathBlock({ page, g, gameUntil, shot, calm, tapOn, T, touch, framesDrawn });
       // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open - the
       // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
       // the first world's pieces or seeds - and the one tapped by a finger is hers, on the device; ✕ declines one with

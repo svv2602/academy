@@ -97,6 +97,7 @@ export const BLOCKS = [
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'farm',           // the garden of the glade (2026-12-09): the first carrot ripe in a visit, the card of the seeds, the picked bed left empty, a treat cooked at the table
+  'path',           // (piece pip-board) the picture first after the final, the nudge after a stand-still in every place, the shy board and the walk through an arch, Pip's short meeting (tools/shot-path.mjs, 2026-12-22)
   'vushko',         // (piece glade-gifts) Вушко (src/worlds/glade/vushko.ts, 2026-12-21): the story begun at the wicket's burdock, he hides as she comes; a later day by the lever - by the plot, a finger on him - joy and the heart; the tracks and his gift, «Взяти»; the burrow; kept through reloads
   'domino',         // (piece glade-gifts) «Ланцюжок доміно» (src/game/build/domino.ts): the first set of ten on load, a snake of six with a corner and a chain with a gap by the levers, «Штовхнути» by her finger - in order, a hit apart, the record, up again; the plot's calls the same with one and nine
   'year-gifts',     // the gifts of the seasons (WORLD-31): two winter stickers and a spring one before the gifts came - the snowman, the sled and the pysanka given once, their cards at the glade, none after a reload; the tab «Рік» with «Зима» and «Весна», the sled put by a finger
@@ -393,7 +394,9 @@ export const GROUPS = {
     save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), pos: [32, 3.2], regrow: { day: todayKey(), taken: [], told: true } }; return s; },
     // the carrot plays between them: she is in the forest after the signpost, so it costs no change of world (in pip2 it
     // cost two, and that piece stood at 1346 s of its 1800 on the runner without it, CI 49875939024)
-    friends: [], blocks: ['signpost', 'carrot', 'board'],
+    // the block path (online only: the phone's size) last, it opens the page anew by itself; here for the room - 345-364 s of
+    // the 1800 on mobile (the gates of 2026-12-22), path 130 s on a Mac
+    friends: [], blocks: ['signpost', 'carrot', 'board', 'path'],
   },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks the finds of its world and the one before it: shown once the forest is open). The blocks of the forest go there themselves (`toForest`,
@@ -506,7 +509,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'cat-race', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'vushko', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'cat-race', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'vushko', 'path', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The mark of the prologue seen (src/game/prologue.ts PROLOGUE_WORLD, PROLOGUE_ID; the unit test compares): a game
