@@ -10,6 +10,9 @@
  *   really starts, so its caller asks again at the next calm moment, never in a pile.
  * - `world`: a word of the world (the season, the hello of a place): not an offer, it takes no window, but is silent
  *   before the finale too.
+ * - `path`: the word of the way on - the picture that wakes the next arch, the arch it woke (./explore-lead.ts; the
+ *   customer's word of 2026-12-16: the picture is a must, the rest is hers to wish): it waits for no window, only for the
+ *   finale and for no scene; while one is due (`offers.path`), no `card` and no `word` goes before it; it takes the window.
  * - `gift`: a gift she has earned: waits for the end of the story and the scene as every card does (the caller's calm
  *   screen), ignores the window and the finale rule; showing it takes the window.
  *
@@ -19,7 +22,7 @@
 import { OFFER_WINDOW_S } from '../core/tuning';
 import type { Save } from '../core/save';
 
-export type OfferKind = 'card' | 'word' | 'world' | 'gift';
+export type OfferKind = 'card' | 'word' | 'world' | 'path' | 'gift';
 
 export interface OfferState {
   /** Game seconds since the last offer that took the window. */
@@ -28,6 +31,8 @@ export interface OfferState {
   finale: boolean;
   /** A scene, a talk or a task is on. */
   busy: boolean;
+  /** A word of the way on is due and not said yet. */
+  path?: boolean;
 }
 
 /** The rule alone (tested apart from the game). */
@@ -35,13 +40,14 @@ export function mayOffer(kind: OfferKind, s: OfferState): boolean {
   if (kind === 'gift') return true;
   if (!s.finale) return false;
   if (kind === 'world') return true;
-  return !s.busy && s.since >= OFFER_WINDOW_S;
+  if (kind === 'path') return !s.busy;
+  return !s.busy && !s.path && s.since >= OFFER_WINDOW_S;
 }
 
 /** Whether the kind takes the window once it is shown or said. */
 export const takesWindow = (kind: OfferKind): boolean => kind !== 'world';
 
-const state = { since: OFFER_WINDOW_S, on: true, taken: [] as OfferKind[] };
+const state = { since: OFFER_WINDOW_S, on: true, path: false, taken: [] as OfferKind[] };
 let reading: { save: () => Pick<Save, 'worlds'> | null; busy: () => boolean } | null = null;
 
 export const offers = {
@@ -53,13 +59,15 @@ export const offers = {
   may(kind: OfferKind): boolean {
     if (!state.on || !reading) return true;   // no game to ask: nothing to guard (the units of the cards)
     const save = reading.save();
-    return mayOffer(kind, { since: state.since, finale: save?.worlds?.fairy?.final === true, busy: reading.busy() });
+    return mayOffer(kind, { since: state.since, finale: save?.worlds?.fairy?.final === true, busy: reading.busy(), path: state.path });
   },
   /** The offer really began (the card is shown, the word starts): it takes the window. */
   took(kind: OfferKind) { state.taken.push(kind); if (takesWindow(kind)) state.since = 0; },
+  /** Whether a word of the way on is due now (./explore-lead.ts tells it as it counts): the other offers wait after it. */
+  path(due: boolean) { state.path = due; },
   /** The walkthrough's reading and levers (?debug). */
   get on() { return state.on; },
   set on(v: boolean) { state.on = v; },
-  reset() { state.since = OFFER_WINDOW_S; state.taken = []; },
+  reset() { state.since = OFFER_WINDOW_S; state.path = false; state.taken = []; },
   state: () => ({ on: state.on, since: Math.round(state.since * 10) / 10, taken: [...state.taken] }),
 };

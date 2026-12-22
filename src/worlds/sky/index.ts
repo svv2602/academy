@@ -79,6 +79,7 @@ import { CHIRIKA_COLOURS, CHIRIKA_MARKS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MO
 import { wearBirdMarks } from '../../game/bird-marks';
 import type { WingsOffer } from '../../game/world-wings';
 import { createErrands, npcHost } from '../../game/errand-play';
+import { finaleWord } from '../../game/explore-lead';
 import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): mertsal gives them for a potion of the world and 40 stars, once the chain is done. */
@@ -500,7 +501,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     await g.speech.line('mertsal_clock_chime', 'story', 0, '🔭');
     await g.speech.line('sky_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  }).then(() => playStory(g, 'story_star')).then(() => g.speech.line('sky_tree_calls', 'hint', 6000));
+  }).then(() => playStory(g, 'story_star')).then(() => finaleWord(g, 'sky_tree_calls'));
   const raySpots = rays.map((r): Spot => ({ pos: point(r.spot), r: RAY_R, label: r.label, on: () => waiting(r), run: () => take(r) }));
 
   // the winter of the islands (./winter-look.ts), once everything stands, its things in one draw call in place of the

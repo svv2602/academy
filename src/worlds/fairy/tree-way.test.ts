@@ -4,9 +4,10 @@
  * it from the hub, and whether she has been to the hub.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultSave, type Save } from '../../core/save';
+import { defaultSave, worldState, type Save } from '../../core/save';
+import { knowWorlds, knownWorlds } from '../../game/artifacts';
 import { CHEST, HOUSE, SHOP_SIGN, SPAWN, TREE_WAY } from './layout';
-import { FROM_HUB, HUB, OUT, hubVisited, treeCalls } from './tree-way';
+import { FROM_HUB, HUB, OUT, hubVisited, treeCalls, treeFirst } from './tree-way';
 
 describe('the way to the Great Tree', () => {
   it('the arch stands at the end of the path behind the spawn, clear of the shop sign, the house and the chest', () => {
@@ -38,6 +39,20 @@ describe('the way to the Great Tree', () => {
     expect(treeCalls({ final: true }, s, false)).toBeNull();   // the way hidden (TREE_WAY_OPEN false)
     (s.worlds as Record<string, unknown>)[HUB] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
     expect(treeCalls({ final: true }, s, true)).toBeNull();
+  });
+
+  it('the picture left undone comes first: the Tree calls a save that has never been there once it is set', () => {
+    const before = knownWorlds();
+    knowWorlds([{ id: 'fairy', shelf: 0, collect: { items: [{ kind: 'piece' }], picture: { image: 'p', cols: 1, rows: 1 } } }, { id: 'forest', shelf: 1 }, { id: HUB }]);
+    try {
+      const s: Save = defaultSave(), ws = worldState(s, 'fairy');
+      ws.final = true;
+      expect(treeCalls(ws, s, true)).toBeNull();
+      expect(treeFirst(s, true)).toBe(false);
+      ws.flags.easel = true;
+      expect(treeFirst(s, true)).toBe(true);
+      expect(treeCalls(ws, s, true)).toBe('tree_calls');
+    } finally { knowWorlds(before); }
   });
 });
 

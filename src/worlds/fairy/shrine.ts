@@ -3,6 +3,7 @@ import { mat } from '../../core/style';
 import { sfx } from '../../core/audio';
 import { damp, lerp } from '../../core/util';
 import type { Game } from '../../game/context';
+import { finaleWord } from '../../game/explore-lead';
 import type { WorldScope } from '../../game/scope';
 import { playScene, type Stage } from '../../game/stage';
 import { stopPoint } from '../../game/stops';
@@ -101,12 +102,13 @@ export function createFinale(g: Game, stage: Stage, shrine: Shrine, npcs: readon
       // After the scene (its end clears the bubble) and after the final words: a hint does not cut the story off.
       // The last words, then the return of the crystal (its cut-scene, `after`), then "free", then a stop point (PLAY-08):
       // the achievement of the artifact restored has its scene right after the finale, not at whatever point comes next.
-      // The first time she goes to the Great Tree instead of "free" (R12, R29): "let's go to the Great Tree", the stop
+      // The picture left undone takes the place of "free" (../../game/explore-lead.ts `finaleWord`). With the picture set
+      // before the finale she goes to the Great Tree the first time (R12, R29): "let's go to the Great Tree", the stop
       // point, then the way out.
       onward = () => {
         void words.then(after).then(async () => {
           const go = away();
-          await line(go ? 'go_tree' : 'free', 'hint', go ? 4000 : 6000);
+          await (go ? line('go_tree', 'hint', 4000) : finaleWord(g, 'free'));
           await stopPoint('finale', g);
           if (go) await go();
         });

@@ -15,6 +15,7 @@ import { EXPLORE_WORDS, installExploreLead } from './explore-lead';
 import { guideState } from './guide-rule';
 import { pictureNow } from '../ui/explore-word';
 import type { Game } from './context';
+import { offers } from './offers';
 import { STRINGS, SPOKEN } from '../ui/strings';
 
 const before = knownWorlds();
@@ -58,11 +59,40 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
     expect(h.lead.leading()).toMatchObject({ x: 0, z: 30 });
   });
 
-  it('before her first time in the hub the Tree calls: the picture shows, its word waits', () => {
+  it('before her first time in the hub too: the picture is what wakes an arch, the Tree calls after it', () => {
     const h = game('a'); delete h.save.worlds.hub; h.ws.final = true; h.tick();
     expect(chip()?.classList.contains('hidden')).toBe(false);
-    expect(h.lines).toEqual([]);
-    expect(pictureNow.key).toBeNull();
+    expect(h.lines).toEqual([EXPLORE_WORDS.picture]);
+    expect(pictureNow.key).toBe(EXPLORE_WORDS.picture);
+  });
+
+  it('right after the final: the picture\'s word in place of «walk around», not again until she comes in once more', async () => {
+    const h = game('a'); h.ws.final = true;
+    await h.lead.finaleWord('free');
+    h.tick(); h.tick();
+    expect(h.lines).toEqual([EXPLORE_WORDS.picture]);
+    h.g.worldId = 'hub'; h.tick(); h.g.worldId = 'a'; h.tick();
+    expect(h.lines).toEqual([EXPLORE_WORDS.picture, EXPLORE_WORDS.picture]);
+  });
+
+  it('right after the final with the picture set, with the free pass, in the last world: «walk around» as ever', async () => {
+    const set = game('a'); set.ws.final = true; set.ws.flags.easel = true;
+    const pass = game('a'); pass.ws.final = true; pass.save.freeArches = true;
+    const last = game('b'); last.ws.final = true;
+    for (const h of [set, pass, last]) { await h.lead.finaleWord('free'); expect(h.lines).toEqual(['free']); }
+  });
+
+  it('the word goes as the way on, and holds the other offers until it is said', () => {
+    offers.reset(); offers.read({ save: () => ({ worlds: { fairy: { final: true } } }) as never, busy: () => false });
+    const h = game('a'); h.ws.final = true;
+    let tell = () => {}; const kinds: unknown[] = [];
+    h.g.speech.later = ((_k: string, _hold?: number, o?: { offer?: string; then?: (said: boolean) => void }) => { kinds.push(o?.offer); tell = () => o?.then?.(true); }) as typeof h.g.speech.later;
+    offers.on = true; h.tick();
+    expect(kinds).toEqual(['path']);
+    expect([offers.may('path'), offers.may('card'), offers.may('word')]).toEqual([true, false, false]);
+    tell(); h.tick();
+    expect([offers.may('card'), offers.may('word')]).toEqual([true, true]);
+    offers.reset();
   });
 
   it('the word of the picture still waiting when the picture is set is not said; the portal woken waits the same way', () => {

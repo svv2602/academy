@@ -90,6 +90,7 @@ import { FOREST_FIGURES, FOREST_MODELS } from '../residents';
 import { perform } from '../../game/hero-acts';
 import type { WingsOffer } from '../../game/world-wings';
 import { createErrands, npcHost } from '../../game/errand-play';
+import { finaleWord } from '../../game/explore-lead';
 import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): yasen gives them for a potion of the world and 20 stars, once the chain is done. */
@@ -566,7 +567,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     await g.speech.line('yasen_chorus', 'story', 0, '🌳');
     await g.speech.line('forest_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  }).then(() => playStory(g, 'story_emerald')).then(() => g.speech.line('forest_free', 'hint', 6000));
+  }).then(() => playStory(g, 'story_emerald')).then(() => finaleWord(g, 'forest_free'));
 
   // the forest's winter (WORLD-31 step 4): snow on what faces the sky, once everything stands - the heroine, the cat, the
   // residents and the room in Shustrik's tree stay as they are - a light of the snow from below, and the things of the

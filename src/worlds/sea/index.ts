@@ -73,6 +73,7 @@ import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './e
 import { SEA_FIGURES, SEA_MODELS } from '../residents';
 import type { WingsOffer } from '../../game/world-wings';
 import { createErrands, npcHost } from '../../game/errand-play';
+import { finaleWord } from '../../game/explore-lead';
 import { ERRANDS } from './errands';
 
 /** The key of the winter of the sea in the map of the year (`save.year`): its sticker, the cat's word said. */
@@ -644,7 +645,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     if (queen.has('Idle')) queen.play('Idle');
     await g.speech.line('sea_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  }).then(() => playStory(g, 'story_pearl')).then(() => g.speech.line('sea_free', 'hint', 6000));
+  }).then(() => playStory(g, 'story_pearl')).then(() => finaleWord(g, 'sea_free'));
   const cabinPearl = pearls.find((p) => p.how === 'act')!;
   // the cat's word of the season, once a season of the sea, as soon as the pack of the seasons is here: a word
   // of an event

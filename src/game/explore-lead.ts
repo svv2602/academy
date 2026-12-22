@@ -3,14 +3,15 @@ import { speaking } from '../core/audio';
 import type { Save } from '../core/save';
 import type { Game } from './context';
 import { knownWorlds, type ArtifactWorld } from './artifacts';
-import { archKept, nextOf, pictureLeft } from './arch';
-import { exploreOf, fullyExplored, hasEasel, type Explored } from './explore';
+import { archState } from './arch';
+import { exploreOf, fullyExplored, type Explored } from './explore';
 import { itemsOf, type Picture } from './collections';
 import { guideState } from './guide-rule';
 import { exploreRowShows, setExploreRow, setPictureChip } from '../ui/explore';
 import { pictureNow } from '../ui/explore-word';
 import { askOf, askStage, remindDue, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
+import { offers, type OfferKind } from './offers';
 import { wingsNow } from './world-wings';
 import { wingsLead } from './wings-lead';
 
@@ -20,7 +21,9 @@ import { wingsLead } from './wings-lead';
  * The next arch wakes by the world's picture (./arch.ts, the customer's word of 2026-12-16): once the final is played and
  * the picture is not set, one thing is left, and it is shown without reading - the picture itself under the counters,
  * the pieces found on their cells and «3 з 6» (../ui/explore.ts; a tap on it shows the way as a tap on the cat does). The
- * cat says so once every time she comes into the world, and again when tapped; its sparkles lead to the nearest piece
+ * cat says so right after the final, in place of «walk around» (`finaleWord`), and once every time she comes into the
+ * world - before any other offer of the game (`path`, ./offers.ts) -, and again when tapped; its sparkles lead to the
+ * nearest piece
  * not found, then to the easel. The hub with such an arch dozing shows the same picture (the cat's word there is the
  * hub's own, src/worlds/hub). The picture set - `explore_woke` once, and the sparkles lead to the way to the Tree.
  * Every point of the key (./explore.ts) - `explore_full`, once; the points are hers to look for or not.
@@ -39,15 +42,7 @@ export const EXPLORE_WORDS = { picture: 'explore_picture', woke: 'explore_woke',
 /** s between two counts of the points (read from the save, nothing pushed). */
 const EVERY = 0.5;
 
-/**
- * The arch after the world `w` whose final is played, still shut before this visit to the hub: 'picture' - its picture is
- * not set yet, 'woke' - it is, the arch wakes as she comes to the hub; null - nothing to say of it.
- */
-export function archState(save: Save, w: ArtifactWorld): 'picture' | 'woke' | null {
-  const next = nextOf(w), ws = save.worlds[w.id] as { final?: boolean } | undefined;
-  if (!next || ws?.final !== true || save.freeArches === true || !hasEasel(w) || archKept(save, next.shelf!, next.id)) return null;
-  return pictureLeft(save, w) ? 'picture' : 'woke';
-}
+export { archState };
 
 /** The picture still to set, as the screen shows it: whose, its cells found, and whether all are (time for the easel). */
 export interface Waiting { world: string; picture: Picture; found: readonly number[]; of: number; ready: boolean }
@@ -67,6 +62,8 @@ export interface ExploreLead {
   leading(): THREE.Vector3 | null;
   /** The world played explored (null: a world off the shelf - the hub). */
   explored(): Explored | null;
+  /** The final is over, its last scene too: the word of the picture left, or - none left - the world's own `free`. */
+  finaleWord(free: SpokenKey): Promise<void>;
   /** The picture shown under the counters now (the world's, or in the hub the one its dozing arch waits for). */
   waiting(): Waiting | null;
 }
@@ -103,7 +100,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
   };
   // marked told only when it really starts: the guard (./offers.ts) may hold it, a line the planner turns away is asked again
   // `still`: a word waiting for its moment is dropped once it is no longer true (the picture set meanwhile)
-  const say = (key: SpokenKey, told: () => void, still?: () => boolean) => g.speech.later(key, 6000, { life: Infinity, still, offer: 'word', then: (said) => { if (said) told(); } });
+  const say = (key: SpokenKey, told: () => void, still?: () => boolean, offer: Extract<OfferKind, 'word' | 'path'> = 'word') => g.speech.later(key, 6000, { life: Infinity, still, offer, then: (said) => { if (said) told(); } });
   const mark = (flag: string) => () => { g.ws.flags[flag] = true; g.persist(); };
   const near = new THREE.Vector3();
   /** To `p`, by the world's way to it where no straight one leads. */
@@ -122,13 +119,15 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
   const api: ExploreLead = {
     update(dt, canMove) {
       if (of !== g.worldId || (since += dt) >= EVERY) { since = 0; count(); }
-      // before her first time in the hub the Great Tree calls her there (the first world's own word and sparkles): the
-      // picture only shows under the counters, its word comes once she has seen the arches
-      const hubSeen = g.save.worlds.hub !== undefined;
-      pictureNow.key = hubSeen && left && left.world === g.worldId ? EXPLORE_WORDS.picture : null;
-      const w = meta();
+      pictureNow.key = left && left.world === g.worldId ? EXPLORE_WORDS.picture : null;
+      const w = meta(), state = w ? archState(g.save, w) : null;
+      // the word of the way on not said yet: the other offers of the game wait after it (./offers.ts)
+      offers.path(!!w && ((state === 'picture' && toldIn !== w.id) || (state === 'woke' && g.ws.flags[EXPLORE_WORDS.woke] !== true)));
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;
+      // the way on first: the picture left undone, or the arch it woke
+      if (state === 'picture' && toldIn !== w.id) { say(EXPLORE_WORDS.picture, () => { toldIn = w.id; }, () => archState(g.save, w) === 'picture' && toldIn !== w.id, 'path'); return; }
+      if (state === 'woke' && f[EXPLORE_WORDS.woke] !== true) { say(EXPLORE_WORDS.woke, mark(EXPLORE_WORDS.woke), () => archState(g.save, w) === 'woke', 'path'); return; }
       // a hint remembered: the potion its resident wanted can be brewed now
       const a = askOf(g.worldId);
       // the reminder is marked told only when it really starts (the guard may hold it: ./offers.ts)
@@ -136,11 +135,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
         g.speech.later(`remember_${a.who}` as SpokenKey, 6000, { life: Infinity, offer: 'word', then: (said) => { if (said) { remindNow(g.save, g.ws, a); g.persist(); } } });
         return;
       }
-      if (fullyExplored(now) && f[EXPLORE_WORDS.full] !== true) { say(EXPLORE_WORDS.full, mark(EXPLORE_WORDS.full)); return; }
-      const state = archState(g.save, w);
-      const holds = () => archState(g.save, w) === state;
-      if (state === 'picture' && hubSeen && toldIn !== w.id) say(EXPLORE_WORDS.picture, () => { toldIn = w.id; }, holds);
-      else if (state === 'woke' && f[EXPLORE_WORDS.woke] !== true) say(EXPLORE_WORDS.woke, mark(EXPLORE_WORDS.woke), holds);
+      if (fullyExplored(now) && f[EXPLORE_WORDS.full] !== true) say(EXPLORE_WORDS.full, mark(EXPLORE_WORDS.full));
     },
     leading() {
       // after the cat's reminder, to the resident until it has asked (./potion-ask.ts)
@@ -164,9 +159,24 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       });
       return p ? toward(p) : null;
     },
+    async finaleWord(free) {
+      const w = meta();
+      if (of !== g.worldId) count();
+      if (!w || archState(g.save, w) !== 'picture') { await g.speech.line(free, 'hint', 6000); return; }
+      if (toldIn === w.id) return;   // it has said it by itself meanwhile
+      toldIn = w.id;
+      offers.path(false); offers.took('path');
+      await g.speech.line(EXPLORE_WORDS.picture, 'hint', 6000);
+    },
     explored: () => { if (of !== g.worldId) count(); return now; },
     waiting: () => { if (of !== g.worldId) count(); return left; },
   };
   installed.set(g, api);
   return api;
 }
+
+/**
+ * The cat's word once a world's final and its last scene are over - the one place every world calls: the picture left
+ * undone, else the world's own `free` («walk around»). What is to come between the final and this word comes before the call.
+ */
+export const finaleWord = (g: Game, free: SpokenKey): Promise<unknown> => exploreLeadOf(g)?.finaleWord(free) ?? g.speech.line(free, 'hint', 6000);

@@ -81,7 +81,7 @@ import { introWaits } from '../../game/intro-wait';
  */
 const IN_ORDER = true;
 import { buildShrine, createFinale, shardCount } from './shrine';
-import { FROM_HUB, HUB, TREE_WAY_OPEN, createTreeWay, hubVisited, treeCalls } from './tree-way';
+import { FROM_HUB, HUB, TREE_WAY_OPEN, createTreeWay, treeCalls, treeFirst } from './tree-way';
 import { travel } from '../../game/travel';
 import { SIGN_H } from './scenery';
 import { SKY_RADIUS, VALLEY_FAR, buildSky } from './sky';
@@ -209,7 +209,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   // The way to the Great Tree (WORLD-01): the first time she goes there by herself once the crystal is back.
   const treeWay = createTreeWay(g);
   const restoreCrystal = createFinale(g, stage, shrine, npcs, scope, () => playStory(g, 'story_crystal'),
-    () => (!TREE_WAY_OPEN || hubVisited(g.save) ? null : () => travel(HUB)));
+    () => (treeFirst(g.save) ? () => travel(HUB) : null));
   // The shared conversation (src/game/dialogue.ts): a step of a chain that is not a panel task names one of these.
   // ---------- tasks played in the world (PLAY-01, src/game/worldtasks/): steps of the chains, on the shared frame ----------
   // One task at a time, opened by the shared player (src/game/worldtasks/play.ts): its frame, the close button, the debug
@@ -406,8 +406,9 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
     const easel = g.easel.goal();
     if (easel) return easel;
-    // the crystal whole: to the way to the Great Tree until she has been there (R28: also a save from before the hub)
-    if (ws.final) return TREE_WAY_OPEN && !hubVisited(g.save) ? treeWay.pos : errands.invite();
+    // the crystal whole: the picture left undone first (null here - src/game/explore-lead.ts leads to it), then to the way
+    // to the Great Tree until she has been there (R28: also a save from before the hub)
+    if (ws.final) return treeFirst(g.save) ? treeWay.pos : errands.invite();
     return shrine.pos;
   }
 

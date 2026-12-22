@@ -23,6 +23,22 @@ const flagsOf = (save: Save, id: string) => (part(save, id).flags ?? {}) as Reco
 /** Whether the picture of the world `w` is still to be set (a world with no picture: never). */
 export const pictureLeft = (save: Save, w: ArtifactWorld): boolean => hasEasel(w) && flagsOf(save, w.id)[EASEL_ITEM] !== true;
 
+/**
+ * The arch after the world `w` whose final is played, still shut before this visit to the hub: 'picture' - its picture is
+ * not set yet, 'woke' - it is, the arch wakes as she comes to the hub; null - nothing to say of it.
+ */
+export function archState(save: Save, w: ArtifactWorld): 'picture' | 'woke' | null {
+  const next = nextOf(w);
+  if (!next || part(save, w.id).final !== true || save.freeArches === true || !hasEasel(w) || archKept(save, next.shelf!, next.id)) return null;
+  return pictureLeft(save, w) ? 'picture' : 'woke';
+}
+
+/** The same by the id of a world the registry knows; an unknown one - null. */
+export const archStateOf = (save: Save, id: string): 'picture' | 'woke' | null => {
+  const w = knownWorlds().find((k) => k.id === id);
+  return w ? archState(save, w) : null;
+};
+
 /** The worlds of the shelf in the order of their places. */
 const shelved = (worlds: readonly ArtifactWorld[]) => worlds.filter((w) => w.shelf !== undefined).sort((a, b) => a.shelf! - b.shelf!);
 

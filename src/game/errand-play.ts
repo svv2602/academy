@@ -9,7 +9,8 @@
  *   them in her hands, «Віддати» by the asker.
  * Given: the one who gets it says the thanks, ERRAND_STARS stars, the mark `errand_<id>` with today's day. While it
  * goes, the world's sparkles lead to the next thing to pick or to whom it is for (`goal`); while one waits and the
- * world has nothing else to lead to, to the asker (`invite`). Nothing is lost: an errand taken and left (a reload,
+ * world has nothing else to lead to, to the asker (`invite`) - the picture left undone comes first (./arch.ts): until it
+ * is set the errand waits by its asker and takes no sparkles. Nothing is lost: an errand taken and left (a reload,
  * another world) is asked again; no timer.
  *
  * Its draw: nothing while no errand goes; one mesh of the things on the ground while she picks them, one of the thing in
@@ -19,6 +20,7 @@ import * as THREE from 'three';
 import { sfx } from '../core/audio';
 import { cardsBusy } from '../ui/choice-card';
 import type { SpokenKey } from '../ui/strings';
+import { archStateOf } from './arch';
 import type { Game } from './context';
 import { dailyDay } from './daily-find';
 import { DONE, errandDue, errandMark, lastDone, ringOf, thanker, thingsOf, type ErrandDef } from './errand-rule';
@@ -203,7 +205,7 @@ export function createErrands(g: Game, scope: WorldScope, host: ErrandHost): Err
       }
       return phase === 'carry' ? target() : null;
     },
-    invite: askerPos,
+    invite: () => (archStateOf(g.save, g.worldId) === 'picture' ? null : askerPos()),
     debug: {
       list: host.list,
       state: () => ({

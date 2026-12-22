@@ -79,6 +79,7 @@ import { markOf } from '../../game/marks';
 import { SWEET_FIGURES } from '../residents';
 import type { WingsOffer } from '../../game/world-wings';
 import { createErrands, npcHost } from '../../game/errand-play';
+import { finaleWord } from '../../game/explore-lead';
 import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): tyanuchka gives them for a potion of the world and 30 stars, once the chain is done. */
@@ -518,7 +519,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     await g.speech.line('pastila_cheer', 'story', 0, '🧁');
     await g.speech.line('sweet_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  }).then(() => playStory(g, 'story_ruby')).then(() => g.speech.line('sweet_free', 'hint', 6000));
+  }).then(() => playStory(g, 'story_ruby')).then(() => finaleWord(g, 'sweet_free'));
   const rubySpots = rubies.map((r): Spot => ({ pos: point(r.spot), r: RUBY_R, label: r.label, on: () => waiting(r), run: () => take(r) }));
 
   // the winter of the land (./winter-look.ts), once everything stands, and its things in one draw call (./winter-pack.ts)

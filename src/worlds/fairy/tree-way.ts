@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Save, WorldState } from '../../core/save';
+import { archStateOf } from '../../game/arch';
 import type { Game } from '../../game/context';
 import type { Spot } from '../../game/player';
 import { travel } from '../../game/travel';
@@ -41,11 +42,18 @@ const SPOT_R = 2;
 export const hubVisited = (save: Save): boolean => (save.worlds as Record<string, unknown>)[HUB] !== undefined;
 
 /**
+ * The crystal whole, is the Great Tree the next thing: the way open, she has never been in the hub, and no picture is left
+ * undone - that comes first (src/game/arch.ts: it wakes the next arch).
+ */
+export const treeFirst = (save: Save, open = TREE_WAY_OPEN): boolean => open && !hubVisited(save) && archStateOf(save, 'fairy') !== 'picture';
+
+/**
  * The cat's word for where she stopped (WorldDef.left, R28): with the crystal whole and the way open, until she has been
- * to the hub - "the Great Tree calls, run after the sparkles to the arch". Else none: the shared words.
+ * to the hub - "the Great Tree calls, run after the sparkles to the arch". The picture left undone comes first (the
+ * customer's word of 2026-12-16; src/game/arch.ts): the Tree calls once it is set. Else none: the shared words.
  */
 export const treeCalls = (ws: Pick<WorldState, 'final'>, save: Save, open = TREE_WAY_OPEN): 'tree_calls' | null =>
-  (open && ws.final && !hubVisited(save) ? 'tree_calls' : null);
+  (ws.final && treeFirst(save, open) ? 'tree_calls' : null);
 
 /** Where she comes out of the arch from the hub: in front of it, facing the valley (WorldDef.arrive). */
 export const FROM_HUB: Arrival = {

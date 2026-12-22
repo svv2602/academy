@@ -40,7 +40,7 @@ export interface Speech {
    * that lasts (a place she stands at) - it leaves the queue once this says no; `then(said)`: it started, or it was
    * dropped unsaid (waited too long, its subject ended, the world left) - a flag "told" belongs there.
    */
-  later(key: SpokenKey, hold?: number, o?: { life?: number; still?: () => boolean; then?: (said: boolean) => void; offer?: 'word' | 'world' }): void;
+  later(key: SpokenKey, hold?: number, o?: { life?: number; still?: () => boolean; then?: (said: boolean) => void; offer?: Exclude<OfferKind, 'card' | 'gift'> }): void;
   /**
    * A task given (the customer's «делаем, старые удаляем» of 2026-12-11): its condition is read, not said - who gives it
    * says a general line (`TASK_GO`; the cat `CAT_GO`, a funny word problem's `t_riddle` when `riddle`). `cond`: the text

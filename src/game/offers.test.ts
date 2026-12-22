@@ -27,6 +27,16 @@ describe('the rule (mayOffer)', () => {
   });
 });
 
+describe('the word of the way on (path)', () => {
+  it('waits for no window, only for the finale and the end of a scene; while it is due no card and no word goes', () => {
+    expect(mayOffer('path', { ...calm, since: 0, path: true })).toBe(true);
+    expect(mayOffer('path', { ...calm, finale: false })).toBe(false);
+    expect(mayOffer('path', { ...calm, busy: true })).toBe(false);
+    for (const kind of ['card', 'word'] as const) expect(mayOffer(kind, { ...calm, path: true }), kind).toBe(false);
+    for (const kind of ['world', 'gift'] as const) expect(mayOffer(kind, { ...calm, path: true }), kind).toBe(true);
+  });
+});
+
 describe('the guard in the game: the window is game time, one offer takes it', () => {
   const save = defaultSave();
   let busy = false;
@@ -45,6 +55,10 @@ describe('the guard in the game: the window is game time, one offer takes it', (
     expect(offers.may('word')).toBe(false);
     offers.tick(1, true);
     expect(offers.may('word')).toBe(true);
+  });
+  it('the word of the way on takes the window: the others come after it', () => {
+    offers.took('path');
+    expect([offers.may('path'), offers.may('card'), offers.may('word')]).toEqual([true, false, false]);
   });
   it('a word of the world takes no window; a gift does, and is never refused', () => {
     offers.took('world');

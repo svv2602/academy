@@ -4356,11 +4356,16 @@ async (ids) => {
           if (!(await walks())) throw new Error('the broken finale: the heroine does not walk');
           console.log('broken finale: reported, the controls are back, the heroine walks');
         }
+        // The picture decides what comes after the finale (src/worlds/fairy/tree-way.ts treeFirst): left undone, the cat's word
+        // of it and she stays - played on a touch screen; set before the finale, she goes to the Great Tree by herself the
+        // first time - played on the computer's sizes. The mark of the picture is taken back below.
+        const pictureSet = !touch;
+        if (pictureSet) await g(() => { __game.save.worlds.fairy.flags.easel = true; });
         await g(() => __game.teleport(21.2, -6.4)); await framesDrawn(3);
         if (touch) await press('#btnAct'); else await page.keyboard.press('KeyE');
         await gameSeconds(0.5); await shot('21-finale');   // a moment into the finale
         await fanfareCard(20, 'the finale'); await calm(); await shot('22-final-card');
-        const freeSaid = await g(() => window.__starts.free ?? 0);
+        const freeSaid = await g(() => window.__starts.free ?? 0), pictureSaid = await g(() => window.__starts.explore_picture ?? 0);
         await page.click('#fanfareOk');
         // the cut-scene of the return of the crystal (WORLD-13): after the finale's last words, before "walk around"
         await gameFor(() => __game.story?.active && __game.story.id === 'story_crystal', null, 20)
@@ -4406,13 +4411,24 @@ async (ids) => {
           }
           {
             const fail = (what) => { throw new Error(`after the finale, the way to the Great Tree: ${what}`); };
-            if (!(await gameUntil(() => __game.world === 'hub' && !__game.transitioning, null, 60))) fail('she is not taken to the hub (in 60 s of game time)');
+            if (!pictureSet) {
+              // the picture left undone: its word right after the return of the crystal, no other, the sparkles to its piece
+              if ((await g(() => window.__starts.explore_picture ?? 0)) !== pictureSaid + 1) fail(`"explore_picture" was said ${await g(() => window.__starts.explore_picture ?? 0) - pictureSaid} times, once expected`);
+              if ((await g(() => window.__starts.go_tree ?? 0)) > 0) fail('"go_tree" was said with the picture left undone');
+              const at = await g(() => ({ world: __game.world, goal: __game.guide.goal(), lead: __game.explore.lead().leading, pieces: __game.collect.items.filter((i) => i.kind === 'piece' && !i.taken).map((i) => [i.x, i.z]) }));
+              if (at.world !== 'fairy') fail(`she left for "${at.world}" with the picture left undone`);
+              if (at.goal || !at.lead || !at.pieces.some(([x, z]) => Math.hypot(at.lead.x - x, at.lead.z - z) < 0.5)) fail(`the sparkles do not lead to a piece of the picture: ${JSON.stringify(at)}`);
+              if ((await g(() => __game.travel('hub'))) !== true) fail('the way to the hub was refused');
+            }
+            if (!(await gameUntil(() => __game.world === 'hub' && !__game.transitioning, null, 60))) fail('she is not in the hub (in 60 s of game time)');
             if ((await g(() => window.__starts.free ?? 0)) > freeSaid) fail('"free" was said, though she goes to the hub');
             // the hub's tour on the first entry, ended by a tap as a player ends it
             if (await gameUntil(() => __game.flyoverPlayer?.active === true, null, 10)) await g(() => __game.flyoverPlayer.skip());
             else fail('no tour of the hub on its first entry');
-            // Pip's meeting (Season 2, G): the first world done, English on - it plays as soon as the tour is over; with the
-            // explorer's key (PLAY-36) no arch wakes now to hold it off. A scene holds her controls, so a child cannot leave
+            // the picture set: the forest's arch wakes after the tour, before Pip
+            if (pictureSet && !(await gameUntil(() => { const w = __game.hub.wake(); return w.shelves.length > 0 && w.t >= 1 && !w.on; }, null, 60))) fail('the forest\'s arch did not wake with the picture set');
+            // Pip's meeting (Season 2, G): the first world done, English on - it plays as soon as the tour is over (with the
+            // picture left undone no arch wakes to hold it off). A scene holds her controls, so a child cannot leave
             // in the middle of it: what follows waits for its end, as hers would (his model not come - no meeting, no wait)
             // Waited for only when it can be: his model come (offline it is not in the cache - no Pip, no meeting; online
             // it comes in a moment), then the meeting begun; then its end, whether it finished or not. Waiting for "met"
@@ -4428,8 +4444,8 @@ async (ids) => {
             // she appears at the arch of the fairies, 6 m into the glade (src/worlds/hub/layout.ts arrivalAt(0): 0, 6.5)
             const at = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
             if (Math.hypot(at[0] - 0, at[1] - 6.5) > 1.5) fail(`she appears at ${at.map((v) => v.toFixed(1))}, not at the arch of the fairies (0, 6.5)`);
-            // instead of "walk around" the cat said "let's go to the Great Tree" (R29), by its clip
-            if (!((await g(() => window.__starts.go_tree ?? 0)) > 0)) fail('"go_tree" ("let\'s go to the Great Tree") was not said after the finale');
+            // the picture set: instead of "walk around" the cat said "let's go to the Great Tree" (R29), by its clip
+            if (pictureSet && !((await g(() => window.__starts.go_tree ?? 0)) > 0)) fail('"go_tree" ("let\'s go to the Great Tree") was not said after the finale');
             const nests = await g(() => __game.hub.nests());
             if (JSON.stringify(nests) !== JSON.stringify([true, false, false, false, false])) fail(`the nests ${JSON.stringify(nests)}: the crystal's alone should glow`);
             await shot('23-hub');
@@ -4438,7 +4454,8 @@ async (ids) => {
             if (!(await gameUntil(() => __game.world === 'fairy' && !__game.transitioning && !__game.busy, null, 60))) fail('she is not back in the Fairy Kingdom');
             const back = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
             if (Math.hypot(back[0] - 0, back[1] - 14.5) > 1.5) fail(`back from the hub at ${back.map((v) => v.toFixed(1))}, not in front of the arch to the tree (0, 14.5)`);
-            console.log('after the finale: "let\'s go to the Great Tree", the stop point, then the hub by itself (its tour, she at the arch of the fairies, the nest of the crystal glows), and back out of the arch to the tree');
+            if (pictureSet) await g(() => { const w = __game.save.worlds; delete w.fairy.flags.easel; delete w.fairy.flags.explore_woke; if (w.hub?.flags) delete w.hub.flags.woke1; });
+            console.log((pictureSet ? 'after the finale, the picture set: "let\'s go to the Great Tree", the stop point, then the hub by itself' : 'after the finale: the word of the picture, the sparkles to its piece, she stays; then the hub') + ' (its tour, she at the arch of the fairies, the nest of the crystal glows), and back out of the arch to the tree');
             await shot('23-restored');
           }
         }
@@ -5286,12 +5303,15 @@ async (ids) => {
           });
           const pieces = await g(() => __game.collect.items.filter((i) => i.kind === 'piece').map((i) => ({ id: i.id, way: i.way, x: i.x, z: i.z, taken: i.taken })));
           if (pieces.length !== 6 || pieces.some((p) => p.taken)) fail(`the fairies' pieces ${JSON.stringify(pieces)}: six, none taken expected`);
-          // the fairies done, never in the hub: the Great Tree calls first, the picture only shows on the screen
+          // the fairies done, never in the hub: the picture first (the customer's word of 2026-12-16) - on the screen, by the cat's
+          // word and the sparkles; until 2026-12-22 the Great Tree called first and the word waited for the hub
           await until(() => !!document.querySelector('#picleft:not(.hidden)'), null, 'no picture under the counters after the final');
           const c0 = await chip();
           if (c0.found !== 0 || c0.of !== 6 || c0.text !== '0 з 6') fail(`the picture under the counters ${JSON.stringify(c0)}`);
-          if (!(await hinted('after the final')).goal) fail('the sparkles do not lead to the Great Tree after the final');
-          if ((await g(() => __game.explore.lead().words.length)) !== 0) fail('a word of the picture before the hub was seen');
+          const nearPiece = (at) => !!at && pieces.some((p) => Math.hypot(at.x - p.x, at.z - p.z) < 0.5);
+          const h0 = await hinted('after the final');
+          if (h0.goal || !nearPiece(h0.lead)) fail(`the sparkles lead to ${JSON.stringify(h0)} after the final, not to a piece of the picture`);
+          await until(() => __game.later.said.includes('explore_picture'), null, 'the cat did not say "explore_picture" before the hub was seen', 30);
           // the hub: the forest's arch dozes, the cat speaks of the picture by it, the sparkles lead back to the fairies
           await go('hub');
           const h1 = await g(() => ({ portals: __game.hub.portals().map((p) => p.world), dozing: __game.hub.dozing(), goal: __game.hub.goal(), fairy: __game.hub.portals()[0] }));
@@ -5307,7 +5327,6 @@ async (ids) => {
           // back in the fairies: the word of the picture, the sparkles to a piece
           await go('fairy');
           await until(() => __game.line === 'explore_picture', null, 'the cat did not say "explore_picture" back in the fairies', 30);
-          const nearPiece = (at) => !!at && pieces.some((p) => Math.hypot(at.x - p.x, at.z - p.z) < 0.5);
           if (!nearPiece((await hinted('back in the fairies')).lead)) fail('the sparkles do not lead to a piece of the picture');
           await framesDrawn(10);
           await shot('doze-picture');
@@ -5374,7 +5393,7 @@ async (ids) => {
           if (JSON.stringify(h2.gold) !== '[0]' || !h2.ach) fail(`after exploring the hub ${JSON.stringify(h2)}: the fairies' frame, the achievement expected`);
           await framesDrawn(10);
           await shot('doze-hub-gold');
-          console.log('doze: the fairies done with no picture - the Tree calls, in the hub the forest\'s arch dozing, "hub_picture"; back - "explore_picture", six pieces taken with the way shown at every step, the easel; "explore_woke", the forest\'s arch open; all explored - "explore_full", gold in the book and by the nest, «Дослідниця»');
+          console.log('doze: the fairies done with no picture - its word and the sparkles to a piece, in the hub the forest\'s arch dozing, "hub_picture"; back - "explore_picture", six pieces taken with the way shown at every step, the easel; "explore_woke", the forest\'s arch open; all explored - "explore_full", gold in the book and by the nest, «Дослідниця»');
         });
         // the save as it was, then back to the fairies
         await g((k) => {
@@ -10255,9 +10274,11 @@ async (ids) => {
         const HELLOS = ['hello_1', 'hello_2', 'hello_3', 'hello_4', 'hello_5'], GIFTS = ['gift_star_1', 'gift_star_2'];
         const LEFTS = ['left_new_world', 'left_mid_chain', 'left_between', 'left_before_final', 'left_after_artifact', 'tree_calls'];
         // what the state of the world asks for (e4-texts.md §3), from the save of the page; with the crystal whole, the way
-        // to the Great Tree open and the hub not visited yet the world's own word: "the Great Tree calls" (R28, WorldDef.left)
+        // to the Great Tree open and the hub not visited yet the world's own word: "the Great Tree calls" (R28, WorldDef.left);
+        // the picture left undone before any of them (src/game/explore-lead.ts)
         const wantLeft = () => g(() => {
           const w = __game.save.worlds.fairy, at = __game.npcs.map((c) => [w.quests[c.def.id] ?? 0, c.def.steps.length]), n = __game.npcs.length;
+          if (w.final && __game.explore.waiting()?.world === 'fairy') return 'explore_picture';
           if (w.final) return __game.treeWayOpen === true && __game.save.worlds.hub === undefined ? 'tree_calls' : 'left_after_artifact';
           if (at.filter(([v, len]) => v >= len).length >= n) return 'left_before_final';
           if (at.some(([v, len]) => v > 0 && v < len)) return 'left_mid_chain';
