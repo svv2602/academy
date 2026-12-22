@@ -80,7 +80,7 @@ const BACK_S = 0.8;         // s of game time a piece that does not fit takes to
 const DOOR_S = 1.2;         // s of game time the door takes to swing open
 const DOOR_OPEN = 1.9;      // rad the door swings out toward the child
 /** The colours of the grey build: gingerbread, the icing (the dark inside of the house is the body's, ./scenery.ts). */
-const GINGER = '#b8763c', ICING_COLOR = '#fffaf2';
+const GINGER = '#b8763c', ICING_COLOR = '#f4efe4';   // white icing, under the bloom: '#fffaf2' haloed at q2
 
 /** The outline of a shape round its middle, `grow` m wider on every side. */
 function outline(s: HouseShape, grow = 0): THREE.Shape {
