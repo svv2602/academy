@@ -135,8 +135,12 @@ export function openEasel(h: EaselHooks): void {
   }
   if (!loose.length) tray.classList.add('empty');
 
-  // the walkthrough's lever: every piece lying by the easel dropped on its own cell, the way a finger's drop goes
-  easelState.setAll = () => { for (const b of [...tray.querySelectorAll<HTMLElement>('.es-piece')]) { const cell = Number(b.dataset.cell); drop(b, cell, cell); } };
+  // the walkthrough's lever: every piece lying by the easel dropped on its own cell, the way a finger's drop goes, in the
+  // order of the cells (the tray's order is mixed, and `set` would follow it)
+  easelState.setAll = () => {
+    const pieces = [...tray.querySelectorAll<HTMLElement>('.es-piece')].sort((a, b) => Number(a.dataset.cell) - Number(b.dataset.cell));
+    for (const b of pieces) { const cell = Number(b.dataset.cell); drop(b, cell, cell); }
+  };
 
   let shutDone = false;
   function shut() {
