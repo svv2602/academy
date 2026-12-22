@@ -13,6 +13,7 @@ import { disposeRig } from '../core/dispose';
 import type { Save } from '../core/save';
 import { PAGES, meetWord } from '../ui/wordbook';
 import { Actor, shadowFromBody } from './actor';
+import { MET, tellOnce } from './pip-told';
 import type { Spot } from './player';
 import type { SpokenKey } from '../ui/strings';
 
@@ -40,23 +41,22 @@ export const meetsPip = (save: Pick<Save, 'english' | 'pip'>, firstWorldDone: bo
 export const HUB_WORDS = PAGES.find((p) => p.world === 'hub')!.words;
 
 /**
- * His meeting is over: he is met (`save.pip.met`), and the words of the hub lie in the book, quietly - the meeting says
+ * His meeting is over: he is met (`save.pip.met`, the first part of his story told), and the words of the hub lie in the book, quietly - the meeting says
  * "a new word" once itself. The number of words new to the book.
  */
 export function meetPip(save: Save): number {
   save.pip.met = true;
+  tellOnce(save, MET);
   return HUB_WORDS.filter((w) => meetWord(save, w, true)).length;
 }
 
 /**
  * The lines of the meeting, in their order (lines §3): Pip's in English (src/s2/strings-en.ts, Zephyr), the cat's
- * translation after each - at this first meeting only; later, the translation is the hint.
+ * translation after each. Who he is, no more: the rest of his story is told a part at a time before his requests
+ * (./pip-told.ts STORY).
  */
 export const MEETING: readonly ({ pip: string } | { cat: SpokenKey })[] = [
   { pip: 'pip_arrive' }, { cat: 'pip_cat_who' }, { cat: 'pip_cat_hello' },
-  { pip: 'pip_lost' }, { cat: 'pip_cat_lost' },
-  { pip: 'pip_map' }, { cat: 'pip_cat_map' },
-  { pip: 'pip_help' }, { cat: 'pip_cat_learn' },
 ];
 
 /** ms a line of his stays at least, for reading it: his clip may be shorter, or not there (no network, not recorded). */

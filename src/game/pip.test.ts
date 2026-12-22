@@ -6,10 +6,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Rig } from '../core/assets';
-import { defaultSave } from '../core/save';
+import { defaultSave, loadSave } from '../core/save';
 import { EN } from '../s2/strings-en';
 import { strings as pipStrings } from '../s2/strings-pip';
 import { HUB_WORDS, MEETING, PIP_TURN, createPip, meetPip, meetsPip, pipShown } from './pip';
+import { STORY, storyDue, tellOnce } from './pip-told';
 
 describe('when Pip is there', () => {
   it('in the worlds once met, English on; never with English off', () => {
@@ -46,10 +47,33 @@ describe('his meeting', () => {
     expect(s.words).toHaveLength(5);
   });
 
+  it('the rest of his story waits for his requests, a part each; a save that met him before has heard it all', () => {
+    const s = defaultSave();
+    expect(storyDue(s)).toBeNull();                       // not met yet
+    meetPip(s);
+    const heard: string[] = [];
+    for (let part = storyDue(s); part; part = storyDue(s)) { heard.push(part.pip, part.cat); tellOnce(s, part.id); }
+    expect(heard).toEqual(['pip_map', 'pip_cat_map', 'pip_help', 'pip_cat_learn', 'pip_lost', 'pip_cat_lost']);
+    const old = defaultSave(); old.pip.met = true;        // met before the story was parted: no mark
+    expect(storyDue(old)).toBeNull();
+    old.pip.told = ['pip_cat_cap'];
+    expect(storyDue(old)).toBeNull();
+  });
+
+  it('through the save: a part told stays told, a damaged list reads as all told, a field of a later version is kept', () => {
+    const read = (pip: unknown) => { localStorage.setItem('amw-save', JSON.stringify({ ...defaultSave(), pip })); return loadSave(); };
+    const half = read({ met: true, pieces: [1], cap: 'purple', told: ['meet_1', 'meet_2'], later: 7 });
+    expect(storyDue(half)?.id).toBe('meet_3');
+    expect((half.pip as unknown as { later: number }).later).toBe(7);
+    expect(storyDue(read(JSON.parse(JSON.stringify(half.pip))))?.id).toBe('meet_3');
+    for (const told of [5, 'meet_1', { meet_1: true }, null]) expect(storyDue(read({ met: true, pieces: [], cap: 'purple', told })), JSON.stringify(told)).toBeNull();
+    localStorage.removeItem('amw-save');
+  });
+
   it('Pip speaks English, the cat translates after each of his lines; every line is a line of the game', () => {
     expect(MEETING.map((m) => ('pip' in m ? `P:${m.pip}` : `C:${m.cat}`))).toEqual([
-      'P:pip_arrive', 'C:pip_cat_who', 'C:pip_cat_hello', 'P:pip_lost', 'C:pip_cat_lost', 'P:pip_map', 'C:pip_cat_map', 'P:pip_help', 'C:pip_cat_learn']);
-    for (const m of MEETING) {
+      'P:pip_arrive', 'C:pip_cat_who', 'C:pip_cat_hello']);
+    for (const m of [...MEETING, ...STORY.flatMap((p) => [{ pip: p.pip }, { cat: p.cat }])]) {
       if ('pip' in m) expect(EN.get(m.pip)?.voice, m.pip).toBe('Zephyr');
       else expect(Object.keys(pipStrings.spoken), m.cat).toContain(m.cat);
     }

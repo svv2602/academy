@@ -268,6 +268,32 @@ describe('his command (en_go)', () => {
   });
 });
 
+describe('his story, a part before each request (I9)', () => {
+  const half = () => { const s = met(); s.pip.told = ['meet_1', 'pip_cat_cap']; return s; };
+  it('in place of «look, look!»: one line of his and its translation, then the task; the next request - the next part', async () => {
+    const save = half(), r = rig('fairy', save);
+    await tapped(r);
+    expect(r.log.slice(0, 4)).toEqual(['pip pip_map', 'cat pip_cat_map', 'persist', 'task en_tap']);
+    expect(r.log).not.toContain('pip pip_look');
+    const second = rig('forest', save);
+    await tapped(second);
+    expect(second.log.slice(0, 2)).toEqual(['pip pip_help', 'cat pip_cat_learn']);
+    const third = rig('fairy', save);              // the piece taken: one task again - the story goes on there too
+    await tapped(third);
+    expect(third.log.slice(0, 2)).toEqual(['pip pip_lost', 'cat pip_cat_lost']);
+    const fourth = rig('fairy', save);
+    await tapped(fourth);
+    expect(fourth.log[0]).toBe('pip pip_hi_world');
+    expect(save.pip.told).toEqual(['meet_1', 'pip_cat_cap', 'meet_2', 'meet_3', 'meet_4']);
+  });
+  it('met before the story was parted: his «look, look!» as ever', async () => {
+    const save = met(); save.pip.told = ['pip_cat_cap'];
+    const r = rig('fairy', save);
+    await tapped(r);
+    expect(r.log[0]).toBe('pip pip_look');
+  });
+});
+
 describe('the piece', () => {
   it('the first piece ever: the cat says another piece brings him nearer home; no "my mum"', async () => {
     const r = rig();

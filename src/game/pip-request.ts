@@ -26,7 +26,7 @@ import { pick } from '../core/util';
 import type { SpokenKey } from '../ui/strings';
 import { MAP_PLACES } from '../ui/wordbook';
 import { replayStep } from './planner';
-import { tellOnce } from './pip-told';
+import { storyDue, tellOnce } from './pip-told';
 import { levelFor, recordTask, type SkillId } from './skills';
 import { answerOf, type TaskResult } from './taskviews/panel';
 import type { TaskType } from './tasks/types';
@@ -164,6 +164,15 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
     env.persist();
     await env.cat('pip_cat_cap');
   };
+  /** The next part of his story, told in place of his greeting `hi`; none left - the greeting. */
+  const greet = async (hi: string) => {
+    const part = storyDue(save);
+    if (!part) { await env.pip(hi); return; }
+    await env.pip(part.pip);
+    await env.cat(part.cat);
+    tellOnce(save, part.id);
+    env.persist();
+  };
   let step: RequestStep | null = null;
   let going: EnGoShow | null = null;
   let settled: Promise<void> = Promise.resolve();
@@ -249,7 +258,7 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
       const run = steps.slice(i, j) as PipPanelStep[], last = j === steps.length, opening = first;
       let on = true;
       const started = await env.scene(opening ? 'pip request' : 'pip request end', async () => {
-        if (opening) { await capWord(); await env.pip('pip_look'); }
+        if (opening) { await capWord(); await greet('pip_look'); }
         for (const p of run) if (!(on = await panelStep(p))) return;
         if (last) await givePiece();
       });
@@ -265,7 +274,7 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
   async function again() {
     await env.scene('pip again', async () => {
       await capWord();
-      await env.pip('pip_hi_world');
+      await greet('pip_hi_world');
       // the subject by the shares over the last tasks, then the weakest skill within it (as a finished chain's replay),
       // not his own last one nor the skill of the task just before (LEARN-16)
       const s = replayStep(panelStepsOf(env.world), { skill: (x) => STEP_SKILL[x], subject: (x) => SUBJECT_OF[x] }, save, env.rng, 'pip');
