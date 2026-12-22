@@ -1,19 +1,22 @@
 /**
- * The queen and the suspiciously important stump in the world (the places and the days: ./crown.ts). Once the queen's
- * chain is done, a stump and three bushes stand by her on her hill. As she comes near the queen, the queen asks for a
- * game of hide-and-seek and complains of the bows (`queen_hide_ask`), then gives her the crown (`queen_crown_give`): it
- * is in her hands, before her. Two buttons, both seen at once: by the stump «👑 На пеньок» - the crown on the stump, and
- * the fox runs in from down the hill and greets the stump most properly (`fox_stump_bow`); by the deer «👑 Підстав роги»
+ * The queen and the suspiciously important stump in the world (the places and the days: ./crown.ts). A stump and three
+ * bushes stand by the queen on her hill as long as she is in the world. The game is her chain (the step `hide`, a task in the
+ * background as the star search, ./star-search.ts): in the talk she asks for hide-and-seek and complains of the bows
+ * (`queen_hide_ask`), and the controls are the child's again, the crown in her hands (`queen_crown_give` said as she goes).
+ * A chain done before the game was it (2026-12-22) and the game never played: the queen asks by herself as she comes near.
+ * Two buttons, both seen at once: by the stump «👑 На пеньок» - the crown on the stump, and the fox runs in from down the hill and greets the stump most properly (`fox_stump_bow`); by the deer «👑 Підстав роги»
  * - the crown on his antlers (`deer_crown`), he walks a ring round his meadow, the fox after him bowing (`fox_deer_bow`),
  * then «antlers are no shelf» (`deer_crown_off`) and the crown is on the stump all the same. Walked too far with it, the
  * crown goes back to the queen. Then, as she comes to the queen's place, the queen counts (`queen_count`) and hides
- * behind a bush; come near it - her own giggle gives her away (`queen_giggle`), «the best hide-and-seek in three hundred
- * years» (`queen_won`; the mark `crown: <way>:played`), and she is home again. Since then, on the first visit of a later
- * day, the crown lies on the stump and she is hidden behind another bush; the cat tells of it (`fairy_crown_stump`), the
- * giggle gives her away again. No timer, no score, no stars, nothing wrong.
+ * behind a bush: nothing shows which (no star over her, no sparkles, no puff). An empty bush only rustles; after LEAVES_S of
+ * looking on a calm screen hers drops leaves, after LEAD_S the sparkles lead to it. Come near it - her own giggle gives her
+ * away and she steps out beside the bush (`queen_giggle`), «the best hide-and-seek in three hundred years» (`queen_won`; the mark `crown: <way>:played`,
+ * written with the step of her chain and its shard at one stroke), and she is home again, her crown on. Left half-way - the world, the
+ * page - nothing is lost and nothing kept: she asks again. Since then, on the first visit of a later day, the crown lies on the stump and she is hidden behind another bush; the cat tells of it (`fairy_crown_stump`), the
+ * giggle gives her away again. No timer, no score, nothing wrong; the stars are the chain's own, once.
  *
  * Our own figures (src/core/style.ts colours baked into the vertices), no shadow, drawn only near: the stump with the
- * three bushes one mesh, the crown one mesh.
+ * three bushes one mesh, the crown one mesh, the leaves falling off her bush one more while they fall.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -24,13 +27,14 @@ import { carry } from '../../game/hero-acts';
 import { markOf, setMark } from '../../game/marks';
 import { dayKey } from '../../game/playtime';
 import type { Spot as ActionSpot } from '../../game/player';
+import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
-import type { Npc } from '../../game/world';
+import type { Npc, WorldTask } from '../../game/world';
 import { t, type SpokenKey } from '../../ui/strings';
 import { crownGeometry } from '../../game/regalia';
 import { dueHere, seenNothing } from '../../game/next-coming';
 import {
-  BUSHES, bushFor, CARRY_MAX, CROWN_MARK, COUNT_R, DEER_RING, FOUND_R, FOX_IN, HORNS_AT, HORNS_R, STUMP, STUMP_R, behind, dayAfter, hidesToday, readState, valueOf,
+  BUSHES, BUSH_R, bushFor, CARRY_MAX, clearOf, CROWN_MARK, COUNT_R, DEER_RING, emptyBush, FOX_IN, hintAt, HORNS_AT, HORNS_R, LEAVES_EVERY_S, STUMP, STUMP_R, behind, dayAfter, hidesToday, readState, stepOut, valueOf,
   type Spot, type State, type Way,
 } from './crown';
 
@@ -46,7 +50,9 @@ const ASK_R = 6, TELL_R = 12;
 export const ASK_AWAY = ASK_R + 2;
 /** m/s: the fox's run, the deer's walk; s of game time: the crown's flight to the stump. */
 const RUN = 5, WALK = 2, FLY_S = 1.6;
-const C = { bark: '#7a5236', ring: '#d9b27c', moss: '#6aa84f', bush: '#3f8f45', bush2: '#57a858', gold: '#ffd24a', gem: '#e0508a' };
+/** s of game time: the queen found steps out from behind her bush; her leaves fall (how many, m of a leaf). */
+const OUT_S = 0.7, FALL_S = 2.3, LEAVES = 14, LEAF = 0.3;
+const C = { bark: '#7a5236', ring: '#d9b27c', moss: '#6aa84f', bush: '#3f8f45', bush2: '#57a858', gold: '#ffd24a', gem: '#e0508a', leaf: '#7fd06a', fall: ['#ffd21f', '#ff9a2e', '#ffe873'] };
 
 function paint(geo: THREE.BufferGeometry, colour: string): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(colour), n = g.getAttribute('position').count, a = new Float32Array(n * 3);
@@ -75,10 +81,32 @@ function placeGeometry(groundY: (x: number, z: number) => number) {
   return merge(parts);
 }
 
+/** Leaves falling off a bush, yellow and orange - green ones on the green bush were not seen (the pictures of 2026-12-23). */
+function fallingLeaves() {
+  const leaf = new THREE.OctahedronGeometry(LEAF / 2).scale(1, 0.16, 0.6);
+  const mesh = new THREE.InstancedMesh(leaf, new THREE.MeshStandardMaterial({ roughness: 0.8 }), LEAVES);
+  const at = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < LEAVES; i++) mesh.setColorAt(i, c.set(C.fall[i % C.fall.length]));
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 3);
+  /** `k` 0…1 of the fall: from the sides of the bush down to the grass, swaying, gone at its end. */
+  const pose = (k: number) => {
+    for (let i = 0; i < LEAVES; i++) {
+      const a = i * 2.4, r = 1.15 + 0.35 * ((i * 0.37) % 1) + k * 0.5, late = 0.25 * ((i * 0.61) % 1), f = Math.min(1, Math.max(0, (k - late) / (0.75 - late)));
+      at.position.set(Math.sin(a) * r + Math.sin(k * 9 + i) * 0.14, 1.65 - 0.5 * ((i * 0.29) % 1) - f * 1.05, Math.cos(a) * r);
+      at.rotation.set(Math.sin(k * 11 + i) * 0.9, a + k * 5, Math.cos(k * 8 + i) * 0.7);
+      at.scale.setScalar(Math.min(1, k * 12, (1 - k) * 6));
+      at.updateMatrix(); mesh.setMatrixAt(i, at.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return { mesh, pose };
+}
+
 /**
  * The walkthrough's lever (?debug only): held, the scene neither speaks nor gives the crown nor offers its buttons nor
  * hides the queen (the stump and the bushes still show). Under ?debug it is held from the start, so the pieces whose save
- * has the queen's chain done talk to her at her home; the block «crown» lets it go. Never held in the game.
+ * has the queen's chain done talk to her at her home; the block «crown» lets it go. Her chain itself (started by a talk) is
+ * never held. Never held in the game.
  */
 export const crownHold = { held: typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'), pretend: false };
 
@@ -90,13 +118,29 @@ export interface CrownHost {
   readonly deer: Npc;
   /** The queen's chain is done. */
   readonly chainDone: () => boolean;
+  /** The queen is in the world now (WorldDef.inOrder): her stump and her bushes stand. */
+  readonly here: () => boolean;
   /** The deer is free (not in his star search). */
   readonly deerFree: () => boolean;
   /** Her own crown on her head (true) or away in the game - in the heroine's hands, on the antlers, on the stump. */
   readonly wearCrown?: (on: boolean) => void;
 }
 
-type Phase = 'idle' | 'ask' | 'carry' | 'fox' | 'deer' | 'fly' | 'ready' | 'hidden' | 'found' | 'done';
+type Phase = 'idle' | 'ask' | 'carry' | 'fox' | 'deer' | 'fly' | 'ready' | 'hidden' | 'found' | 'stay' | 'done';
+/** The phases with the crown out in the game: not on the queen's head (home again, she wears it - the lead's word of 2026-12-23). */
+const OUT: readonly Phase[] = ['carry', 'fox', 'deer', 'fly', 'ready', 'hidden', 'found', 'stay'];
+
+/** The queen's chain as a task of the world in the background (WorldTask), with what the world reads of it. */
+export interface QueenGame extends WorldTask {
+  start(n: Npc, done: () => void): void;
+  active(): boolean;
+  owner(): string | null;
+  reask(n: Npc): Promise<void>;
+  /** Where the sparkles lead while the game is her chain; null - nowhere (she is looked for). */
+  goal(): THREE.Vector3 | null;
+  /** The walkthrough's step on (?debug): what it did, '' - nothing now. */
+  cheat(): string;
+}
 
 export function createCrown(host: CrownHost, scope: WorldScope) {
   const { g, ws, queen, fox, deer } = host;
@@ -104,14 +148,16 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   const chainDone = () => crownHold.pretend || host.chainDone();
   const placeMesh = new THREE.Mesh(placeGeometry(g.groundY), material());
   const crown = new THREE.Mesh(crownGeometry(), material({ emissive: '#ffb300', emissiveIntensity: 0.25, roughness: 0.35, metalness: 0.3 }));
-  for (const m of [placeMesh, crown]) { m.castShadow = false; m.visible = false; g.scene.add(m); }
-  placeMesh.name = 'crown-place'; crown.name = 'crown';
+  const fall = fallingLeaves();
+  for (const m of [placeMesh, crown, fall.mesh]) { m.castShadow = false; m.visible = false; g.scene.add(m); }
+  placeMesh.name = 'crown-place'; crown.name = 'crown'; fall.mesh.name = 'crown-leaves';
   let blocked = false;
   let gone = false;
   scope.own(() => {
     gone = true;
     carry('crown', false);
-    for (const m of [placeMesh, crown]) { g.scene.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+    for (const m of [placeMesh, crown, fall.mesh]) { g.scene.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+    fall.mesh.dispose();
   });
 
   let st: State | null = readState(markOf(ws, CROWN_MARK));
@@ -119,6 +165,12 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   let armed = true;
   const seen = seenNothing();
   let phase: Phase = 'idle', askedThisVisit = false, toldThisVisit = false, held = false, way: Way | null = null, k = 0, bush = 0, first = !st;
+  /** Her chain is this very game: what moves it on (the conversation's `done`); null - no chain under way. */
+  let quest: (() => void) | null = null, giveDue = false;
+  /** s of the search on a calm screen, s to the next fall of leaves, the empty bush she stands by (-1 none), how many times one rustled. */
+  let searched = 0, leavesIn = 0, atEmpty = -1, rustled = 0, shed = 0;
+  /** s left of the leaves' fall (0 - none falls); the queen found on her way out from behind the bush, how far (0…1). */
+  let falling = 0, out: ((k: number) => Spot) | null = null, outK = 0;
   const said: string[] = [];
   const say = (key: SpokenKey, who: keyof typeof EMOJI | null = 'queen') => { said.push(key); return g.speech.line(key, 'story', 0, who ? EMOJI[who] : undefined); };
   /** Days the walkthrough's lever lives ahead of the clock (0 in the game): a game's bush and day are of that same day. */
@@ -140,7 +192,10 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   const hold = (focus: THREE.Vector3) => { held = true; g.busy = true; g.auto = null; g.cam.focus = focus; };
   const release = () => { if (held && !gone) { held = false; g.busy = false; g.cam.focus = null; } };
   const stumpTop = () => new THREE.Vector3(STUMP.x, g.groundY(STUMP.x, STUMP.z) + 0.57, STUMP.z);
-  const hide = (i: number) => { bush = i; puff(homeOf(queen)); const b = behind(i); place(queen, b.x, b.z); turn(queen, Math.atan2(b.x - BUSHES[i].x, b.z - BUSHES[i].z) + Math.PI); puff(b); phase = 'hidden'; };
+  const hide = (i: number) => { bush = i; puff(homeOf(queen)); const b = behind(i); place(queen, b.x, b.z); turn(queen, Math.atan2(b.x - BUSHES[i].x, b.z - BUSHES[i].z) + Math.PI); phase = 'hidden'; searched = 0; leavesIn = 0; atEmpty = -1; out = null; outK = 0; };
+  /** An empty bush she comes to: a green puff off it and a soft rustle - the falling leaves are the queen's bush's alone. */
+  const rustle = (i: number) => { const b = BUSHES[i]; g.sparks.burst(new THREE.Vector3(b.x, g.groundY(b.x, b.z) + 1.5, b.z), C.leaf, 12, 1.1); sfx('soft'); };
+  const dropLeaves = (i: number) => { const b = BUSHES[i]; fall.mesh.position.set(b.x, g.groundY(b.x, b.z), b.z); falling = FALL_S; };
   const home = () => { const h = homeOf(queen); puff(queen.pos); place(queen, h.x, h.z); turn(queen, queen.def.heading); puff(h); };
   /** The visit's step: a later day than the last game - the crown on the stump and the queen hidden at once. */
   const check = () => {
@@ -166,31 +221,64 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   const onAntlers = (out: THREE.Vector3) => (head ? head.getWorldPosition(out).setY(out.y + 0.12) : out.copy(deer.actor.root.position).setY(deer.actor.root.position.y + 2.1));
   let foxBowed = false, deerOff = false;
 
+  const goal = (): THREE.Vector3 | null => {
+    if (!quest) return null;
+    const hp = g.hero.root.position, h = homeOf(queen);
+    if (phase === 'carry') return stumpSpot.pos;
+    if (phase === 'ready') return new THREE.Vector3(h.x, g.groundY(h.x, h.z), h.z);
+    if (phase !== 'hidden') return null;
+    // gone off from the hill: back to the stump, which gives nothing away
+    if (Math.hypot(hp.x - STUMP.x, hp.z - STUMP.z) > SMALL_R) return stumpSpot.pos;
+    const b = BUSHES[bush];
+    return hintAt(searched) === 'lead' ? new THREE.Vector3(b.x, g.groundY(b.x, b.z), b.z) : null;
+  };
+  const task: QueenGame = {
+    skill: 'memory',      // a step in the background that hands no result records nothing (src/game/dialogue.ts)
+    start(_n, done) { quest = done; giveDue = true; askedThisVisit = true; way = null; giveSoon(); },
+    active: () => !!quest,
+    owner: () => (quest ? 'queen' : null),
+    reask: async () => { giveDue = false; await say('queen_crown_give'); },
+    goal,
+    cheat() {
+      if (!quest || g.busy) return '';
+      const put = (x: number, z: number) => g.hero.root.position.set(x, g.groundY(x, z), z);
+      if (phase === 'carry') { put(STUMP.x + 1, STUMP.z + 0.5); stumpSpot.run(); return 'crown on the stump'; }
+      if (phase === 'ready') { const h = homeOf(queen); put(h.x - 1, h.z + 4); return 'to the queen'; }
+      if (phase === 'hidden') { const b = BUSHES[bush]; put(b.x + (b.x < STUMP.x ? 2.4 : -2.4), b.z); return 'the queen found'; }
+      return '';
+    },
+  };
+
   return {
+    ...task,
     spots: [stumpSpot, hornsSpot],
     /** The scene moves `id` (its talk is off, the world does not turn it to her). */
-    moves: (id: string) => (id === 'queen' && (phase === 'hidden' || phase === 'found'))
+    moves: (id: string) => (id === 'queen' && (phase === 'hidden' || phase === 'found' || phase === 'stay'))
       || (id === 'fox' && (phase === 'fox' || phase === 'deer' || phase === 'fly')) || (id === 'deer' && (phase === 'deer' || phase === 'fly')),
-    update(dt: number, time: number) {
+    update(dt: number, time: number, canMove: boolean) {
       if (gone) return;
       carry('crown', phase === 'carry');   // the thing in her hands: she holds it out as she walks (the carrying clips)
       const done = chainDone(), hp = g.hero.root.position;
       const near = (a: Spot, r: number) => Math.hypot(hp.x - a.x, hp.z - a.z) < r;
-      const free = !crownHold.held && !g.busy && !speaking();
-      if (!blocked && done) { blocked = true; g.ground.block(STUMP.x, STUMP.z, 0.5); for (const b of BUSHES) g.ground.block(b.x, b.z, 0.9); }
-      placeMesh.visible = done && near(STUMP, SMALL_R);
+      const live = !!quest || !crownHold.held, free = live && !g.busy && !speaking();
+      const stands = host.here() || done;
+      if (!blocked && stands) { blocked = true; g.ground.block(STUMP.x, STUMP.z, 0.5); for (const b of BUSHES) g.ground.block(b.x, b.z, 0.9); }
+      placeMesh.visible = stands && near(STUMP, SMALL_R);
       // the chain ended by the queen: not at once, at her next coming (`armed`); a chain done before the visit asks as she comes
       if (dueHere(seen, done, near(homeOf(queen), ASK_AWAY))) armed = false;
       if (!armed && !near(homeOf(queen), ASK_AWAY)) armed = true;
       // the ask, once a visit, as she comes near the queen; the crown into her hands once both are said
-      if (free && done && armed && !st && phase === 'idle' && near(homeOf(queen), ASK_R)) {
+      if (free && done && !quest && armed && !st && phase === 'idle' && near(homeOf(queen), ASK_R)) {
         if (!askedThisVisit) {
           askedThisVisit = true; phase = 'ask';
           void say('queen_hide_ask').then(() => (gone ? undefined : say('queen_crown_give'))).then(() => { if (!gone && phase === 'ask') giveSoon(); });
         } else giveSoon();
       }
       if (phase === 'carry') {
-        if (!near(homeOf(queen), CARRY_MAX)) { phase = 'idle'; sfx('pop'); }
+        // her chain: the crown is hers already, her words of it said as she goes
+        if (giveDue && free) { giveDue = false; void say('queen_crown_give'); }
+        // too far: the crown is back with the queen; her chain is not lost - she asks again
+        if (!near(homeOf(queen), CARRY_MAX)) { phase = 'idle'; quest = null; sfx('pop'); }
         crown.position.set(hp.x + Math.sin(g.hero.heading) * 0.42, hp.y + 0.9, hp.z + Math.cos(g.hero.heading) * 0.42);
         crown.rotation.y = g.hero.heading;
       }
@@ -198,7 +286,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
       if (phase === 'fox') {
         const stand = { x: STUMP.x, z: STUMP.z + 1.4 };
         if (!foxBowed) {
-          if (goTo(fox, stand, RUN, dt)) {
+          if (goTo(fox, stand, RUN, dt) && !speaking()) {
             foxBowed = true; clip(fox, false); turn(fox, Math.PI);
             void say('fox_stump_bow', 'fox').then(() => { if (!gone) { k = 1; clip(fox, true); } });
           }
@@ -242,43 +330,63 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
       // the game: she comes to the queen's place - the count, and the queen behind the first bush
       if (phase === 'ready' && free && near(homeOf(queen), COUNT_R)) {
         phase = 'found'; // no second count while it is said
-        void say('queen_count').then(() => { if (!gone) hide(bushFor(st, today())); });
+        void say('queen_count').then(() => { if (!gone) hide(clearOf(bushFor(st, today()), hp)); });
       }
-      if (phase === 'hidden' && !crownHold.held) {
-        if (free && !toldThisVisit && !first && near(STUMP, TELL_R)) { toldThisVisit = true; void say('fairy_crown_stump', null); }
-        if (!g.busy && near(BUSHES[bush], FOUND_R + 0.9)) {
+      if (phase === 'hidden' && live) {
+        if (free && !quest && !toldThisVisit && !first && near(STUMP, TELL_R)) { toldThisVisit = true; void say('fairy_crown_stump', null); }
+        if (near(STUMP, SMALL_R) && calmScreen(g, canMove)) {
+          searched += dt;
+          // hers drops leaves once she has looked for a while (the game's time, only while the screen is hers)
+          if (hintAt(searched) !== 'none' && (leavesIn -= dt) <= 0) { leavesIn = LEAVES_EVERY_S; dropLeaves(bush); shed++; }
+          // an empty bush: it rustles once as she comes, and nothing more
+          const e = emptyBush(bush, hp);
+          if (e !== atEmpty) { atEmpty = e; if (e >= 0) { rustle(e); rustled++; } }
+        }
+        if (!g.busy && near(BUSHES[bush], BUSH_R)) {
           phase = 'found';
-          const b = behind(bush);
-          queen.actor.root.position.set(b.x, g.groundY(b.x, b.z), b.z);
-          turn(queen, Math.atan2(hp.x - b.x, hp.z - b.z));
+          // her chain: the screen is held from the giggle to the card of the shard - no errand and no card between
+          out = stepOut(bush, hp); outK = 0;
+          const b = behind(bush), o = out(1);
+          if (quest) hold(new THREE.Vector3(o.x, g.groundY(o.x, o.z) + 1.1, o.z));
           g.sparks.burst(new THREE.Vector3(b.x, g.groundY(b.x, b.z) + 1.6, b.z), '#ffd6f2', 20, 1.2);
-          void say('queen_giggle').then(() => (gone ? undefined : first ? say('queen_won') : undefined)).then(() => {
+          void say('queen_giggle').then(() => (gone ? undefined : first || quest ? say('queen_won') : undefined)).then(() => {
             if (gone) return;
             const v0 = valueOf(way ?? st?.way ?? 'stump'), d = today();
             if (!setMark(ws, CROWN_MARK, v0, d)) ws.marks = { ...ws.marks, [CROWN_MARK]: { v: v0, day: d } };
-            g.persist(); st = readState(markOf(ws, CROWN_MARK)); first = false;
-            home(); phase = 'done';
+            st = readState(markOf(ws, CROWN_MARK)); first = false;
+            // the mark, the step and the shard at one stroke: the step's stars and the scene of the shard begin in this very call
+            const finish = quest;
+            if (finish) { quest = null; phase = 'stay'; release(); finish(); g.persist(); return; }
+            g.persist(); home(); phase = 'done';
           });
         }
       }
-      // the crown: in her hands, on the antlers, flying, or on the stump since it was put there
-      crown.visible = phase === 'carry' || phase === 'deer' || phase === 'fly' || ((phase === 'fox' || phase === 'ready' || phase === 'hidden' || phase === 'found' || (phase === 'done' && !!st) || (phase === 'idle' && !!st)) && near(STUMP, SMALL_R));
+      // found: out from behind the bush, in plain sight, her face to the heroine
+      if (phase === 'found' && out && outK < 1) { outK = Math.min(1, outK + dt / OUT_S); const o = out(outK); place(queen, o.x, o.z); turn(queen, Math.atan2(hp.x - o.x, hp.z - o.z)); }
+      if (falling > 0) { falling = Math.max(0, falling - dt); fall.pose(1 - falling / FALL_S); }
+      fall.mesh.visible = falling > 0;
+      // the shard given where she was found; the scene over, she is home
+      if (phase === 'stay' && !g.busy) { home(); phase = 'done'; }
+      // the crown: in her hands, on the antlers, flying, or on the stump till the game is over - then the queen has it on again
+      crown.visible = phase === 'carry' || phase === 'deer' || phase === 'fly' || (OUT.includes(phase) && near(STUMP, SMALL_R));
       if (crown.visible && phase !== 'carry' && phase !== 'deer' && phase !== 'fly') { crown.position.copy(stumpTop()); crown.rotation.y = time * 0.2; }
       // one crown: on her head only while it is not out in the game (near the stump or far from it)
-      host.wearCrown?.(!(['carry', 'fox', 'deer', 'fly', 'ready', 'hidden', 'found'].includes(phase) || ((phase === 'done' || phase === 'idle') && !!st)));
+      host.wearCrown?.(!OUT.includes(phase));
     },
     /** For the walkthrough (?debug, `__game.crown`). */
     debug: {
-      state: () => ({ done: chainDone(), phase, way, mark: markOf(ws, CROWN_MARK)?.v ?? null, day: markOf(ws, CROWN_MARK)?.day ?? null, bush, armed, said: [...said], busy: g.busy, held: crownHold.held,
+      state: () => ({ done: chainDone(), phase, way, mark: markOf(ws, CROWN_MARK)?.v ?? null, day: markOf(ws, CROWN_MARK)?.day ?? null, bush, armed, said: [...said], busy: g.busy, held: crownHold.held, quest: !!quest, searched: +searched.toFixed(1), hint: hintAt(searched), rustled, shed, worn: !OUT.includes(phase), leaves: falling > 0 ? { x: fall.mesh.position.x, z: fall.mesh.position.z } : null, out: outK, goal: (() => { const p = goal(); return p && { x: p.x, z: p.z }; })(), star: queen.mark.visible,
         crown: crown.visible, place: placeMesh.visible, queen: { x: +queen.pos.x.toFixed(2), z: +queen.pos.z.toFixed(2) }, fox: { x: +fox.pos.x.toFixed(2), z: +fox.pos.z.toFixed(2) }, deer: { x: +deer.pos.x.toFixed(2), z: +deer.pos.z.toFixed(2) } }),
       /** A day later for the scene (it lives a day ahead of the clock), and the visit's step taken now (the queen hidden again). */
       nextDay: () => { ahead++; check(); },
+      /** `s` more seconds of the search at once: the walkthrough on a slow machine does not stand them out (the time itself: ./crown-play.test.ts). */
+      skip: (s: number) => { searched += s; },
       hold: () => { crownHold.held = true; },
       release: () => { crownHold.held = false; },
       /** The block «crown» plays it on a save where the queen's chain is not done: as if it were (false - as it is). */
       pretend: (on: boolean) => { crownHold.pretend = on; },
-      /** The game as never played: no mark, the queen home, the crown hers (the block «crown» plays the second way so). */
-      reset: () => { ahead = 0; const m = { ...ws.marks }; delete m[CROWN_MARK]; ws.marks = m; g.persist(); st = null; first = true; way = null; askedThisVisit = false; if (phase === 'hidden' || phase === 'found') home(); phase = 'idle'; },
+      /** The game as never played: no mark, the queen home, the crown hers (the block «crown» leaves it so). */
+      reset: () => { ahead = 0; const m = { ...ws.marks }; delete m[CROWN_MARK]; ws.marks = m; g.persist(); st = null; first = true; way = null; askedThisVisit = false; quest = null; giveDue = false; if (phase === 'hidden' || phase === 'found' || phase === 'stay') home(); phase = 'idle'; },
       labels: () => ({ stump: t('crown_stump'), horns: t('crown_horns') }),
       places: () => ({ stump: { ...STUMP }, bushes: BUSHES.map((b, i) => ({ ...b, behind: behind(i) })), horns: { ...HORNS_AT }, queen: homeOf(queen), deer: homeOf(deer) }),
     },

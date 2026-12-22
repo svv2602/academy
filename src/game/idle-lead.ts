@@ -37,8 +37,8 @@ export function idleStep(s: IdleState, dt: number, calm: boolean, moved: boolean
 
 /** What the nudge reads of the game to choose its word (`idleWord`). */
 export interface IdleSight {
-  /** The place's own word (WorldFrame.nudge: the hub, «Моя галявина»): null - it stays silent; undefined - it has none. */
-  own?: SpokenKey | null;
+  /** The place's own word (WorldFrame.nudge: the hub, «Моя галявина», a resident's game under way): null - it stays silent; undefined - it has none. */
+  own?: SpokenKey | 'sparkles' | null;
   /** The world has residents; one of them has a step left. */
   friends: boolean;
   friendLeft: boolean;
@@ -73,7 +73,7 @@ export function idleWord(s: IdleSight): SpokenKey | 'sparkles' | null {
  * by the lead after the final, `own` - the place's own word. The word is said at the next calm moment, and the sparkles show
  * the whole way for a while (the same as a tap on the cat).
  */
-export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: { x: number; z: number } | null, o?: { byLead?: boolean; own?: () => SpokenKey | null }) => void {
+export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: { x: number; z: number } | null, o?: { byLead?: boolean; own?: () => SpokenKey | 'sparkles' | null | undefined }) => void {
   const s = fresh();
   let x = NaN, z = NaN;
   return (dt, canMove, to, o = {}) => {

@@ -6,7 +6,8 @@
  * three hundred years». She takes off her crown and gives it to the Keeper. Where to put it? On a stump - and the fox
  * greets the stump most properly; or on the deer's antlers - the crown rides off round his meadow with the fox bowing
  * after it, and then it lies on the stump all the same. The queen hides behind one of three bushes by the stump and is
- * given away by her own giggle. Since then, on the first visit of each later day, the crown lies on the stump and she is
+ * given away by her own giggle. The game is her chain (the step `hide`, ./quests.ts; the customer's word of
+ * 2026-12-22, a game in place of a word problem). Since then, on the first visit of each later day, the crown lies on the stump and she is
  * hidden again near it - behind another bush each time. The world's mark `crown` (src/game/marks.ts): `<stump|horns>:played`.
  */
 export interface Spot { x: number; z: number }
@@ -34,6 +35,35 @@ export const TALK_R = 3.0;
 export const CARRY_MAX = 80;
 /** m: the deer's walk with the crown, a ring round his home. */
 export const DEER_RING = 4;
+
+/** m: near a bush - this near hers she is found, by itself, no button. */
+export const BUSH_R = FOUND_R + 0.9;
+/** s of the search on a calm screen by the stump: her bush drops leaves, then the sparkles lead to it; s between two falls of leaves. */
+export const LEAVES_S = 10, LEAD_S = 20, LEAVES_EVERY_S = 2.5;
+export type Hint = 'none' | 'leaves' | 'lead';
+/** What gives her away after `searched` s: nothing at first, then her bush drops leaves, then the sparkles lead there too. */
+export const hintAt = (searched: number): Hint => (searched >= LEAD_S ? 'lead' : searched >= LEAVES_S ? 'leaves' : 'none');
+/** The empty bush she has come to (`hid` - the one the queen is behind), -1 - none: it only rustles. */
+export const emptyBush = (hid: number, at: Spot): number => BUSHES.findIndex((b, i) => i !== hid && Math.hypot(b.x - at.x, b.z - at.z) < FOUND_R);
+/** The bush `i`, or the next one she does not stand by as the queen hides: a game found the moment it begins is no game. */
+export function clearOf(i: number, at: Spot): number {
+  for (let k = 0; k < BUSHES.length; k++) {
+    const j = (i + k) % BUSHES.length;
+    if (Math.hypot(BUSHES[j].x - at.x, BUSHES[j].z - at.z) > BUSH_R + 0.5) return j;
+  }
+  return i;
+}
+
+/** m from her bush, rad round it from the heroine: where the queen found steps out to, beside the bush and in plain sight. */
+export const OUT_R = 1.9, OUT_TURN = 1.1;
+/** The queen found behind the bush `i` by the heroine at `at`: the way out round it, 0 (where she hid) … 1 (beside it). */
+export function stepOut(i: number, at: Spot): (k: number) => Spot {
+  const b = BUSHES[i], h = behind(i), from = Math.atan2(h.x - b.x, h.z - b.z), r0 = Math.hypot(h.x - b.x, h.z - b.z);
+  const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const her = Math.atan2(at.x - b.x, at.z - b.z), side = turn(from - her) < 0 ? -1 : 1;   // the side she hides nearer to
+  const by = turn(her + side * OUT_TURN - from);
+  return (k) => { const a = from + by * k, r = r0 + (OUT_R - r0) * k; return { x: b.x + Math.sin(a) * r, z: b.z + Math.cos(a) * r }; };
+}
 
 export interface State { way: Way; day: string }
 /** The mark read: null - not played yet (or a value of another kind). */

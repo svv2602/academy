@@ -123,7 +123,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const { motes, updateClouds, starGeo } = L;
   // The heroine's wings and the quest characters, then the shrine, then the chest and the stars on the ground, then
   // the ambient butterflies: the order they always joined the scene (and the colliders) in.
-  const characters = createCharacters(g, L, () => starSearch.search.active, scope, IN_ORDER);
+  const characters = createCharacters(g, L, (id) => (id === 'deer' && starSearch.search.active) || (id === 'queen' && crown.active()), scope, IN_ORDER);
   // Pip on his feeder (Season 2, src/game/pip-world.ts): no resident, his model lazy - he stands there once it comes;
   // a tap on him is his request, his commands given at EN_GIVEN (src/game/pip-request.ts)
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN);
@@ -173,9 +173,9 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const caterpillar = createCaterpillar({ g, ws, unicorn: unicornNpc, chainDone: () => chainDone(ws, unicornNpc.def), again: (keys) => { (unicornNpc.def as CharacterDef).again = keys ?? undefined; } }, scope);
   // the round door in the castle's wall (./castle-door.ts): opened by a task once the queen's chain is done
   const castleDoor = createCastleDoor({ g, ws, chainDone: () => chainDone(ws, npc('queen').def) }, scope);
-  // the queen and the suspiciously important stump (./crown-play.ts): after her chain, her crown on a stump or the deer's
-  // antlers, hide-and-seek by the stump, again on each later day
-  const crown = createCrown({ g, ws, queen: npc('queen'), fox: npc('fox'), deer: npc('deer'), chainDone: () => chainDone(ws, npc('queen').def),
+  // the queen and the suspiciously important stump (./crown-play.ts): her chain itself (the step `hide`) - her crown on a stump
+  // or the deer's antlers, hide-and-seek by the stump, again on each later day
+  const crown = createCrown({ g, ws, queen: npc('queen'), fox: npc('fox'), deer: npc('deer'), chainDone: () => chainDone(ws, npc('queen').def), here: () => npc('queen').here,
     deerFree: () => !search.active, wearCrown: (on) => { characters.queenCrown.visible = on; } }, scope);
   // the star flower by the spawn meadow: a short flight along an arc through rings of stars (./star-flower-play.ts)
   const starFlower = createStarFlower({ g, ws }, scope);
@@ -287,7 +287,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     return { x: n.pos.x + Math.sin(h) * GLADES_AT, z: n.pos.z + Math.cos(h) * GLADES_AT, facing: h + Math.PI };
   }
   // Built from pairs: src/game/no-penalties.test.ts allows a "stars" key in an object only in the fresh save.
-  const tasks: Record<string, WorldTask> = Object.fromEntries([['butterflies', butterflies], ['stars', starSearch], ['sort', sortStep], ['order', orderStep], ['compare', compareStep], ['part', parts]]);
+  const tasks: Record<string, WorldTask> = Object.fromEntries([['butterflies', butterflies], ['stars', starSearch], ['sort', sortStep], ['order', orderStep], ['compare', compareStep], ['part', parts], ['hide', crown]]);
   // Every step the world names is a task of its conversation, and those it plays in the world are played in the
   // foreground - a step without its task would go to the panel, which has no such task (./quests.ts).
   const wrongTasks = [
@@ -394,6 +394,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // the world's scene waits at the broken Crystal (src/game/intro-wait.ts): the sparkles lead there first
     if (introWaits(ws)) return introSpot; // the story of the world waits by the broken crystal
     if (search.active) return starSearch.goal();
+    // the queen's game: to the stump with her crown, back to her place - and nowhere while she is looked for, until it is time to help
+    if (crown.active()) return crown.goal();
     const errand = errands.goal();
     if (errand) return errand;
     const shard = parts.goal();
@@ -456,7 +458,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       niche.update(dt);
       firefly.update(dt, canMove);
       caterpillar.update(dt, time);
-      crown.update(dt, time);
+      crown.update(dt, time, canMove);
       starFlower.update(dt);
       gates.update(dt);
       castleDoor.update(dt);
@@ -469,6 +471,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       if (canMove) jam.update();
     },
     goal,
+    // the queen's game on: never «go to the next friend» - the sparkles where they lead, silence while she is looked for
+    nudge: () => (crown.active() ? (crown.goal() ? 'sparkles' : null) : undefined),
     animate: (dt, time) => {
       chestStars.animate(dt);
       bed.update(dt);
@@ -534,6 +538,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       if (worldTaskDoor(g).solve()) return 'world task';
       if (bf.active && !bf.demo) { (el.answers.children[bf.n - 1] as HTMLElement).dispatchEvent(new PointerEvent('pointerdown')); return 'butterflies'; }
       if (search.active) { const it = search.items.find((s) => !s.found); if (it) hero.root.position.copy(it.mesh.position); return 'star'; }
+      { const c = crown.cheat(); if (c) return c; }
       // a shard waiting in the world: she is put onto its place (walking into it takes it)
       { const p = HIDDEN_PARTS.find((x) => parts.waiting(x.owner)); if (p) { hero.root.position.set(p.at.x, g.groundY(p.at.x, p.at.z), p.at.z); return 'part'; } }
       return '';

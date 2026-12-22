@@ -14,13 +14,13 @@ import { QUESTS, chainDone, type QuestDef } from './quests';
 import { shownCharacters } from '../../game/in-order';
 import { colliders, type Collider } from './terrain';
 
-/** A friend of the first world: its quest and the greeting it says the first time (`<id>_hi`, src/worlds/fairy/strings.ts). */
-export type Friend = QuestDef & { hi: `${QuestDef['id']}_hi`; asks: readonly (SpokenKey | null)[] };
+/** A friend of the first world: its quest and the greeting it says the first time (`<id>_hi`, src/worlds/fairy/strings.ts; the queen's - her ask for hide-and-seek). */
+export type Friend = QuestDef & { hi: SpokenKey; asks: readonly (SpokenKey | null)[] };
 /**
  * The world's characters (WorldDef.characters): the shared conversation reads them, the npcs below are made of them.
- * Each that still asks its own story (the fox, the mushroom king, the queen: A3c, 2026-12-15) asks it in its own words (`<id>_tale`, item 1 of 2026-12-11); the other steps - the cat's words.
+ * Each that still asks its own story (the fox, the mushroom king: A3c, 2026-12-15; the queen plays hide-and-seek since 2026-12-22) asks it in its own words (`<id>_tale`, item 1 of 2026-12-11); the other steps - the cat's words.
  */
-export const FRIENDS: readonly Friend[] = QUESTS.map((q) => ({ ...q, hi: `${q.id}_hi` as const,
+export const FRIENDS: readonly Friend[] = QUESTS.map((q) => ({ ...q, hi: q.hi ?? (`${q.id}_hi` as const),
   asks: q.steps.map(() => null) }));
 
 /**
@@ -47,10 +47,10 @@ export interface Characters {
 }
 
 /**
- * The heroine's wings and items, and the quest characters (ARCH-05). `searching` is read in every frame: while the stars are
- * searched for, the deer's mark is hidden.
+ * The heroine's wings and items, and the quest characters (ARCH-05). `playing` is read in every frame: while a friend's own
+ * game is on (the deer's star search, the queen's hide-and-seek), its mark is hidden - over the queen it would give her away.
  */
-export function createCharacters(g: Game, L: FairyLoads, searching: () => boolean, scope: WorldScope, inOrder = false): Characters {
+export function createCharacters(g: Game, L: FairyLoads, playing: (id: QuestDef['id']) => boolean, scope: WorldScope, inOrder = false): Characters {
   const { scene, hero, ws, groundY } = g;
   const { uniRig, foxRig, kingRig, deerRig, queenRig, starGeo } = L;
   // Fairy wings: two translucent petals behind the shoulders.
@@ -143,7 +143,7 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
           n.actor.play(n.idle, 0.4);
         }
         const open = !chainDone(ws, n.def);
-        n.mark.visible = open && !g.busy && !(searching() && n.def.id === 'deer');
+        n.mark.visible = open && !g.busy && !playing(n.def.id);
         n.mark.rotation.y = time * 2; n.mark.position.set(n.pos.x, n.pos.y + (n.def.id === 'unicorn' ? 3 : n.def.id === 'fox' ? 1.7 : 2.6) + Math.sin(time * 2.5) * 0.15, n.pos.z);
         n.actor.update(dt);
       }

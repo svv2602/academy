@@ -63,6 +63,8 @@ describe('the word of the nudge (idleWord): what the sparkles lead to', () => {
   it('the place knows better: the hub and the glade say their own word or stay silent', () => {
     expect(idleWord(sight({ own: 'go_next', arch: 'picture', byLead: true }))).toBe('go_next');
     expect(idleWord(sight({ own: null, friendLeft: true }))).toBeNull();
+    // a game of a resident under way (the first world's queen, her hide-and-seek): the trail alone, never «go to the next friend»
+    expect(idleWord(sight({ own: 'sparkles', friendLeft: true }))).toBe('sparkles');
   });
   it('every word is a line of the core, recorded', () => {
     for (const k of ['go_next', 'left_before_final', 'explore_picture', 'explore_woke']) {

@@ -3145,6 +3145,55 @@ async (ids) => {
         await gameFor(() => !window.__game.worldTask.state, null, 15).catch(() => errors.push(`world task: ${mode}: "${st.kind}" did not end once solved`));
         if (st.kind === 'stones') await bridgeSeen();
       };
+      // ---- the queen's chain is her hide-and-seek (the step `hide`; src/worlds/fairy/crown-play.ts) ----
+      // The talk is over, the crown in her hands: no star over the queen, the sparkles to the stump. «👑 На пеньок» - the fox
+      // greets the stump, the queen counts and hides: no sparkles and no star show where. An empty bush rustles and nothing is
+      // counted. The search made longer (`skip`): her bush drops leaves, then the sparkles lead to it. By her bush, with no
+      // button: found - the mark, the step and exactly 9 stars together; the card of the shard is the loop's.
+      const queenGame = async () => {
+        const fail = async (what) => { throw new Error(`the queen's hide-and-seek: ${what}: ${JSON.stringify(await g(() => ({ ...__game.crown.state(), guide: __game.guide?.state.show ?? null })))}`); };
+        const state = () => g(() => __game.crown.state());
+        const until = async (pred, arg, what, seconds) => { if (!(await gameUntil(pred, arg, seconds))) await fail(`${what} (in ${seconds} s of game time)`); };
+        const P = await g(() => ({ ...__game.crown.places(), label: __game.crown.labels().stump }));
+        const same = (a, b) => !!a && Math.hypot(a.x - b.x, a.z - b.z) < 0.1;
+        await until(() => !__game.busy && __game.crown.state().said.includes('queen_crown_give'), null, 'her words of the crown were not said', 20);
+        const s0 = await state();
+        if (s0.phase !== 'carry' || !s0.crown || s0.star || !same(s0.goal, P.stump)) await fail('the crown is not in her hands, or the star over the queen shows, or the sparkles do not lead to the stump');
+        if (!mute && !(await g(() => (window.__starts.queen_hide_ask ?? 0) > 0 && !(window.__starts.queen_hi > 0)))) await fail('the talk is not her one ask');
+        await g(([x, z]) => __game.teleport(x, z), [P.stump.x + 1, P.stump.z + 0.5]);
+        await until((w) => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && b.textContent.includes(w); }, P.label, 'no button by the stump', 10);
+        await shot('queen-carry');
+        await act();
+        await until(() => __game.crown.state().said.includes('fox_stump_bow'), null, 'the fox did not greet the stump', 30);
+        await shot('queen-stump');
+        await until(() => __game.crown.state().phase === 'hidden' && !__game.busy && !__game.speaking, null, 'the queen did not count and hide', 60);
+        const s1 = await state();
+        if (s1.goal || s1.star || s1.hint === 'lead') await fail('she is given away as soon as she hides');
+        const stars = await g(() => __game.save.stars), e = P.bushes[(s1.bush + 1) % 3], b = P.bushes[s1.bush];
+        const beside = (p, d) => [p.x + (p.x < P.stump.x ? d : -d), p.z];
+        await g(([x, z]) => __game.teleport(x, z), beside(e, 1.7));
+        await until((n) => __game.crown.state().rustled > n, s1.rustled, 'an empty bush did not rustle', 10);
+        const s2 = await state();
+        if (s2.phase !== 'hidden' || (await g(() => __game.save.stars)) !== stars) await fail('an empty bush counted for something');
+        // from the stump the two hints: the leaves with the sparkles still silent, then the sparkles
+        await g(([x, z]) => __game.teleport(x, z), [P.stump.x + 1, P.stump.z + 0.5]);
+        await g(([s, t]) => { __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)); }, [P.stump, b]);
+        await g(() => { const s = __game.crown.state().searched; if (s < 10) __game.crown.skip(10 - s); });
+        await until((n) => __game.crown.state().shed > n, s2.shed, 'her bush dropped no leaves', 10);
+        await gameUntil(() => !!__game.crown.state().leaves, null, 5); await gameSeconds(0.6);   // half-way down
+        await shot('queen-leaves');
+        await g(() => { const s = __game.crown.state().searched; if (s < 20) __game.crown.skip(20 - s); });
+        await until(() => !!__game.crown.state().goal, null, 'the sparkles did not come to help', 10);
+        if (!same((await state()).goal, b)) await fail('the sparkles lead to another bush');
+        await g(([x, z]) => __game.teleport(x, z), beside(b, 2.4));
+        await until(() => __game.crown.state().phase === 'found', null, 'she is not found by her bush', 10);
+        await gameUntil(() => __game.crown.state().out === 1 || __game.crown.state().phase !== 'found', null, 5);   // out from behind the bush
+        await shot('queen-found');
+        await until(() => __game.save.worlds.fairy.quests.queen === 1, null, 'the chain did not end', 40);
+        const end = await g(() => ({ stars: __game.save.stars, mark: __game.save.worlds.fairy.marks?.crown?.v ?? null, busy: __game.busy }));
+        if (end.stars - stars !== 9 || end.mark !== 'stump:played' || !end.busy) await fail(`found: ${end.stars - stars} stars, not 9; the mark ${end.mark}; the scene of the shard ${end.busy ? 'on' : 'not begun'}`);
+        console.log(`the queen's hide-and-seek: the crown on the stump, an empty bush rustled, the leaves, the sparkles to bush ${s1.bush}, found - ${end.stars - stars} stars, ${end.mark}, the shard's scene at once`);
+      };
       let crystalsWrong = false;
       // in the order of the group's friends (tools/e2e-saves.mjs): world2 plays the queen before the mushroom king, so that
       // its game stays one not in order (the deer begun) to the end - done, the king would leave the deer next in turn
@@ -3451,6 +3500,7 @@ async (ids) => {
             if (!fifthHeard && found === 4) { await fifthStar(); continue; }
             await g(() => __game.cheat()); await framesDrawn(1); continue;
           }
+          if (await g(() => !__game.busy && __game.crown.state().quest)) { await queenGame(); continue; }
           // ---- a part hidden in the world (WORLD-08, R09/R10): after the fox's and the king's three tasks the character has
           // said where its shard lies and it waits there. The fox's is found on the first visit of the glade, walking in
           // through the waterfall: the secret and the shard both give their stars, the cat's line of the secret is heard and
@@ -3496,6 +3546,8 @@ async (ids) => {
             await g(([x, z]) => __game.teleport(x + 1.4, z + 1.4), [q.x, q.z]);
             await framesDrawn(2);
             if (touch) await press('#btnAct'); else await page.keyboard.press('KeyE');
+            // the queen's talk is her one ask (the step `hide`): pictured while it is said, before the crown is in her hands
+            if (q.id === 'queen' && await gameUntil(() => __game.busy && __game.line === 'queen_hide_ask', null, 10)) { await gameSeconds(1.5); await shot('queen-talk'); }
           } else if (left.length && await g(() => !__game.busy && document.querySelector('#task').classList.contains('hidden') && !__game.worldTask?.state)) {
             // the chain done, the controls free: its next game again (one closed at its first meeting - the same again)
             if (closed.size === closedAt) left.shift();
@@ -6762,12 +6814,12 @@ async (ids) => {
         console.log(`the fifth butterfly: told of by the fifth flower; on the leaf, back to its flower when walked away, on the leaf again; put on the branch by the pond - pond:leaf; a day later the chrysalis, his word of it; a day after that flown to his nose with the controls held and given back - pond:flown; said: ${end.said.join(', ')}`);
       }
       // ---- the queen and the suspiciously important stump (a story of a deed; src/worlds/fairy/crown.ts, crown-play.ts) ----
-      // The save of the piece has the queen's chain not done: the block pretends it is (`pretend`), and lets the held scene
-      // go. By the queen: her ask and her crown in the Keeper's hands; «👑 На пеньок» - the fox runs in and greets the stump
-      // (the controls held, given back); at the queen's place her count, she hides behind the first bush; near it her giggle,
-      // «the best hide-and-seek in three hundred years», the mark stump:played. A later day: hidden behind another bush, the
-      // cat's word of the crown on the stump, found by the giggle. The game reset: the crown to the deer, «👑 Підстав роги» -
-      // his ring with the fox bowing after him, «antlers are no shelf», the crown flies to the stump; found again - deer:played.
+      // Her chain by the stump is played in the piece world2 (`queenGame`). Here a chain done before the game was it: the save of
+      // the piece has it not done, the block pretends it is (`pretend`) and lets the held scene go. By the queen: her ask and her
+      // crown in the Keeper's hands; «👑 Підстав роги» - his ring with the fox bowing after him, «antlers are no shelf», the crown
+      // flies to the stump; at the queen's place her count, she hides behind the first bush; near it her giggle, «the best
+      // hide-and-seek in three hundred years», the mark horns:played. A later day: hidden behind another bush, the cat's word of
+      // the crown on the stump, found by the giggle. Neither pays a star.
       // Everything put back after it (no mark, held, as it was). No reload (a block before the end checks of the world).
       if (has('crown')) {
         const fail = (what) => { throw new Error(`the queen's crown: ${what}`); };
@@ -6808,15 +6860,11 @@ async (ids) => {
         await through(() => __game.crown.state().phase === 'carry', null, 'the queen did not give her crown', 40);
         const s0 = await state();
         if (!s0.said.includes('queen_hide_ask') || !s0.said.includes('queen_crown_give') || !s0.crown) fail(`the ask: ${JSON.stringify(s0)}`);
-        // the stump: the fox runs in and greets it
-        const byStump = { x: P.stump.x + 1, z: P.stump.z + 0.5 };
-        await press(byStump, L.stump, 'the stump');
-        await through(() => __game.crown.state().said.includes('fox_stump_bow'), null, 'the fox did not greet the stump', 30);
-        // she stands aside, the camera past her at the stump: the fox, the crown on it
-        await g(([x, z]) => __game.teleport(x, z), [P.stump.x + 3.2, P.stump.z + 2.2]);
-        await look({ x: P.stump.x + 3.2, z: P.stump.z + 2.2 }, P.stump);
-        await shot('crown-stump');
-        await through(() => __game.crown.state().phase === 'ready' && !__game.busy, null, 'after the fox the controls are not given back', 40);
+        // the other way than world2's: the deer's antlers
+        await press(P.horns, L.horns, 'the deer');
+        await through(() => __game.crown.state().said.includes('fox_deer_bow'), null, 'the fox did not bow after the deer', 30);
+        await shot('crown-deer');
+        await through(() => __game.crown.state().phase === 'ready' && !__game.busy, null, 'the crown did not come to the stump from the antlers', 60);
         // at the queen's place: her count, she hides behind the first bush; near it her giggle
         await g(([x, z]) => __game.teleport(x, z), [meetQueen.x, meetQueen.z]);
         await through(() => __game.crown.state().phase === 'hidden', null, 'the queen did not hide', 20);
@@ -6828,8 +6876,14 @@ async (ids) => {
         await g(([x, z]) => __game.teleport(x, z), [near.x + (near.x < P.stump.x ? 2.4 : -2.4), near.z]);
         await through(() => __game.crown.state().phase === 'done', null, 'her giggle did not give her away', 30);
         const s1 = await state();
-        if (s1.mark !== 'stump:played' || (await g(() => __game.save.worlds.fairy.marks?.crown?.v)) !== 'stump:played') fail(`the mark after the game: ${JSON.stringify(s1)}`);
+        if (s1.mark !== 'horns:played' || (await g(() => __game.save.worlds.fairy.marks?.crown?.v)) !== 'horns:played') fail(`the mark after the game: ${JSON.stringify(s1)}`);
         if (Math.hypot(s1.queen.x - P.queen.x, s1.queen.z - P.queen.z) > 0.2) fail(`the queen is not home after the game: ${JSON.stringify(s1)}`);
+        // home, her crown on again, the stump empty
+        await gameUntil(() => !__game.speaking, null, 20);
+        await g(([x, z]) => __game.teleport(x, z), [P.queen.x + 1.4, P.queen.z + 3]);
+        await look({ x: P.queen.x + 1.4, z: P.queen.z + 3 }, P.queen);
+        { const s = await state(); if (s.crown || !s.worn) fail(`the queen is home and her crown is not on her head: ${JSON.stringify(s)}`); }
+        await shot('crown-home');
         // a later day: hidden again behind another bush, the cat's word, found
         await gameUntil(() => !__game.speaking, null, 20);
         await g(() => __game.crown.nextDay());
@@ -6837,33 +6891,19 @@ async (ids) => {
         if (s2.phase !== 'hidden' || s2.bush === hid.bush) fail(`a day later she is not hidden behind another bush: ${JSON.stringify(s2)}`);
         await g(([x, z]) => __game.teleport(x, z), [P.stump.x + 3, P.stump.z + 3]);
         await through(() => __game.crown.state().said.includes('fairy_crown_stump'), null, 'the cat did not tell of the crown on the stump', 20);
+        { const s = await state(); if (!s.crown || s.worn) fail(`a later day: the crown is not on the stump: ${JSON.stringify(s)}`); }
         await gameUntil(() => !__game.speaking, null, 20);
         const b2 = P.bushes[s2.bush];
         await g(([x, z]) => __game.teleport(x, z), [b2.x + (b2.x < P.stump.x ? 2.4 : -2.4), b2.z]);
         await through(() => __game.crown.state().phase === 'done', null, 'a day later her giggle did not give her away', 30);
-        await gameUntil(() => !__game.speaking, null, 20);
-        // the game as never played, the other way: the deer's antlers
-        await g(() => __game.crown.reset());
-        await g(([x, z]) => __game.teleport(x, z), [meetQueen.x, meetQueen.z]);
-        await through(() => __game.crown.state().phase === 'carry', null, 'the queen did not give her crown the second time', 20);
-        await press(P.horns, L.horns, 'the deer');
-        await through(() => __game.crown.state().said.includes('fox_deer_bow'), null, 'the fox did not bow after the deer', 30);
-        await shot('crown-deer');
-        await through(() => __game.crown.state().phase === 'ready' && !__game.busy, null, 'the crown did not come to the stump from the antlers', 60);
-        await g(([x, z]) => __game.teleport(x, z), [meetQueen.x, meetQueen.z]);
-        await through(() => __game.crown.state().phase === 'hidden', null, 'the queen did not hide the second time', 20);
-        await gameUntil(() => !__game.speaking, null, 20);
-        const b3 = P.bushes[(await state()).bush];
-        await g(([x, z]) => __game.teleport(x, z), [b3.x + (b3.x < P.stump.x ? 2.4 : -2.4), b3.z]);
-        await through(() => __game.crown.state().phase === 'done', null, 'the second time her giggle did not give her away', 30);
         const end = await state();
-        if (end.mark !== 'horns:played') fail(`the mark after the deer's way: ${JSON.stringify(end)}`);
-        const lines = ['queen_hide_ask', 'queen_crown_give', 'fox_stump_bow', 'queen_count', 'queen_giggle', 'queen_won', 'fairy_crown_stump', 'deer_crown', 'fox_deer_bow', 'deer_crown_off'].filter((k) => !end.said.includes(k));
+        if (end.mark !== 'horns:played') fail(`the mark after the later day: ${JSON.stringify(end)}`);
+        const lines = ['queen_hide_ask', 'queen_crown_give', 'queen_count', 'queen_giggle', 'queen_won', 'fairy_crown_stump', 'deer_crown', 'fox_deer_bow', 'deer_crown_off'].filter((k) => !end.said.includes(k));
         if (lines.length) fail(`their words not said: ${lines.join(', ')}`);
         await gameUntil(() => !__game.speaking, null, 20);
         // put back: no mark, held, as it was
         await g(() => { __game.crown.reset(); __game.crown.hold(); __game.crown.pretend(false); });
-        console.log(`the queen's crown: her ask and her crown; on the stump - the fox greeted it; her count, hidden, given away by her giggle - stump:played; a later day behind another bush, the cat's word, found; the other way - the deer's ring with the fox bowing, the crown to the stump, found - horns:played; said: ${end.said.join(', ')}`);
+        console.log(`the queen's crown: her ask and her crown; the deer's ring with the fox bowing, the crown to the stump; her count, hidden, given away by her giggle - horns:played; a later day behind another bush, the cat's word, found; said: ${end.said.join(', ')}`);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn

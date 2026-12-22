@@ -8,7 +8,8 @@
  *
  * Since A3c (the customer's word of 2026-12-15, fewer tasks) a resident with a deed of its own in the world has no story:
  * the chain of item 1 is what `CharacterDef.was` keeps, the chain in play is it without the story. Only a resident without
- * a deed keeps it (and, in the reserve, the one the lead chose). The second move of a save (`moveDropped`) is tried here for
+ * a deed keeps it (and, in the reserve, the one the lead chose) - but the first world's queen, whose story gave its place to
+ * a deed (the customer's word of 2026-12-22): as many steps as before, the story's stars the deed's. The second move of a save (`moveDropped`) is tried here for
  * every resident at every count of steps of the chain of item 1 and of the first one.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -27,6 +28,8 @@ import { FRIENDS as SKY, OLD_STEPS as SKY_OLD } from './sky/index';
 // a world's module draws the glow of the sparks on a canvas as it loads (src/game/fx.ts): not needed for its chains
 vi.mock('../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
+/** A story whose place a deed took: the chain had no deed beside it. */
+const swapped = (f: Pick<CharacterDef, 'was'>) => !!f.was && !hasDeed({ steps: f.was });
 const isPanel = (s: string) => s in SKILL || isSkillStep(s);
 const WORLDS: [string, readonly CharacterDef[], Readonly<Record<string, OldChain>>][] = [
   ['fairy', FAIRY as unknown as readonly CharacterDef[], FAIRY_OLD], ['forest', FOREST, FOREST_OLD], ['sea', SEA, SEA_OLD],
@@ -62,10 +65,17 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
     for (const f of friends) {
       const full = f.was ?? f.steps;
       if (f.was) {
-        expect(f.was.includes(TALE_STEP) && hasDeed({ steps: f.was }), f.id).toBe(true);
-        expect(f.steps, f.id).toEqual(f.was.filter((s) => s !== TALE_STEP));
+        expect(f.was.includes(TALE_STEP), f.id).toBe(true);
         expect(f.steps, f.id).not.toContain(TALE_STEP);
-        expect(f.taleStars, f.id).toBe(3 * taleQuestions(f));
+        if (swapped(f)) {
+          expect(f.steps, f.id).toHaveLength(f.was.length);
+          expect(hasDeed(f), f.id).toBe(true);
+          expect(f.taleStars, f.id).toBe(3 * taleQuestions(f) - 3);      // the deed's own three are the rest
+        } else {
+          expect(hasDeed({ steps: f.was }), f.id).toBe(true);
+          expect(f.steps, f.id).toEqual(f.was.filter((s) => s !== TALE_STEP));
+          expect(f.taleStars, f.id).toBe(3 * taleQuestions(f));
+        }
       } else {
         expect(f.steps.includes(TALE_STEP) && f.taleStars === undefined, f.id).toBe(true);
       }
@@ -76,6 +86,10 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
       // its words before each step: one for each step left
       if (f.asks) expect(f.asks.length, f.id).toBe(f.steps.length);
     }
+  });
+
+  it('of the residents only the queen of the first world has a deed in the place of her story', () => {
+    expect(friends.filter(swapped).map((f) => f.id)).toEqual(_w === 'fairy' ? ['queen'] : []);
   });
 
   it('A3c: a save of every count of the steps of the chain of item 1 - and of the first chain - comes out right: nothing lost, no part twice', () => {
@@ -91,7 +105,7 @@ describe.each(WORLDS)('the chains of %s (item 1 of 2026-12-11)', (_w, friends, o
         if (!f.was) { expect(now, `${f.id} ${done}`).toBe(done); expect(owed).toBe(false); continue; }
         const at = was.indexOf(TALE_STEP);
         // every step of the new chain that was done stays done, the story's place only drops out
-        expect(now, `${f.id} ${done}`).toBe(done === 0 ? 0 : done > at ? done - 1 : done);
+        expect(now, `${f.id} ${done}`).toBe(done === 0 ? 0 : done >= was.length ? f.steps.length : done > at ? done - 1 : done);
         // finished stays finished; one the move finishes owes its part (once), one finished before owes none
         if (done >= was.length) { expect(now).toBe(f.steps.length); expect(owed, `${f.id} ${done}`).toBe(false); }
         else if (now >= f.steps.length) expect(owed, `${f.id} ${done}`).toBe(true);

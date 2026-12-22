@@ -25,7 +25,7 @@ describe('the chains of the fairy kingdom', () => {
     const { OLD_STEPS } = await import('./quests');
     const { newChain } = await import('../../game/chains');
     expect(Object.fromEntries(QUESTS.map((q) => [q.id, q.steps]))).toEqual({
-      unicorn: ['butterflies'], fox: ['tale', 'part'], mushking: ['tale', 'part'], deer: ['stars'], queen: ['tale'] });
+      unicorn: ['butterflies'], fox: ['tale', 'part'], mushking: ['tale', 'part'], deer: ['stars'], queen: ['hide'] });
     for (const q of QUESTS) {
       const old = OLD_STEPS[q.id];
       expect(newChain(old.steps, old.asked).map((x) => x.step), q.id).toEqual(q.was ?? q.steps);

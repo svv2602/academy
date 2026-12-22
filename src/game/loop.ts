@@ -45,8 +45,8 @@ export interface WorldFrame {
   /** The world's own things (its characters, what lies about to collect, its finale), in the world's order. */
   update(dt: number, time: number, canMove: boolean): void;
   goal(): THREE.Vector3 | null;
-  /** The word of the nudge after a stand-still (./idle-lead.ts) where the place knows better than the world's residents: null - silence. */
-  nudge?(): SpokenKey | null;
+  /** The word of the nudge after a stand-still (./idle-lead.ts) where the place knows better than the world's residents: 'sparkles' - the trail alone, null - silence, undefined - it does not. */
+  nudge?(): SpokenKey | 'sparkles' | null | undefined;
   animate(dt: number, time: number): void;
   focusDist(): number;
   beforeRender(hp: THREE.Vector3): void;

@@ -2,18 +2,19 @@ import type { TaskType } from '../../game/tasks/types';
 import type { SkillStep } from '../../game/tasks/index';
 import type { OldChain } from '../../game/chains';
 import { lighten } from '../../game/own-tale';
+import type { SpokenKey } from '../../ui/strings';
 
 /**
  * A quest step is a panel mini-game, a skill whose mini-game follows its level (`compose`: the missing addend or the
  * number house, src/game/tasks/index.ts) or one of the two tasks played out in the 3D world.
  */
-export type Step = TaskType | SkillStep | 'butterflies' | 'stars' | 'part' | 'tale';
+export type Step = TaskType | SkillStep | 'butterflies' | 'stars' | 'part' | 'hide' | 'tale';
 /**
- * The steps the world gives its conversation a task for (src/worlds/fairy/index.ts, `tasks`): the three in the background
- * (the butterflies, the star search, a part hidden in the world) and the three played in the world. Every other step of
+ * The steps the world gives its conversation a task for (src/worlds/fairy/index.ts, `tasks`): the four in the background
+ * (the butterflies, the star search, a part hidden in the world, the queen's hide-and-seek) and the three played in the world. Every other step of
  * a chain must be a panel task - a step that is neither has nothing to play it (src/game/dialogue.ts).
  */
-export const TASK_STEPS = ['butterflies', 'stars', 'sort', 'order', 'compare', 'part'] as const;
+export const TASK_STEPS = ['butterflies', 'stars', 'sort', 'order', 'compare', 'part', 'hide'] as const;
 /** The steps played in the world in its frame (PLAY-01; WorldDef.worldTasks): each has a task with `run`. */
 export const WORLD_TASKS = ['sort', 'order', 'compare'] as const;
 export interface QuestDef {
@@ -26,6 +27,8 @@ export interface QuestDef {
    * it (`part`, ./parts.ts).
    */
   steps: readonly Step[];
+  /** Its first words when they are not its greeting `<id>_hi`: the queen's ask for her game. */
+  hi?: SpokenKey;
   /** Its games again (CharacterDef.plays): the questions its chain asked before. */
   plays: readonly Step[];
   /** The chain before its story left it, and the stars the story paid (CharacterDef.was, A3c; ../../game/own-tale.ts `lighten`). */
@@ -43,7 +46,10 @@ export const QUESTS: QuestDef[] = lighten([
   { id: 'fox', emoji: '🦊', x: -13.5, z: 9.5, heading: 1.2, steps: ['tale', 'part'], plays: ['pattern', 'odd', 'pairs'], shard: '#ff9a5c' },
   { id: 'mushking', emoji: '🍄', x: -17.5, z: -22, heading: 0.9, steps: ['tale', 'part'], plays: ['count', 'sub', 'order'], shard: '#7be08a' },
   { id: 'deer', emoji: '🦌', x: 29, z: 7, heading: -1.9, steps: ['stars', 'tale'], plays: ['sort', 'compose'], shard: '#6fc8ff' },
-  { id: 'queen', emoji: '👑', x: -7.2, z: -46.5, heading: 0.1, steps: ['tale'], plays: ['simon', 'compare', 'sub'], shard: '#c79bff' },
+  { id: 'queen', emoji: '👑', x: -7.2, z: -46.5, heading: 0.1, steps: ['hide'], plays: ['simon', 'compare', 'sub'], shard: '#c79bff',
+    // her hide-and-seek in place of her story (the customer's word of 2026-12-22: «Королева без примера»): by hand, for `lighten`
+    // takes a story out from beside a deed, and here the deed takes its place - 3 stars of the step and these 6 are the 9 it paid
+    hi: 'queen_hide_ask', was: ['tale'], taleStars: 6 },
 ]);
 /**
  * The chains before item 1 (src/game/chains.ts): a save begun under them is moved once as she enters the world. `asked`
