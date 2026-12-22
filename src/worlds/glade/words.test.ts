@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../../game/context';
 import { dayKey } from '../../game/playtime';
-import { firstMorning, gladeWords } from './words';
+import { MORNING_S, firstMorning, gladeWords } from './words';
 
 /** The words over a queue of the game's speech that only records what was asked of it. */
-function setup(save?: unknown) {
+function setup(save?: unknown, flags: Record<string, unknown> = {}) {
   const asked: { key: string; then: (said: boolean) => void; still?: unknown }[] = [];
   let inside = false;
   const g = {
-    ws: { flags: {} as Record<string, unknown> }, persist: () => {}, save,
+    ws: { flags }, persist: () => {}, save,
     speech: { later: (key: string, _hold: number, o: { then: (said: boolean) => void; still?: unknown }) => { asked.push({ key, then: o.then, still: o.still }); } },
   } as unknown as Game;
   return { words: gladeWords(g, () => inside), asked, flags: g.ws.flags, enter: () => { inside = true; }, leave: () => { inside = false; } };
@@ -59,5 +59,35 @@ describe('the first morning of the game (the audit of 2026-12-15)', () => {
     expect(firstMorning({ home: { day } } as never)).toBe(false);
     expect(firstMorning({ home: { day: '2000-01-01', first: true } } as never)).toBe(false);
     expect(firstMorning({} as never)).toBe(false);
+  });
+});
+
+describe('the morning on the glade (the audit of 2026-12-22)', () => {
+  it('says two words of its own in the first seconds; the rest wait for the next visit', () => {
+    const t = setup();
+    for (const key of ['glade_domino_intro', 'glade_pet', 'glade_house_found', 'glade_guest_mouse'] as const) t.words.say(key);
+    expect(t.asked.map((a) => a.key)).toEqual(['glade_domino_intro', 'glade_pet']);
+    // held, not lost: nothing marks them said, and a guest's word, which nothing asks again, is kept in the save
+    expect(t.words.said('glade_house_found')).toBe(true);
+    expect(t.flags).toEqual({ held_glade_guest_mouse: true });
+    t.words.update(MORNING_S);
+    t.words.say('glade_house_found');
+    expect(t.asked).toHaveLength(2);
+  });
+  it('answers what she does at any time, and says what was held over on the next visit', () => {
+    const t = setup();
+    t.words.say('glade_domino_intro'); t.words.say('glade_pet'); t.words.say('glade_first_piece');
+    expect(t.asked.map((a) => a.key)).toEqual(['glade_domino_intro', 'glade_pet', 'glade_first_piece']);
+    const next = setup(undefined, { held_glade_guest_mouse: true });
+    expect(next.asked.map((a) => a.key)).toEqual(['glade_guest_mouse']);
+    next.asked[0].then(true);
+    expect(next.flags).toEqual({ said_glade_guest_mouse: true });
+  });
+  it('is over after its seconds: a word then is said', () => {
+    const t = setup();
+    t.words.say('glade_domino_intro'); t.words.say('glade_pet');
+    t.words.update(MORNING_S);
+    t.words.say('glade_sprout');
+    expect(t.asked.at(-1)!.key).toBe('glade_sprout');
   });
 });

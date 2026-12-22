@@ -176,10 +176,12 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const gws = g.ws as unknown as Record<string, unknown>;
   if (!gws.north || typeof gws.north !== 'object' || Array.isArray(gws.north)) gws.north = {};
   const northWs = gws.north as Record<string, unknown>;
+  const ripeNow = () => [gws, northWs].some((f) => Object.values((f.beds ?? {}) as Record<string, BedState>).some((b) => b.steps >= 2));
   // the bed of «своё» by the first world's wicket moves onto the plot, with its rabbit (./early-move.ts): before the plot
   // and the guests are made, so they stand as they are
   if (moveSeedbed(save, g.ws as unknown as Record<string, unknown>)) { g.persist(); words.say('glade_bed_moved'); }
-  words.say('glade_hello_1', 2500); words.say('glade_hello_2');
+  // «this is your meadow, you may build» - not over what she has built already (the audit of 2026-12-22)
+  if (!gws.build && !northWs.build) { words.say('glade_hello_1', 2500); words.say('glade_hello_2'); }
   // the first set of dominoes is hers (src/game/gifts.ts payDominoStart): the cat says what to do with it, once
   if ((g.save.parts?.domino ?? 0) > 0) words.say('glade_domino_intro');
   // the third wicket open (the sky's finale done): the cat shows it, once
@@ -211,8 +213,10 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const common = {
     onPick: (plant: Plant, first: boolean) => { if (first) words.say('glade_first_crop'); visitors.picked(plant, first); closet.tell(); },
     onPlaced: placed,
-    onGrown: (most: number) => { if (most >= 1) words.say('glade_sprout'); if (most >= 2) words.say('glade_ripe'); },
-    onQuickRipe: () => words.say('glade_ripe'),
+    // «came up, more tomorrow» and «ripe» at once contradict each other: with a bed ripe only that is said; gathered before
+    // its turn comes, it is not said at all
+    onGrown: (most: number) => { if (most >= 2) words.say('glade_ripe', undefined, ripeNow); else if (most >= 1) words.say('glade_sprout'); },
+    onQuickRipe: () => words.say('glade_ripe', undefined, ripeNow),
   };
   // «Скільки впаде?» at the first domino of a chain of either plot (./guess.ts)
   const guess = createGuess(g, scope, () => (north ? [plot, north] : []));
@@ -311,7 +315,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
       spots: [...familyRoom.spots, ...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, plot.pushSpot, plotNorth.pushSpot, ...visitors.spots, ...vushkoNow.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, get label() { return cameFrom === WICKET.to && wicketToTree(save) ? 'glade_to_tree' as const : 'glade_home' as const; }, on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => family.tap(screenDist) || pets.tap(screenDist) || visitors.tap(screenDist) || babies.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); family.update(dt); familyRoom.update(); words.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); family.update(dt); familyRoom.update(); words.update(dt); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
       // the first morning of the game: the road goes on to the Tree, so the sparks lead to the wicket (the audit of
       // 2026-12-15); other days she plays at home, nothing leads her
       // (in the room to its door, once mum and dad have had their say)
