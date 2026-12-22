@@ -134,8 +134,8 @@ export function installGifts(g: Game): Gifts {
     const pictures = ids.map((id) => `<img src="${import.meta.env.BASE_URL}models/hero-season/icons/${id}.webp" alt="" draggable="false">`).join('');
     void chooseOne(SET_CARD, [{ id: 'set_0', icon: pictures, text: t(setWords(ids)), data: { gift: ids.join(',') } }]).then((i) => {
       open = false; calm = 0;
-      if (i === -2) { withdrawn++; takenAway = true; return; }
-      takenAway = false;          // taken away: the same card at the next calm moment
+      if (i === -2) { withdrawn++; takenAway = true; return; }      // taken away: the same card after a long quiet
+      takenAway = false;
       setIds = null;
     });
   };
@@ -150,8 +150,8 @@ export function installGifts(g: Game): Gifts {
     open = true; openCard = GIFT_CARD.id; actionsAt = actionsNow(); offers.took('gift');
     void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: giftText(x), data: { gift: giftId(x) } }))).then((i) => {
       open = false; calm = 0;
-      if (i === -2) { withdrawn++; takenAway = true; return; }
-      takenAway = false;          // taken away: the same three at the next calm moment
+      if (i === -2) { withdrawn++; takenAway = true; return; }      // taken away: the same three after a long quiet
+      takenAway = false;
       drawn = null; from = null;
       if (i >= 0) { give(g.save, three[i]); taken.push(giftId(three[i])); } else declined++;
       paid(g.save);
@@ -165,8 +165,8 @@ export function installGifts(g: Game): Gifts {
     const name = giftText({ part: kind });
     void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: `<img src="${iconOf(kind)}" alt="" draggable="false">`, text: `${t('season_gift')} ${name}`, data: { gift: kind } }]).then((i) => {
       open = false; calm = 0;
-      if (i === -2) { withdrawn++; takenAway = true; return; }
-      takenAway = false;          // taken away: the same gift at the next calm moment
+      if (i === -2) { withdrawn++; takenAway = true; return; }      // taken away: the same gift after a long quiet
+      takenAway = false;
       season.shift();
       const flags = g.save.worlds.glade?.flags;
       if (flags) flags[toldFlag(kind)] = true;

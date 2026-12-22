@@ -17,7 +17,8 @@ export type GladeWord =
 /**
  * The audit of 2026-12-22: six words in twenty seconds of a morning, one against another. In the first seconds of an entry
  * the cat says at most MORNING_WORDS of its own accord; the rest wait for her next visit. What answers something she has
- * just done (ANSWERS) is said as ever.
+ * just done (ANSWERS) is said as ever. Vushko's story (`glade_vushko_*`, ./vushko.ts) is said as ever too, and takes one of
+ * the places: its steps go by the days, so a word put off would never be heard at its own place.
  */
 export const MORNING_WORDS = 2, MORNING_S = 30;
 const ANSWERS: readonly GladeWord[] = ['glade_first_piece', 'glade_world_piece', 'glade_door', 'glade_roof', 'glade_first_bed', 'glade_tomorrow', 'glade_first_crop', 'glade_fed', 'glade_pet_fed', 'glade_closet_hello'];
@@ -48,7 +49,7 @@ export function gladeWords(g: Game, indoors: () => boolean = () => false): Glade
     if (said(key)) return;
     if (indoors()) { held.set(key, hold); return; }
     if (age < MORNING_S && !ANSWERS.includes(key)) {
-      if (own >= MORNING_WORDS) {
+      if (own >= MORNING_WORDS && !key.startsWith('glade_vushko_')) {
         nextVisit.add(key);
         if (ASKED_ONCE(key)) { flags[`held_${key}`] = true; g.persist(); }
         return;

@@ -95,7 +95,7 @@ const uk = {
   // the action buttons for her crown, the queen's hide-and-seek, the fox's bows, the deer's walk, the cat's word since
   crown_stump: '👑 На пеньок', crown_horns: '👑 Підстав роги',
   // --- the star flower (./star-flower-play.ts): the buttons by it (not spoken)
-  flower_go: '🌸 Летіти', 
+  flower_go: '🌸 Летіти',
   queen_hide_ask: 'Пограймо в хованки? Тільки щойно я визирну з-за куща — усі вклоняються. Я вже триста років жодного разу не виграла!',
   queen_crown_give: 'Потримай мою корону, Хранителько. Тільки куди б її подіти?',
   fox_stump_bow: 'Доброго дня, Ваша Величносте! Ви сьогодні якась… деревʼяна.',

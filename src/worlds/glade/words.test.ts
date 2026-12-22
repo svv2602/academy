@@ -83,6 +83,15 @@ describe('the morning on the glade (the audit of 2026-12-22)', () => {
     next.asked[0].then(true);
     expect(next.flags).toEqual({ said_glade_guest_mouse: true });
   });
+  it('never puts off a word of Vushko\'s story, which takes a place of its own', () => {
+    const full = setup();
+    full.words.say('glade_domino_intro'); full.words.say('glade_pet');
+    full.words.say('glade_vushko_2');
+    expect(full.asked.at(-1)!.key).toBe('glade_vushko_2');
+    const first = setup();
+    first.words.say('glade_vushko_2'); first.words.say('glade_domino_intro'); first.words.say('glade_pet');
+    expect(first.asked.map((a) => a.key)).toEqual(['glade_vushko_2', 'glade_domino_intro']);
+  });
   it('is over after its seconds: a word then is said', () => {
     const t = setup();
     t.words.say('glade_domino_intro'); t.words.say('glade_pet');
