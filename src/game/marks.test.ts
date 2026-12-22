@@ -1,7 +1,7 @@
 // What she changed in a world and it keeps (./marks.ts, PLAY-46): set, read, remarked, mended where read.
 import { describe, expect, it } from 'vitest';
 import { defaultWorld, type WorldState } from '../core/save';
-import { markOf, markTold, marksOf, setMark } from './marks';
+import { markOf, markTold, marksOf, setMark, stampMark } from './marks';
 
 const world = (): WorldState => defaultWorld();
 
@@ -34,5 +34,14 @@ describe('the marks of a world', () => {
     expect(marksOf(broken)).toEqual({});
     setMark(broken, 'sign', 'star', '2026-12-03');
     expect(broken.marks).toEqual({ sign: { v: 'star', day: '2026-12-03' } });
+  });
+
+  it('stampMark: the same thing done again on a later day moves its day on and keeps whether it was remarked', () => {
+    const ws = world();
+    expect(stampMark(ws, 'errand_x', 'done', '2026-12-20')).toBe(true);
+    markTold(ws, 'errand_x');
+    expect(stampMark(ws, 'errand_x', 'done', '2026-12-20')).toBe(false);
+    expect(stampMark(ws, 'errand_x', 'done', '2026-12-22')).toBe(true);
+    expect(markOf(ws, 'errand_x')).toEqual({ v: 'done', day: '2026-12-22', told: true });
   });
 });

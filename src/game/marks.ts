@@ -39,6 +39,20 @@ export function setMark(ws: WorldState, key: string, v: string, day: string): bo
   return true;
 }
 
+/**
+ * The thing `key` is `v` again on `day` (an errand done once more): the day moves on even for the same `v`, whether it
+ * was remarked is kept. True if anything was written.
+ */
+export function stampMark(ws: WorldState, key: string, v: string, day: string): boolean {
+  const m = markOf(ws, key);
+  if (m && m.v === v) {
+    if (m.day === day) return false;
+    m.day = day;
+    return true;
+  }
+  return setMark(ws, key, v, day);
+}
+
 /** Its resident has remarked the mark `key` (nothing if there is none). */
 export function markTold(ws: WorldState, key: string): void {
   const m = markOf(ws, key);

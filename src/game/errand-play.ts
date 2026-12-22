@@ -24,7 +24,7 @@ import { dailyDay } from './daily-find';
 import { DONE, errandDue, errandMark, lastDone, ringOf, thanker, thingsOf, type ErrandDef } from './errand-rule';
 import { thingGeometry, thingsGeometry } from './errand-things';
 import { carry } from './hero-acts';
-import { markOf, setMark } from './marks';
+import { markOf, stampMark } from './marks';
 import type { Spot } from './player';
 import type { WorldScope } from './scope';
 
@@ -146,7 +146,7 @@ export function createErrands(g: Game, scope: WorldScope, host: ErrandHost): Err
     const e = going;
     if (!e || phase !== 'carry') return;
     const at = target();
-    if (setMark(ws, errandMark(e.id), DONE, dailyDay())) g.persist();
+    if (stampMark(ws, errandMark(e.id), DONE, dailyDay())) g.persist();
     phase = 'wait'; going = null; forced = null;
     holdThing(null);
     void say(e.thanks, thanker(e));
