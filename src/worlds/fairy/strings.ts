@@ -118,6 +118,7 @@ const uk = {
   unicorn_errand_wreath_thx: 'Який гарний віночок! Дякую!',
   fox_errand_berries: 'Збери мені три ягідки біля ставка!',
   fox_errand_berries_thx: 'Ням! Дякую, подружко!',
+  fox_jam: 'Памʼятаєш ягідки? Ось варення!',
   mushking_errand_basket: 'Однеси Оленю кошик грибів!',
   deer_errand_basket_thx: 'Гриби від короля? Дякую!',
   deer_errand_bell: 'Знайди мій дзвіночок біля метеликів!',
@@ -140,7 +141,7 @@ const spoken = {
   queen_hide_ask: 'warm', queen_crown_give: 'joy', fox_stump_bow: 'joy', deer_crown: 'warm', fox_deer_bow: 'joy', deer_crown_off: 'warm',
   queen_count: 'joy', queen_giggle: 'joy', queen_won: 'joy', fairy_crown_stump: 'warm',
   lanterns_call: 'joy', lanterns_first: 'joy', lanterns_lotus: 'warm', lanterns_ask: 'warm', lanterns_all: 'joy',
-  queen_errand_wreath: 'warm', unicorn_errand_wreath_thx: 'joy', fox_errand_berries: 'joy', fox_errand_berries_thx: 'joy', mushking_errand_basket: 'warm', deer_errand_basket_thx: 'warm', deer_errand_bell: 'warm', deer_errand_bell_thx: 'joy',
+  queen_errand_wreath: 'warm', unicorn_errand_wreath_thx: 'joy', fox_errand_berries: 'joy', fox_errand_berries_thx: 'joy', fox_jam: 'joy', mushking_errand_basket: 'warm', deer_errand_basket_thx: 'warm', deer_errand_bell: 'warm', deer_errand_bell_thx: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'fairy', table: { uk }, spoken } satisfies WorldStrings;

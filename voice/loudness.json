@@ -414,6 +414,11 @@
   "tp": -2.02,
   "sha256": "02a9b4775e3aaee6f212cc93a759dd1e418ba162d0f4463a179ffce9f3e04137"
  },
+ "public/voice/fox_jam@Leda.mp3": {
+  "lufs": -18.02,
+  "tp": -4.85,
+  "sha256": "31146bbc4d9041c08aa77af899800830a261a79ee79fe0120e412b330353e871"
+ },
  "public/voice/fox_part_hint@Leda.mp3": {
   "lufs": -18.06,
   "tp": -4.6,
@@ -2623,6 +2628,26 @@
   "lufs": -18.03,
   "tp": -2.1,
   "sha256": "6fc376391348b43f6e5dce341ea7847fe32b00d3af03c1a7bf30ae2a7732f869"
+ },
+ "worlds-data/glade/voice/glade/glade_vushko_1.mp3": {
+  "lufs": -17.91,
+  "tp": -2.81,
+  "sha256": "7a4ee0d9a6405b79143c79d70616b6d2cb171edf3b448355f5a7a20683372639"
+ },
+ "worlds-data/glade/voice/glade/glade_vushko_2.mp3": {
+  "lufs": -18.11,
+  "tp": -3.59,
+  "sha256": "bb85859f6b02c431a493be802f0b796c8f5d2cc19f722f1cb5bffbaaeb4e3162"
+ },
+ "worlds-data/glade/voice/glade/glade_vushko_3.mp3": {
+  "lufs": -17.99,
+  "tp": -5.17,
+  "sha256": "b13a36a077f78c0787e012ada8e29ca6b2f61535e02b63ac6423f94ca2ad0cac"
+ },
+ "worlds-data/glade/voice/glade/glade_vushko_4.mp3": {
+  "lufs": -18.05,
+  "tp": -3.66,
+  "sha256": "6c9924af72f8da9720c90e403d890a000a44d3f8d337a64ed38bdc960d8593cb"
  },
  "worlds-data/glade/voice/glade/glade_world_piece.mp3": {
   "lufs": -17.95,

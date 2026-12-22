@@ -97,6 +97,7 @@ export const BLOCKS = [
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'farm',           // the garden of the glade (2026-12-09): the first carrot ripe in a visit, the card of the seeds, the picked bed left empty, a treat cooked at the table
+  'vushko',         // (piece glade-gifts) Вушко (src/worlds/glade/vushko.ts, 2026-12-21): the story begun at the wicket's burdock, he hides as she comes; a later day by the lever - by the plot, a finger on him - joy and the heart; the tracks and his gift, «Взяти»; the burrow; kept through reloads
   'domino',         // (piece glade-gifts) «Ланцюжок доміно» (src/game/build/domino.ts): the first set of ten on load, a snake of six with a corner and a chain with a gap by the levers, «Штовхнути» by her finger - in order, a hit apart, the record, up again; the plot's calls the same with one and nine
   'year-gifts',     // the gifts of the seasons (WORLD-31): two winter stickers and a spring one before the gifts came - the snowman, the sled and the pysanka given once, their cards at the glade, none after a reload; the tab «Рік» with «Зима» and «Весна», the sled put by a finger
   'north',          // the second plot of the glade (2026-12-09): one «Будувати» by the seam, the nearer plot's; stored in worlds.glade.north, the first untouched; both built alike (the yard's pieces too) within 60 calls; a reload
@@ -423,7 +424,7 @@ export const GROUPS = {
   // registry show them with no warning and no empty place (the lead, 2026-12-12)
   glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'family'] },
   // the gifts of tasks (PLAY-65) from glade's save: the card needs the glade open - the first world played, as this save has it
-  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['farm', 'north', 'year-gifts', 'gifts', 'domino'] },
+  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['farm', 'north', 'year-gifts', 'gifts', 'domino', 'vushko'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -505,7 +506,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'cat-race', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'cat-race', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'vushko', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The mark of the prologue seen (src/game/prologue.ts PROLOGUE_WORLD, PROLOGUE_ID; the unit test compares): a game

@@ -33,6 +33,10 @@ interface Visitor {
   house: { x: number; z: number; facing: number } | null; out: boolean;
   /** A meal at a feeder it walks to (./feeders.ts): eaten as it gets there; then back to its place. */
   meal: { at: THREE.Vector3; eaten(): boolean } | null; back: boolean;
+  /** m it potters from its place; shy (Вушко's first step, ./vushko.ts): it sinks into the burdock as she comes near, `sink` 0..1. */
+  potter: number; shy: boolean; sink: number;
+  /** Where a shy one hides (its burdock's middle): it runs there as she comes, then sinks. */
+  hide: THREE.Vector3 | null;
 }
 
 export interface Visitors {
@@ -53,15 +57,28 @@ export interface Visitors {
   idle(): GuestId[];
   /** A guest's house (./houses.ts): it goes to its door and lives there; null - back to its place by the plot. */
   house(id: string, door: { x: number; z: number; facing: number } | null): void;
+  /**
+   * A guest's own place moved (Вушко's steps, ./vushko.ts): it stands there now (`now`) or hops there; `potter` m it
+   * potters from it, `shy` - it hides as she comes near.
+   */
+  rehome(id: GuestId, at: { x: number; z: number }, o?: { now?: boolean; potter?: number; shy?: boolean; hide?: { x: number; z: number } | null }): void;
+  /** A tap near a guest: its hop of joy and the heart over it (true); false - none near, or busy, or hiding. */
+  tap(screenDist: (p: THREE.Vector3) => number): boolean;
   readonly levers: {
-    list(): { id: GuestId; doing: Doing; house: { x: number; z: number; facing: number } | null; at: [number, number]; home: [number, number] }[];
+    list(): { id: GuestId; doing: Doing; house: { x: number; z: number; facing: number } | null; at: [number, number]; home: [number, number]; sink: number; joys: number }[];
     feed(id: GuestId): boolean;
     arrive(id: GuestId): void;
   };
 }
 
 /** What the place does as a guest comes to its place and as one is fed (the cat's words, ./words.ts). */
-export interface VisitorHooks { onArrived?(id: GuestId): void; onFed?(id: GuestId): void; /** A guest treated with one of her treats (./kitchen.ts). */ onTreated?(id: GuestId): void }
+export interface VisitorHooks {
+  onArrived?(id: GuestId): void; onFed?(id: GuestId): void; /** A guest treated with one of her treats (./kitchen.ts). */ onTreated?(id: GuestId): void;
+  /** A guest tapped and glad: the heart over it (./heart.ts), at the point given. */
+  onTapJoy?(id: GuestId, above: THREE.Vector3): void;
+}
+/** m a shy guest sinks into its burdock (the rabbit: its ears stay above the leaves); m she is near for it to hide. */
+const SINK = 0.36, SHY_NEAR = 3.2, HIDE_SPEED = 2.4;
 
 export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z: number) => number, hooks: VisitorHooks = {}): Visitors {
   const ws = g.ws as unknown as Record<string, unknown>;
@@ -80,7 +97,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     const bowl = new THREE.Mesh(bowlGeo, bowlMat);
     bowl.visible = false; bowl.name = 'guest-bowl';
     g.scene.add(bowl);
-    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0, bowl, treat: false, house: null, out: false, meal: null, back: false };
+    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0, bowl, treat: false, house: null, out: false, meal: null, back: false, potter: POTTER, shy: false, sink: 0, hide: null };
     all.push(v);
     return v;
   };
@@ -150,7 +167,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
             v.doing = 'walk'; v.t = 0;
           }
         } else if (v.t > v.until) {
-          const a = rnd() * Math.PI * 2, d = rnd() * POTTER;
+          const a = rnd() * Math.PI * 2, d = rnd() * v.potter;
           v.to.set(v.home.x + Math.cos(a) * d, 0, v.home.z + Math.sin(a) * d);
           v.doing = 'walk'; v.t = 0;
         }
@@ -171,9 +188,24 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
         }
         break;
     }
+    // shy (Вушко's first step): with her near it stays and sinks into the burdock, ears above the leaves; she goes - it comes up
+    if (v.shy || v.sink > 0) {
+      const hp = g.hero.root.position, near = v.shy && Math.hypot(hp.x - r.x, hp.z - r.z) < SHY_NEAR;
+      // into the burdock's middle first, then down among its leaves
+      let hidden = true;
+      if (near && v.hide && v.doing !== 'eat' && v.doing !== 'joy') {
+        const h = stepTowards(r, v.hide, HIDE_SPEED, dt, ground);
+        if (h !== null) { v.heading = h; hidden = false; pose = 'walk'; }
+      }
+      v.sink = near && hidden ? Math.min(1, v.sink + dt * 4) : Math.max(0, v.sink - dt * 1.2);
+      if (near && v.doing === 'walk' && !v.meal) { v.doing = 'stand'; v.t = 0; v.until = 2; v.to.copy(v.home); }
+      if (near && hidden) pose = 'stand';
+      r.y = ground(r.x, r.z) - v.sink * SINK;
+    }
     v.g.root.rotation.y = v.heading;
     v.g.pose(pose, v.t);
   };
+  const tapAt = new THREE.Vector3();
 
   const feedAt = new THREE.Vector3();
   let near: Visitor | null = null;
@@ -236,9 +268,33 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
       if (door) v.to.set(door.x, 0, door.z); else v.to.copy(v.home);
       v.doing = 'walk'; v.t = 0;
     },
+    rehome: (id, at, o = {}) => {
+      const v = all.find((x) => x.id === id);
+      if (!v) return;
+      v.home.set(at.x, 0, at.z);
+      if (o.potter !== undefined) v.potter = o.potter;
+      if (o.shy !== undefined) v.shy = o.shy;
+      if (o.hide !== undefined) v.hide = o.hide ? new THREE.Vector3(o.hide.x, 0, o.hide.z) : null;
+      if (v.house || v.meal || v.doing === 'come') return;
+      if (o.now) { v.g.root.position.set(at.x, ground(at.x, at.z), at.z); v.doing = 'stand'; v.t = 0; v.to.copy(v.home); }
+      else if (v.doing !== 'eat' && v.doing !== 'joy') { v.to.copy(v.home); v.doing = 'walk'; v.t = 0; }
+    },
+    tap: (screenDist) => {
+      if (g.busy) return false;
+      let best: Visitor | null = null, bd = g.touch ? 70 : 46;
+      for (const v of all) {
+        const r = v.g.root.position, d = screenDist(tapAt.set(r.x, r.y + 0.3, r.z));
+        if (d < bd) { bd = d; best = v; }
+      }
+      if (!best || best.doing === 'come' || best.doing === 'eat' || best.meal || best.sink > 0.2) return false;
+      if (best.doing !== 'joy') { best.doing = 'joy'; best.t = 0; best.until = JOY_S * 2; best.joys++; sfx('pop'); }
+      const r = best.g.root.position;
+      hooks.onTapJoy?.(best.id, new THREE.Vector3(r.x, r.y + 0.75, r.z));
+      return true;
+    },
     picked: (plant, first) => { const id = guestOf(plant); if (first && id) arrive(id); },
     levers: {
-      list: () => all.map((v) => ({ id: v.id, doing: v.doing, house: v.house ? { ...v.house } : null, at: [+v.g.root.position.x.toFixed(2), +v.g.root.position.z.toFixed(2)] as [number, number], home: [v.home.x, v.home.z] as [number, number] })),
+      list: () => all.map((v) => ({ id: v.id, doing: v.doing, house: v.house ? { ...v.house } : null, at: [+v.g.root.position.x.toFixed(2), +v.g.root.position.z.toFixed(2)] as [number, number], home: [v.home.x, v.home.z] as [number, number], sink: +v.sink.toFixed(2), joys: v.joys })),
       feed: (id) => { const v = all.find((x) => x.id === id); return !!v && feed(v); },
       arrive: (id) => { if ((GUESTS as readonly string[]).includes(id)) arrive(id); },
     },

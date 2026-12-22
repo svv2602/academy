@@ -8678,5 +8678,46 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_jam@Leda": {
+  "text": "Памʼятаєш ягідки? Ось варення!",
+  "heard": "Пам'ятаєш ягідки? Ось варення!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_vushko_1": {
+  "text": "Це Вушко. Він ще боїться.",
+  "heard": "Це вушко, він ще боїться.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_vushko_2": {
+  "text": "Вушко підійшов ближче!",
+  "heard": "Вушко підійшов ближче.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_vushko_3": {
+  "text": "Слідочки! Куди вони ведуть?",
+  "heard": "Слідочки, куди вони ведуть?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_vushko_4": {
+  "text": "Вушко тепер живе тут!",
+  "heard": "Вушко тепер живе тут.",
+  "score": 1.0,
+  "lead": "Так…",
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

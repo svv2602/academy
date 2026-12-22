@@ -84,7 +84,8 @@ export interface GladePets {
 /** m/s a pet potters; s it hops for joy; m it hops up. */
 const POTTER = 0.5, HOP_S = 0.7, HOP_UP = 0.35;
 
-export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Record<string, PetLook>>, ground: (x: number, z: number) => number): GladePets {
+/** `onTapJoy` - a pet tapped and glad: the heart over it (./heart.ts), at the point given. */
+export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Record<string, PetLook>>, ground: (x: number, z: number) => number, onTapJoy?: (above: THREE.Vector3) => void): GladePets {
   const rnd = mulberry32(66);
   const all = new Map<string, Resident>();
   const figures: THREE.Mesh[] = [];
@@ -187,6 +188,7 @@ export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Reco
       }
       if (!best) return false;
       joy(best);
+      onTapJoy?.(g.above(best.root.position, best.sp.height + 0.3));
       return true;
     },
     visit(id, at, eaten) {
