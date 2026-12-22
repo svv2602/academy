@@ -9018,14 +9018,21 @@ async (ids) => {
           return g(() => __game.easel.card);
         };
         const stash0 = await g(() => JSON.stringify(__game.save.stash ?? {}));
+        let cued = false;
         await holdAchDuring(async () => {
           for (const [n, p] of pieces.entries()) {
             const s0 = await stars();
             if (p.way === 'jump') {
               await g((q) => { __game.teleport(q.x, q.z); }, p); await gameSeconds(1);
               if (await taken(p.id)) fail(`the piece ${n} a jump high was taken standing`);
+              // she stands under it and does not jump: the button lit, the cat's word of it asked, once a visit (И8)
+              if (!cued) {
+                await until(() => document.getElementById('btnJump').classList.contains('play-cue') && ((__game.waiting ?? []).includes('piece_jump') || (window.__starts?.piece_jump ?? 0) > 0 || window.__started.some((a) => window.__clip(a) === 'piece_jump')), null, `under the piece ${n}: no word of the jump with its button lit`, 6);
+                cued = true;
+              }
               await page.keyboard.press('Space');
               await until((id) => __game.collect.items[id].taken, p.id, `a jump under the piece ${n} did not take it`, 3);
+              await until(() => !document.getElementById('btnJump').classList.contains('play-cue'), null, `the piece ${n} taken, the jump button is still lit`, 3);
             } else {
               await face(p.x, p.z, 3.5); await gameSeconds(0.3);
               if (!(await runTo(p.id, 4, true))) fail(`walking into the piece ${n} did not take it`);

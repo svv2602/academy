@@ -104,6 +104,8 @@ export interface GladePlot {
   beds(): { all: number; planted: number };
   /** How many of a kind stand on this plot, in its cells and on its edges (the other plot's `elsewhere`). */
   standing(kind: string): number;
+  /** What stands on this plot now, while she builds too, and its middle (read only: Вушко's asks, ./vushko.ts). */
+  stands(): { grid: Grid; edges: Edges; at: { x: number; z: number } };
   /** The tables standing on the plot: the middle of each one's top, in the world (the kitchen, ./kitchen.ts). */
   tables(): THREE.Vector3[];
   /** The wardrobes standing on the plot (src/worlds/glade/closet.ts): the middles of their cells. */
@@ -184,8 +186,10 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
   const grown = () => hooks.onGrown?.(Math.max(-1, ...Object.values(beds()).map((b) => b.steps)));
   grown();
 
+  let mine = false;                                  // the building open now is this plot's
   async function open() {
     if (building) return null;
+    mine = true;
     const end = await openBuild(g, {
       ws: field, size: PLOT_SIZE, view, origin, yaw, stage, kinds: () => PLOT_KINDS,
       // the beautiful pieces she was given, every one ever given (never hidden: none left to put - dim, with its 0),
@@ -212,6 +216,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
       },
       onErased: (x, z, kind) => { if (isBed(kind)) { delete beds()[`${x},${z}`]; g.persist(); } grid = building?.grid ?? grid; edges = building?.edges ?? edges; redraw(); },
     });
+    mine = false;
     grid = loadBuild(field, PLOT_SIZE).grid ?? grid;
     edges = readEdgesOf();
     redraw();
@@ -468,6 +473,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
     },
     catPlant,
     standing,
+    stands: () => ({ grid: (mine && building?.grid) || grid, edges: (mine && building?.edges) || edges, at: origin }),
     beds: () => ({ all: pieces(grid).filter((p) => isBed(p.piece.kind)).length, planted: Object.keys(beds()).length }),
     tables: () => tops('table'),
     closets: () => tops('closet'),

@@ -188,12 +188,13 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const heart = createHeart(scene, scope, camera);
   const visitors = createVisitors(g, scope, heightAt, {
     onArrived: (id) => words.say(`glade_guest_${id}`),
-    onTapJoy: (_id, at) => heart.show(at),
-    onFed: () => words.say('glade_fed'),
+    onTapJoy: (id, at) => { heart.show(at); if (id === 'rabbit') vushkoNow.tapped(); },
+    // the carrot Вушко asked for is thanked for each time, the first of any guest once in the game
+    onFed: (id) => { if (id === 'rabbit' && vushkoNow.fed() && words.said('glade_fed')) g.speech.later('glade_fed', 4000); else words.say('glade_fed'); },
     onTreated: () => words.say('glade_fed'),
   });
   // Вушко (./vushko.ts): the rabbit a step nearer on each day of her visits, the book's rabbit
-  const vushkoNow = createVushko(g, scope, visitors, (key) => words.say(key), heightAt);
+  const vushkoNow = createVushko(g, scope, visitors, (key) => words.say(key), heightAt, { heart, plots: () => (north ? [plot, north] : []) });
   // the flowerbeds grow by the days of her visits, the pets of the worlds live by the sides (PLAY-66)
   const flowerbeds = createFlowerbeds(scene, scope, g.ws as unknown as Record<string, unknown>, { x: PLOT.x, y: 0, z: PLOT.z }, PLOT_SIZE, () => g.persist());
   const flowerbedsNorth = createFlowerbeds(scene, scope, northWs, { x: PLOT_NORTH.x, y: 0, z: PLOT_NORTH.z }, PLOT_SIZE, () => g.persist());
@@ -282,7 +283,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const feeders = createFeeders({ ...feederHost, grid: () => lastGrid });
   const feedersNorth = createFeeders({ ...feederHost, grid: () => lastNorth, field: northWs, at: PLOT_NORTH });
   // the tasks of her plot (src/game/glade-plot.ts): their right answer changes the glade while she is here
-  const garden = createGardenPlace(g, plot, visitors, pets, petFeed);
+  const garden = createGardenPlace(g, plot, visitors, pets, petFeed, vushkoNow.asks);
   setPlot(g, garden.place);
   scope.own(() => setPlot(g, null));
   // a pet of a world come to live here (PLAY-66, ./pets-here.ts): the cat's word once in the game - with the first of them

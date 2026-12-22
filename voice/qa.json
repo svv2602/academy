@@ -8719,5 +8719,78 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "piece_jump": {
+  "text": "Підстрибни — і дістанеш!",
+  "heard": "Підстрибий і дістанеш!",
+  "score": 0.952,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_carrot": {
+  "text": "Вушко хоче морквинку. Нагодуєш?",
+  "heard": "Вушко хоче морквинку. Нагодуєш?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_path": {
+  "text": "Вушко просить доріжку!",
+  "heard": "Вушко просить до ріжка.",
+  "score": 0.93,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_beds": {
+  "text": "Вушко просить дві грядки!",
+  "heard": "Вушко просить дві грядки.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_flowers": {
+  "text": "Вушко любить квіти. Зробиш клумбу?",
+  "heard": "Вушко любить квіти. Зробиш клумбу?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_lamp": {
+  "text": "Вночі Вушку темно. Постав ліхтарик!",
+  "heard": "Вночі в ушку темно, постав ліхтарик.",
+  "score": 0.985,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_fence": {
+  "text": "Вушко просить паркан!",
+  "heard": "Вушко просить паркан.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_house": {
+  "text": "Вушко чекає на гостей. Збудуєш будиночок?",
+  "heard": "Вушко чекає на гостей. Збудуєш будиночок?",
+  "score": 1.0,
+  "lead": "Так…",
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ask_done": {
+  "text": "Вушко стрибає від радості!",
+  "heard": "Вушка стрибає від радості.",
+  "score": 0.96,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

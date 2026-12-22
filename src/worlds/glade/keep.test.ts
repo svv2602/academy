@@ -5,6 +5,7 @@ import { cropsOf } from './harvest';
 import { treatsOf } from './kitchen-rules';
 import { growBeds, type BedState } from './plot-rules';
 import { guestsOf } from './visitor-rules';
+import { askDue, askOn, endAsk, takeAsk } from './ask-rules';
 import { vushkoOf, vushkoVisit } from './vushko-rules';
 
 /**
@@ -61,6 +62,33 @@ describe('what she made at home stays', () => {
     const back = gladeOf(loadSave());
     expect(back).toEqual(JSON.parse(JSON.stringify(g)));
     expect(vushkoOf(back)).toEqual({ step: 3, day: '2026-12-21' });
+  });
+  it('Вушко\'s asks: the one that is hers and those done, through a store and a load and a later day', () => {
+    const s = played(), g = gladeOf(s);
+    g.vushko = { step: 4, day: '2026-12-15', gift: true, ask: { n: 1, day: '2026-12-16' } };
+    expect(askDue(g, '2026-12-17')).toEqual({ kind: 'path', n: 3 });
+    takeAsk(g, 2);
+    storeSave(s);
+    const back = gladeOf(loadSave());
+    expect(back.vushko).toEqual({ step: 4, day: '2026-12-15', gift: true, ask: { n: 1, day: '2026-12-16', on: true, base: 2 } });
+    vushkoVisit(back, true, '2027-01-09');                                // days missed: still hers
+    expect(askOn(back)).toEqual({ kind: 'path', n: 3 });
+    endAsk(back, '2027-01-09');
+    const s2 = loadSave();
+    s2.worlds.glade = back as never;
+    storeSave(s2);
+    expect(vushkoOf(gladeOf(loadSave()))!.ask).toEqual({ n: 2, day: '2027-01-09' });
+    expect(loadSave().v).toBe(5);                                         // the format as it was
+  });
+  it('a damaged field of the asks in a stored save: his step and everything of hers stay', () => {
+    const s = played(), g = gladeOf(s);
+    g.vushko = { step: 4, day: '2026-12-15', gift: true, ask: { n: 'x', day: 7, on: true } };
+    const before = JSON.parse(JSON.stringify(g));
+    storeSave(s);
+    const back = gladeOf(loadSave());
+    expect(vushkoOf(back)).toEqual({ step: 4, day: '2026-12-15', gift: true });
+    delete before.vushko; delete back.vushko;
+    expect(back).toEqual(before);
   });
   it('a save of version 4 moved up: the place and the pets as they were', () => {
     const s = played(), before = JSON.parse(JSON.stringify(gladeOf(s)));

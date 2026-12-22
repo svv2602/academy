@@ -49,6 +49,11 @@ export const WORDS: Readonly<Record<string, Word>> = {
   pane: { uk: ['вікно', 'вікна', 'вікон'] },
   section: { uk: ['секція', 'секції', 'секцій'] },
   nail: { uk: ['цвях', 'цвяхи', 'цвяхів'] },
+  // what Вушко asks for (./ask-jobs.ts): the bricks of a house, what the cat carries things in
+  brick: { uk: ['цеглина', 'цеглини', 'цеглин'] },
+  basket: { uk: ['кошик', 'кошики', 'кошиків'] },
+  cart: { uk: ['візок', 'візки', 'візків'] },
+  bag: { uk: ['мішечок', 'мішечки', 'мішечків'] },
   // the tasks of her own plot (./plot-jobs.ts)
   bed: { uk: ['грядка', 'грядки', 'грядок'] },
   seed: { uk: ['насінина', 'насінини', 'насінин'] },

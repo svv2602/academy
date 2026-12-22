@@ -32,7 +32,7 @@ interface Visitor {
   /** Its house's door (./houses.ts), if it lives in one: it stands there facing out, now and then a step out and back. */
   house: { x: number; z: number; facing: number } | null; out: boolean;
   /** A meal at a feeder it walks to (./feeders.ts): eaten as it gets there; then back to its place. */
-  meal: { at: THREE.Vector3; eaten(): boolean } | null; back: boolean;
+  meal: { at: THREE.Vector3; eaten(): boolean | 'joy'; run: boolean } | null; back: boolean;
   /** m it potters from its place; shy (Вушко's first step, ./vushko.ts): it sinks into the burdock as she comes near, `sink` 0..1. */
   potter: number; shy: boolean; sink: number;
   /** Where a shy one hides (its burdock's middle): it runs there as she comes, then sinks. */
@@ -50,9 +50,12 @@ export interface Visitors {
   ids(): GuestId[];
   /**
    * A guest goes to eat at a feeder (./feeders.ts): `eaten` takes the crop as it gets there (false - none left: it goes
-   * back with nothing). False - it is busy now (coming, eating, glad, on its way).
+   * back with nothing; 'joy' - nothing to eat there, it is glad of the place: Вушко's new thing, ./vushko.ts). `run` - it
+   * runs there. False - it is busy now (coming, eating, glad, on its way).
    */
-  visit(id: string, at: { x: number; z: number }, eaten: () => boolean): boolean;
+  visit(id: string, at: { x: number; z: number }, eaten: () => boolean | 'joy', run?: boolean): boolean;
+  /** Where a guest is now (its own vector, not to be changed); null - not here. */
+  at(id: GuestId): THREE.Vector3 | null;
   /** The guests free to go to a feeder now. */
   idle(): GuestId[];
   /** A guest's house (./houses.ts): it goes to its door and lives there; null - back to its place by the plot. */
@@ -128,6 +131,8 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     return true;
   };
 
+  const joy = (v: Visitor) => { v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; };
+
   const step = (v: Visitor, dt: number) => {
     v.t += dt;
     const r = v.g.root.position;
@@ -144,9 +149,11 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
         pose = 'walk';
         if (v.meal) {
           // to a feeder: there it eats (no bowl - the feeder is its bowl), is glad, and goes back
-          if (walkTo(SPEED * 0.6)) {
+          if (walkTo(v.meal.run ? HIDE_SPEED : SPEED * 0.6)) {
             const m = v.meal; v.meal = null;
-            if (m.eaten()) { v.doing = 'eat'; v.t = 0; v.until = EAT_S; v.treat = true; v.back = true; } else { v.back = true; v.doing = 'joy'; v.t = 0; v.until = 0.1; }
+            const got = m.eaten();
+            if (got === 'joy') { v.back = true; joy(v); sfx('good'); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
+            else if (got) { v.doing = 'eat'; v.t = 0; v.until = EAT_S; v.treat = true; v.back = true; } else { v.back = true; v.doing = 'joy'; v.t = 0; v.until = 0.1; }
           }
           break;
         }
@@ -174,7 +181,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
         break;
       case 'eat':
         pose = 'eat';
-        if (v.t > v.until) { v.bowl.visible = false; v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; sfx('good'); if (!v.treat) hooks.onFed?.(v.id); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
+        if (v.t > v.until) { v.bowl.visible = false; joy(v); sfx('good'); if (!v.treat) hooks.onFed?.(v.id); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
         break;
       case 'joy':
         pose = 'joy';
@@ -251,10 +258,11 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     treat: (who) => all.filter((v) => who === 'all' || who.includes(v.id)).reduce((n, v) => n + (feed(v, true) ? 1 : 0), 0),
     ids: () => all.map((v) => v.id),
     idle: () => all.filter((v) => !v.meal && !v.back && (v.doing === 'stand' || (v.doing === 'walk' && !v.house))).map((v) => v.id),
-    visit: (id, at, eaten) => {
+    at: (id) => all.find((v) => v.id === id)?.g.root.position ?? null,
+    visit: (id, at, eaten, run = false) => {
       const v = all.find((x) => x.id === id);
       if (!v || v.meal || v.back || v.doing === 'come' || v.doing === 'eat' || v.doing === 'joy') return false;
-      v.meal = { at: new THREE.Vector3(at.x, 0, at.z), eaten }; v.out = false;
+      v.meal = { at: new THREE.Vector3(at.x, 0, at.z), eaten, run }; v.out = false;
       v.to.set(at.x, 0, at.z); v.doing = 'walk'; v.t = 0;
       return true;
     },
@@ -287,7 +295,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
         if (d < bd) { bd = d; best = v; }
       }
       if (!best || best.doing === 'come' || best.doing === 'eat' || best.meal || best.sink > 0.2) return false;
-      if (best.doing !== 'joy') { best.doing = 'joy'; best.t = 0; best.until = JOY_S * 2; best.joys++; sfx('pop'); }
+      if (best.doing !== 'joy') { joy(best); sfx('pop'); }
       const r = best.g.root.position;
       hooks.onTapJoy?.(best.id, new THREE.Vector3(r.x, r.y + 0.75, r.z));
       return true;

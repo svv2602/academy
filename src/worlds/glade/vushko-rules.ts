@@ -1,4 +1,5 @@
 import { cropsOf } from './harvest';
+import { ASKS } from './ask-list';
 
 /**
  * Вушко, the rabbit of «Моя галявина» and of the game's book (the customer's «ок, делаем так» of 2026-12-21 to the lead's
@@ -12,10 +13,15 @@ import { cropsOf } from './harvest';
  * The place keeps `vushko = { step, day, gift? }` (optional): `day` the day of the step's start (YYYY-MM-DD, the order of
  * its text is the order of the days, as the beds' - ./plot-rules.ts growBeds), `gift` - the carrots taken. A step only on
  * a later day than the last one's start (clocks put back give none and take nothing); the third waits for its gift to be
- * taken. Pure: tested alone (./vushko-rules.test.ts).
+ * taken. Settled, he asks for things (`ask`, ./ask-rules.ts). Pure: tested alone (./vushko-rules.test.ts).
  */
 export type VushkoStep = 1 | 2 | 3 | 4;
-export interface VushkoState { step: VushkoStep; day: string; gift?: true }
+/**
+ * What he asked for: `n` asks done (his things by the burrow), `day` the day of the last one done (the first ask not done
+ * yet - of his last step); `on` - the next is hers now, `base` - how many of its pieces she had then (none for the carrot).
+ */
+export interface AskState { n: number; day: string; on?: true; base?: number }
+export interface VushkoState { step: VushkoStep; day: string; gift?: true; ask?: AskState }
 export const VUSHKO_LAST: VushkoStep = 4;
 /** The carrots of his gift. */
 export const GIFT_CARROTS = 3;
@@ -43,11 +49,23 @@ export const nearVushko = (x: number, z: number, m = 0): boolean =>
 export const SHY_R = 3.2;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const count = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0;
+/** His asks read through: a damaged field is dropped alone, his step stays; a damaged mark of the one that is hers - the mark. */
+function mendAsk(v: Partial<VushkoState>): void {
+  const a = v.ask as Partial<AskState> | undefined;
+  if (a === undefined) return;
+  if (!a || typeof a !== 'object' || !count(a.n) || a.n > ASKS.length || typeof a.day !== 'string' || !DAY.test(a.day)) { delete v.ask; return; }
+  // a piece asked for with no count of those she had: not known what is new - the ask comes again
+  const counted = a.n < ASKS.length && ASKS[a.n].kind !== 'carrot';
+  if (a.on !== true || (counted && !count(a.base))) delete a.on;
+  if (!a.on || !counted) delete a.base;
+}
 /** The place's Вушко, read through: a damaged field reads as none (and is dropped). */
 export function vushkoOf(ws: Record<string, unknown>): VushkoState | null {
   const v = ws.vushko as Partial<VushkoState> | undefined;
   if (v && typeof v === 'object' && [1, 2, 3, 4].includes(v.step as number) && typeof v.day === 'string' && DAY.test(v.day)) {
     if (v.gift !== undefined && v.gift !== true) delete v.gift;
+    mendAsk(v);
     return v as VushkoState;
   }
   if (v !== undefined) delete ws.vushko;

@@ -15,7 +15,7 @@ import { giftsState, installGifts } from './gift-card';
 import { JOBS_A_DAY, JOB_CARD, JOB_GIFTS_OF, JOB_WAIT_S, installJobs, jobSolved, jobsSolved, jobsState } from './job-offer';
 import { isJob } from './tasks/jobs';
 import { emptyGrid, put, writeBuild } from './build/grid';
-import { setPlot, type GladePlace } from './glade-plot';
+import { setPlot, type AskKind, type GladePlace } from './glade-plot';
 import type { TaskResult } from './taskviews/panel';
 
 const DAY = '2026-12-07';
@@ -163,7 +163,7 @@ describe('the cat\'s card of an order (installJobs)', () => {
       h.ws.beds = Object.fromEntries([0, 1, 2, 3].map((i) => [`${i},0`, { plant: 'carrot', steps: 0, day: DAY }]));
       h.ws.guests = ['rabbit'];
       const asked: unknown[][] = [];
-      const place: GladePlace = { reward: (...a) => { asked.push(a); return { done: a[1] }; }, pets: () => [] };
+      const place: GladePlace = { reward: (...a) => { asked.push(a); return { done: a[1] }; }, pets: () => [], rabbit: () => null };
       setPlot(h.g as unknown as Game, place);
       return { ...h, asked };
     }
@@ -189,6 +189,14 @@ describe('the cat\'s card of an order (installJobs)', () => {
       expect(h.asked).toEqual([]);
       expect(h.jobs.state().change).toBeNull();
     });
+    it('Вушко not settled: `rabbit` null - an order, as ever', async () => {
+      const h = game();
+      setPlot(h.g as unknown as Game, { reward: () => ({ done: 0 }), pets: () => [], rabbit: () => null });
+      h.tick(JOB_WAIT_S);
+      expect(h.lines).toEqual(['glade_order_offer']);
+      expect(h.card()!.querySelector('.tr-what-asked')).toBeNull();
+      withdrawCard(JOB_CARD.id); await h.settle();
+    });
     it('no handler of the place (or a plot that holds none) - an order, as before', async () => {
       const h = game();
       h.tick(JOB_WAIT_S);
@@ -196,6 +204,91 @@ describe('the cat\'s card of an order (installJobs)', () => {
       expect(h.specs[0].body.id).not.toMatch(/^job_plot_/);
       expect(h.jobs.state().change).toBeNull();
       expect(h.lines).toEqual(['glade_order_offer']);
+    });
+  });
+
+  describe('Вушко settled on the glade: his asks in the place of the nameless orders', () => {
+    /** The place with Вушко settled: `due` on each day asked; what she took, in order. */
+    function settled(due: { kind: AskKind; n: number } | null, o: { result?: TaskResult; carrots?: number } = {}) {
+      const h = game('glade', o.result);
+      if (o.carrots) h.ws.crops = { carrot: o.carrots };
+      const took: string[] = [], days: string[] = [], asked: unknown[][] = [], now = { due };
+      setPlot(h.g as unknown as Game, {
+        reward: (...a) => { asked.push(a); return { done: a[1] }; }, pets: () => [],
+        rabbit: (day) => { days.push(day); const d = now.due; return { due: d && { ...d, begin: () => { took.push(`begin ${d.kind}`); return () => { took.push(`hers ${d.kind}`); now.due = null; }; } } }; },
+      });
+      return { ...h, took, days, asked, now };
+    }
+    const KINDS: [AskKind, number][] = [['carrot', 1], ['path', 3], ['beds', 2], ['flowers', 1], ['lamp', 1], ['fence', 4], ['house', 1]];
+
+    it.each(KINDS)('%s: his card with its picture and ×%i, the cat\'s line of it; «Так!» - its count, hers once solved, and all of an order', async (kind, n) => {
+      const h = settled({ kind, n }, { carrots: 2 });
+      h.tick(JOB_WAIT_S);
+      expect(h.lines).toEqual([`glade_ask_${kind}`]);
+      expect(h.card()!.querySelector('.tr-who')!.textContent).toBe('🐰');
+      const what = h.card()!.querySelector('.tr-what-asked')!;
+      expect(what.textContent).toContain(`×${n}`);
+      expect(!!what.querySelector('img[src^="build-icons/"]') || /[🥕🏠]/u.test(what.textContent!)).toBe(true);
+      expect(h.took).toEqual([]);
+      document.getElementById('jobYes')!.click(); await h.settle();
+      expect(h.specs[0].body.id).toMatch(new RegExp(`^job_ask_${kind}_\\d$`));
+      expect(h.took).toEqual([`begin ${kind}`, `hers ${kind}`]);
+      expect(h.save.skills.problems?.tasks).toBe(1);
+      expect(h.ws.jobs).toEqual({ day: DAY, n: 1 });
+      expect(h.save.giftsDue).toBe(1);
+      expect(h.gifts.state().from).toBe(JOB_GIFTS_OF);
+      expect(h.g.praise).toHaveBeenCalledTimes(1);
+      expect(h.asked).toEqual([]);
+      expect(h.days[0]).toBe(DAY);
+    });
+    it('the count closed or ✕: not hers, nothing recorded; the same ask at the next visit', async () => {
+      const h = settled({ kind: 'path', n: 3 }, { result: { solved: false, wrong: 1 } });
+      h.tick(JOB_WAIT_S);
+      document.getElementById('jobYes')!.click(); await h.settle();
+      expect(h.took).toEqual(['begin path']);
+      expect(h.ws).not.toHaveProperty('jobs');
+      h.tick(30);
+      expect(h.card()).toBeNull();
+      const again = async () => { h.g.worldId = 'hub'; h.tick(); h.g.worldId = 'glade'; h.tick(JOB_WAIT_S); expect(h.lines.at(-1)).toBe('glade_ask_path'); expect(h.card()).not.toBeNull(); };
+      await again();
+      document.getElementById(JOB_CARD.closeId)!.click(); await h.settle();
+      expect([h.took, h.now.due]).toEqual([['begin path'], { kind: 'path', n: 3 }]);
+      await again();
+      withdrawCard(JOB_CARD.id); await h.settle();
+    });
+    it('the carrot with none in her store: the cat gives a seed, and says so in the place of the praise', async () => {
+      const h = settled({ kind: 'carrot', n: 1 });
+      h.tick(JOB_WAIT_S);
+      document.getElementById('jobYes')!.click(); await h.settle();
+      expect(h.asked).toEqual([['seeds', 1, { plant: 'carrot', who: undefined }]]);
+      expect(h.lines).toEqual(['glade_ask_carrot', 'glade_garden_seeds']);
+      expect(h.g.praise).not.toHaveBeenCalled();
+    });
+    it('none due: a task of her plot if it holds one, else nothing at all - never the nameless order; one that comes due is offered', async () => {
+      const h = settled(null);
+      h.tick(JOB_WAIT_S * 5);
+      expect([h.card(), h.lines, h.jobs.state().offered]).toEqual([null, [], false]);
+      const g = emptyGrid(8, 8, 3);
+      for (let i = 0; i < 6; i++) put(g, i, 0, 'bed');
+      h.ws.build = writeBuild(g);
+      h.ws.beds = { '0,0': { plant: 'carrot', steps: 0, day: DAY } };
+      h.tick(JOB_WAIT_S);
+      expect(h.lines).toEqual(['glade_garden_offer']);
+      expect(h.card()!.querySelector('.tr-who')!.textContent).toBe('🐱');
+      withdrawCard(JOB_CARD.id); await h.settle();
+      h.now.due = { kind: 'lamp', n: 1 };                                  // an ask goes before a task of the plot
+      h.tick(JOB_WAIT_S);
+      expect(h.lines.at(-1)).toBe('glade_ask_lamp');
+      withdrawCard(JOB_CARD.id); await h.settle();
+    });
+    it('the day\'s three solved: no ask either till tomorrow', () => {
+      const h = settled({ kind: 'lamp', n: 1 });
+      h.ws.jobs = { day: DAY, n: JOBS_A_DAY };
+      h.tick(30);
+      expect(h.card()).toBeNull();
+      jobsState.day = '2026-12-08';
+      h.tick(JOB_WAIT_S);
+      expect(h.lines).toEqual(['glade_ask_lamp']);
     });
   });
 });

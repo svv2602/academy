@@ -1234,6 +1234,11 @@
   "tp": -2.61,
   "sha256": "0717d83c38f3b4f883085850d6202799129e9a97dbf3589acdb1d802a9cbce83"
  },
+ "public/voice/piece_jump.mp3": {
+  "lufs": -18.0,
+  "tp": -4.31,
+  "sha256": "b7f0a1d93107d72c345702ef0c825809b1280bee8dc81339646ba377c3855a29"
+ },
  "public/voice/pip_cat_bye.mp3": {
   "lufs": -17.99,
   "tp": -2.42,
@@ -2453,6 +2458,46 @@
   "lufs": -18.06,
   "tp": -4.46,
   "sha256": "4006e19423eae74eaec174437e2e38b96cb4b7fa9aa818e6191e63468b4ae7b0"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_beds.mp3": {
+  "lufs": -17.96,
+  "tp": -2.07,
+  "sha256": "889c147887345d2cc27f36a6577357f4ecf702919eb871b38cb8466fbd059491"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_carrot.mp3": {
+  "lufs": -18.29,
+  "tp": -2.95,
+  "sha256": "da086422411925b4a9d1bd0f8e99d0acb2c75720ded7932ae00bcb450a1242bc"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_done.mp3": {
+  "lufs": -18.01,
+  "tp": -2.65,
+  "sha256": "616707dea21d055447a53b89bb2979014650009634c292aaccd0ba8c587bc431"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_fence.mp3": {
+  "lufs": -18.11,
+  "tp": -2.05,
+  "sha256": "09959551c1f364121c2ce21abeff422b9765ed88c71ad1454341e7062be738d3"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_flowers.mp3": {
+  "lufs": -18.02,
+  "tp": -2.19,
+  "sha256": "25623287444741f81698a219d5de3b534533c3538bf1b330f62d745161e8dafc"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_house.mp3": {
+  "lufs": -18.28,
+  "tp": -2.83,
+  "sha256": "601731d0716ad30a094580db6db4b3bc6060d022d5b4ff263edc5203183961b9"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_lamp.mp3": {
+  "lufs": -18.03,
+  "tp": -1.93,
+  "sha256": "7fedb455d8b7441ca9b65dba816c1c06e44b3e1c39d1208381d3a11851374c93"
+ },
+ "worlds-data/glade/voice/glade/glade_ask_path.mp3": {
+  "lufs": -17.99,
+  "tp": -2.42,
+  "sha256": "a727acbf11a3299ae672bf66f97feb57a8b9cd078e8bf6658f7d13aa1f3e61ac"
  },
  "worlds-data/glade/voice/glade/glade_bed_moved.mp3": {
   "lufs": -18.01,

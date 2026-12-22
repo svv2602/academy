@@ -7,6 +7,7 @@ import type { GladePets } from './pets-here';
 import type { GladePlot } from './plot';
 import type { PetFeed } from './pet-feed';
 import type { Visitors } from './visitors';
+import type { Vushko } from './vushko';
 
 /**
  * What the right answer of a task of her plot does on «Моя галявина» (the customer's «да, делаем 2…», 2026-12-07; the
@@ -29,7 +30,7 @@ export interface GardenLevers {
   reward: GladePlace['reward'];
 }
 
-export function createGardenPlace(g: Game, plot: GladePlot, visitors: Visitors, pets: GladePets, petFeed: PetFeed): { place: GladePlace; levers: GardenLevers } {
+export function createGardenPlace(g: Game, plot: GladePlot, visitors: Visitors, pets: GladePets, petFeed: PetFeed, rabbit: Vushko['asks'] = () => null): { place: GladePlace; levers: GardenLevers } {
   const ws = g.ws as unknown as Record<string, unknown>;
   let last: ReturnType<GardenLevers['last']> = null;
   const place: GladePlace = {
@@ -49,6 +50,7 @@ export function createGardenPlace(g: Game, plot: GladePlot, visitors: Visitors, 
       return { done };
     },
     pets: () => pets.levers.list().map((p) => p.id),
+    rabbit,
   };
   const levers: GardenLevers = {
     state: () => {

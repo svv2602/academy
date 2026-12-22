@@ -7,7 +7,7 @@ import { showPicture } from '../ui/picture';
 import { createDaily, dailyDay } from './daily-find';
 import { REGROW_MAX, markRegrowTold, regrowOf, regrowTold, regrownTaken, takeRegrown } from './regrow';
 import {
-  CHASE, COLLECT_KINDS, TAP_R, tierOf, floorOf, foundOf, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
+  CHASE, COLLECT_KINDS, TAKE_R, TAP_R, tierOf, floorOf, foundOf, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
 } from './collections';
 import { onTask, worldTaskOf } from './worldtasks/core';
 
@@ -49,6 +49,8 @@ const grownSeen = { frame: 0, near: -1e9 };
 const LIVE = 30;
 /** m: a kind of find is drawn while one of it not taken lies nearer than this to her (a mesh of a kind spans the world). */
 const SHOWN = 45;
+/** s of game time under a piece of the picture hung a jump high (nearer than TAKE_R) before the cat tells her to jump. */
+export const JUMP_HINT_S = 1.5;
 /** m: how high over the ground a find grown again floats (as the find of the day, ./daily-find.ts). */
 const REGROW_Y = 0.3;
 
@@ -294,6 +296,20 @@ export function createCollections(g: CollectHost): CollectInWorld {
   refresh();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
   let gone = false, twinkle = 0;
+  // A piece of the picture hung a jump high (the way `jump`): she stands under it and does not take it - the cat's word of
+  // it and the jump button lit while she stays there, once a visit (a word not said yet leaves the visit its turn)
+  let under: (typeof items)[number] | null = null, underFor = 0, jumpTold = false;
+  const jumpCue = (on: boolean) => { document.getElementById('btnJump')?.classList.toggle('play-cue', on); };
+  function jumpHint(dt: number, at: (typeof items)[number] | null) {
+    if (at !== under) { if (underFor >= JUMP_HINT_S) jumpCue(false); under = at; underFor = 0; }
+    if (!under || jumpTold && underFor < JUMP_HINT_S) return;
+    const was = underFor;
+    underFor += dt;
+    if (was >= JUMP_HINT_S || underFor < JUMP_HINT_S) return;
+    jumpCue(true);
+    const it = under;
+    g.speech.later('piece_jump', 4000, { life: Infinity, still: () => under === it, then: (said) => { if (said) jumpTold = true; } });
+  }
   const dirty = new Set<THREE.InstancedMesh>();
 
   function take(it: (typeof items)[number]) {
@@ -373,6 +389,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
         if (near.length) mesh.boundingSphere!.setFromPoints(near).radius += 1 + (kind === 'butterfly' ? CHASE.ring : 0);
       }
       const task = worldTaskOf(g);
+      let above: (typeof items)[number] | null = null;
       for (const it of items) {
         const mesh = meshes.get(it.kind)!;
         // taken, or not out now, or on an open task: drawn as nothing (it comes back at rest once out, the task over)
@@ -405,7 +422,9 @@ export function createCollections(g: CollectHost): CollectInWorld {
         mesh.setMatrixAt(it.slot, m4.compose(it.pos, q.setFromEuler(e), s.set(k * open, k, k)));
         if (sparkle && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < NEAR) g.sparks.burst(it.pos.clone(), TWINKLE_OF[tierOf(it.kind)], 3, 0.8);
         if (canMove && reaches(it.way, it.pos, hp, scale, floor)) take(it);
+        else if (canMove && it.kind === 'piece' && it.way === 'jump' && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < TAKE_R) above = it;
       }
+      jumpHint(dt, above);
       // the finds grown again (PLAY-40): lying low like the find of the day, walked into; the cat tells of them once a
       // day a world, when she first comes near one
       for (const r of grown) {
@@ -434,6 +453,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
     },
     dispose: () => {
       gone = true;
+      jumpHint(0, null);
       daily.dispose();
       for (const mesh of meshes.values()) { g.scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); mesh.dispose(); }
       meshes.clear(); unfound.length = 0;

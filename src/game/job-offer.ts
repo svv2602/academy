@@ -11,6 +11,11 @@
  * hers, and solved, it changes the glade by the place's handler (./glade-plot.ts) - before the card of the gift, which
  * stays. A new glade holds none: the orders then.
  *
+ * Вушко settled on the glade (src/worlds/glade/ask-rules.ts, through the same seam): the nameless order comes no more. His
+ * ask when one is due - the same card with him, the picture of what he asks for and how many, his ask in the cat's voice;
+ * its count (./tasks/ask-jobs.ts) solved, the ask is hers to build, and the rest is as an order's. None due - a task of
+ * her plot if it holds one, else nothing.
+ *
  * Only at the glade: it is the only place of the orders. The day's
  * count lies in the place's own state, `worlds.glade.jobs = { day, n }` - an optional field of the place, unknown to
  * src/core/save.ts; a damaged one is none, a day later than today (the clock turned back) gives no more that day.
@@ -31,7 +36,9 @@ import { levelFor, recordTask } from './skills';
 import { jobOf } from './tasks/jobs';
 import { capsOf } from './tasks/number-cap';
 import { plotJobOf, plotNow, type PlotDo, type PlotTask } from './tasks/plot-jobs';
-import { plotOf } from './glade-plot';
+import { askJobOf } from './tasks/ask-jobs';
+import { ASK_PIECE, plotOf, type AskKind, type RabbitAsk } from './glade-plot';
+import { iconOf } from './build/icons';
 import { YARD } from './gifts';
 import { answerOf, showTask } from './taskviews/panel';
 
@@ -51,6 +58,12 @@ export const JOB_CARD = { id: 'jobCard', who: '🐱', cls: 'job-card', closeId: 
 
 /** The cat's word of the change a task of her plot made (the customer's «ок, взять последний вариант» of 2026-12-07). */
 const DONE_LINE = { plant: 'glade_garden_planted', seeds: 'glade_garden_seeds', treat: 'glade_garden_treat' } as const;
+
+/** What Вушко asks for, on his card: the picture of the piece (the carrot and the house - their signs) and how many. */
+export const askPicture = ({ kind, n }: { kind: AskKind; n: number }): string => {
+  const piece = ASK_PIECE[kind];
+  return `${piece ? `<img src="${iconOf(piece)}" alt="" draggable="false">` : `<span class="ic">${kind === 'carrot' ? '🥕' : '🏠'}</span>`}<span>×${n}</span>`;
+};
 
 /** The walkthrough's lever; the game never pulls it. */
 export const jobsState: { held: boolean; day: string | null; wait: number | null } = { held: false, day: null, wait: null };
@@ -74,6 +87,8 @@ export interface Jobs {
   /** What the walkthrough reads (?debug). */
   state(): {
     today: string; solvedToday: number; offered: boolean; open: boolean; playing: boolean; held: boolean; solved: number; declined: number; withdrawn: number; last: string | null;
+    /** What Вушко asked for on the last card (none - no ask of his). */
+    ask: AskKind | null;
     /** The change the last task of her plot asked for, and how many the place did (none - an order of ./tasks/jobs.ts). */
     change: (PlotDo & { done: number }) | null;
   };
@@ -90,14 +105,18 @@ export function installJobs(g: Game): Jobs {
 
   // a task of her own plot when it holds one (the customer's «да, делаем 2…» of 2026-12-07), else an order: drawn as the
   // card comes, so that the cat's line offers what it is
-  let own: PlotTask | null = null;
+  let own: PlotTask | null = null, ask: RabbitAsk | null = null;
+  /** False - nothing to offer now (Вушко has settled: no order without him). */
   const draw = () => {
-    const place = plotOf(g);
-    own = place ? plotJobOf(levelFor(g.save, 'problems'), plotNow(g.save, place.pets()), g.rng, last, capsOf(g.save)) : null;
+    const place = plotOf(g), rabbit = place?.rabbit(jobsToday()) ?? null;
+    ask = rabbit?.due ?? null;
+    own = place && !ask ? plotJobOf(levelFor(g.save, 'problems'), plotNow(g.save, place.pets()), g.rng, last, capsOf(g.save)) : null;
+    return !rabbit || !!ask || !!own;
   };
 
   const play = async () => {
-    const s = g.save, place = plotOf(g), spec = own?.spec ?? jobOf(levelFor(s, 'problems'), g.rng, capsOf(s));
+    const s = g.save, place = plotOf(g), level = levelFor(s, 'problems'), take = ask?.begin();
+    const spec = ask ? askJobOf(ask.kind, level, g.rng, capsOf(s)) : own?.spec ?? jobOf(level, g.rng, capsOf(s));
     last = spec.body.id; change = null;
     const res = await g.task(() => showTask(spec, g.hooksFor('🐱')));
     g.plan.done(spec, res);
@@ -105,10 +124,13 @@ export function installJobs(g: Game): Jobs {
     recordTask(s, 'problems', res.wrong, res.helped === true, { type: 'riddle', ...answerOf(res) });
     jobSolved(ws(), jobsToday());
     solved++;
+    // the ask is hers now; a carrot asked for and none in her store - a seed of one from the cat
+    take?.();
+    const does: PlotDo | undefined = ask?.kind === 'carrot' && !plotNow(s, []).crops.carrot ? { kind: 'seeds', n: 1, plant: 'carrot' } : own?.change;
     // the right answer changes the glade: what the question asked, only added (src/game/glade-plot.ts)
-    if (own && place) {
-      change = { ...own.change, done: place.reward(own.change.kind, own.change.n, { plant: own.change.plant, who: own.change.who }).done };
-      void g.speech.line(DONE_LINE[own.change.kind], 'hint', 6000);
+    if (does && place) {
+      change = { ...does, done: place.reward(does.kind, does.n, { plant: does.plant, who: does.who }).done };
+      void g.speech.line(DONE_LINE[does.kind], 'hint', 6000);
     }
     giftsOf(g)?.owe(JOB_GIFTS_OF);
     g.persist();
@@ -117,9 +139,8 @@ export function installJobs(g: Game): Jobs {
 
   const offer = () => {
     offered = true; open = true; actionsAt = actionsNow(); offers.took('card');
-    draw();
-    void g.speech.line(own ? 'glade_garden_offer' : 'glade_order_offer', 'hint', 6000);
-    void chooseOne(JOB_CARD, [{ id: 'jobYes', icon: '🔨', text: t('dare_yes') }]).then(async (i) => {
+    void g.speech.line(ask ? `glade_ask_${ask.kind}` : own ? 'glade_garden_offer' : 'glade_order_offer', 'hint', 6000);
+    void chooseOne(ask ? { ...JOB_CARD, who: '🐰', what: askPicture(ask) } : JOB_CARD, [{ id: 'jobYes', icon: '🔨', text: t('dare_yes') }]).then(async (i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; offered = false; return; }       // taken away: offered again at the next calm moment
       if (i < 0) { declined++; return; }                             // ✕: the next order at the next visit
@@ -140,11 +161,11 @@ export function installJobs(g: Game): Jobs {
       const due = !playing && !offered && !jobsState.held && offers.may('card') && g.worldId === JOB_PLACE && g.started()
         && jobsSolved(ws(), jobsToday()) < JOBS_A_DAY;
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
-      if ((calm += dt) >= (jobsState.wait ?? JOB_WAIT_S)) offer();
+      if ((calm += dt) >= (jobsState.wait ?? JOB_WAIT_S)) { if (draw()) offer(); else calm = 0; }
     },
     state: () => {
       const today = jobsToday();
-      return { today, solvedToday: jobsSolved(ws(), today), offered, open, playing, held: jobsState.held, solved, declined, withdrawn, last, change };
+      return { today, solvedToday: jobsSolved(ws(), today), offered, open, playing, held: jobsState.held, solved, declined, withdrawn, last, ask: ask?.kind ?? null, change };
     },
   };
   installed.set(g, api);

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState, type Save } from '../core/save';
 import { COLLECT, DAILY_PLACES, clearOfFinds } from '../worlds/fairy/collect';
-import { createCollections, type CollectHost } from './collect-items';
+import { JUMP_HINT_S, createCollections, type CollectHost } from './collect-items';
 import {
   COLLECT_KINDS, SET_SIZE, collectProblems, isSet, itemsOf, kindsOf, piecesOf, pictureDone, setItems, setKindsOf, type CollectDef, type CollectItem,
 } from './collections';
@@ -108,6 +108,55 @@ describe('a piece taken (src/game/collect-items.ts)', () => {
     (document.getElementById('pictureAlive') as HTMLElement).click();       // a tap closes it
     expect(pictureView.open).toBe(false);
     expect(h.save.stash ?? {}).toEqual({});
+  });
+});
+
+describe('the word of the jump under a piece hung high (src/game/collect-items.ts)', () => {
+  /** The world of the fairies: its two pieces a jump high; the cat's words asked, each said when the test lets it. */
+  function under(say: boolean) {
+    document.body.innerHTML = '<button id="btnJump"></button>';
+    const h = host(COLLECT), asked: { key: string; still?: () => boolean; then?: (said: boolean) => void }[] = [];
+    h.g.speech.later = ((key: string, _hold?: number, o?: { still?: () => boolean; then?: (said: boolean) => void }) => { asked.push({ key, ...o }); if (say) o?.then?.(true); }) as never;
+    const c = createCollections(h.g), high = COLLECT.items.filter((i) => i.kind === 'piece' && i.way === 'jump');
+    const jumps = () => asked.filter((a) => a.key === 'piece_jump');
+    const stand = (s: number, p: { x: number; z: number }, canMove = true) => { h.g.hero.root.position.set(p.x + 0.5, 0, p.z); for (let t = 0; t < s - 1e-9; t += 0.1) c.update(0.1, t, canMove); };
+    const lit = () => document.getElementById('btnJump')!.classList.contains('play-cue');
+    return { ...h, c, high, jumps, stand, lit };
+  }
+  const AWAY = { x: 100, z: 100 };
+  it('two hang so; standing under one JUMP_HINT_S - the word and the button lit, off as she goes; once a visit', () => {
+    const h = under(true);
+    expect(h.high.length).toBe(2);
+    h.stand(JUMP_HINT_S - 0.3, h.high[0]);
+    expect([h.jumps().length, h.lit()]).toEqual([0, false]);
+    h.stand(0.5, h.high[0]);
+    expect([h.jumps().length, h.lit()]).toEqual([1, true]);
+    expect(h.jumps()[0].still!()).toBe(true);
+    h.stand(0.1, AWAY);
+    expect([h.jumps()[0].still!(), h.lit()]).toEqual([false, false]);
+    h.stand(5, h.high[1]); h.stand(5, h.high[0]);
+    expect([h.jumps().length, h.lit()]).toEqual([1, false]);
+  });
+  it('passing under it, the controls not hers, or under a find of the sets - no word; not said before she went - asked again', () => {
+    const h = under(false);
+    for (let i = 0; i < 4; i++) { h.stand(JUMP_HINT_S - 0.3, h.high[0]); h.stand(0.1, AWAY); }
+    h.stand(5, h.high[0], false);
+    h.stand(5, COLLECT.items.find((i) => i.kind === 'acorn')!);
+    expect([h.jumps().length, h.lit()]).toEqual([0, false]);
+    h.stand(5, h.high[0]); h.stand(0.1, AWAY); h.stand(5, h.high[1]);
+    expect(h.jumps().length).toBe(2);
+  });
+  it('taken by the jump, or the world left: the button as it was', () => {
+    const h = under(true);
+    h.stand(3, h.high[0]);
+    expect(h.lit()).toBe(true);
+    h.g.hero.root.position.y = 1.2; h.c.update(0.1, 0, true);
+    expect(h.ws.found).toEqual([COLLECT.items.indexOf(h.high[0])]);
+    h.c.update(0.1, 0, true);
+    expect([h.lit(), h.jumps()[0].still!()]).toEqual([false, false]);
+    const o = under(true);
+    o.stand(3, o.high[1]); o.c.dispose();
+    expect([o.lit(), o.jumps()[0].still!()]).toEqual([false, false]);
   });
 });
 

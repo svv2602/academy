@@ -302,6 +302,7 @@ const S = {
     mystery_found: 'Загадкова зірка! Розвʼяжи — і вона твоя.', mystery_won: 'Зірка твоя! Молодчинка!',
     // after the final (src/game/explore-lead.ts): the picture still to set, the portal it woke; every point of the key
     explore_picture: 'Лишилася незакінчена справа: склади картину — і прокинеться новий портал!',
+    piece_jump: 'Підстрибни — і дістанеш!',
     explore_woke: 'Картину складено! Портал прокинувся!',
     picture_left: '{n} з {of}',
     explore_full: 'Ти дослідила весь світ! На Дереві засяє золота рамка.',
@@ -513,7 +514,7 @@ const SPOKEN = {
   cat_night_yawn: 'calm', cat_good_morning: 'joy', break_1: 'warm', break_2: 'calm', break_3: 'warm', break_4: 'calm', break_5: 'warm', break_more_1: 'warm', break_more_2: 'joy', break_more_3: 'joy', break_bye_1: 'warm', break_bye_2: 'warm',
   hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', wait_harvest: 'joy', wait_errand: 'warm', wait_letter: 'joy', wait_race: 'joy', wait_riddle: 'joy', wait_record: 'joy', flight_record: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
-  mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_picture: 'warm', explore_woke: 'joy', explore_full: 'joy',
+  mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_picture: 'warm', piece_jump: 'joy', explore_woke: 'joy', explore_full: 'joy',
   collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_advice: 'warm', board_homework: 'joy', board_streak: 'joy', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', wings_where: 'warm', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', npc_rare: 'joy', trade_hi: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',
   h1_count: 'warm', h1_ten: 'warm', h2_ten: 'warm', h1_add: 'warm', h1_add_cross: 'warm', h2_add_cross: 'warm', h1_sub: 'warm',

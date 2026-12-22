@@ -160,7 +160,7 @@ LEAD_IN = {'lq_read': 'Так…', 'lh_read': 'Так…',
            # Errands of the day (2026-12-20): one came in Belarusian, one with its last word turned to another («подушка»)
            'kleshnya_errand_shells': 'Так…', 'fox_errand_berries_thx': 'Так…',
            # A short line of the rabbit's story heard back in Latin letters twice (2026-12-22)
-           'glade_vushko_4': 'Так…'}
+           'glade_vushko_4': 'Так…', 'glade_ask_house': 'Так…'}
 # A short imperative line («Тепер повтори!») is taken for an instruction: the model reads the style prompt aloud.
 # The second try says where the words to speak begin.
 STRICT = ' Скажи лише ці слова:'

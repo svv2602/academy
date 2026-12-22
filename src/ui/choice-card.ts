@@ -18,8 +18,8 @@ const make = (tag: string, cls = '', text = '') => { const e = document.createEl
 
 /** One choice of a card: its button's id, a sign and words; `on` - the one chosen before (marked). */
 export interface Choice { readonly id: string; readonly icon: string; readonly text: string; readonly on?: boolean; readonly data?: Record<string, string> }
-/** A card: the id of its box, who asks (an emoji), a class of its own, the id of its ✕. */
-export interface Card { readonly id: string; readonly who: string; readonly cls: string; readonly closeId: string }
+/** A card: the id of its box, who asks (an emoji), a class of its own, the id of its ✕; `what` - what is asked for, beside who (markup of the game's own). */
+export interface Card { readonly id: string; readonly who: string; readonly cls: string; readonly closeId: string; readonly what?: string }
 
 /** The card up now (its box's id), null - none. */
 export const cardState: { open: string | null } = { open: null };
@@ -74,6 +74,7 @@ export function chooseOne(card: Card, choices: readonly Choice[]): Promise<numbe
   const box = make('div', `tr-card tr-choice tr-has-x ${card.cls}`), row = make('div', 'tr-row');
   box.id = card.id;
   box.appendChild(make('div', 'tr-who', card.who));
+  if (card.what) { const w = make('div', 'tr-what-asked'); w.innerHTML = card.what; box.appendChild(w); }
   box.appendChild(row);
   place.appendChild(box);
   cardState.open = card.id;

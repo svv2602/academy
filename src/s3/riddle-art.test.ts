@@ -13,6 +13,8 @@ import { artOfRiddle } from './riddle-art';
 import { JOB_ART } from '../game/tasks/job-art';
 import { JOBS } from '../game/tasks/jobs';
 import { PLOT_JOBS } from '../game/tasks/plot-jobs';
+import { askJobs } from '../game/tasks/ask-jobs';
+import { ASK_PIECE, type AskKind } from '../game/glade-plot';
 
 const ART = fileURLToPath(new URL('../../public/art', import.meta.url));
 /** The names the book gives its own pictures (its stream, 2026-12-10). */
@@ -34,8 +36,8 @@ describe('the pictures of the funny word problems', () => {
     expect(new Set(one.map((t) => artOfRiddle(t.id)))).toEqual(new Set(['iskorka_caves']));
   });
 
-  it('every order and every task of her plot has a picture name, and nothing else is named', () => {
-    const ids = [...JOBS.map((j) => j.id), ...PLOT_JOBS.map((j) => j.id)].sort();
+  it('every order, every task of her plot and every count of what Вушко asks for has a picture name, and nothing else is named', () => {
+    const ids = [...JOBS.map((j) => j.id), ...PLOT_JOBS.map((j) => j.id), ...(Object.keys(ASK_PIECE) as AskKind[]).flatMap((k) => askJobs(k).map((j) => j.id))].sort();
     expect(Object.keys(JOB_ART).sort()).toEqual(ids);
     for (const name of Object.values(JOB_ART)) expect(name).toMatch(/^(job|plot)-[a-z-]+$/);
   });
