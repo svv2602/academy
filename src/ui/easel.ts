@@ -7,6 +7,8 @@
  *
  * The picture is cut as the book cuts it (src/ui/book.ts `renderPicture`): the whole frame, `cols` x `rows`.
  */
+import type { Rng } from '../core/rng';
+import { shuffle } from '../core/util';
 import type { Picture } from '../game/collections';
 import { icon } from './icons';
 import './easel.css';
@@ -41,6 +43,23 @@ export function cellBackground(pic: Picture, cell: number) {
     size: `${pic.cols * 100}% ${pic.rows * 100}%`,
     position: `${pic.cols > 1 ? (col / (pic.cols - 1)) * 100 : 0}% ${pic.rows > 1 ? (row / (pic.rows - 1)) * 100 : 0}%`,
   };
+}
+
+/**
+ * The order the pieces lie in by the easel: mixed, and none opposite its own cell (the audit of 2026-12-22: lying in the
+ * order of the cells there was nothing to think of). The place i of the tray is read against the cell i of the frame. One
+ * piece of the first cell has no other place in a tray packed from its start: the card sets it one column on.
+ */
+export function trayOrder(cells: readonly number[], rng: Rng = Math.random): number[] {
+  let order = [...cells];
+  if (order.length < 2) return order;
+  for (let i = 0; i < 40; i++) {
+    order = shuffle([...order], rng);
+    if (order.every((cell, at) => cell !== at)) return order;
+  }
+  // bad luck forty times over: turn the sorted ones round by one - no place then holds its own cell
+  const sorted = [...cells].sort((a, b) => a - b);
+  return [...sorted.slice(1), sorted[0]];
 }
 
 /** Opens the card; it closes by its cross. */
@@ -79,7 +98,10 @@ export function openEasel(h: EaselHooks): void {
     b.style.transform = '';
     if (on !== cell || set.includes(cell)) { b.classList.add('back'); setTimeout(() => b.classList.remove('back'), 300); return; }
     set.push(cell); loose.splice(loose.indexOf(cell), 1);
-    b.remove();
+    // its place stays empty: the others do not slide along, so none comes to lie opposite its cell
+    const gap = make('div', 'es-gap');
+    gap.style.gridColumnStart = b.style.gridColumnStart;
+    b.replaceWith(gap);
     cells[cell].classList.add('set'); paint(cells[cell], cell);
     done();
     try { h.good?.(); } catch { /* no sound */ }
@@ -88,10 +110,12 @@ export function openEasel(h: EaselHooks): void {
     if (set.length === cells.length) setTimeout(shut, WHOLE_MS);
   };
 
-  for (const cell of loose) {
+  const lying = trayOrder(loose);
+  for (const cell of lying) {
     const b = make('div', 'es-piece');
     b.dataset.cell = String(cell);
     paint(b, cell);
+    if (lying.length === 1 && cell === 0) b.style.gridColumnStart = '2';
     tray.appendChild(b);
     let from: { x: number; y: number } | null = null;
     b.addEventListener('pointerdown', (e) => {

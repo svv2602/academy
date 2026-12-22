@@ -23,4 +23,5 @@
   box-shadow: 0 3px 8px #0003; touch-action: none; cursor: grab; transition: transform .25s ease-out; }
 .es-piece.drag { transition: none; z-index: 2; box-shadow: 0 8px 18px #0005; cursor: grabbing; }
 .es-piece.back { transition: transform .3s ease-out; }
+.es-gap { aspect-ratio: calc(16 * var(--rows)) / calc(9 * var(--cols)); min-width: 56px; min-height: 44px; }
 @media (orientation: portrait) { .es-card { grid-template-columns: 1fr; padding: 60px 12px 12px; } }

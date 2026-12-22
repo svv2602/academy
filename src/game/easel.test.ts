@@ -72,19 +72,23 @@ describe('the card of the easel', () => {
     expect(pause).toHaveBeenCalledWith(true);
     expect([...document.querySelectorAll('.es-cell.set')].map((c) => (c as HTMLElement).dataset.cell)).toEqual(['1']);
     const pieces = () => [...document.querySelectorAll<HTMLElement>('.es-piece')];
-    expect(pieces().map((p) => p.dataset.cell)).toEqual(['0', '3']);
+    // mixed: neither lies in the place of its own cell
+    expect(pieces().map((p) => p.dataset.cell)).toEqual(['3', '0']);
+    const piece = (n: number) => pieces().find((p) => p.dataset.cell === String(n))!;
     const cell = (n: number) => document.querySelector<HTMLElement>(`.es-cell[data-cell="${n}"]`)!;
     // the piece of cell 0 on the cell 2: not its own - back, nothing set
-    drag(pieces()[0], cell(2));
+    drag(piece(0), cell(2));
     expect(place).not.toHaveBeenCalled();
-    drag(pieces()[0], null);
+    drag(piece(0), null);
     expect(place).not.toHaveBeenCalled();
     expect(pieces()).toHaveLength(2);
     // on its own cell: set
-    drag(pieces()[0], cell(0));
+    drag(piece(0), cell(0));
     expect(place).toHaveBeenCalledWith(0);
     expect(pieces().map((p) => p.dataset.cell)).toEqual(['3']);
     expect(cell(0).classList.contains('set')).toBe(true);
+    // its place stays empty: the other does not slide along
+    expect([...document.querySelectorAll('.es-tray > *')].map((e) => e.className)).toEqual(['es-piece', 'es-gap']);
     expect(easelState).toMatchObject({ open: true, set: [1, 0], loose: [3] });
   });
 
