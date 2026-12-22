@@ -156,6 +156,11 @@ export interface Game extends GameWorld {
    * mysterious stars draw from it, so the examples with mistakes come back wherever the next task is asked.
    */
   readonly plan: Planner;
+  /**
+   * A deed of the world `world` going on out in it (the nuts by the tracks, the maze, the winds - a background task of a
+   * chain): set by that world's conversation (./dialogue.ts). Nothing the game brings by itself breaks into it.
+   */
+  deed?: { world: string; on(): boolean };
   /** The mysterious stars of the world played (src/game/mystery-stars.ts), made anew on every entry like the pets. */
   readonly mystery: MysteryInWorld;
   /** The easel of the world played (src/game/easel.ts), made anew on every entry like the mysterious stars. */

@@ -109,6 +109,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
   tradeHooks.offer = trades ? (who, day) => (trades[who] ? todayOffer(save, ws, who, trades[who], day) : null) : null;
   wingsNow.offer = wings ?? null;
   const background = Object.values(tasks).filter((t) => t.start);
+  g.deed = { world: g.worldId, on: () => background.some((t) => t.active?.()) };
   // Every panel task of the conversations is planned (src/game/planner.ts, one planner for the session, `g.plan`): the
   // examples with mistakes come back, the same task never twice in a row.
   const { plan } = g;

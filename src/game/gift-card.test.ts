@@ -13,7 +13,7 @@ import { PLANTS } from './build/plants';
 import type { Game } from './context';
 import { DOMINO_MAX, DOMINO_START, GIFTS, KIT_KINDS, OFFER, kitOf, giftId, isSeed, type Gift } from './gifts';
 import { offers } from './offers';
-import { GIFT_CARD, GIFT_WAIT_S, SEASON_CARD, SET_CARD, SET_PATIENCE_S, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
+import { GIFT_AGAIN_S, GIFT_CARD, GIFT_WAIT_S, SEASON_CARD, SET_CARD, SET_PATIENCE_S, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
 import { bindSeasonWear, giveWear, hasWear, seasonWear, wearPlaceSeason, wearSeason } from './wardrobe';
 import { PROLOGUE_HOME, PROLOGUE_ID, PROLOGUE_WORLD } from './prologue';
 
@@ -91,6 +91,42 @@ describe('the card (installGifts)', () => {
     for (const b of h.buttons()) if (!b.dataset.gift!.startsWith('seed_')) expect(GIFTS.forest).toContain(b.dataset.gift);
   });
 
+  it('none breaks into a deed of the world; the gift waits, through another world and a reload', async () => {
+    const h = game('forest');
+    let on = true;
+    (h.g as unknown as Game).deed = { world: 'forest', on: () => on };
+    h.gifts.owe();
+    h.tick(60);
+    expect(h.card()).toBeNull();
+    expect(h.save.giftsDue).toBe(1);
+    // she leaves for another world with the deed not done: its flag is that world's, not this one's
+    h.g.worldId = 'sea'; h.save.worlds.sea ??= defaultWorld();
+    h.tick(Math.ceil(GIFT_WAIT_S) + 1);
+    expect(h.buttons().length).toBe(OFFER);
+    // and after a reload the gift is still owed
+    document.body.innerHTML = '';
+    const again = installGifts({ ...h.g, deed: undefined } as unknown as Game);
+    for (let i = 0; i < 3; i++) again.update(1, true);
+    expect(h.buttons().length).toBe(OFFER);
+    on = false;
+  });
+
+  it('a card taken away comes back only after a long quiet', async () => {
+    const h = game('forest');
+    let on = false;
+    (h.g as unknown as Game).deed = { world: 'forest', on: () => on };
+    h.gifts.owe();
+    h.tick(Math.ceil(GIFT_WAIT_S));
+    expect(h.buttons().length).toBe(OFFER);
+    on = true; h.tick(); await h.settle();          // a deed begins: the card goes
+    expect(h.gifts.state()).toMatchObject({ open: false, withdrawn: 1 });
+    on = false;
+    h.tick(GIFT_AGAIN_S - 1);
+    expect(h.gifts.state().open).toBe(false);
+    h.tick();
+    expect(h.gifts.state().open).toBe(true);
+  });
+
   it('a gift taken is hers and the card is paid; the next owed comes later', async () => {
     const h = game();
     h.gifts.owe(); h.gifts.owe();
@@ -121,7 +157,7 @@ describe('the card (installGifts)', () => {
     expect(h.buttons().length).toBe(0);
   });
 
-  it('taken away with nothing picked: the same three at the next calm moment; in another world - three of that one', async () => {
+  it('taken away with nothing picked: the same three after a long quiet; in another world - three of that one', async () => {
     const h = game('sea');
     h.gifts.owe();
     h.tick(2);
@@ -129,11 +165,11 @@ describe('the card (installGifts)', () => {
     withdrawCard(GIFT_CARD.id); await h.settle();
     expect(h.gifts.state().withdrawn).toBe(1);
     expect(h.save.giftsDue).toBe(1);
-    h.tick(2);
+    h.tick(GIFT_AGAIN_S);
     expect(h.buttons().map((b) => b.dataset.gift)).toEqual(first);
     withdrawCard(GIFT_CARD.id); await h.settle();
     h.g.worldId = 'hub';                                         // she went to the hub before the card came again
-    h.tick(2);
+    h.tick(GIFT_AGAIN_S);
     expect(h.buttons().every((b) => b.dataset.gift!.startsWith('seed_'))).toBe(true);
   });
 
