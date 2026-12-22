@@ -2082,8 +2082,9 @@ try {
         const after = await g(async () => {
           const s = __game.save;
           __game.ach.limit(true);
-          s.achShown = ['first_task', 'try_again'];
-          for (const id of ['first_task', 'try_again', 'fifty_tasks']) s.achievements[id] ??= 1;
+          // two scenes shown already (the quiet ones of the first task take no place of the two)
+          s.achShown = ['secret_chest', 'all_world_stars'];
+          for (const id of ['secret_chest', 'all_world_stars', 'fifty_tasks']) s.achievements[id] ??= 1;
           await __game.ach.stop('book');
           const out = { scene: __game.ach.scene, shown: [...s.achShown], got: 'fifty_tasks' in s.achievements, fanfare: !document.querySelector('#fanfare')?.classList.contains('hidden') };
           __game.ach.limit(false);
@@ -10150,9 +10151,14 @@ async (ids) => {
         } else console.log('achievements: nothing waits in the queue, the closed book is not tried');
         const now = await g(() => ({ queue: __game.ach.queue, earned: Object.keys(__game.save.achievements).sort(), times: __game.save.achievements,
           stored: Object.keys(JSON.parse(localStorage.getItem('amw-save') || '{}').achievements ?? {}).sort() }));
-        // R06: the scenes shown and those still waiting are the piece's set
+        // R06: the scenes shown and those still waiting are the piece's set, less the quiet ones - the first task's, the first
+        // part's and «try again» earned by that same answer: earned, in the book, never a card (the audit of 2026-12-22)
+        const quiet = want.filter((id) => id === 'first_task' || id === 'first_shard' || (id === 'try_again' && now.times.try_again === now.times.first_task));
         const got = [...new Set([...achSeen, ...now.queue])].sort();
-        const missing = want.filter((id) => !got.includes(id)), extra = got.filter((id) => !want.includes(id));
+        const scened = want.filter((id) => !quiet.includes(id));
+        const missing = scened.filter((id) => !got.includes(id)), extra = got.filter((id) => !scened.includes(id));
+        const loud = quiet.filter((id) => got.includes(id));
+        if (loud.length) left.push(`quiet achievements with a card: ${loud.join(', ')}`);
         if (missing.length || extra.length) {
           left.push(`shown ${achSeen.join(', ') || 'none'}, waiting ${now.queue.join(', ') || 'none'}; expected ${want.join(', ')}`
             + (missing.length ? `; missing ${missing.join(', ')}` : '') + (extra.length ? `; not expected ${extra.join(', ')}` : ''));
@@ -10168,7 +10174,7 @@ async (ids) => {
         // on open ground (the block before may leave her against a character), as the block "leave" puts her
         await g(() => __game.teleport(2.5, 12.5));
         if (!(await walks())) left.push('the heroine does not walk after the scene');
-        if (!achPictured) left.push('no scene came in this run: the card of an achievement was not measured');
+        if (!achPictured && scened.length) left.push('no scene came in this run: the card of an achievement was not measured');
         if (left.length) errors.push(`achievements: ${mode}: ${left.join('; ')}`);
         else console.log(`achievements: ${want.join(', ')}; shown ${achSeen.join(', ')}; ${now.queue.length} wait in the queue${now.queue.length ? ` (${now.queue.join(', ')})` : ''}`);
       }

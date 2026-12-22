@@ -139,8 +139,17 @@ export function unshown(save: Save): AchievementId[] {
  */
 export const achScenes = { max: 2, on: true };
 
-/** Whether the scene of the next achievement is shown (a card) or it comes silently into the book. */
-export const hasScene = (save: Pick<Save, 'achShown'>): boolean => !achScenes.on || (save.achShown?.length ?? 0) < achScenes.max;
+/**
+ * Whether an achievement comes with no card ever (the audit of 2026-12-22: after the first task three windows in a row, two
+ * of them about one thing): the first task's and the first part's - the part's own fanfare is the window - and «try again»
+ * earned by the very answer that was the first task's (granted at one moment). They are in the book, with its «new» mark.
+ */
+export const isQuiet = (save: Pick<Save, 'achievements'>, id: AchievementId): boolean =>
+  id === 'first_task' || id === 'first_shard' || (id === 'try_again' && save.achievements.try_again === save.achievements.first_task);
+
+/** Whether the scene of the next achievement is shown (a card) or it comes silently into the book; a quiet one takes no place of the cards. */
+export const hasScene = (save: Pick<Save, 'achievements' | 'achShown'>): boolean =>
+  !achScenes.on || (save.achShown ?? []).filter((id) => !isQuiet(save, id as AchievementId)).length < achScenes.max;
 
 /** Marks the scene of an achievement shown. */
 export function markShown(save: Save, id: AchievementId) {

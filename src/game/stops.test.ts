@@ -9,10 +9,10 @@ const CTX: AchContext = {
   skills: ['count', 'add'],
 };
 
-/** A save that has just earned two achievements at once: its first task, and one after a mistake. */
+/** A save that has just earned two achievements with cards at once: a part's chest and a secret's... both of the list's order. */
 function twoAtOnce(): Save {
   const s = defaultSave();
-  s.skills.count = { ...s.skills.count, tasks: 1, first: 0, errors: 1 };
+  s.worlds.w1 = { quests: {}, starsTaken: [0, 1], flags: { chest: true }, pos: null, final: false };
   return s;
 }
 
@@ -32,23 +32,22 @@ afterEach(() => { off.forEach((f) => f()); off = []; setScreen({ taskOpen: () =>
 describe('stop points and the achievements\' scene (PLAY-08, R43)', () => {
   it('two achievements at once: both are granted, one scene now and the other at the next point', async () => {
     const s = twoAtOnce(), p = points(s);
-    expect(await p.at()).toBe('first_task');
-    expect(Object.keys(s.achievements).sort()).toEqual(['first_task', 'try_again']);
-    expect(p.shown).toEqual(['first_task']);
-    expect(await p.at()).toBe('try_again');
-    expect(p.shown).toEqual(['first_task', 'try_again']);
+    expect(await p.at()).toBe('secret_chest');
+    expect(Object.keys(s.achievements).sort()).toEqual(['all_world_stars', 'secret_chest']);
+    expect(p.shown).toEqual(['secret_chest']);
+    expect(await p.at()).toBe('all_world_stars');
     expect(await p.at()).toBeNull();
-    expect(p.shown).toEqual(['first_task', 'try_again']);
+    expect(p.shown).toEqual(['secret_chest', 'all_world_stars']);
   });
 
   it('the queue outlives a reload: the save stored after the first scene shows only the second', async () => {
     const s = twoAtOnce(), p = points(s);
     await p.at();
     const back = p.stored();
-    expect(back.achShown).toEqual(['first_task']);
+    expect(back.achShown).toEqual(['secret_chest']);
     const q = points(back);
-    expect(await q.at()).toBe('try_again');
-    expect(q.shown).toEqual(['try_again']);
+    expect(await q.at()).toBe('all_world_stars');
+    expect(q.shown).toEqual(['all_world_stars']);
   });
 
   it('a scene is marked shown only once it is over', async () => {
@@ -56,23 +55,46 @@ describe('stop points and the achievements\' scene (PLAY-08, R43)', () => {
     let during: string[] | undefined;
     await achievementStop(s, CTX, async () => { during = [...(s.achShown ?? [])]; }, () => {}, 1);
     expect(during).toEqual([]);
-    expect(s.achShown).toEqual(['first_task']);
+    expect(s.achShown).toEqual(['secret_chest']);
+  });
+
+  it('after the first task no card: its praise, the part\'s and «try again» of the same answer go to the book', async () => {
+    const s = defaultSave();
+    s.skills.count = { ...s.skills.count, tasks: 1, first: 0, errors: 1 };
+    s.worlds.w1 = { quests: { a: 2 }, starsTaken: [], flags: {}, pos: null, final: false };
+    const p = points(s);
+    expect(await p.at()).toBeNull();
+    expect(p.shown).toEqual([]);
+    expect([...s.achShown!].sort()).toEqual(['first_shard', 'first_task', 'try_again']);
+    expect(p.stored().achShown).toEqual(s.achShown);
+    // and they take no place of the two cards
+    s.worlds.w1.flags.chest = true; s.worlds.w1.starsTaken = [0, 1];
+    expect(await p.at()).toBe('secret_chest');
+    expect(await p.at()).toBe('all_world_stars');
+  });
+
+  it('«try again» earned by a later answer keeps its card', async () => {
+    const s = defaultSave();
+    s.achievements = { first_task: 1 };
+    s.skills.count = { ...s.skills.count, tasks: 2, first: 1, errors: 1 };
+    const p = points(s);
+    expect(await p.at()).toBe('try_again');
   });
 
   it('only the first two scenes are shown; the later achievements come silently into the book', async () => {
     const s = defaultSave();
-    s.achievements = { first_task: 1, try_again: 2, first_shard: 3, secret_chest: 4 };
+    s.achievements = { secret_chest: 1, all_world_stars: 2, first_artifact: 3, three_secrets: 4 };
     const shown: string[] = [];
     const at = () => achievementStop(s, CTX, async (id) => { shown.push(id); }, () => {}, 5);
-    expect(await at()).toBe('first_task');
-    expect(await at()).toBe('try_again');
+    expect(await at()).toBe('secret_chest');
+    expect(await at()).toBe('all_world_stars');
     expect(await at()).toBeNull();                     // the third: no card
-    expect(shown).toEqual(['first_task', 'try_again']);
-    expect(s.achShown).toEqual(['first_task', 'try_again', 'first_shard', 'secret_chest']);   // all marked, none lost
+    expect(shown).toEqual(['secret_chest', 'all_world_stars']);
+    expect(s.achShown).toEqual(['secret_chest', 'all_world_stars', 'first_artifact', 'three_secrets']);   // all marked, none lost
     // a silent one is kept: received (with its time), and still new to the book - the dot of the book lights for it
-    s.bookSeen = ['ach:first_task'];                   // the book has opened once, with the first card
-    expect(s.achievements.secret_chest).toBe(4);
-    expect(freshOf(s, [{ key: 'ach:secret_chest', tab: 'ach' }, { key: 'ach:first_task', tab: 'ach' }]).map((x) => x.key)).toEqual(['ach:secret_chest']);
+    s.bookSeen = ['ach:secret_chest'];                   // the book has opened once, with the first card
+    expect(s.achievements.three_secrets).toBe(4);
+    expect(freshOf(s, [{ key: 'ach:three_secrets', tab: 'ach' }, { key: 'ach:secret_chest', tab: 'ach' }]).map((x) => x.key)).toEqual(['ach:three_secrets']);
     expect(Object.keys(s.achievements)).toHaveLength(4);   // an achievement carries no reward to lose: its card is all it has
     achScenes.on = false;                              // as under ?debug: every scene
     s.achievements.fifty_tasks = 6;
@@ -84,7 +106,7 @@ describe('stop points and the achievements\' scene (PLAY-08, R43)', () => {
     const s = twoAtOnce();
     let stored = 0;
     expect(await achievementStop(s, CTX, null, () => { stored++; }, 1)).toBeNull();
-    expect(Object.keys(s.achievements).sort()).toEqual(['first_task', 'try_again']);
+    expect(Object.keys(s.achievements).sort()).toEqual(['all_world_stars', 'secret_chest']);
     expect(stored).toBe(1);
     expect(s.achShown ?? []).toEqual([]);
   });
