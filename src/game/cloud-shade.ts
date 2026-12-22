@@ -66,7 +66,7 @@ export function cloudShade<M extends THREE.MeshStandardMaterial>(m: M, look: Clo
   m.onBeforeCompile = (sh, renderer) => {
     own.call(m, sh, renderer);
     // names of their own: a world's code may declare uTime already (the first world's pond light)
-    Object.assign(sh.uniforms, { uSnowOn: uSnow, uSnowFill, uCloudTime: uTime, uCloudTier: uTier, uCloudDusk: uDusk, uCloudNight: uNight, uCloudOn, uCloudK: k, uCloudSize: { value: size }, uCloudWind: { value: [wind[0], wind[1]] } });
+    Object.assign(sh.uniforms, { uSnowOn: uSnow, uSnowFill, uSnowTier: uTier, uCloudTime: uTime, uCloudTier: uTier, uCloudDusk: uDusk, uCloudNight: uNight, uCloudOn, uCloudK: k, uCloudSize: { value: size }, uCloudWind: { value: [wind[0], wind[1]] } });
     sh.vertexShader = 'varying vec3 vCloudW;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n  vCloudW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform float uCloudTime, uCloudTier, uCloudDusk, uCloudNight, uCloudOn, uCloudK, uCloudSize, uSnowOn;\n' + SNOW_FILL_GLSL + 'uniform vec2 uCloudWind;\nvarying vec3 vCloudW;\n' + NOISE + '\n'
@@ -80,7 +80,9 @@ export function cloudShade<M extends THREE.MeshStandardMaterial>(m: M, look: Clo
   }
   // the winter ground: the evening's orange light takes the blue out of its white, so the snow gets a cold fill of its own
   // by the hour (./season.ts snowByHour) - only where the colour is a snow's white, not the trodden path or the shore
-  if (uSnowOn > 0.5) totalEmissiveRadiance += uSnowFill * smoothstep(0.4, 0.7, dot(diffuseColor.rgb, vec3(0.3333)));`);
+  if (uSnowOn > 0.5) totalEmissiveRadiance += uSnowFill * smoothstep(0.4, 0.7, dot(diffuseColor.rgb, vec3(0.3333)));`)
+      .replace('#include <opaque_fragment>', `if (uSnowOn > 0.5) outgoingLight = snowUnderBloom(outgoingLight, smoothstep(0.4, 0.7, dot(diffuseColor.rgb, vec3(0.3333))));
+  #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `${before}|cloud-shade`;
   return m;

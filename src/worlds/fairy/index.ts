@@ -654,7 +654,7 @@ function shopBadge(): THREE.Sprite {
   x.fill();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: '#f4efe4', depthWrite: false }));
   s.scale.setScalar(0.85);
   return s;
 }

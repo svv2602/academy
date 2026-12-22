@@ -16,6 +16,7 @@
  * the creatures are never given it (`coverScene` passes skinned meshes, glows, water and what is marked `noSnow`).
  */
 import * as THREE from 'three';
+import { uTier } from '../core/materials';
 import { SNOW_FILL_GLSL, uSeason, uSnow, uSnowFill, uSnowTint } from './season';
 import { HASH_GLSL } from '../core/shader-hash';
 
@@ -122,7 +123,7 @@ export function snowCover<M extends THREE.MeshStandardMaterial>(m: M, k = 1, lea
   const before = m.customProgramCacheKey.call(m);
   m.onBeforeCompile = (sh, renderer) => {
     own.call(m, sh, renderer);
-    sh.uniforms.uSnow = uSnow; sh.uniforms.uSeason = uSeason; sh.uniforms.uSnowTint = uSnowTint; sh.uniforms.uSnowFill = uSnowFill;
+    sh.uniforms.uSnow = uSnow; sh.uniforms.uSeason = uSeason; sh.uniforms.uSnowTint = uSnowTint; sh.uniforms.uSnowFill = uSnowFill; sh.uniforms.uSnowTier = uTier;
     sh.vertexShader = 'varying vec3 vSnowN;\nvarying vec3 vSnowW;\n' + sh.vertexShader
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
   {
@@ -156,7 +157,9 @@ export function snowCover<M extends THREE.MeshStandardMaterial>(m: M, k = 1, lea
     snowUp = up * ${k.toFixed(2)};
   }${leaf > 0 ? leavesOf(leaf) : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance += uSnowFill * snowUp;`);
+  totalEmissiveRadiance += uSnowFill * snowUp;`)
+      .replace('#include <opaque_fragment>', `outgoingLight = snowUnderBloom(outgoingLight, snowUp);
+  #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = leaf > 0 ? () => `${before}|snow${k}|leaf${leaf}` : () => `${before}|snow${k}`;
   m.needsUpdate = true;

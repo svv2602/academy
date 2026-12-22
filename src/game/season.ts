@@ -130,8 +130,29 @@ export const SNOW_FILL_DUSK: readonly [number, number, number] = [0.42, 0.42, 0.
 export const SNOW_FILL_DAWN: readonly [number, number, number] = [0.12, 0.11, 0.18];
 export const SNOW_FILL_NIGHT: readonly [number, number, number] = [0.05, 0.08, 0.15];
 export const uSnowFill = { value: [0, 0, 0] as number[] };
-/** The declaration of the fill uniform for a shader: the snow of the things (./snow.ts) and the ground's (./cloud-shade.ts) may both patch one material, so it is declared once. */
-export const SNOW_FILL_GLSL = '#ifndef SNOW_FILL_UNIFORM\n#define SNOW_FILL_UNIFORM\nuniform vec3 uSnowFill;\n#endif\n';
+/**
+ * The brightest a lit snow with a fill may be (linear luminance), under the bloom's threshold (src/core/renderer.ts, 0.9):
+ * the fill of the evening on top of the light took the whole of a meadow over it, and at q2 the winter evening of the hub
+ * and of the forest was 60 % and 18 % white (2026-12-22).
+ */
+export const SNOW_BLOOM_CAP = 0.86;
+/**
+ * The declarations of the fill for a shader - the snow of the things (./snow.ts) and the ground's (./cloud-shade.ts) may
+ * both patch one material, so they are declared once: the fill, the tier (`uSnowTier`, the game's `uTier`) and
+ * `snowUnderBloom` - the light of a fragment that is `w` snow, scaled down (its hue kept) to SNOW_BLOOM_CAP. Only where
+ * there is a bloom (q2) and a fill: noon, q1 and q0 are as they were.
+ */
+export const SNOW_FILL_GLSL = `#ifndef SNOW_FILL_UNIFORM
+#define SNOW_FILL_UNIFORM
+uniform vec3 uSnowFill;
+uniform float uSnowTier;
+vec3 snowUnderBloom(vec3 light, float w) {
+  float lum = dot(light, vec3(0.2126, 0.7152, 0.0722));
+  float k = step(1.5, uSnowTier) * smoothstep(0.0, 0.1, uSnowFill.b) * w;
+  return light * mix(1.0, min(1.0, ${SNOW_BLOOM_CAP} / max(lum, 0.001)), k);
+}
+#endif
+`;
 /** The snow's colour of the place `place` at the evening `dusk`, the morning `dawn` and the night `night` (each 0..1), into `out`. */
 export function snowByHour(place: string, dusk: number, dawn: number, night: number, out: number[] = uSnowTint.value): number[] {
   const base = SNOW_TINT[place] ?? SNOW_WHITE;

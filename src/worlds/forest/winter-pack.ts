@@ -31,7 +31,7 @@ export const DRIFT = { perZone: 3, at: [6, 10] as const, path: 3, stream: 3, sta
 /** The sled on the central glade: m from its middle, which way. */
 export const SLED_AT = { dx: -4.2, dz: 3.4, facing: 0.8 };
 
-const SNOW = '#f2f5fb', SNOW_SHADE = '#dde4f1', WOOD = '#b0703c', RUNNER = '#c0395a', NUT = '#9a5a2b', NUT_CAP = '#6d4422';
+const SNOW = '#dde4f1', SNOW_SHADE = '#cfd8ea', WOOD = '#b0703c', RUNNER = '#c0395a', NUT = '#9a5a2b', NUT_CAP = '#6d4422';
 
 function part(geo: THREE.BufferGeometry, color: string, at: THREE.Matrix4): THREE.BufferGeometry {
   const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(at);

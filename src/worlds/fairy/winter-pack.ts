@@ -36,7 +36,7 @@ export const DRIFTS: readonly (readonly [number, number, number, number])[] = [
 /** The sled by the spawn meadow. */
 export const SLED = { x: -3.2, z: 11.6, facing: 0.6 };
 
-const SNOW = '#f4f7fc', WOOD = '#b0703c', RUNNER = '#c0395a', COAL = '#2b2b33', CARROT = '#ff8a2a', HAT = '#3d6fd6';
+const SNOW = '#dde4f1', WOOD = '#b0703c', RUNNER = '#c0395a', COAL = '#2b2b33', CARROT = '#ff8a2a', HAT = '#3d6fd6';
 
 /** The parts of a snowman of three balls at x, z on the ground y, looking `facing`. */
 function snowmanParts(x: number, y: number, z: number, facing: number): THREE.BufferGeometry[] {
