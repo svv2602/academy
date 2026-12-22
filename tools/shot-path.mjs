@@ -36,6 +36,16 @@ export async function pathBlock(x) {
     await page.goto(`${base}${base.includes('?') ? '&' : '?'}world=${world}`);
     await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
     await g(() => { __game.ach.hold(); const s = document.createElement('style'); s.textContent = '#tuneBtn, #tune { display: none !important; }'; document.head.append(s); });
+    // every line of a voice from the very start of the game, in its order: on a slow machine a short scene (Pip's meeting)
+    // begins and ends before this function gives the page back - it waits for her to be free
+    await g(() => {
+      const heard = window.__heard = [], play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        const m = /([^/]+)\.mp3/.exec(decodeURIComponent(this.src));
+        if (m) heard.push({ line: m[1].split('@')[0], time: __game.time });
+        return play.call(this);
+      };
+    });
     await tapOn('#play');
     if (!(await gameUntil((w) => __game.world === w && !__game.transitioning, world, 60))) throw new Error(`path: "${world}" did not come`);
     if (await gameUntil(() => __game.flyoverPlayer?.active === true, null, 2)) await g(() => __game.flyoverPlayer.skip());
@@ -133,16 +143,13 @@ export async function pathBlock(x) {
     }
     // ---- 4. Pip's meeting ----
     await enter('hub', (s) => { s.worlds.fairy.final = true; s.pip = { met: false, pieces: [], cap: 'purple' }; });
-    if (!(await gameUntil(() => __game.hub.pip()?.meeting === true, null, 60))) throw new Error(`path: Pip's meeting did not begin: ${JSON.stringify(await g(() => __game.hub.pip()))}`);
-    const t0 = await g(() => __game.time);
-    // his lines are the English bank's clips (bank/en/...), the cat's the voice's: both by the source of what was started
-    await g(() => { const seen = window.__pipLines = new Set(); const f = () => { for (const a of window.__started) { const m = /(pip_[a-z_]+)[^/]*\.mp3/.exec(decodeURIComponent(a.src)); if (m) seen.add(m[1]); } requestAnimationFrame(f); }; f(); });
-    await gameUntil(() => !__game.hub.pip().meeting && !__game.busy, null, 120);
-    const met = await g(() => ({ time: __game.time, met: __game.save.pip.met, told: __game.save.pip.told ?? [], lines: ['pip_arrive', 'pip_map', 'pip_help', 'pip_lost', 'pip_cat_who', 'pip_cat_hello', 'pip_cat_map', 'pip_cat_learn', 'pip_cat_lost']
-      .filter((k) => window.__pipLines.has(k)) }));
-    if (!met.met || JSON.stringify(met.lines) !== JSON.stringify(['pip_arrive', 'pip_cat_who', 'pip_cat_hello'])) left.push(`4. Pip's meeting said ${met.lines.join(', ')} in ${(met.time - t0).toFixed(0)} s: three lines expected, the rest of his story later`);
+    // judged by what is left of it, not by catching it under way (see enter): he is met, she is free, the lines heard
+    if (!(await gameUntil(() => __game.save.pip.met && !__game.hub.pip()?.meeting && !__game.busy, null, 120))) throw new Error(`path: Pip's meeting did not come to its end: ${JSON.stringify(await g(() => ({ ...__game.hub.pip(), busy: __game.busy, heard: window.__heard })))}`);
+    const met = await g(() => ({ time: __game.time, told: __game.save.pip.told ?? [], lines: window.__heard.filter((h) => h.line.startsWith('pip_')) }));
+    const lines = met.lines.map((h) => h.line).join(', '), seconds = met.lines.length ? (met.time - met.lines[0].time).toFixed(0) : '0';
+    if (lines !== 'pip_arrive, pip_cat_who, pip_cat_hello') left.push(`4. Pip's meeting said "${lines}" in ${seconds} s: his arrival and the cat's two lines expected, the rest of his story later`);
     else if (!met.told.includes('meet_1')) left.push('4. the first part of his story is not marked told');
-    else told.push(`Pip's meeting is three lines (${(met.time - t0).toFixed(0)} s), the rest of his story waits for his requests`);
+    else told.push(`Pip's meeting is three lines (${seconds} s), the rest of his story waits for his requests`);
     // ---- 2. the nudge at home: the first morning, then an ordinary day ----
     const today = await g(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
     await enter('glade', (s, day) => { s.home = { day, first: true, greeted: true }; (s.worlds.glade ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }).pos = null; }, today);
