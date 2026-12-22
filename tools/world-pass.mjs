@@ -557,6 +557,23 @@ function sameClock(own, was) {
 }
 
 /**
+ * The sapling of «Заповідник» (src/worlds/reserve/sapling.ts) grows by real days at the first load of a later one, so a
+ * pass across midnight reads it a stage on. Only that step, as the game takes it: an answered stage `N:ok`, the next one
+ * with its question waiting `N+1:ask`, on a later day.
+ */
+export function saplingGrew(was, now) {
+  const a = /^(\d+):ok$/.exec(was?.v ?? ''), b = /^(\d+):ask$/.exec(now?.v ?? '');
+  return !!a && !!b && Number(b[1]) === Number(a[1]) + 1 && Number(b[1]) <= SAPLING_STAGES && now.day > was.day;
+}
+/** STAGES of src/worlds/reserve/sapling.ts (held equal by the test). */
+export const SAPLING_STAGES = 3;
+/** `own` with the sapling as the game held it, when all that happened to it is a day's growth. */
+function sameSapling(own, was) {
+  const a = was?.marks?.sapling, b = own?.marks?.sapling;
+  return saplingGrew(a, b) ? { ...own, marks: { ...own.marks, sapling: a } } : own;
+}
+
+/**
  * The stored save after a reload: the progress of the world played is its own part, exactly as the game held it before
  * the reload (`was`: that part), under worlds.<id> and not on top of the save; the parts of the worlds the save started
  * with (`kept`) are as they were; the stars are the game's (`stars`). Returns the problems, [] when it is right.
@@ -565,7 +582,7 @@ export function reloadProblems(stored, worldId, was, kept, stars) {
   const out = [];
   const own = stored.worlds?.[worldId];
   if (!own) out.push(`the stored save has no worlds.${worldId}`);
-  else if (JSON.stringify(sameClock(withoutDay(own), was)) !== JSON.stringify(withoutDay(was))) out.push(`worlds.${worldId} is ${JSON.stringify(own)} in the stored save, the game held ${JSON.stringify(was)}`);
+  else if (JSON.stringify(sameSapling(sameClock(withoutDay(own), was), was)) !== JSON.stringify(withoutDay(was))) out.push(`worlds.${worldId} is ${JSON.stringify(own)} in the stored save, the game held ${JSON.stringify(was)}`);
   for (const [id, part] of Object.entries(kept)) {
     if (JSON.stringify(stored.worlds?.[id]) !== JSON.stringify(part)) out.push(`worlds.${id} changed: ${JSON.stringify(stored.worlds?.[id])}, was ${JSON.stringify(part)}`);
   }
@@ -3578,6 +3595,13 @@ export async function playWorld(h, o = {}) {
       // her walks to the things left prints where the ground keeps them (the forest's brook, the sea's sand): melted here, so
       // that step 4h, which finds no run of such ground near the spawn, does not meet prints it did not lay (red: 13 lay)
       if (await g(() => !!window.__game.heroPrints)) {
+        // the cat still on its way to her side lays paws after the melting: melted once it has stood for a second of the game
+        await g(() => { window.__catStood = null; });
+        await gameUntil(() => {
+          const p = window.__game.cat.root.position, t = window.__game.time, w = window.__catStood;
+          if (!w || Math.hypot(p.x - w.x, p.z - w.z) >= 0.05) { window.__catStood = { x: p.x, z: p.z, t }; return false; }
+          return t - w.t >= 1;
+        }, null, 20);
         await g(() => window.__game.heroPrints.age(1e4));
         if (!(await gameUntil(() => window.__game.heroPrints.state().count === 0, null, 5))) errors.push(`errand: ${mode} ${worldId}: the prints of her walks did not melt`);
       }
@@ -3999,7 +4023,8 @@ export async function playWorld(h, o = {}) {
     // the reserve's days (step 4f): the oak and the camera's last pictures stand in the stored save
     if (reserveDays) {
       const m = s1.worlds?.[worldId]?.marks ?? {};
-      if (m.sapling?.v !== reserveDays.sapling?.mark) left.push(`the sapling's mark is ${JSON.stringify(m.sapling ?? null)}, "${reserveDays.sapling?.mark}" before the reload`);
+      const held = before.part?.marks?.sapling;      // across midnight the reload brings the day's growth
+      if (m.sapling?.v !== reserveDays.sapling?.mark && !(held?.v === reserveDays.sapling?.mark && saplingGrew(held, m.sapling))) left.push(`the sapling's mark is ${JSON.stringify(m.sapling ?? null)}, "${reserveDays.sapling?.mark}" before the reload`);
       if (m.camera?.v !== reserveDays.camera?.mark) left.push(`the trail camera's mark is ${JSON.stringify(m.camera ?? null)}, "${reserveDays.camera?.mark}" before the reload`);
     }
     if (left.length) errors.push(`reload: ${mode} ${worldId}: ${left.join('; ')}`);

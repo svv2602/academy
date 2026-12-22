@@ -13,7 +13,7 @@ import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
-  GREY_BUILD, MIN_TAP_PX, awaitsSeasonWord, bringSeasonPack, seasonEntryProblems, seasonMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
+  GREY_BUILD, MIN_TAP_PX, awaitsSeasonWord, bringSeasonPack, seasonEntryProblems, seasonMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, saplingGrew, SAPLING_STAGES, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow, hoursOfDay, HOURS_SHOWN, HOUR_CALLS_SLACK,
 } from './world-pass.mjs';
@@ -21,6 +21,7 @@ import * as THREE from 'three';
 import { CLOCK_REASONS } from './clock-waits.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { PART_MAGIC as GAME_PART_MAGIC } from '../src/game/magic.ts';
+import { STAGES, nextStage, readSapling, saplingValue } from '../src/worlds/reserve/sapling.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const one = (list) => { expect(list, list.join('; ')).toHaveLength(1); return list[0]; };
@@ -216,6 +217,25 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
     expect(of(part(0), part(184.5504))).toHaveLength(1);
     expect(of(part(184.5638, [1, 2]), part(184.5504))).toHaveLength(1);
     expect(of({ quests: {}, final: true }, part(184.5504))).toHaveLength(1);
+  });
+
+  it('the sapling grown by the day of a pass across midnight is no change; anything else of its mark is', () => {
+    const mark = (v, day) => ({ v, day });
+    const part = (sapling) => ({ quests: {}, marks: { sapling, camera: mark('polar:seen', '2026-12-22') } });
+    const of = (now, was) => reloadProblems({ worlds: { reserve: part(now) }, stars: 5 }, 'reserve', part(was), {}, 5);
+    const was = mark('1:ok', '2026-12-22');
+    expect(of(mark('2:ask', '2026-12-23'), was)).toEqual([]);
+    // not a later day, two stages, a stage answered by itself, past the last one, a question not answered
+    for (const [now, held] of [[mark('2:ask', '2026-12-22'), was], [mark('3:ask', '2026-12-23'), was], [mark('2:ok', '2026-12-23'), was],
+      [mark(`${STAGES + 1}:ask`, '2026-12-23'), mark(`${STAGES}:ok`, '2026-12-22')], [mark('2:ask', '2026-12-23'), mark('1:ask', '2026-12-22')]]) {
+      expect(of(now, held), `${held.v} -> ${now.v} ${now.day}`).toHaveLength(1);
+    }
+    // the rule is the game's own
+    expect(SAPLING_STAGES).toBe(STAGES);
+    for (let n = 1; n <= STAGES; n++) {
+      const next = nextStage(readSapling(mark(saplingValue(n, true), '2026-12-22')), '2026-12-23');
+      expect(saplingGrew(mark(saplingValue(n, true), '2026-12-22'), mark(saplingValue(n + 1, false), '2026-12-23'))).toBe(next === n + 1);
+    }
   });
 
   it('after a reload: the progress is under worlds.<id>, as the game held it; the other world is untouched', () => {
