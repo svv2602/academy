@@ -91,7 +91,8 @@ shop, what she wears after a reload), heroine (her model, clips, wardrobe, seaso
 items, the fawn; from the shop's save), grown (the screens grown full: the book
 under its tallest head with every world, both languages; the counters of 9999 stars; the cauldron of every world), glade
 («Моя галявина» on its own plot: the building by taps, its walls and door), glade-gifts (its
-beds and their days, the second plot, the gifts of the seasons, of tasks, the dominoes), collect (the
+beds and their days, the second plot, the gifts of the seasons, of tasks, the dominoes), vushko (the rabbit of the
+glade, his four steps and his asks), collect (the
 finds: each way to take one, a whole set, the finds grown again), wide (the tasks in
 breadth, the harder example, the picture lost), tasks2 (the helpers, the differences, the puzzle), tasks2b (the
 explorer's key, the finds' shop, the shop's sign), day-problem (the game without ?debug, the juice of the screen, the

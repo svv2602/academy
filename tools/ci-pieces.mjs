@@ -281,6 +281,7 @@ export const WALK_MINUTES = {
   'desktop grown': 12.8, 'mobile grown': 13.8,
   'desktop glade': 1.4, 'mobile glade': 12.5,
   'desktop glade-gifts': 7.5, 'mobile glade-gifts': 12.5,
+  'desktop vushko': 1.4, 'mobile vushko': 7,
   'mobile-portrait portrait': 5,
 };
 /**

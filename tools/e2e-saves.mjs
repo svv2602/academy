@@ -98,7 +98,7 @@ export const BLOCKS = [
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'farm',           // the garden of the glade (2026-12-09): the first carrot ripe in a visit, the card of the seeds, the picked bed left empty, a treat cooked at the table
   'path',           // (piece pip-board) the picture first after the final, the nudge after a stand-still in every place, the shy board and the walk through an arch, Pip's short meeting (tools/shot-path.mjs, 2026-12-22)
-  'vushko',         // (piece glade-gifts) Вушко (src/worlds/glade/vushko.ts, 2026-12-21): the story begun at the wicket's burdock, he hides as she comes; a later day by the lever - by the plot, a finger on him - joy and the heart; the tracks and his gift, «Взяти»; the burrow; his asks (2026-12-22): the card with him, its count, the carrot fed, a path of three new pieces, his things by the burrow; kept through reloads
+  'vushko',         // (piece vushko) Вушко (src/worlds/glade/vushko.ts, 2026-12-21): the story begun at the wicket's burdock, he hides as she comes; a later day by the lever - by the plot, a finger on him - joy and the heart; the tracks and his gift, «Взяти»; the burrow; his asks (2026-12-22): the card with him, its count, the carrot fed, a path of three new pieces, his things by the burrow; kept through reloads
   'domino',         // (piece glade-gifts) «Ланцюжок доміно» (src/game/build/domino.ts): the first set of ten on load, a snake of six with a corner and a chain with a gap by the levers, «Штовхнути» by her finger - in order, a hit apart, the record, up again; the plot's calls the same with one and nine
   'year-gifts',     // the gifts of the seasons (WORLD-31): two winter stickers and a spring one before the gifts came - the snowman, the sled and the pysanka given once, their cards at the glade, none after a reload; the tab «Рік» with «Зима» and «Весна», the sled put by a finger
   'north',          // the second plot of the glade (2026-12-09): one «Будувати» by the seam, the nearer plot's; stored in worlds.glade.north, the first untouched; both built alike (the yard's pieces too) within 60 calls; a reload
@@ -427,7 +427,11 @@ export const GROUPS = {
   // registry show them with no warning and no empty place (the lead, 2026-12-12)
   glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'family'] },
   // the gifts of tasks (PLAY-65) from glade's save: the card needs the glade open - the first world played, as this save has it
-  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['farm', 'north', 'year-gifts', 'gifts', 'domino', 'vushko'] },
+  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['farm', 'north', 'year-gifts', 'gifts', 'domino'] },
+  // Вушко's story and his asks, a piece of their own since 2026-12-22: with the asks the block came to 238 s on a fast runner
+  // (it was 111 s on a slow one), and glade-gifts was at 1496 of its 1800 s before them (the trial 51135363292, the gate
+  // 51072036411); glade has no room either (build alone 866-1067 s). It takes the save whole before and gives it back.
+  vushko: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['vushko'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -476,7 +480,7 @@ export const GROUPS = {
 // tasks3's 1353 s; hidden-page stays: it needs a new player), stones and mystery to seasons (with early-bed, fairy-ep2's 1392 s); shop-sign
 // (1353 s) to tasks2b, finale's pet (1295 s) to heroine, pip2's scroll (1273 s) to pip-board (the scroll is gone, 2026-12-15). Each sets up what it needs.
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world1u', 'world1b', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
+export const PIECES = ['world1', 'world1u', 'world1b', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts', 'vushko'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

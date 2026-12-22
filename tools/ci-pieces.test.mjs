@@ -37,11 +37,11 @@ const FAIRY_ONLY = { walk: ALL_WALKS, worlds: false, all: false };
 const PROBE_ONLY = { walk: [], worlds: true, all: false };
 
 describe('tools/world-pieces.mjs: what CI plays for each world', () => {
-  it('the first world is the fifty-five walkthroughs - two sizes of twenty-seven pieces and the one piece held upright - and not the job "worlds"', () => {
+  it('the first world is the fifty-seven walkthroughs - two sizes of twenty-eight pieces and the one piece held upright - and not the job "worlds"', () => {
     // the table lists them size by size; the plan gives them the longest first
     expect(WORLDS.fairy.walk).toEqual(SIZES.flatMap((size) => piecesOf(size).map((group) => ({ size, group }))));
     expect(pick(['src/worlds/fairy/index.ts']).walk).toEqual(ALL_WALKS);
-    expect(new Set(ids(WORLDS.fairy)).size).toBe(55);
+    expect(new Set(ids(WORLDS.fairy)).size).toBe(57);
     expect(WORLDS.fairy.worlds).toBe(false);
     expect(WORLDS.fairy.files).toEqual(['src/worlds/fairy/']);
   });
@@ -332,7 +332,7 @@ describe('tools/ci-pieces.mjs outputs and report: what the job "plan" hands on',
     expect(text).toContain('probe world (the job "worlds"): skipped by the plan');
     expect(text).toContain('changed files (2):\n  docs/a.md [document]\n  CLAUDE.md [document]');
     const probe = report(pick(['src/worlds/probe/index.ts', 'src/main.ts'])).join('\n');
-    expect(probe).toContain('walkthroughs: planned, 55 jobs (desktop shop, ');
+    expect(probe).toContain('walkthroughs: planned, 57 jobs (desktop shop, ');
     expect(probe).toContain('probe world (the job "worlds"): planned');
     expect(probe).toContain('  src/worlds/probe/index.ts [world probe]\n  src/main.ts [shared]');
   });
@@ -489,7 +489,7 @@ describe('tools/ci-pieces.mjs from the command line', () => {
     expect(Object.keys(out).sort()).toEqual(['jobs', 'matrix', 'report', 'walk', 'whole', 'worlds']);
     expect(out).toMatchObject({ walk: 'true', worlds: 'true', whole: 'true' });
     expect(JSON.parse(out.matrix)).toEqual({ include: ALL_WALKS });
-    expect(out.jobs.split(',')).toHaveLength(55);
+    expect(out.jobs.split(',')).toHaveLength(57);
     expect(out.report).toContain('the changed files are not known: the run was started by hand');
     expect(r.out).toContain(out.report);
   });

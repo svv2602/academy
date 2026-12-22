@@ -26,7 +26,7 @@ export const PHONE_PARTS = {
   'sweet-episodes': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'sweet-episodes']],
   'tree-final': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'tree-final']],
   // «Моя галявина» (PLAY-64): the building by taps on the phone's own cells, the smallest of all the sizes
-  glade: ['npm', ['run', 'e2e', '--', '--skip-build', '--mode', 'mobile', '--only', 'glade,glade-gifts']],
+  glade: ['npm', ['run', 'e2e', '--', '--skip-build', '--mode', 'mobile', '--only', 'glade,glade-gifts,vushko']],
 };
 // the final chapter at the Tree and the glade too: the content the customer publishes after the walkthrough on the phone
 export const DEFAULT_PARTS = ['fairy-ep', 'episodes', 'sweet-episodes', 'tree-final', 'glade'];
