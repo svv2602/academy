@@ -8238,9 +8238,9 @@
   "model": "gemini-2.5-flash-preview-tts"
  },
  "fox_errand_berries_thx@Leda": {
-  "text": "Ням! Дякую, подружко!",
-  "heard": "Ням, дзякую, падружка!",
-  "score": 0.865,
+  "text": "Ням-ням! Дякую тобі, подружко!",
+  "heard": "Ням-ням! Дзякую табе, падружка!",
+  "score": 0.836,
   "lead": "Так…",
   "style": "joy",
   "voice": "Leda",

@@ -117,7 +117,7 @@ const uk = {
   queen_errand_wreath: 'Віднеси цей віночок Єдинорогові, будь ласка!',
   unicorn_errand_wreath_thx: 'Який гарний віночок! Дякую!',
   fox_errand_berries: 'Збери мені три ягідки біля ставка!',
-  fox_errand_berries_thx: 'Ням! Дякую, подружко!',
+  fox_errand_berries_thx: 'Ням-ням! Дякую тобі, подружко!',
   fox_jam: 'Памʼятаєш ягідки? Ось варення!',
   mushking_errand_basket: 'Однеси Оленю кошик грибів!',
   deer_errand_basket_thx: 'Гриби від короля? Дякую!',

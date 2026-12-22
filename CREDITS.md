@@ -442,11 +442,16 @@ service (collectively, "API Clients") that is directed towards or is likely to b
 age of 18". Decision of the customer, 2026-11-20: the game does not call the API, its clips are recorded beforehand;
 the service is kept, and the voice goes on being recorded with it.
 
-Voice of the talking book (`public/en/wb_*.mp3`, the English words, phrases and frames of the book - Season 2):
-synthesized locally, free, with Kokoro-82M (weights `kokoro-v1.0.onnx` and `voices-v1.0.bin`, hexgrad/Kokoro-82M,
-Apache-2.0) through the `kokoro-onnx` package, voice `bf_isabella`, British English, speed 0.9; 95 clips recorded from
-2026-11-26, and 10 more (the five special finds' words and phrases, PLAY-41) on 2026-12-01 - 105 clips. No service is
-called, and the game does not run the model: the clips are recorded beforehand.
+English voices (`public/en/`, Season 2; 251 clips, the lines of `voice/phrases-en.json`), British English:
+- Zephyr - the talking book and Pip, 225 clips: synthesized speech of the Gemini API (Google), model
+  `gemini-2.5-flash-preview-tts`, prebuilt voice Zephyr, recorded with `tools/gen_voice.py --en` (a paid API key); each
+  clip was checked by transcribing it back and has its record in `voice/qa-en.json`. Rights and the customer's decision
+  of 2026-11-20: as in "Voice" above. The 60 lines of Pip were recorded from 2026-11-28 to 2026-12-20. The 165 clips of
+  the book (`wb_*`, `ans_*`) were recorded again on 2026-12-21 and 2026-12-22 in place of the earlier Kokoro clips of
+  voice `bf_isabella`, which are no longer in the game.
+- George - Pip's grandpa, the captain, 26 clips (2026-12-02): synthesized locally, free, with Kokoro-82M (weights
+  `kokoro-v1.0.onnx` and `voices-v1.0.bin`, hexgrad/Kokoro-82M, Apache-2.0) through the `kokoro-onnx` package, voice
+  `bm_george`, British English. No service is called, and the game does not run the model.
 
 Font of the game (customer's choice 2026-12-02; `public/fonts/`, made by `tools/font.py` with fonttools; licences next
 to the files, `public/fonts/OFL-*.txt`). All three are SIL Open Font License 1.1 (not CC0); none names a Reserved Font

@@ -36,8 +36,8 @@ An argument it does not know stops it before anything is read or sent (2026-11-1
 the run recorded seven lines for real); `--help` prints this text and sends nothing.
 English (Season 2, part B): `--en` records voice/phrases-en.json instead (`npm run voice:sync` writes it from
 src/s2/strings-en.ts), rows `key: [text, "en", voice, world]`, into public/en/<key>.mp3, checked in voice/qa-en.json
-and listed in src/core/clips-en.json. Only Pip's lines are sent - the voice Zephyr, the game's sixth (R12), in British
-English (R11, the style of idea/proposal/season2-voice-probe-2026-11-26/probe_en.py); the book's Isabella is recorded
+and listed in src/core/clips-en.json. Only Zephyr's lines are sent - the voice of Pip and, since 2026-12-21, of the book (the game's sixth, R12), in British
+English (R11, the style of idea/proposal/season2-voice-probe-2026-11-26/probe_en.py); Pip's grandpa George is recorded
 free elsewhere (Kokoro, idea/proposal/season2-wordbook-2026-11-26/record.py) and never sent from here. The clip is heard
 back in English. The paid recording of Zephyr waits for the customer's word (R25, R32): `--en --dry-run` first.
 `--only` takes the names above; a plain key works for a line of a world too (the keys are one set for the whole game),
@@ -75,8 +75,8 @@ NARRATOR = 'Puck'
 # and dad at home (the customer, 2026-12-14, of three probes each: «мама - mom-Callirrhoe.mp3, папа - dad-Umbriel.mp3»).
 VOICES = ('Puck', 'Charon', 'Sulafat', 'Leda', 'Orus', 'Gacrux', 'Callirrhoe', 'Umbriel')
 # English (`--en`, Season 2): Pip's voice is the sixth, Zephyr (the customer, R12) - for voice/phrases-en.json only, never
-# for a Ukrainian line. The book's Isabella and Pip's grandpa George are Kokoro's (recorded free elsewhere): listed,
-# counted, never sent.
+# for a Ukrainian line; the book's too since 2026-12-21. Pip's grandpa George (and Isabella, the book's voice before) is
+# Kokoro's (recorded free elsewhere): listed, counted, never sent.
 EN_VOICES = ('Zephyr',)
 EN_LOCAL = ('Isabella', 'George')
 # British English (R11): the style the probe of 2026-11-26 chose Zephyr with (probe_en.py STYLE).

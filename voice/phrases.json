@@ -335,7 +335,7 @@
  "queen_errand_wreath@Sulafat": ["Віднеси цей віночок Єдинорогові, будь ласка!", "warm", "queen"],
  "unicorn_errand_wreath_thx@Sulafat": ["Який гарний віночок! Дякую!", "joy", "unicorn"],
  "fox_errand_berries@Leda": ["Збери мені три ягідки біля ставка!", "joy", "fox"],
- "fox_errand_berries_thx@Leda": ["Ням! Дякую, подружко!", "joy", "fox"],
+ "fox_errand_berries_thx@Leda": ["Ням-ням! Дякую тобі, подружко!", "joy", "fox"],
  "fox_jam@Leda": ["Памʼятаєш ягідки? Ось варення!", "joy", "fox"],
  "mushking_errand_basket@Orus": ["Однеси Оленю кошик грибів!", "warm", "mushking"],
  "deer_errand_basket_thx@Charon": ["Гриби від короля? Дякую!", "warm", "deer"],

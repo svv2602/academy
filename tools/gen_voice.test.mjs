@@ -1102,6 +1102,10 @@ describe('recorded clips', () => {
       date: '2026-12-16', word: '«мне нравится … dubl-catch-4»', why: 'a short shout heard back as other words ("Dit is opiwa."), 0.083; the customer chose this take among four',
       text: 'Тиць! Упіймав!',
     },
+    'fox_errand_berries_thx@Leda': {
+      date: '2026-12-21', word: '«клипы - ок»', why: 'heard back in a Belarusian way ("Ням-ням! Дзякую табе, падружка!"), 0.836',
+      text: 'Ням-ням! Дякую тобі, подружко!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
@@ -1295,7 +1299,7 @@ finally:
       { encoding: 'utf8', env: { ...process.env, ACADEMY_GEMINI_ENV: join(tmp, 'no-such.env') } });
     const rows = Object.values(JSON.parse(readFileSync(join(root, 'voice/phrases-en.json'), 'utf8')));
     const of = (v) => rows.filter((r) => r[2] === v).length;
-    expect(of('Isabella')).toBeGreaterThan(0);
+    expect(of('Zephyr')).toBeGreaterThan(0);   // the book is Zephyr's too since 2026-12-21; Isabella may be none
     expect(out.split('\n')[1]).toBe(`English lines by voice: Zephyr ${of('Zephyr')}, Isabella ${of('Isabella')}, George ${of('George')} (Isabella and George are Kokoro's, never sent from here)`);
   });
 });

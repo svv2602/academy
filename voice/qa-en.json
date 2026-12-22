@@ -478,5 +478,1325 @@
   "style": "en",
   "voice": "Zephyr",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_hello": {
+  "text": "Hello! I'm your word book.",
+  "heard": "Hello, I'm your word book.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_touch": {
+  "text": "Touch a picture!",
+  "heard": "Tata pikcha",
+  "score": 0.462,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_new": {
+  "text": "A new word!",
+  "heard": "A new wed?",
+  "score": 0.842,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_listen": {
+  "text": "Listen…",
+  "heard": "Listen",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_find": {
+  "text": "Find…",
+  "heard": "Find.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_yesno": {
+  "text": "Yes or no?",
+  "heard": "Ies, o nô?",
+  "score": 0.706,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_letter": {
+  "text": "What letter?",
+  "heard": "What letter?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_yes": {
+  "text": "Yes! Well done!",
+  "heard": "Yes, well done!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_great": {
+  "text": "Great!",
+  "heard": "Great!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_again": {
+  "text": "Let's look again.",
+  "heard": "Let's look again.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_page": {
+  "text": "Turn the page!",
+  "heard": "Turn the page.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_bye": {
+  "text": "See you soon!",
+  "heard": "See you soon!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_hello": {
+  "text": "Hello!",
+  "heard": "Hello",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_hello_1": {
+  "text": "Hello!",
+  "heard": "Hello",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_hello_2": {
+  "text": "Hello.",
+  "heard": "Helo.",
+  "score": 0.889,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_hello_3": {
+  "text": "Hello there!",
+  "heard": "Hello there!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_hello_4": {
+  "text": "Hi! Hello!",
+  "heard": "Hi, hello!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_goodbye": {
+  "text": "Goodbye.",
+  "heard": "Goodbye.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_goodbye": {
+  "text": "Goodbye.",
+  "heard": "Goodbye",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_cat": {
+  "text": "Cat.",
+  "heard": "Hat.",
+  "score": 0.667,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_cat": {
+  "text": "A cat.",
+  "heard": "A cat.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_bird": {
+  "text": "Bird.",
+  "heard": "Bard",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_bird": {
+  "text": "A little bird.",
+  "heard": "A little bird.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_tree": {
+  "text": "Tree.",
+  "heard": "Tree!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_tree": {
+  "text": "A big tree.",
+  "heard": "A big tree.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_flower": {
+  "text": "Flower!",
+  "heard": "Flour.",
+  "score": 0.727,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_flower": {
+  "text": "A red flower.",
+  "heard": "A red flower.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_butterfly": {
+  "text": "Butterfly.",
+  "heard": "Butterfly",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_butterfly": {
+  "text": "A butterfly.",
+  "heard": "A butterfly.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_bee": {
+  "text": "Bee.",
+  "heard": "Bi",
+  "score": 0.4,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_bee": {
+  "text": "A little bee.",
+  "heard": "A little bee.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_house": {
+  "text": "House.",
+  "heard": "House",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_house": {
+  "text": "A little house.",
+  "heard": "A little house.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_red": {
+  "text": "Red.",
+  "heard": "Red.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_red": {
+  "text": "Red!",
+  "heard": "rent",
+  "score": 0.571,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_yellow": {
+  "text": "Yellow.",
+  "heard": "Yellow.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_yellow": {
+  "text": "Yellow!",
+  "heard": "Yellow",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_pink": {
+  "text": "Pink.",
+  "heard": "Pink",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_pink": {
+  "text": "Pink!",
+  "heard": "Pink",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_one": {
+  "text": "One.",
+  "heard": "One",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_one": {
+  "text": "One.",
+  "heard": "One.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_two": {
+  "text": "Two.",
+  "heard": "Q",
+  "score": 0.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_two": {
+  "text": "Two.",
+  "heard": "Two",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_three": {
+  "text": "Three.",
+  "heard": "Three.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_three": {
+  "text": "Three.",
+  "heard": "三。",
+  "score": 0.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_clover": {
+  "text": "Clover.",
+  "heard": "Clover",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_clover": {
+  "text": "A lucky clover.",
+  "heard": "A lucky clover.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_owl": {
+  "text": "Owl.",
+  "heard": "owl",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_owl": {
+  "text": "An owl.",
+  "heard": "An owl.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_fox": {
+  "text": "Fox.",
+  "heard": "Fox",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_fox": {
+  "text": "A fox.",
+  "heard": "A ffox.",
+  "score": 0.909,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_hedgehog": {
+  "text": "Hedgehog.",
+  "heard": "Hedgehog",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_hedgehog": {
+  "text": "A hedgehog.",
+  "heard": "A hedgehog.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_rabbit": {
+  "text": "Rabbit.",
+  "heard": "Rabbit.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_rabbit": {
+  "text": "A rabbit.",
+  "heard": "A rabbit.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_frog": {
+  "text": "Frog.",
+  "heard": "Fóg.",
+  "score": 0.571,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_frog": {
+  "text": "A green frog.",
+  "heard": "A green frog.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_mushroom": {
+  "text": "Mushroom.",
+  "heard": "Mushroom",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_mushroom": {
+  "text": "A big mushroom.",
+  "heard": "A big moshring.",
+  "score": 0.714,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_green": {
+  "text": "Green.",
+  "heard": "Green.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_green": {
+  "text": "Green.",
+  "heard": "Green.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_four": {
+  "text": "Four!",
+  "heard": "Fawr.",
+  "score": 0.5,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_four": {
+  "text": "Four!",
+  "heard": "Four.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_five": {
+  "text": "Five.",
+  "heard": "Size",
+  "score": 0.5,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_five": {
+  "text": "Five.",
+  "heard": "Five",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_fern_flower": {
+  "text": "Fern flower.",
+  "heard": "Sunflower.",
+  "score": 0.7,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_fern_flower": {
+  "text": "A magic fern flower.",
+  "heard": "A magic fern flower.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_fish": {
+  "text": "Fish.",
+  "heard": "Fish",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_fish": {
+  "text": "A fish.",
+  "heard": "A fish",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_crab": {
+  "text": "Crab.",
+  "heard": "Crab",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_crab": {
+  "text": "A crab.",
+  "heard": "A crab",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_shell": {
+  "text": "Shell.",
+  "heard": "Shell",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_shell": {
+  "text": "A shell.",
+  "heard": "Ais sheal.",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_boat": {
+  "text": "Boat.",
+  "heard": "Boot.",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_boat": {
+  "text": "A little boat!",
+  "heard": "A little boat!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_blue": {
+  "text": "Blue.",
+  "heard": "Blain",
+  "score": 0.444,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_blue": {
+  "text": "Blue!",
+  "heard": "Blue",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_sun": {
+  "text": "Sun.",
+  "heard": "Sun.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_sun": {
+  "text": "The sun.",
+  "heard": "The sun",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_pearl": {
+  "text": "Pearl.",
+  "heard": "Tau",
+  "score": 0.25,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_pearl": {
+  "text": "A white pearl.",
+  "heard": "A white pearl.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_cake": {
+  "text": "Cake.",
+  "heard": "Cake",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_cake": {
+  "text": "A cake.",
+  "heard": "A cake",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_sweet": {
+  "text": "Sweet.",
+  "heard": "Sweet",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_sweet": {
+  "text": "A sweet.",
+  "heard": "Es sweet.",
+  "score": 0.8,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_ice_cream": {
+  "text": "Ice cream.",
+  "heard": "Eiscreme.",
+  "score": 0.588,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_ice_cream": {
+  "text": "Ice cream!",
+  "heard": "Ice cream.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_biscuit": {
+  "text": "Biscuit.",
+  "heard": "Biscuit.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_biscuit": {
+  "text": "A biscuit.",
+  "heard": "A biscuit.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_apple": {
+  "text": "Apple.",
+  "heard": "Apple",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_apple": {
+  "text": "A red apple.",
+  "heard": "A red apple",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_candy": {
+  "text": "Candy.",
+  "heard": "Candy",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_candy": {
+  "text": "A golden candy.",
+  "heard": "A golden candy.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_cloud": {
+  "text": "Cloud.",
+  "heard": "cloud",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_cloud": {
+  "text": "A cloud.",
+  "heard": "A cloud.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_rainbow": {
+  "text": "Rainbow!",
+  "heard": "Reindem.",
+  "score": 0.429,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_rainbow": {
+  "text": "A rainbow!",
+  "heard": "A rainbow.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_star": {
+  "text": "Star.",
+  "heard": "Star.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_star": {
+  "text": "A star.",
+  "heard": "A star.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_balloon": {
+  "text": "Balloon.",
+  "heard": "Balloon",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_balloon": {
+  "text": "A balloon.",
+  "heard": "A balloon.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_sheep": {
+  "text": "Sheep.",
+  "heard": "Seip.",
+  "score": 0.667,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_sheep": {
+  "text": "A sheep.",
+  "heard": "A sheet.",
+  "score": 0.857,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_w_kite": {
+  "text": "Kite.",
+  "heard": "Caet",
+  "score": 0.25,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_p_kite": {
+  "text": "A kite in the sky.",
+  "heard": "A kite in the sky.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_give": {
+  "text": "Give me…",
+  "heard": "Give me",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_and": {
+  "text": "and…",
+  "heard": "And",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_read": {
+  "text": "Read the word!",
+  "heard": "Read the word.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_which": {
+  "text": "Which word is it?",
+  "heard": "Which word is it?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_build": {
+  "text": "Make the word!",
+  "heard": "Make the word.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_shell": {
+  "text": "shells",
+  "heard": "Shells.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_sweet": {
+  "text": "sweets",
+  "heard": "Swits",
+  "score": 0.727,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_star": {
+  "text": "stars",
+  "heard": "Stars.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_flower": {
+  "text": "flowers",
+  "heard": "Flowers",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_balloon": {
+  "text": "balloons",
+  "heard": "Balloons.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_apple": {
+  "text": "apples",
+  "heard": "Apples.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_cake": {
+  "text": "cakes",
+  "heard": "Cakes",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_cloud": {
+  "text": "clouds",
+  "heard": "Clouds.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_pl_mushroom": {
+  "text": "mushrooms",
+  "heard": "Mushrooms",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_cat": {
+  "text": "C — cat!",
+  "heard": "Cat.",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_bird": {
+  "text": "B — bird!",
+  "heard": "Bee, bird",
+  "score": 0.857,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_bee": {
+  "text": "B — bee!",
+  "heard": "Bə gi",
+  "score": 0.4,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_butterfly": {
+  "text": "B — butterfly!",
+  "heard": "A butterfly!",
+  "score": 0.909,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_tree": {
+  "text": "T — tree!",
+  "heard": "Tree.",
+  "score": 0.8,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_flower": {
+  "text": "F — flower!",
+  "heard": "F, flower.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_house": {
+  "text": "H — house!",
+  "heard": "H, house.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_red": {
+  "text": "R — red!",
+  "heard": "rød.",
+  "score": 0.5,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_yellow": {
+  "text": "Y — yellow!",
+  "heard": "የለው!",
+  "score": 0.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_pink": {
+  "text": "P — pink!",
+  "heard": "P. Pink.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_green": {
+  "text": "G — green!",
+  "heard": "Jay Green",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_blue": {
+  "text": "B — blue!",
+  "heard": "ブルー",
+  "score": 0.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_owl": {
+  "text": "O — owl!",
+  "heard": "Po, alo.",
+  "score": 0.545,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_fox": {
+  "text": "F — fox!",
+  "heard": "S. Fox.",
+  "score": 0.8,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_rabbit": {
+  "text": "R — rabbit!",
+  "heard": "Aww, rabbit.",
+  "score": 0.778,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_frog": {
+  "text": "F — frog!",
+  "heard": "Per, frog.",
+  "score": 0.714,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_mushroom": {
+  "text": "M — mushroom!",
+  "heard": "Mushroom",
+  "score": 0.889,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_fish": {
+  "text": "F — fish!",
+  "heard": "Es fisch.",
+  "score": 0.714,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_crab": {
+  "text": "C — crab!",
+  "heard": "See, crab!",
+  "score": 0.714,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_boat": {
+  "text": "B — boat!",
+  "heard": "Boot.",
+  "score": 0.6,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_sun": {
+  "text": "S — sun!",
+  "heard": "Sun.",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_cake": {
+  "text": "C — cake!",
+  "heard": "Cé, caic",
+  "score": 0.615,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_biscuit": {
+  "text": "B — biscuit!",
+  "heard": "biskit",
+  "score": 0.667,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_apple": {
+  "text": "A — apple!",
+  "heard": "A apple.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_cloud": {
+  "text": "C — cloud!",
+  "heard": "See, cloud.",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_rainbow": {
+  "text": "R — rainbow!",
+  "heard": "O, Rheinbym!",
+  "score": 0.526,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_star": {
+  "text": "S — star!",
+  "heard": "Sta",
+  "score": 0.667,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_balloon": {
+  "text": "B — balloon!",
+  "heard": "B, balloon.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_kite": {
+  "text": "K — kite!",
+  "heard": "K kite",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_pearl": {
+  "text": "P — pearl!",
+  "heard": "P. Pearl.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "wb_lw_candy": {
+  "text": "C — candy!",
+  "heard": "See, Candy.",
+  "score": 0.75,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_fine": {
+  "text": "I'm fine, thank you!",
+  "heard": "I'm fine, thank you.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_cake": {
+  "text": "It's a cake!",
+  "heard": "It's a cake.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_yes_can": {
+  "text": "Yes, I can!",
+  "heard": "Yes, I can!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_good_night": {
+  "text": "Good night!",
+  "heard": "Goodnight.",
+  "score": 0.947,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_yes_do": {
+  "text": "Yes, I do!",
+  "heard": "Yes, I do.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_five": {
+  "text": "I'm five.",
+  "heard": "I'm five.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_yes_am": {
+  "text": "Yes, I am!",
+  "heard": "Yes, I am!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_blue": {
+  "text": "It's blue!",
+  "heard": "It's blue!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_fish": {
+  "text": "It's a fish!",
+  "heard": "It's a fish.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_please": {
+  "text": "Yes, please!",
+  "heard": "Yes, case",
+  "score": 0.778,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_no_cant": {
+  "text": "No, I can't!",
+  "heard": "No I can't!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_star": {
+  "text": "It's a star.",
+  "heard": "It's a star.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_welcome": {
+  "text": "You're welcome!",
+  "heard": "You're welcome.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_yes_is": {
+  "text": "Yes, it is.",
+  "heard": "Yes, it is.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ans_no_isnt": {
+  "text": "No, it isn't.",
+  "heard": "No it isn't.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

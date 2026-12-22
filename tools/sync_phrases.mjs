@@ -19,7 +19,7 @@
  *   --parts=<folder>                the folder searched for the modules of the parts and of the packs instead of src/ (the tests)
  *
  * The English lines (Season 2, part B) are a list of their own: src/s2/strings-en.ts `englishRows` writes
- * voice/phrases-en.json, `key: [text, "en", voice, world]` (Isabella - the book, Zephyr - Pip). --check checks both.
+ * voice/phrases-en.json, `key: [text, "en", voice, world]` (Zephyr - the book and Pip, George - Pip's grandpa). --check checks both.
  *   --out-en=<file>                 the English list to write or to check instead of voice/phrases-en.json (the tests)
  *
  * Needs Node 22.18+ : the strings files are imported as they are, Node strips the types.

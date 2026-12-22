@@ -405,9 +405,9 @@
   "sha256": "002e21cc39300b917b5dff7ec14035be91bd95bd170dceaa405e8ccdca1e7f55"
  },
  "public/voice/fox_errand_berries_thx@Leda.mp3": {
-  "lufs": -18.07,
-  "tp": -7.49,
-  "sha256": "205282941abd9103ac9ec09b2111df3b8de425c0702e5bd113fbcd3dfdd91ffd"
+  "lufs": -17.98,
+  "tp": -5.9,
+  "sha256": "8f6c9cbccc6d6c5627b50fd8f6e9b5af135c5d1f492862b46e06d8a09beec295"
  },
  "public/voice/fox_hi@Leda.mp3": {
   "lufs": -17.99,
