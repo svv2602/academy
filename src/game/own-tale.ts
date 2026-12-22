@@ -32,13 +32,23 @@ export function taleLevel(save: Save): { level: number; up: boolean } {
 }
 
 /**
- * The task of the story of resident `who` on `level`: its own story of that level, else one of the shared ones; its
- * numbers within her addition and subtraction (`caps`, ./tasks/number-cap.ts) - an own story that cannot keep to them
- * gives way to a shared one that can.
+ * The resident's own story on `level`, else its own of the nearest level below, that keeps to `caps`: the child is to
+ * help the one who asks with its own trouble (the audit of 2026-12-22), not with a neighbour's from another world.
+ */
+function ownWithin(who: string, level: number, caps: NumberCaps) {
+  for (let l = level; l >= 1; l--) {
+    const own = residentTale(who, l);
+    if (own && taleFits(own, caps)) return own;
+  }
+  return null;
+}
+
+/**
+ * The task of the story of resident `who` on `level`: its own story (of that level or below), else one of the shared
+ * ones; its numbers within her addition and subtraction (`caps`, ./tasks/number-cap.ts).
  */
 export function ownTale(who: string, level: number, rng: Rng, caps: NumberCaps = NO_CAPS, recent: readonly string[] = []): RiddleSpec {
-  const own = residentTale(who, level);
-  return riddleExample(level, own && taleFits(own, caps) ? own : freshTale(talesFor(level, caps), rng, recent), rng, caps);
+  return riddleExample(level, ownWithin(who, level, caps) ?? freshTale(talesFor(level, caps), rng, recent), rng, caps);
 }
 
 /** Steps that are no deed of the world: the story and the part (a resident with nothing else has only its story). */
