@@ -96,7 +96,7 @@ import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
-import { ACH_WHOLE, GROUPS, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_WORLD, WORLD_DONE, parentsData, seenPrologue, startSave } from './e2e-saves.mjs';
+import { ACH_WHOLE, GROUPS, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_WORLD, WORLD_DONE, parentsData, seenPrologue, shardChain, startSave } from './e2e-saves.mjs';
 import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
 import { limitOfPress, pressWith } from './press.mjs';
 import { playWorld } from './world-pass.mjs';
@@ -2939,22 +2939,21 @@ async (ids) => {
         const fail = (what) => { throw new Error(`a shard during the search: ${what}`); };
         await holdAch();   // the block measures the silence, the decision on "go on" and the bubble after the shard
         const done = await g(() => ({ ...__game.save.worlds.fairy.quests }));
-        // a chain that ends in a task on the card or in the world's task panel: not in a part hidden in the world, and not in the
-        // butterflies (since A3c the unicorn's last step: its own count in the meadow, opened by its own scene, no card)
-        const taskOther = quests.find((x) => x.id !== q.id && x.last !== 'part' && x.last !== 'butterflies' && (done[x.id] ?? 0) >= x.chain);
+        // a chain that ends in a task on the card or in the world's task panel, not in a step that goes on in the background (the
+        // butterflies, the queen's hide-and-seek: nothing opens at the talk; ./e2e-saves.mjs `shardChain`).
         // A3c took the story out of the chains of the residents with a deed: in a whole session only chains that end in a part hidden
         // in the world are done when the search comes. Its shard is the same card and the same «go on» to be left unsaid: the chain is put
         // back to its last step with the shard lying in the world (the hint said, the shard not taken), the heroine walks onto it
-        const partOther = taskOther ? null : quests.find((x) => x.id !== q.id && x.last === 'part' && (done[x.id] ?? 0) >= x.chain);
-        const other = taskOther ?? partOther;
-        if (!other) fail('no character with a finished quest to talk to');
+        const picked = shardChain(quests, done, q.id);
+        if (!picked) fail(`no finished chain ends in a task or in a part hidden in the world: ${JSON.stringify(done)}`);
+        const other = picked.other, partOther = picked.part;
         await silence().catch(() => fail('the voice did not fall silent before the talk'));
         const was = await g(([id, last, part]) => {
           const ws = __game.save.worlds.fairy;
           ws.quests[id] = last;
           if (part) { delete ws.flags[`part_${id}`]; ws.flags[`${id}_hint`] = true; __game.hud(); } else __game.talk(id);     // one go: no frame sees the counter of crystals out of step
           return { said: window.__starts.go_next ?? 0, dropped: __game.dropped.filter((k) => k === 'go_next').length, found: __game.search.found, settled: __game.shardsSettled };
-        }, [other.id, other.chain - 1, !!partOther]);
+        }, [other.id, other.chain - 1, partOther]);
         // the last step is a task on the card (the unicorn's own tale) or one played in the world; a part: nothing to open
         if (!partOther) await gameFor(() => !!document.querySelector('#task:not(.hidden)') || !!__game.worldTask.state, null, 20).catch(() => fail(`the last task of "${other.id}" did not open`));
         // __game.cheat() walks onto a star while the search is on: the task is solved with the search put aside for that one

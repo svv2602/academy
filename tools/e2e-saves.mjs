@@ -119,6 +119,21 @@ export const CHAINS_FLAG = 'chains1';
 /** The second move (A3c: the stories that left the chains of residents with a deed, src/game/chains.ts DROPPED_FLAG). */
 export const DROPPED_FLAG = 'chains2';
 export const CHAINS = { unicorn: 1, fox: 2, mushking: 2, deer: 1, queen: 1 };
+/**
+ * The steps of a chain that go on in the world with her controls hers - no card, no panel of a task to open or to solve: `TASK_STEPS`
+ * of src/worlds/fairy/quests.ts without the ones played in the world's frame (`WORLD_TASKS`; the unit test compares).
+ */
+export const BACKGROUND_STEPS = ['butterflies', 'stars', 'part', 'hide'];
+/**
+ * The finished chain whose last step the walkthrough plays again while the deer's star search is on (tools/shot.mjs `shardInSearch`):
+ * one that ends in a task, else one that ends in a part hidden in the world (`part`: the shard is walked onto). `quests` - the
+ * chains as the page has them ({ id, chain, last }), `done` - the steps done, `except` - the one whose search it is. null - nobody.
+ */
+export function shardChain(quests, done, except) {
+  const over = quests.filter((x) => x.id !== except && (done[x.id] ?? 0) >= x.chain);
+  const task = over.find((x) => !BACKGROUND_STEPS.includes(x.last)), part = over.find((x) => x.last === 'part');
+  return task ? { other: task, part: false } : part ? { other: part, part: true } : null;
+}
 /** The marks of a part found in the world (src/worlds/fairy/parts.ts): the hint said, the shard taken. */
 const PART_FLAGS = { fox: ['fox_hint', 'part_fox'], mushking: ['mushking_hint', 'part_mushking'] };
 
