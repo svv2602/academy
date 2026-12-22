@@ -147,10 +147,14 @@ export async function pathBlock(x) {
     const today = await g(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
     await enter('glade', (s, day) => { s.home = { day, first: true, greeted: true }; (s.worlds.glade ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }).pos = null; }, today);
     all = (await nudge('the first morning on the glade', 'go_next')) && all;
-    await enter('glade', (s, day) => { s.home = { day, first: true }; s.worlds.glade.pos = [0, -147.5]; }, today);
-    // mum and dad speak first
-    await gameUntil(() => !!__game.guide.goal(), null, 60);
+    await enter('glade', (s, day) => { s.home = { day, first: true }; }, today);
+    // into the room (leaving a page writes the place she stood at, so the save cannot put her there); mum and dad speak first,
+    // then the sparkles have a goal - the room's own door
+    await g(() => __game.teleport(0, -150));
+    if (!(await gameUntil(() => { const at = __game.guide.goal(); return !!at && at.z < -140; }, null, 90))) left.push(`2. the first morning in the room: no goal at its door after the parents' words, but ${JSON.stringify(await g(() => __game.guide.goal()))}`);
+    if ((await g(() => __game.hero.root.position.z)) > -140) throw new Error('path: she is not in the room');
     all = (await nudge('the first morning in the room', 'go_next')) && all;
+    if (await g(() => __game.scene.getObjectByName('guide-beacon')?.visible)) left.push('2. the beam of the goal stands in the room, before the camera');
     await shot('path-room');
     await enter('glade', (s, day) => { s.home = { day, greeted: true }; s.worlds.glade.pos = null; }, today);
     all = (await nudge('an ordinary day on the glade', null)) && all;

@@ -51,7 +51,8 @@ export function createGuide(g: Game): { update(time: number, target: THREE.Vecto
       guideState.choice = g.save.hints ?? 'world';
       const { show, a } = target ? guideShows(guideState.fresh, guideState.quiet, askedFor, guideState.choice) : { show: null, a: 0 };
       guideState.show = show; guideState.a = a;
-      beacon.visible = show === 'trail';
+      // in a room the beam would stand between the camera and her: the trail alone
+      beacon.visible = show === 'trail' && !g.world.indoors?.(hp.x, hp.z);
       trail.visible = show !== null;
       uA.value = a; trailMat.opacity = a;
       if (target && show) {
