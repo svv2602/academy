@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The talking book's pages (Season 2, step 2, part H; src/ui/wordbook.ts, src/ui/book.ts): the words met, a page a world,
- * a tap - Isabella's word, 0.4 s, its phrase, the same picture again the word only (wordbook §2.1); "hello" and one of its
+ * a tap - the word in the book's voice, 0.4 s, its phrase, the same picture again the word only (wordbook §2.1); "hello" and one of its
  * four phrases, never the one of last time (R24); Ukrainian as text only, the cat silent (R20); the map of Pip and the
  * notes (R05, R16). On the page's own markup (index.html).
  */
@@ -23,7 +23,7 @@ let finds: typeof import('./finds');
 const $ = (id: string) => document.getElementById(id)!;
 const q = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-/** What Isabella was asked to say, a call a row. */
+/** What the book's voice was asked to say, a call a row. */
 let said: string[][] = [];
 const fake: EnVoice = { say: (ids) => { said.push([ids].flat()); return Promise.resolve(); }, has: () => true };
 const flat = () => said.flat();

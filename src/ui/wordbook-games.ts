@@ -6,7 +6,7 @@
  * mistake of a question the right answer lights up. "The first letter" (Season 2, step 3, LEARN-35, PLAY-32): the game of
  * the panel's kind, with no star and no skill - its words those of the page whose first letter is heard as written.
  *
- * The English is Isabella's clips through the voice of src/s2/types.ts (`enVoice`): a word, 0.4 s, its phrase.
+ * The English is the clips of the book's voice through the voice of src/s2/types.ts (`enVoice`): a word, 0.4 s, its phrase.
  */
 import { enVoice } from '../s2/types';
 import { SYLLABLES } from '../s2/strings-book';

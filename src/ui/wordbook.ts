@@ -2,8 +2,8 @@
  * The talking book's pages (idea/proposal/season2-wordbook-2026-11-26/wordbook.md §1-§3, Season 2 step 2, part H): the
  * words she has met, a page a world, and the two small pages of the step - the map of Pip and the notes (R05, R16).
  * - A word lies in the book once it is in `save.words` (`meetWord`: part G puts it there at Pip's). A new word is a mark
- *   on the button of the book and Isabella's "A new word!"; the book does not open by itself (wordbook §2.1).
- * - A tap on a picture: Isabella says the word, 0.4 s, its phrase; the same picture again - the word only. "Hello" is
+ *   on the button of the book and "A new word!" in the book's voice; the book does not open by itself (wordbook §2.1).
+ * - A tap on a picture: the book's voice says the word, 0.4 s, its phrase; the same picture again - the word only. "Hello" is
  *   followed by one of its four phrases, never the one of last time (R24, src/core/voice-en.ts).
  * - Under a picture the English word large and its Ukrainian (or Russian, with the Russian interface) small; the
  *   Ukrainian is text only, the cat says nothing here (R20).
@@ -56,7 +56,7 @@ export const wordbookState = {
   fresh: new Set<WordId>(),
   /** The page of words shown, the picture tapped last, the pictures heard on the page this opening. */
   page: 'hub', last: null as WordId | null, heard: new Set<WordId>(),
-  /** Isabella has said hello (the first look at the words this launch), "turn the page" on these pages. */
+  /** The book's voice has said hello (the first look at the words this launch), "turn the page" on these pages. */
   greeted: false, turned: new Set<string>(),
   /** The note shown (its text open), -1 none; the place of the map picked. */
   note: -1, place: -1,
@@ -72,7 +72,7 @@ function mark() { $('btnBook')?.classList.toggle('fresh', wordbookState.fresh.si
 
 /**
  * She has met the word `id` (part G, at Pip's): it lies in the book from now on - `save.words`, in the order met - and,
- * new, it marks the button of the book and Isabella says "A new word!" (`quiet`: the mark only, for several words at
+ * new, it marks the button of the book and its voice says "A new word!" (`quiet`: the mark only, for several words at
  * once the caller says it itself). The caller stores the save. False: not a word of the book, or met before.
  */
 export function meetWord(save: Save, id: string, quiet = false): boolean {
@@ -172,7 +172,7 @@ function play(save: Save, kind: GameKind, pool: WordId[]) {
   $('wordsSay')!.textContent = frame(kind === 'yesno' ? 'wb_yesno' : kind === 'listen' ? 'wb_find' : 'wb_touch');
 }
 
-/** The page of words is opened: on the first look of this launch Isabella says hello and how the book works. */
+/** The page of words is opened: on the first look of this launch the book's voice says hello and how the book works. */
 export function wordsOpened(save: Save) {
   renderWords(save);
   refreshTab();
@@ -232,7 +232,7 @@ export function renderNotes(save: Save) {
     : `${tf('book_map', { n: pieces, of: MAP_PLACES.length })} · ${tf('book_notes', { n: NOTE_IDS.filter(found).length, of: NOTE_IDS.length })}`;
 }
 
-/** The book opens (true): a fresh look at its pages. Closes (false): the game ends; after one, Isabella says goodbye. */
+/** The book opens (true): a fresh look at its pages. Closes (false): the game ends; after one, its voice says goodbye. */
 export function wordbookView(open: boolean) {
   if (open) {
     Object.assign(wordbookState, { last: null, note: -1, place: -1 });

@@ -583,7 +583,7 @@ export function recordable(key: string, text: string): string {
  * line is the narrator's under its own key, the name of its clip, which never changes. A line the table's `voiced`
  * gives to the characters is listed once more for every voice of a character that says it, as `<key>@<voice>`, with
  * the first such character of the table as its speaker. The whole game has at most eight voices - Ukrainian ones: the
- * English lines (Season 2: the book's Isabella, Pip's Zephyr, the sixth voice) are a list of their own,
+ * English lines (Season 2: the book's and Pip's Zephyr, the sixth voice, and grandpa's George) are a list of their own,
  * src/s2/strings-en.ts `englishRows` -> voice/phrases-en.json, never a row of this one.
  *
  * The world of a line (TECH-09, R67): a line of the `spoken` of a world other than `first` - the world the installation

@@ -246,7 +246,7 @@ export function createPlanner(save: Save): Planner {
     // the shares of the subjects count every task played; a task of the pack of the logic tasks (LEARN-33) is logic
     if (res.solved) noteSubject(save, isLogicType(spec.type) ? 'logic' : SUBJECT_OF[spec.type]);
     // a word found in "listen and touch" lies in the book from now on, its button marked (part H); quiet: the cat praises
-    // the answer at that moment, Isabella's "A new word!" would talk over it
+    // the answer at that moment, the book's "A new word!" would talk over it
     if (spec.type === 'en_tap' && res.solved) meetWord(save, spec.body.word, true);
     // a task of two skills is noted for the second as well, the parents see it there; only the first moves its level (the
     // caller records the task's skill): the nuts of note №8 read and added (layout §4.2), and of step 3 - the things given

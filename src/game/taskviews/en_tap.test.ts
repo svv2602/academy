@@ -128,7 +128,7 @@ describe('"listen and touch" (en_tap)', () => {
     setEnVoice({ say: (id) => { english.push(id); return Promise.resolve(); }, has: () => true });
     plan.done(spec, { solved: true, wrong: 1 });
     expect(save.words).toEqual([word]);
-    // the book's button is marked new, and Isabella keeps quiet: the cat praises the answer at that moment
+    // the book's button is marked new, and the book's voice keeps quiet: the cat praises the answer at that moment
     expect(wordbookState.fresh.has(word)).toBe(true);
     expect(english).toEqual([]);
     plan.done(spec, { solved: true, wrong: 0 });

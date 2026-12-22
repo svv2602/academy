@@ -6,7 +6,7 @@
  * Its keys start with `book_`: a key the shared strings or another table already have is an error (`addStrings`).
  * Every line has both texts, Ukrainian and Russian (R31): `ru` has exactly the keys of `uk`.
  * Nothing here is spoken in Ukrainian: in the book Ukrainian is text only, the cat says nothing (R20); the English is
- * Isabella's clips (src/s2/strings-en.ts).
+ * the clips of the book's voice (src/s2/strings-en.ts).
  */
 import type { PartStrings } from '../ui/strings';
 import type { WordId } from './types';

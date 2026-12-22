@@ -74,7 +74,7 @@ export function hubPip(g: Game, firstWorldDone: boolean, scope: WorldScope): Hub
         }
       }
       if (pip.actor.has('Yes')) pip.actor.once('Yes', 'Idle');
-      // the words of the hub in the book: "a new word!" said once for them all (Isabella, the book's voice)
+      // the words of the hub in the book: "a new word!" said once for them all (the book's voice)
       if (meetPip(save) > 0) void enVoice().say('wb_new');
       g.persist();
     })).finally(() => { g.cam.focus = null; meeting = false; });

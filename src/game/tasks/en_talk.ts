@@ -2,7 +2,7 @@
  * Answer the guest (Season 2, step 3, part A; LEARN-37, docs/18-season-2-step3.md): the one who asks - Pip, or his
  * grandfather (part B) - asks in English with his own clip; the panel shows what the question is about and two answers
  * (levels 1-3 of `en_phrases`) or three (4-5): a picture and its English words, each with a button to hear it - the book's
- * Isabella reads it (the customer's 5б of 2026-12-02). A tap on an answer is the choice.
+ * voice reads it (the customer's 5б of 2026-12-02). A tap on an answer is the choice.
  * The pairs are about what is seen, one answer right; no question asks her name (it is never said or written).
  * Given where someone is there to ask in English: Pip's and the grandfather's scenes (part B), and Pip's golden star.
  * Never in a resident's replay: the residents speak Ukrainian.

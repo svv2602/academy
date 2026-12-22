@@ -9,7 +9,7 @@
  * - 5: "Give me… two… red… sweets… and… one… green." - two parts, the same thing in two colours.
  * More of the asked things lie out than are asked for (else there would be nothing to choose), never more than five.
  * The voice is the frame and the words apart (the lead's decision of 2026-11-26 for "listen and touch"): "Give me…", the
- * number, the colour, the thing - singular for one, plural for more (Isabella's clips; Zephyr's in time, R32).
+ * number, the colour, the thing - singular for one, plural for more (clips of the book's voice).
  * Recorded to `en_phrases`, noted for `count` as well (the parents see it there); only `en_phrases` moves its level.
  */
 import { pick, randInt, shuffle } from '../../core/util';

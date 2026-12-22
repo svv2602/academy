@@ -145,7 +145,7 @@ export const EN_LINES = [
   { id: 'pip_yes_2', text: "Great!", uk: "Чудово!", voice: 'Zephyr', world: 'fairy', variant_of: 'pip_yes' },
   { id: 'pip_yes_3', text: "You're so clever!", uk: "Ти така розумна!", voice: 'Zephyr', world: 'fairy', variant_of: 'pip_yes' },
   { id: 'pip_thanks', text: "Hooray! Thank you!", uk: "Ура! Дякую!", voice: 'Zephyr', world: 'fairy' },
-  // Season 2, step 3, part A (docs/18-season-2-step3.md), Isabella - Kokoro, free: the frames of the new kinds, the plurals of
+  // Season 2, step 3, part A (docs/18-season-2-step3.md), in the book's voice: the frames of the new kinds, the plurals of
   // "give me", the numbers to twenty, the first letters and the heroine's answers of en_talk (read by the book's voice: the
   // customer's 5б, 2026-12-02); Pip's questions of en_talk and his words of tell are his own, Zephyr (recorded 2026-12-05)
   { id: 'wb_give', text: "Give me…", uk: "Дай мені…", voice: 'Zephyr', world: 'book' },
