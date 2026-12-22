@@ -26,7 +26,9 @@ import type { WorldGround } from './world';
 
 export interface Spot { pos: THREE.Vector3; r: number; label: Key; on: () => boolean; run: () => void; talker?: Talker;
   /** Reached in flight too (a find up high): every other spot waits while she is higher than AIR_SPOTS over the ground. */
-  air?: boolean }
+  air?: boolean;
+  /** True: a tap on the ground near it does not take it - she walks where the tap was; its button by it stays. */
+  shy?: () => boolean }
 /** m over the relief: higher than this in flight, the world's action buttons wait (they measure only x and z). */
 export const AIR_SPOTS = 1.5;
 /** m over her height of swimming from which the button down shows in the water. */
@@ -240,7 +242,7 @@ export function createPlayer(g: Game): Player {
           };
           let spot: Spot | null = null, spotD = Infinity;
           for (const s of spots) {
-            if (!s.on()) continue;
+            if (!s.on() || s.shy?.()) continue;
             const d = screenDist(v2.copy(s.pos).setY(s.pos.y + 1));
             if (s.talker) {
               const feet = screenPoint(s.pos, 0), top = screenPoint(s.pos, s.talker.top());

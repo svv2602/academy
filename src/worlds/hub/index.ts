@@ -18,7 +18,8 @@ import { HUB_FLYOVER } from './flyover-path';
 import { PORTALS, RADIUS, RESERVE_WAY, RESERVE_WAY_ARRIVAL, WICKET, WICKET_ARRIVAL, arrivalAt, reserveWayStands } from './layout';
 import { NEST_SEAT } from './nest-seat';
 import { buildWicket } from '../../game/meadow/wicket';
-import { dozingArches, openArches, portalWorlds, sleepingToSpeakOf, somethingNew, wakingArches, woke } from './portals';
+import { archPassed, dozingArches, openArches, portalWorlds, sleepingToSpeakOf, somethingNew, wakingArches, woke } from './portals';
+import { calmScreen } from '../../game/say-later';
 import { HEARD_WAKE, archKept, pictureLeft } from '../../game/arch';
 import { goldFrames, goldShelves } from './gold-frame';
 import CLIPS from './clips.json';
@@ -501,6 +502,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     buildHubSummer(scene, ground.block);
   }
   const frameGoal = () => dozeGoal ?? (wingsCall() ? cauldronAt : null) ?? open.find((p) => !done(p.world!))?.at ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
+  let lastAt: { x: number; z: number } | null = null;
+  const armed = new Set<(typeof open)[number]>();
   // the nudge after a stand-still (src/game/idle-lead.ts): the picture an arch dozes for, a world open and not played to its
   // end; the pot, the garden and the way back are hers to choose - silence
   const nudge = (): SpokenKey | null => (dozeGoal ? DOZE_LINE : !wingsCall() && open.some((p) => !done(p.world!)) ? 'go_next' : null);
@@ -511,7 +514,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         { pos: cauldronAt, r: 2.2, label: 'brew', on: () => shownRecipes(save).length > 0, run: openPot },
         { pos: wicketAt, r: 1.8, label: 'open', on: () => save.worlds.fairy?.final === true, run: () => { void travel(WICKET.world); } },
         { pos: reserveAt, r: 1.8, label: 'hub_to_reserve', on: () => toReserve, run: () => { void travel(RESERVE_WAY.world); } },
-        { pos: boardAt, r: 2.2, label: 'board', on: () => training.skill === null, run: openTrainer },
+        // before the first world is done a tap by it is a tap on the ground: its practice is not what she came for (its button stays)
+        { pos: boardAt, r: 2.2, label: 'board', on: () => training.skill === null, shy: () => save.worlds.fairy?.final !== true, run: openTrainer },
         ...bedsAt.map((pos, i): Spot => ({ pos, r: 1.3, label: 'take', on: () => fruitsLeft(save, GARDEN_BEDS[i].world, dailyDay()) > 0, run: () => pickBed(i) }))],
       // a tap on a mushroom of the ring round the stump: its note and its flash (./ring-notes.ts); only while she is free
       tap: (screenDist) => {
@@ -531,6 +535,11 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       afterMove: (time, grounded) => gear.update(time, grounded),
       // By a sleeping arch the cat says its world sleeps (D) - once as she comes near, not while something else is said.
       update: (dt, time, canMove) => {
+        // through an open arch: into its world, as its button does (./portals.ts archPassed) - only while the screen is hers
+        const hp = g.hero.root.position, calm = calmScreen(g, canMove);
+        const through = archPassed(calm ? lastAt : null, hp, hp.y - g.groundY(hp.x, hp.z), open, armed);
+        lastAt = { x: hp.x, z: hp.z };
+        if (through) { void travel(through.world!); return; }
         watchFeathers();
         life.update(dt);
         // the call read again twice a second (a potion brewed, a feather taken): its vertices written again as it changes

@@ -87,3 +87,29 @@ export { woke };
 export function wakingArches(open: readonly (string | null)[], flags: Readonly<Record<string, unknown>>, heard: Readonly<Record<string, string>> = {}): number[] {
   return open.flatMap((id, shelf) => (shelf > 0 && id !== null && flags[woke(shelf)] !== true && !(heard[id] && flags[heard[id]] === true) ? [shelf] : []));
 }
+
+/** m: how near the middle of an arch's opening she must pass (ARCH.inner, ./arch-look.ts), how far she must have been from it
+ * before (come from a world or the page opened in the opening, she is not sent back at once), the longest step that is a walk
+ * and not a leap of the game's own (an arrival, a scene), and how high over the ground the opening still is. */
+export const PASS = { half: 1.2, armed: 3, step: 2.5, top: 2.4 } as const;
+export interface PassArch { readonly x: number; readonly z: number; readonly facing: number }
+
+/**
+ * Which open arch she has just walked through (I10, the customer's word of 2026-12-22: a walk through an open arch is not
+ * mute): her step crossed the line between its posts, whichever way. Not nearness: by the arch, along it or round it -
+ * nothing. `was` and `at` are where she stood a frame ago and now; `armed` holds the arches she has been away from.
+ */
+export function archPassed<A extends PassArch>(was: { x: number; z: number } | null, at: { x: number; z: number }, up: number, arches: readonly A[], armed: Set<A>): A | null {
+  let out: A | null = null;
+  for (const a of arches) {
+    if (was && armed.has(a) && up < PASS.top && Math.hypot(at.x - was.x, at.z - was.z) <= PASS.step) {
+      const sin = Math.sin(a.facing), cos = Math.cos(a.facing);
+      const along = (p: { x: number; z: number }) => (p.x - a.x) * sin + (p.z - a.z) * cos;
+      const side = (p: { x: number; z: number }) => (p.x - a.x) * cos - (p.z - a.z) * sin;
+      const k0 = along(was), k1 = along(at);
+      if ((k0 < 0) !== (k1 < 0) && Math.abs(side(was) + ((side(at) - side(was)) * k0) / (k0 - k1)) < PASS.half) { out = a; armed.delete(a); continue; }
+    }
+    if (Math.hypot(at.x - a.x, at.z - a.z) > PASS.armed) armed.add(a);
+  }
+  return out;
+}
