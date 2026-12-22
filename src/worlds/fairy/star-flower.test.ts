@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../core/util';
-import { defaultSave, type WorldState } from '../../core/save';
+import type { WorldState } from '../../core/save';
 import { occluders } from './hiding';
 import { CASTLE, EASEL, GLADE_WICKET, POND, SHOP_SIGN, SPAWN, TREE_WAY, UNICORN } from './layout';
 import { placeTrees, type TreeSpot } from './scenery';
 import {
-  ARC, BUTTON_R, FLIGHT_S, FLOWER, FOLLOW, HEAD_H, MARK, PRICE, RING_OFF, RING_R, STEER, arcAt, canFly, caught, follow, landed, moodOf, payFlight, placeOf, rings,
+  ARC, BUTTON_R, FLIGHT_S, FLOWER, FOLLOW, HEAD_H, MARK, RING_OFF, RING_R, STEER, arcAt, caught, follow, landed, moodOf, placeOf, rings, takeOff,
 } from './star-flower';
 import { height, nearestOnPath } from './terrain';
 
@@ -109,40 +109,35 @@ describe('the place of the star flower', () => {
 });
 
 describe('the day of the star flower: the first flight free, then five stars; nothing lost without a flight', () => {
-  const save = (stars: number) => ({ ...defaultSave(), stars });
-  it('free first, paid after it, free again the next day', () => {
+  it('the first flight of a day, then flights again, and the first once more the next day', () => {
     const w = ws();
-    expect(moodOf(w, today)).toBe('free');
-    const s = save(2);
-    expect(payFlight(s, w, today)).toBe(true);
-    expect(s.stars).toBe(2);                       // the free one costs nothing
+    expect(takeOff(w, today)).toBe('first');
     landed(w, today);
-    expect(moodOf(w, today)).toBe('paid');
-    expect(canFly(s, w, today)).toBe(false);       // two stars are short of PRICE
-    expect(payFlight(s, w, today)).toBe(false);
-    expect(s.stars).toBe(2);
-    expect(moodOf(w, tomorrow)).toBe('free');
-    s.stars = PRICE + 1;
-    expect(payFlight(s, w, today)).toBe(true);
-    expect(s.stars).toBe(1);
+    expect(takeOff(w, today)).toBe('again');
+    landed(w, today);
+    expect(moodOf(w, today)).toBe('again');
+    expect(moodOf(w, tomorrow)).toBe('first');
   });
-  it('a flight cut off (a reload, a closed tab) loses no star: a free one is free again, a paid one is not paid twice', () => {
+  it('a flight cut off (a reload, a closed tab): the first is the first again, a later one a flight again', () => {
     const w = ws();
-    const s = save(7);
-    payFlight(s, w, today);                        // free, in the air - then the page is gone
-    expect(moodOf(w, today)).toBe('free');
+    takeOff(w, today);                              // in the air - then the page is gone
+    expect(moodOf(w, today)).toBe('first');
     landed(w, today);
-    payFlight(s, w, today);                        // paid
-    expect(s.stars).toBe(7 - PRICE);
-    expect(moodOf(w, today)).toBe('prepaid');      // cut off: she is to fly again without paying
-    expect(canFly(save(0), w, today)).toBe(true);
-    const before = s.stars;
-    expect(payFlight(s, w, tomorrow)).toBe(true);
-    expect(s.stars).toBe(before);
+    takeOff(w, today);
+    expect(moodOf(w, today)).toBe('again');
+    expect(moodOf(w, tomorrow)).toBe('first');
+  });
+  it('the marks of the time a flight again was paid for: a paid one cut off pays a star a ring, on any day', () => {
+    const w = ws();
+    w.marks = { [MARK]: { v: 'air:paid', day: today } } as WorldState['marks'];
+    expect(takeOff(w, tomorrow)).toBe('prepaid');
+    expect(moodOf(w, tomorrow)).toBe('prepaid');    // cut off once more: still hers
+    w.marks = { [MARK]: { v: 'flown', day: today } } as WorldState['marks'];
+    expect(moodOf(w, today)).toBe('again');
   });
   it('the mark is damaged or unknown: a free flight', () => {
     const w = ws();
     w.marks = { [MARK]: { v: '', day: today } } as WorldState['marks'];
-    expect(moodOf(w, today)).toBe('free');
+    expect(moodOf(w, today)).toBe('first');
   });
 });

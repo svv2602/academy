@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave, type WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
-import { FLIGHT_S, LAND_S, LIFT_S, MARK, PRICE, RING_AT, RING_OFF, STEER } from './star-flower';
+import { FLIGHT_S, LAND_S, LIFT_S, MARK, RING_AT, RING_OFF, STEER } from './star-flower';
 
 const hidden = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
 vi.mock('../../ui/ui', () => ({ el: { joy: hidden(), btnJump: hidden(), btnDown: hidden() }, setAct: () => {}, showClose: () => {}, hideAnswers: () => {} }));
@@ -17,7 +17,7 @@ function make(stars = 0) {
   const added: number[] = [];
   const g = {
     scene: new THREE.Scene(), hero, cam: { yaw: 0 }, save, busy: false, auto: null, camOverride: null, camPitchMin: null,
-    groundY: () => 0, ground: { block: vi.fn() }, persist: vi.fn(), addStars: (n: number) => { added.push(n); save.stars += n; },
+    groundY: () => 0, ground: { block: vi.fn() }, sparks: { burst: vi.fn() }, speech: { line: vi.fn() }, above: () => new THREE.Vector3(), persist: vi.fn(), addStars: (n: number) => { added.push(n); save.stars += n; },
   } as unknown as Game;
   const own: (() => void)[] = [];
   const f = createStarFlower({ g, ws }, { own: (fn: () => void) => own.push(fn), on: (t: EventTarget, type: string, fn: EventListener, o?: boolean | AddEventListenerOptions) => { t.addEventListener(type, fn, o); return () => t.removeEventListener(type, fn, o); }, timeout: (fn: () => void) => { fn(); return () => {}; } } as never);
@@ -33,7 +33,7 @@ function make(stars = 0) {
 
 describe('the star flower flight', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
-  it('without steering she catches the rings that hang straight ahead and lands; the day\'s free flight is used', () => {
+  it('without steering she catches the rings that hang straight ahead and lands; the day\'s first flight is used', () => {
     const w = make(0);
     w.fly(() => 0);
     expect(w.f.debug.state().phase).toBe('idle');
@@ -49,15 +49,15 @@ describe('the star flower flight', () => {
     w.fly((u) => { const i = RING_AT.findIndex((r) => r + 0.004 >= u); return i < 0 ? 0 : RING_OFF[i] / STEER; });
     expect(w.added.length).toBe(RING_OFF.length);
   });
-  it('the second flight of the day costs five stars; with fewer there is no flight and nothing is taken', () => {
+  it('a flight again the same day is free with no star at all: the rings ring, one star comes at the landing', () => {
     const w = make(0);
     w.fly(() => 0);
-    w.save.stars = PRICE - 1 + 0; w.f.debug.start();
-    expect(w.f.debug.state().phase).toBe('idle');
-    expect(w.save.stars).toBe(PRICE - 1);
-    w.save.stars = PRICE + 2; w.f.debug.start();
-    expect(w.f.debug.state().phase).toBe('lift');
-    expect(w.save.stars).toBe(2);
+    w.save.stars = 0;
+    w.added.length = 0;
+    w.fly(() => 0);
+    expect(w.added).toEqual([1]);
+    expect(w.save.stars).toBe(1);
+    expect(w.ws.marks?.[MARK]?.v).toBe('flown');
   });
   it('a landing asked for in the air is soft and keeps what was caught', () => {
     const w = make(0);

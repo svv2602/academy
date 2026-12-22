@@ -1,11 +1,14 @@
 import * as THREE from 'three';
-import type { Save, WorldState } from '../core/save';
+import type { WorldState } from '../core/save';
 import { markOf } from './marks';
 
 /**
  * A flight through rings of stars (the star flower of the Fairy Kingdom, src/worlds/fairy/star-flower.ts; the leaf of the
  * Enchanted Forest): a short flight along a fixed arc, she steers across it (± STEER m) to catch the rings; a ring is one
- * star, a missed ring is nothing - no sound, no word. The first flight of a day is free, the next ones cost PRICE stars.
+ * star, a missed ring is nothing - no sound, no word. Every flight is free (the audit of 2026-12-22: it is what she likes
+ * most, and the game took stars for just that). The first flight of a day in a world pays a star a ring; a flight again the
+ * same day rings and counts for her record as ever, and pays one star on landing if she caught any - the rule of a game
+ * of the board played again (2026-12-16): nine stars in seventeen seconds would outpay every task.
  * Each world keeps its own mark of the day. Pure: the drawing and the flight are ./star-flight-play.ts.
  */
 
@@ -15,9 +18,6 @@ export const LIFT_S = 1.2, FLIGHT_S = 14, LAND_S = 1.2;
 export const STEER = 2.5, FOLLOW = 14;
 /** The radius of a ring (m): it is caught when the cross offset is this near its own; its look is the same size. */
 export const RING_R = 1.15;
-/** The price of a flight after the free one of the day, in stars. */
-export const PRICE = 5;
-
 /** A point of the arc: where (x, y, z), which way it heads (rad, as her heading) and its right-hand side as a unit vector. */
 export interface ArcPoint { x: number; y: number; z: number; heading: number; rx: number; rz: number }
 export interface Ring { x: number; y: number; z: number; heading: number; u: number }
@@ -67,36 +67,31 @@ export const caught = (o: number, ring: number): boolean => Math.abs(o - ring) <
 // ---- the day ----
 
 /**
- * `flown`: the free flight of that day is used. `air:free` and `air:paid`: she is in the air - written at take-off,
- * turned to `flown` on landing; a flight cut by a reload or a closed tab leaves it. An unfinished free flight is free
- * again, an unfinished paid one has been paid and is not paid twice, so no star is lost without a flight.
+ * The world's mark: `flown` - a flight of that day is landed; `air:free` and `air:again` - she is in the air on the first
+ * flight of the day or on a later one, written at take-off and turned to `flown` on landing, so a flight cut by a reload or
+ * a closed tab leaves it (an unfinished first flight is the first again). `air:paid` is a save of the time a flight again
+ * cost stars. Cut off then, it was paid for and pays a star a ring, as it was bought.
  */
-export type Mood = 'free' | 'paid' | 'prepaid';
+export type Mood = 'first' | 'again' | 'prepaid';
 
-/** What the next take-off costs: free (the first of the day, or one that was cut), prepaid (a paid one that was cut), paid. */
+/** What the next flight is: the first of the day (or one that was cut), a flight again, or one paid for and cut off. */
 export function moodOf(ws: Partial<WorldState>, today: string, mark: string): Mood {
   const m = markOf(ws, mark);
-  if (!m) return 'free';
+  if (!m) return 'first';
   if (m.v === 'air:paid') return 'prepaid';
-  if (m.v === 'air:free') return 'free';
-  return m.v === 'flown' && m.day === today ? 'paid' : 'free';
+  return (m.v === 'flown' || m.v === 'air:again') && m.day === today ? 'again' : 'first';
 }
 
-/**
- * Takes the flight's price (only a paid one costs) and writes that she is in the air. False - nothing changed (a paid
- * flight and fewer than PRICE stars). The only place a flight takes stars (src/game/no-penalties.test.ts).
- */
-export function payFlight(s: Save, ws: WorldState, today: string, mark: string): boolean {
+const IN_AIR: Record<Mood, string> = { first: 'air:free', again: 'air:again', prepaid: 'air:paid' };
+
+/** Writes that she is in the air and returns what this flight is. */
+export function takeOff(ws: WorldState, today: string, mark: string): Mood {
   const mood = moodOf(ws, today, mark);
-  if (mood === 'paid') {
-    if (s.stars < PRICE) return false;
-    s.stars -= PRICE;
-  }
-  ws.marks = { ...(ws.marks ?? {}), [mark]: { v: mood === 'free' ? 'air:free' : 'air:paid', day: today } };
-  return true;
+  ws.marks = { ...(ws.marks ?? {}), [mark]: { v: IN_AIR[mood], day: today } };
+  return mood;
 }
 
-/** She has landed: the day's free flight is used (a paid one, if it was one, leaves it as it was). */
+/** She has landed: the day's first flight is used. */
 export function landed(ws: WorldState, today: string, mark: string): void {
   ws.marks = { ...(ws.marks ?? {}), [mark]: { v: 'flown', day: today } };
 }

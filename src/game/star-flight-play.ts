@@ -1,8 +1,8 @@
 /**
  * A flight through rings of stars in the world (./star-flight.ts has the arc, the rings and the rules of the day): a
- * button by the thing she takes off from («Летіти», the first flight of the day, or «Летіти · 5 ⭐», «Треба 5 ⭐» without
- * them). Pressed, she is lifted to the start of the arc and flies along it; the stick or the arrow keys (A, D) move her
- * across it, a ring she passes through is a star, a ring she misses is nothing at all. A cross (or Esc) lands her at once
+ * button by the thing she takes off from («Летіти»). Pressed, she is lifted to the start of the arc and flies along it; the stick or the arrow keys (A, D) move her
+ * across it, a ring she passes through is a star (a flight again the same day: it rings, and one star comes at the landing,
+ * ./star-flight.ts), a ring she misses is nothing at all. A cross (or Esc) lands her at once
  * and what she caught stays. At the end she lands softly where she took off and a «+N ⭐» shows for a moment.
  *
  * She is held (`g.busy`) the whole time, as in the tour of the world (src/game/flyover.ts), so the game's own stick is
@@ -21,7 +21,7 @@ import type { Game } from './context';
 import { dayKey } from './playtime';
 import type { Spot } from './player';
 import type { WorldScope } from './scope';
-import { FLIGHT_S, LAND_S, LIFT_S, PRICE, RING_R, STEER, caught, follow, landed, moodOf, payFlight, type Arc } from './star-flight';
+import { FLIGHT_S, LAND_S, LIFT_S, RING_R, STEER, caught, follow, landed, moodOf, takeOff, type Arc, type Mood } from './star-flight';
 
 /** The ring: a torus across the heading, lying in x-y with its hole along z. */
 export const ringGeometry = (): THREE.BufferGeometry => new THREE.TorusGeometry(RING_R, 0.13, 6, 20);
@@ -42,10 +42,10 @@ export interface StarFlightPlan {
   path: Arc;
   ringAt: readonly number[];
   ringOff: readonly number[];
-  /** The button: where, how near it shows, and its three words (the free flight, a paid one, no stars for it). */
+  /** The button: where, how near it shows, and its word. */
   at: THREE.Vector3;
   r: number;
-  labels: readonly [go: Key, paid: Key, short: Key];
+  label: Key;
   /** m: a cross pressed farther than this from where she lands takes her there under a short white fade, not through what stands between. Without it she glides there. */
   fadeBeyond?: number;
   /** m: how far behind her the camera stays in the air; CAM m without it. */
@@ -69,7 +69,7 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
   const from = new THREE.Vector3(), to = new THREE.Vector3();
   const today = () => dayKey(new Date());
   const mood = () => moodOf(ws, today(), plan.mark);
-  const canFly = () => mood() !== 'paid' || g.save.stars >= PRICE;
+  let kind: Mood = 'first';      // what the flight under way is (./star-flight.ts)
   const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
   // ---- the controls of the flight: her fingers and keys, read here (the game's stick is dropped while she is held)
@@ -121,7 +121,8 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
   };
 
   function start() {
-    if (phase !== 'idle' || g.busy || !canFly() || !payFlight(g.save, ws, today(), plan.mark)) return;
+    if (phase !== 'idle' || g.busy) return;
+    kind = takeOff(ws, today(), plan.mark);
     g.persist();
     g.busy = true; g.auto = null; setAct(null);
     hide.forEach((e, i) => { was[i] = e.classList.contains('hidden'); e.classList.add('hidden'); });
@@ -172,14 +173,21 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     landed(ws, today(), plan.mark);
     g.persist();
     sfx('soft');
-    showGain(caughtN);
+    // a flight again: one star at the landing, not one a ring (./star-flight.ts)
+    let gained = caughtN;
+    if (kind === 'again') {
+      gained = caughtN > 0 ? 1 : 0;
+      if (gained) { g.addStars(1, g.above(g.hero.root.position, 1.4)); g.persist(); }
+    }
     // a flight flown to its end with more rings than ever: two stars and the cat's word (a flight landed early is no record)
     if (plan.record && whole && noteRecord(g.save, plan.record, caughtN)) {
+      gained += 2;
       records++;
       g.addStars(2, g.above(g.hero.root.position, 1.4));   // RECORD_STARS, a number in the call (src/game/no-penalties.test.ts)
       g.persist();
       void g.speech.line('flight_record', 'hint', 4000);
     } else if (plan.record && whole) g.persist();
+    showGain(gained);      // what the counter truly grew by, not the number of the rings
   }
 
   scope.own(() => {
@@ -191,13 +199,7 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     ringMesh.geometry.dispose(); (ringMesh.material as THREE.Material).dispose(); ringMesh.dispose();
   });
 
-  const [go, paid, short] = plan.labels;
-  const spot = (label: Key, on: () => boolean, run: () => void): Spot => ({ pos: plan.at, r: plan.r, label, on: () => phase === 'idle' && !g.busy && on(), run });
-  const spots: Spot[] = [
-    spot(go, () => mood() !== 'paid', start),
-    spot(paid, () => mood() === 'paid' && g.save.stars >= PRICE, start),
-    spot(short, () => mood() === 'paid' && g.save.stars < PRICE, () => { sfx('soft'); }),
-  ];
+  const spots: Spot[] = [{ pos: plan.at, r: plan.r, label: plan.label, on: () => phase === 'idle' && !g.busy, run: start }];
 
   function draw(dt: number) {
     clock += dt;
@@ -237,7 +239,9 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
           if (judged[i] || u < all[i].u) continue;
           if (caught(o, plan.ringOff[i])) {
             judged[i] = 'got'; caughtN++;
-            g.addStars(1, hero.root.position.clone().setY(hero.root.position.y + 1));
+            const above = hero.root.position.clone().setY(hero.root.position.y + 1);
+            if (kind !== 'again') g.addStars(1, above);
+            else { sfx('chime'); g.sparks.burst(above, '#fff2a8', 10, 1.4); }      // it rings; its star comes at the landing
           } else judged[i] = 'miss';   // nothing: no sound, no word
         }
         if (u >= 1) { whole = true; land(); }

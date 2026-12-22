@@ -1,4 +1,4 @@
-import type { Save, WorldState } from '../../core/save';
+import type { WorldState } from '../../core/save';
 import * as flight from '../../game/star-flight';
 import { height } from './terrain';
 
@@ -6,12 +6,12 @@ import { height } from './terrain';
  * The star flower of the Fairy Kingdom (the plan «dynamic and playable» of 2026-12-15, task D1): a big flower by the
  * spawn meadow; its button lifts her into a short flight along a fixed arc over the meadow, and she steers across the
  * arc (± STEER m) to catch the rings of stars; a ring is one star, a missed ring is nothing - no sound, no word. At the
- * end she lands softly where she took off. The first flight of a day is free, the next ones cost PRICE stars.
+ * end she lands softly where she took off. Every flight is free; what it pays is in src/game/star-flight.ts.
  * The rules and the flight are shared (src/game/star-flight.ts); here the flower's place, arc, rings and mark.
  * Pure: the drawing is ./star-flower-play.ts.
  */
 
-export { FLIGHT_S, FOLLOW, LAND_S, LIFT_S, PRICE, RING_R, STEER, caught, follow, type ArcPoint, type Mood } from '../../game/star-flight';
+export { FLIGHT_S, FOLLOW, LAND_S, LIFT_S, RING_R, STEER, caught, follow, type ArcPoint, type Mood } from '../../game/star-flight';
 
 /** Where the flower stands (its stem; the head is HEAD_H over it) and the radius of its stem (she is held off it). */
 export const FLOWER = { x: 7.8, z: 1.2, stem: 0.55 } as const;
@@ -42,14 +42,11 @@ export const rings = (): flight.Ring[] => path.rings(RING_AT, RING_OFF);
 /** The mark of the flower in the world's marks. */
 export const MARK = 'flower';
 
-/** What the next take-off costs: free (the first of the day, or one that was cut), prepaid (a paid one that was cut), paid. */
+/** What the next flight is: the first of the day (or one that was cut), one again, one paid for and cut off. */
 export const moodOf = (ws: Partial<WorldState>, today: string): flight.Mood => flight.moodOf(ws, today, MARK);
 
-/** Her stars allow it: the flight is free or prepaid, or she has PRICE of them. */
-export const canFly = (s: Pick<Save, 'stars'>, ws: Partial<WorldState>, today: string): boolean => moodOf(ws, today) !== 'paid' || s.stars >= flight.PRICE;
+/** Writes that she is in the air (src/game/star-flight.ts). */
+export const takeOff = (ws: WorldState, today: string): flight.Mood => flight.takeOff(ws, today, MARK);
 
-/** Takes the flight's price and writes that she is in the air (src/game/star-flight.ts). */
-export const payFlight = (s: Save, ws: WorldState, today: string): boolean => flight.payFlight(s, ws, today, MARK);
-
-/** She has landed: the day's free flight is used. */
+/** She has landed: the day's first flight is used. */
 export const landed = (ws: WorldState, today: string): void => flight.landed(ws, today, MARK);

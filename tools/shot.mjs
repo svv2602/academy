@@ -8073,10 +8073,10 @@ async (ids) => {
             return x.world === w && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, id, 120);
           if (!free) fail(`not in "${id}", free, after 120 s of game time`);
         };
-        const was = await g(() => { const s = __game.save; return JSON.stringify({ stars: s.stars, flower: s.worlds.fairy?.marks?.flower ?? null, leaf: s.worlds.forest?.marks?.leaf ?? null }); });
+        const was = await g(() => { const s = __game.save; return JSON.stringify({ stars: s.stars, records: s.records ?? null, flower: s.worlds.fairy?.marks?.flower ?? null, leaf: s.worlds.forest?.marks?.leaf ?? null }); });
         const FLIGHTS = [
-          { world: 'fairy', name: 'the flower', lever: 'starFlower', mark: 'flower', thing: { x: 7.8, z: 1.2 }, from: { x: 7.8, z: 4 }, go: '🌸 Летіти', paid: '🌸 Летіти · 5 ⭐' },
-          { world: 'forest', name: 'the leaf', lever: 'leafFlight', mark: 'leaf', thing: { x: 30, z: 15 }, from: { x: 30, z: 12.6 }, go: '🍁 Летіти', paid: '🍁 Летіти · 5 ⭐' },
+          { world: 'fairy', name: 'the flower', lever: 'starFlower', mark: 'flower', thing: { x: 7.8, z: 1.2 }, from: { x: 7.8, z: 4 }, go: '🌸 Летіти' },
+          { world: 'forest', name: 'the leaf', lever: 'leafFlight', mark: 'leaf', thing: { x: 30, z: 15 }, from: { x: 30, z: 12.6 }, go: '🍁 Летіти' },
         ];
         // the stars are set and spent here: the watch of the stars up to now is read, and begun anew once they are put back
         await starsKept('before the flights');
@@ -8122,7 +8122,9 @@ async (ids) => {
                   if (Math.hypot(leaf[0] - f.thing.x, leaf[2] - f.thing.z) > 0.1) bad(`the leaf is not back on its stump: ${leaf}`);
                 }
               };
-              await g(([mark]) => { delete __game.save.worlds[__game.world].marks?.[mark]; __game.save.stars = 20; __game.persist?.(); }, [f.mark]);
+              // no record of this flight yet counts in: the best is set to every ring, so no flight here pays a record's two
+              await g(([mark]) => { delete __game.save.worlds[__game.world].marks?.[mark]; __game.save.stars = 0;
+                __game.save.records = { ...__game.save.records, [mark]: 99 }; __game.persist?.(); }, [f.mark]);
               await stand();
               await button(f.go);
               await shot(`flights-${f.mark}-button`);
@@ -8130,27 +8132,24 @@ async (ids) => {
               if (!(await gameUntil((l) => __game[l].state().u >= 0.6, f.lever, 30))) bad('she did not get along the arc');
               await shot(`flights-${f.mark}-air`);
               await down();
-              const rings = await g((l) => __game[l].rings().length, f.lever), free = await state(), got = await stars();
-              if (free.caught !== rings || got !== 20 + free.caught) bad(`the free flight: ${free.caught} of ${rings} rings, ${got} stars from 20`);
+              const rings = await g((l) => __game[l].rings().length, f.lever), first = await state(), got = await stars();
+              if (first.caught !== rings || got !== first.caught) bad(`the first flight of the day: ${first.caught} of ${rings} rings, ${got} stars from 0`);
+              // again, with no star at all: free, the rings ring, one star comes at the landing
+              await g(() => { __game.save.stars = 0; });
               await stand();
-              await button(f.paid);
+              await button(f.go);
               await takeOff(0.5);
-              if ((await stars()) < 15) bad(`the paid flight took more than 5: ${await stars()} of ${got}`);
-              if (!(await gameUntil((l) => __game[l].state().u >= 0.5, f.lever, 30))) bad('the paid flight did not get to the middle');
+              if (!(await gameUntil((l) => __game[l].state().u >= 0.5, f.lever, 30))) bad('the flight again did not get to the middle');
+              if ((await stars()) !== 0) bad(`a flight again paid in the air: ${await stars()} stars`);
               await tapOn('#answersClose').catch((e) => bad(`its cross cannot be pressed: ${why(e)}`));
               await down();
-              const paid = await state(), left = await stars();
-              if (!(paid.caught > 0) || left !== got - 5 + paid.caught) bad(`the paid flight cut by the cross: ${got} -> ${left} with ${paid.caught} caught, not 5 taken and the catch kept`);
-              await g(() => { __game.save.stars = 3; });
-              await stand();
-              await button('Треба 5 ⭐');
-              await act();
-              await framesDrawn(3);
-              if ((await stars()) !== 3 || (await state()).phase !== 'idle') bad(`with 3 stars the button did something: ${await stars()} stars, ${JSON.stringify(await state())}`);
-              told.push(`${f.name}: free, ${free.caught} of ${rings} rings; paid 5, cut by the cross with ${paid.caught} kept; with 3 stars nothing`);
+              await shot(`flights-${f.mark}-again-landed`);
+              const again = await state(), left = await stars();
+              if (!(again.caught > 0) || left !== 1) bad(`a flight again cut by the cross: ${again.caught} caught, ${left} stars, not one`);
+              told.push(`${f.name}: first of the day, ${first.caught} of ${rings} rings and as many stars; again, cut by the cross with ${again.caught} caught - one star`);
             }
           } finally {
-            await g((w) => { __game.stepFrames(null); const x = JSON.parse(w), s = __game.save; s.stars = x.stars;
+            await g((w) => { __game.stepFrames(null); const x = JSON.parse(w), s = __game.save; s.stars = x.stars; if (x.records) s.records = x.records; else delete s.records;
               for (const [id, mark] of [['fairy', 'flower'], ['forest', 'leaf']]) { const ws = s.worlds[id]; if (!ws?.marks) continue; if (x[mark]) ws.marks[mark] = x[mark]; else delete ws.marks[mark]; }
               __game.persist?.(); }, was);
           }
