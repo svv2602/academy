@@ -90,3 +90,41 @@ describe('text on a canvas', () => {
     expect(fills.filter(([f, through]) => !through && f !== 'src/worlds/hub/arch-look.ts')).toEqual([]);
   });
 });
+
+// A light card left as it is stands above the bloom's threshold, and the bloom of the top quality washes its digit out
+// (1.3 : 1, the steps of the forest and the castle's lock, 2026-12-22): every sprite of such a card is tinted under it.
+describe('a light card of a number in the world stays under the bloom', () => {
+  const source = (f: string) => readFileSync(join(root, f), 'utf8');
+  /** The linear luminance of a colour on the white card (three's luminance, what the bloom's threshold reads). */
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const threshold = Number(source('src/core/renderer.ts').match(/new UnrealBloomPass\([^;]*,\s*([\d.]+)\)\);/)![1]);
+  const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => {
+    const p = `${dir}/${e.name}`;
+    return e.isDirectory() ? files(p) : /\.ts$/.test(e.name) && !/\.test\.ts$/.test(e.name) ? [p] : [];
+  });
+  /** The files whose numbers lie on a light card of src/core/canvas-text.ts, or of their own as light (the scales, the count). */
+  const users = files('src').filter((f) => f !== 'src/core/canvas-text.ts'
+    && /\b(numberTexture|numbersTexture|exampleTexture|labelSpriteMaterial)\b[^;]*from '[^']*canvas-text'|import \{[^}]*\b(numberTexture|numbersTexture|exampleTexture|labelSpriteMaterial)\b/.test(source(f)));
+
+  it('the shared tint is under the threshold of the game', async () => {
+    const { LABEL_TINT } = await import('./canvas-text');
+    expect(threshold).toBeGreaterThan(0.5);
+    expect(lum(LABEL_TINT)).toBeLessThan(threshold);
+  });
+
+  it('every sprite of a label there takes a tint under the threshold', () => {
+    expect(users.length).toBeGreaterThan(10);
+    for (const f of users) {
+      const text = source(f);
+      for (const [, body] of text.matchAll(/new THREE\.SpriteMaterial\(\{([^}]*)\}/g)) {
+        if (!/\bmap\b/.test(body)) continue;
+        const color = body.match(/\bcolor:\s*('#[0-9a-f]{6}'|[A-Z_]+)/i)?.[1];
+        const hex = color?.startsWith("'") ? color.slice(1, -1) : color && text.match(new RegExp(`\\b${color} = '(#[0-9a-f]{6})'`, 'i'))?.[1];
+        expect(hex && lum(hex) < threshold, `${f}: a sprite of a number with no tint under the bloom (${body.trim()}) - use labelSpriteMaterial (src/core/canvas-text.ts)`).toBe(true);
+      }
+    }
+  });
+});

@@ -14,7 +14,7 @@ import type { WorldScope } from '../scope';
 import { order, type OrderSpec } from '../tasks/order';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
-import { numberTexture } from '../../core/canvas-text';
+import { labelSpriteMaterial, numberTexture } from '../../core/canvas-text';
 import { taskCore, type WorldTaskShow } from './core';
 
 /** Where the stream crosses: the middle of its near bank, and the direction the child looks across it, in radians. */
@@ -125,7 +125,7 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
     const tex = numberTexture(n);
     if (tex) {
       textures.push(tex);
-      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      const label = new THREE.Sprite(labelSpriteMaterial(tex));
       label.scale.setScalar(LABEL); label.position.y = 0.45; label.renderOrder = 2;
       s.add(label);
     }

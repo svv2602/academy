@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasFont, labelTexture } from '../../core/canvas-text';
+import { canvasFont, labelSpriteMaterial, labelTexture } from '../../core/canvas-text';
 import { damp } from '../../core/util';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
@@ -176,7 +176,7 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
   let moving: { i: number; t0: number; stay: boolean; angle: number } | null = null;
   const iown = <T extends { dispose(): void }>(x: T) => { itemDisposables.push(x); return x; };
   const sprite = (tex: THREE.Texture | null, size: number, aspect = 1) => {
-    const s = new THREE.Sprite(iown(new THREE.SpriteMaterial({ map: tex, depthTest: false, color: tex ? 0xffffff : 0xfffaf2 })));
+    const s = new THREE.Sprite(iown(labelSpriteMaterial(tex, '#fffaf2')));
     if (tex) iown(tex);
     s.scale.set(size * aspect, size, 1); s.renderOrder = 3;
     return s;

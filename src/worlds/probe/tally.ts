@@ -10,7 +10,7 @@
  * numbers over the columns, the right column pulsing).
  */
 import * as THREE from 'three';
-import { numberTexture } from '../../core/canvas-text';
+import { labelSpriteMaterial, numberTexture } from '../../core/canvas-text';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
 import { ladder, type Hint } from '../../game/tasks/types';
@@ -60,7 +60,7 @@ export function showTallyInWorld(scene: THREE.Scene, at: TallyPlace, hooks: Pick
     const tex = numberTexture(n);
     if (tex) {
       textures.push(tex);
-      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      const label = new THREE.Sprite(labelSpriteMaterial(tex));
       label.scale.setScalar(LABEL); label.position.y = BALL + n * RISE + 0.3; label.renderOrder = 2; label.visible = false;
       label.name = 'number';
       col.add(label);

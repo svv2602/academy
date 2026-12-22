@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasFont, labelTexture } from '../core/canvas-text';
+import { canvasFont, labelSpriteMaterial, labelTexture } from '../core/canvas-text';
 
 /** Soft round sprite shared by all additive particles. */
 export const glowTex = (() => {
@@ -57,7 +57,7 @@ export function numberSprite(n: number) {
     g.fillStyle = '#b0428a'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, 64, 70);
   })!;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false, toneMapped: false }));
+  const s = new THREE.Sprite(labelSpriteMaterial(tex));
   s.scale.setScalar(0.8); s.renderOrder = 20;
   return s;
 }

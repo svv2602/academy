@@ -23,7 +23,7 @@ import { ladder } from '../tasks/types';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
-import { numberTexture } from '../../core/canvas-text';
+import { labelSpriteMaterial, numberTexture } from '../../core/canvas-text';
 
 /** The number series by level (docs/11-learning.md): how many steps, the smallest first number, the largest number. */
 export const STEPS_BY_LEVEL: Readonly<Record<number, { cells: number; first: [number, number]; top: number; options: number }>> = {
@@ -99,7 +99,7 @@ export function showStepsInWorld(scene: THREE.Scene, spec: NeighborsSpec, at: St
     const tex = numberTexture(n);
     if (!tex) return null;
     textures.push(tex);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+    const s = new THREE.Sprite(labelSpriteMaterial(tex));
     s.scale.setScalar(LABEL); s.position.y = y; s.renderOrder = 2;
     return s;
   };

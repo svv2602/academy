@@ -16,7 +16,7 @@ import { compare, type CompareSpec } from '../tasks/compare';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
-import { numberTexture } from '../../core/canvas-text';
+import { labelSpriteMaterial, numberTexture } from '../../core/canvas-text';
 
 /** Where the glades lie: the middle between them, and the direction the child looks at them, in radians. */
 export interface GladesPlace { x: number; z: number; facing: number }
@@ -96,7 +96,7 @@ export function showGladesInWorld(scene: THREE.Scene, spec: CompareSpec, at: Gla
     const tex = numberTexture(n);
     if (tex) {
       textures.push(tex);
-      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      const label = new THREE.Sprite(labelSpriteMaterial(tex));
       label.scale.setScalar(0.6); label.position.y = 1.1; label.renderOrder = 2; label.visible = false;
       label.userData.label = true;
       g.add(label);
