@@ -15,6 +15,7 @@ import { seeThrough, uTime } from '../core/materials';
 import { createCamera } from './camera';
 import { createCompanion } from './companion';
 import { createWater } from './water';
+import type { SpokenKey } from '../ui/strings';
 import type { Game } from './context';
 import { createGuide } from './guide';
 import { createIdleLead } from './idle-lead';
@@ -44,6 +45,8 @@ export interface WorldFrame {
   /** The world's own things (its characters, what lies about to collect, its finale), in the world's order. */
   update(dt: number, time: number, canMove: boolean): void;
   goal(): THREE.Vector3 | null;
+  /** The word of the nudge after a stand-still (./idle-lead.ts) where the place knows better than the world's residents: null - silence. */
+  nudge?(): SpokenKey | null;
   animate(dt: number, time: number): void;
   focusDist(): number;
   beforeRender(hp: THREE.Vector3): void;
@@ -149,11 +152,12 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     exploreLeadOf(g)?.update(dt, canMove);   // the explorer's key: the cat's word of the points (src/game/explore-lead.ts)   // the potions: their time runs while she can walk (src/game/supplyfx.ts)
     // the lead to the easel after the world's first piece goes over the world's own goal for a while (src/game/easel.ts);
     // the world's own done, while the next arch dozes - to the nearest thing not found (src/game/explore-lead.ts)
-    const guideTo = g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? exploreLeadOf(g)?.leading() ?? null : null;
+    const ownTo = g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? null : null;
+    const guideTo = ownTo ?? (g.started() && !g.busy ? exploreLeadOf(g)?.leading() ?? null : null);
     guide.update(time, guideTo);
     handHint(dt, canMove);   // the hand that shows how to walk, first entry on a touch screen (./hand-hint.ts)
     // not while she sits up high, swims or the tab is hidden: nothing to say to her then
-    idleLead(dt, canMove && !player.sitting && !swimming(g) && !document.hidden, guideTo);   // the word and the sparkles after a stand-still (./idle-lead.ts)
+    idleLead(dt, canMove && !player.sitting && !swimming(g) && !document.hidden, guideTo, { byLead: !ownTo, own: world.nudge && (() => world.nudge!()) });   // the word and the sparkles after a stand-still (./idle-lead.ts)
     player.fadeRing(dt);
 
     hero.update(dt); cat.update(dt);

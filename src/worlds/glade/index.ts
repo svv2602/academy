@@ -31,7 +31,7 @@ import { createKitchen } from './kitchen';
 import { createCloset } from './closet';
 import { createGardenPlace } from './garden-place';
 import { HOUSE_SPOTS, buildFamilyHouse, houseAt } from './family-house';
-import { WORLD_PICTURES, createFamilyRoom, inFamilyRoom, resolveInRoom, underFamilyRoom } from './family-room';
+import { DOOR_SPOT, FAMILY_ROOM, WORLD_PICTURES, createFamilyRoom, inFamilyRoom, resolveInRoom, underFamilyRoom } from './family-room';
 import { createFamily } from './family';
 import { loadParents } from './parents';
 import { wicketToTree } from '../../game/prologue';
@@ -292,6 +292,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // mum and dad at home (./family.ts): a tap on one of them, no button
   const family = createFamily(g, L.parents, { scope, room: familyRoom, height: heightAt, go: (world) => { void travel(world); } });
   familyMet = family.met;
+  let parentsSaid = false;
+  void family.met().then(() => { parentsSaid = true; });
+  const roomDoor = new THREE.Vector3(DOOR_SPOT.x, FAMILY_ROOM.y, DOOR_SPOT.z);
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there
   const creatures = createCreatures(g, { bird: L.bird }, { ground: heightAt, flowers: L.look.fairySpots, perches: treeTops(scene, SPAWN, 7) });
@@ -310,7 +313,10 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
       update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); guess.update(); visitors.update(dt); pets.update(dt); babies.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); family.update(dt); familyRoom.update(); words.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
       // the first morning of the game: the road goes on to the Tree, so the sparks lead to the wicket (the audit of
       // 2026-12-15); other days she plays at home, nothing leads her
-      goal: () => (firstMorning(g.save) && !inFamilyRoom(g.hero.root.position.x, g.hero.root.position.z) ? wicket : null),
+      // (in the room to its door, once mum and dad have had their say)
+      goal: () => (!firstMorning(g.save) ? null : !inFamilyRoom(g.hero.root.position.x, g.hero.root.position.z) ? wicket : parentsSaid ? roomDoor : null),
+      // the nudge after a stand-still (src/game/idle-lead.ts): only the first morning's road; another day nothing breaks her play
+      nudge: () => (firstMorning(g.save) ? 'go_next' : null),
       // the heart and Вушко's tracks go on while a line is said too (`update` waits then)
       animate: (dt, time) => { g.flies.update(time); heart.update(dt); vushkoNow.update(dt); },
       focusDist: () => 6.5,

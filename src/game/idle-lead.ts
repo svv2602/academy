@@ -2,14 +2,18 @@
  * The nudge after a stand-still (the lead of the first minutes, 2026-12-15): she has stood on a calm screen for IDLE_FIRST
  * s - no card, no task, no scene, no word of the cat sounding - and the cat says where to go (the line of the goal
  * the sparkles lead to now) and the sparkles show the way; once more IDLE_SECOND s after the first, then nothing until she
- * moves. Never a penalty or a clock on an answer: it is only a word and a trail. The rule is pure and tested apart.
+ * moves. The same in every place where something must be done next - a world before and after its final, the first morning at
+ * home and on the glade, the Great Tree (the customer's word of 2026-12-22) -; where nothing must, silence. Never a penalty or a clock on an answer: it is only a word and a trail. The rule is pure and tested apart.
  */
+import type { SpokenKey } from '../ui/strings';
+import { archStateOf } from './arch';
 import type { Game } from './context';
+import { EXPLORE_WORDS } from './explore-lead';
 import { calmScreen } from './say-later';
 import { guideState } from './guide-rule';
 
-/** Off under ?debug (src/game/debug.ts, as the guard of the offers): a walkthrough stands still on purpose; `__game.idle.on()` turns it on. */
-export const idleLead = { on: true };
+/** Off under ?debug (src/game/debug.ts, as the guard of the offers): a walkthrough stands still on purpose; `__game.idle.on()` turns it on. `skip` - s of standing the walkthrough adds at once; `said` - the words chosen so far. */
+export const idleLead = { on: true, skip: 0, said: [] as string[] };
 export const IDLE_FIRST = 20;
 export const IDLE_SECOND = 40;
 /** A step shorter than this (m a frame) is no step: standing in the wind. */
@@ -31,24 +35,64 @@ export function idleStep(s: IdleState, dt: number, calm: boolean, moved: boolean
   return true;
 }
 
+/** What the nudge reads of the game to choose its word (`idleWord`). */
+export interface IdleSight {
+  /** The place's own word (WorldFrame.nudge: the hub, «Моя галявина»): null - it stays silent; undefined - it has none. */
+  own?: SpokenKey | null;
+  /** The world has residents; one of them has a step left. */
+  friends: boolean;
+  friendLeft: boolean;
+  final: boolean;
+  /** A part of the artifact still lies in the world. */
+  partLeft: boolean;
+  /** The sparkles lead to the easel, or by the lead after the final (./explore-lead.ts) - not to the world's own goal. */
+  toEasel: boolean;
+  byLead: boolean;
+  /** The arch after this world (./arch.ts). */
+  arch: 'picture' | 'woke' | null;
+  /** The world's own word of where she stopped (WorldDef.left): the Great Tree calls. */
+  left: SpokenKey | null;
+}
+
 /**
- * The nudge in the game's frame (./loop.ts): `to` is where the sparkles lead now (null - nowhere, nothing to say). The
- * word is the cat's «go on», said at the next calm moment,
- * and the sparkles show the whole way for a while (the same as a tap on the cat).
+ * The word of the nudge: what the sparkles lead to now, in a line that is recorded already. 'sparkles' - the way is a must but
+ * no line fits it: the trail alone; null - nothing she must do (an errand, a game of her own): silence.
  */
-export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: unknown) => void {
+export function idleWord(s: IdleSight): SpokenKey | 'sparkles' | null {
+  if (s.own !== undefined) return s.own;
+  if (s.friendLeft) return 'go_next';
+  if (!s.friends) return null;
+  if (!s.final) return s.partLeft || s.toEasel ? 'sparkles' : 'left_before_final';
+  if (s.arch === 'picture' && (s.byLead || s.toEasel)) return EXPLORE_WORDS.picture;
+  if (s.arch === 'woke' && s.byLead) return EXPLORE_WORDS.woke;
+  return s.left;
+}
+
+/**
+ * The nudge in the game's frame (./loop.ts): `to` is where the sparkles lead now (null - nowhere, nothing to say), `byLead` -
+ * by the lead after the final, `own` - the place's own word. The word is said at the next calm moment, and the sparkles show
+ * the whole way for a while (the same as a tap on the cat).
+ */
+export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: { x: number; z: number } | null, o?: { byLead?: boolean; own?: () => SpokenKey | null }) => void {
   const s = fresh();
   let x = NaN, z = NaN;
-  return (dt, canMove, to) => {
+  return (dt, canMove, to, o = {}) => {
     const p = g.hero.root.position, moved = !(Math.hypot(p.x - x, p.z - z) < MOVED_M);
     x = p.x; z = p.z;
     if (!idleLead.on) return;
+    if (idleLead.skip > 0) { s.idle += idleLead.skip; idleLead.skip = 0; }
     const calm = !!to && g.started() && calmScreen(g, canMove);
     if (!idleStep(s, dt, calm, moved)) return;
-    // «go on to a new friend» only while a friend is left to meet; with every shard back and no other goal: nothing
-    const friendLeft = (g.world.characters ?? []).some((c) => (g.ws.quests[c.id] ?? 0) < c.steps.length);
-    const key = friendLeft ? 'go_next' : null;
-    if (!key) return;
-    g.speech.later(key, 0, { life: 8, then: (said) => { if (said) guideState.ask(); } });
+    const chars = g.world.characters ?? [], easel = g.easel.goal();
+    const word = idleWord({
+      own: o.own?.(), friends: chars.length > 0, friendLeft: chars.some((c) => (g.ws.quests[c.id] ?? 0) < c.steps.length),
+      final: g.ws.final === true, partLeft: g.world.partLeft?.() === true,
+      toEasel: !!easel && !!to && Math.hypot(easel.x - to.x, easel.z - to.z) < 0.5, byLead: o.byLead === true,
+      arch: archStateOf(g.save, g.worldId), left: g.world.left?.(g.ws, g.save, 'tap') ?? null,
+    });
+    if (word === null) return;
+    idleLead.said.push(word);
+    if (word === 'sparkles') { guideState.ask(); return; }
+    g.speech.later(word, 0, { life: 8, then: (said) => { if (said) guideState.ask(); } });
   };
 }

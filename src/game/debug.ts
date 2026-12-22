@@ -308,7 +308,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     /** The guard of the offers the game makes by itself (src/game/offers.ts): off under ?debug until the walkthrough turns it on. */
     /** The yellow stars in lanes (src/game/lane-hold.ts): held under ?debug. */
     lanes: { hold: () => { laneHold.held = true; }, release: () => { laneHold.held = false; } },
-    idle: { on: () => { idleLead.on = true; }, off: () => { idleLead.on = false; } },
+    /** The nudge after a stand-still (./idle-lead.ts): `skip(s)` - she has stood for s seconds more; `said` - the words it chose. */
+    idle: { on: () => { idleLead.on = true; }, off: () => { idleLead.on = false; }, skip: (s: number) => { idleLead.skip = s; }, get said() { return [...idleLead.said]; } },
     hand: { on: () => { handHint.on = true; }, off: () => { handHint.on = false; } },
     offers: {
       on: () => { offers.on = true; offers.reset(); },

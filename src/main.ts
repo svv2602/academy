@@ -226,6 +226,7 @@ async function boot() {
     move: world.move, worldTasks: world.worldTasks, noSkill: world.noSkill, arrive: world.arrive?.bind(world), left: world.left?.bind(world), indoors: world.indoors, greeted: world.greeted, mystery: world.mystery, collect: world.collect,
     daily: world.daily, easel: world.easel, enPlaces: world.enPlaces, readPlaces: world.readPlaces,
     introAt: world.introAt, inOrder: world.inOrder,
+    partLeft: () => travel.built?.items?.().some((i) => i.kind === 'part' && !i.done()) === true,
     npcs: () => (travel.built?.debug.npcs as ReturnType<NonNullable<WorldEntry['npcs']>> | undefined) ?? [],
   });
   // shared(): the heroine, the cat, the sparks and the butterflies - and the guide and the tap ring of the loop below -

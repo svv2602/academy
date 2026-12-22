@@ -208,6 +208,8 @@ export interface WorldEntry {
   arrive?: WorldDef['arrive'];
   /** Its own word for where she stopped (WorldDef.left); absent - the shared ones (src/ui/welcome.ts). */
   left?: WorldDef['left'];
+  /** A part of the artifact still lies in the world (its description, BuiltWorld.items); absent: none is told. */
+  partLeft?(): boolean;
   /** At her home there (WorldDef.indoors). */
   indoors?: WorldDef['indoors'];
   greeted?: WorldDef['greeted'];

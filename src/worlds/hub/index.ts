@@ -501,8 +501,12 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     buildHubSummer(scene, ground.block);
   }
   const frameGoal = () => dozeGoal ?? (wingsCall() ? cauldronAt : null) ?? open.find((p) => !done(p.world!))?.at ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
+  // the nudge after a stand-still (src/game/idle-lead.ts): the picture an arch dozes for, a world open and not played to its
+  // end; the pot, the garden and the way back are hers to choose - silence
+  const nudge = (): SpokenKey | null => (dozeGoal ? DOZE_LINE : !wingsCall() && open.some((p) => !done(p.world!)) ? 'go_next' : null);
   return {
     frame: {
+      nudge,
       spots: [...open.map((p): Spot => ({ pos: p.at, r: PORTAL_SPOT, label: 'open', on: () => true, run: () => { void travel(p.world!); } })),
         { pos: cauldronAt, r: 2.2, label: 'brew', on: () => shownRecipes(save).length > 0, run: openPot },
         { pos: wicketAt, r: 1.8, label: 'open', on: () => save.worlds.fairy?.final === true, run: () => { void travel(WICKET.world); } },
