@@ -131,6 +131,11 @@ export interface WorldTask {
   endsInWorld?: true;
   /** A background task is running. */
   active?(): boolean;
+  /**
+   * She stands in the middle of it though it does not run: left there by a reload, it goes on once she asks for it (the
+   * hedgehog's maze with forks passed). No card of a gift breaks into it (src/game/gift-card.ts, `Game.deed`).
+   */
+  begun?(): boolean;
   /** The id of the character whose chain started the running task, else null. */
   owner?(): string | null;
   /** A talk to that character while the task runs: its question again, under the task's bubble. */

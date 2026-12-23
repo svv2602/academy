@@ -2,7 +2,7 @@
 /**
  * The card of a gift of a task (PLAY-65, ./gift-card.ts): owed only while the glade is open to her; it comes on a calm
  * screen, three gifts of the world she is in; a gift taken is hers, ✕ declines it with nothing taken; a card taken away
- * comes again with the same three; nothing at all under the walkthrough's hold. Every gift has its sign and its words.
+ * comes again after a long quiet, with other three; nothing at all under the walkthrough's hold. Every gift has its sign and its words.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../core/voice', async (orig) => ({ ...(await orig<typeof import('../core/voice')>()), speaking: () => false }));
@@ -147,6 +147,7 @@ describe('the card (installGifts)', () => {
     const h = game();
     h.gifts.owe(); h.gifts.owe();
     h.tick(2);
+    const three = h.buttons().map((x) => x.dataset.gift);
     const b = h.buttons()[0], id = b.dataset.gift!;
     b.click(); await h.settle();
     expect(h.card()?.closest('#trade:not(.hidden)') ?? null).toBeNull();
@@ -155,8 +156,11 @@ describe('the card (installGifts)', () => {
     else expect(h.save.parts).toEqual({ ...ALL_DOMINOES, [id]: kitOf(id) });
     expect(h.gifts.state().taken).toEqual([id]);
     expect(h.g.persist).toHaveBeenCalled();
-    h.tick(2);
+    h.tick(GIFT_AGAIN_S - 2);                                    // not the next breath (the audit of 2026-12-23: 1.4 s)
+    expect(h.buttons().length).toBe(0);
+    h.tick(4);
     expect(h.buttons().length).toBe(OFFER);
+    expect(h.buttons().map((x) => x.dataset.gift).sort()).not.toEqual(three.sort());
   });
 
   it('✕ declines this gift: nothing given, nothing taken, the card paid', async () => {
@@ -173,7 +177,7 @@ describe('the card (installGifts)', () => {
     expect(h.buttons().length).toBe(0);
   });
 
-  it('taken away with nothing picked: the same three after a long quiet; in another world - three of that one', async () => {
+  it('taken away with nothing picked: a card again after a long quiet, not the same three; in another world - three of that one', async () => {
     const h = game('sea');
     h.gifts.owe();
     h.tick(2);
@@ -182,7 +186,8 @@ describe('the card (installGifts)', () => {
     expect(h.gifts.state().withdrawn).toBe(1);
     expect(h.save.giftsDue).toBe(1);
     h.tick(GIFT_AGAIN_S);
-    expect(h.buttons().map((b) => b.dataset.gift)).toEqual(first);
+    expect(h.buttons().length).toBe(OFFER);
+    expect(h.buttons().map((b) => b.dataset.gift).sort()).not.toEqual(first.sort());
     withdrawCard(GIFT_CARD.id); await h.settle();
     h.g.worldId = 'hub';                                         // she went to the hub before the card came again
     h.tick(GIFT_AGAIN_S);

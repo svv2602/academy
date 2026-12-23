@@ -38,6 +38,19 @@ const KOLYUCHKA = { def: { id: 'kolyuchka', emoji: '🦔' } };
 const frames = (m: ReturnType<typeof createMaze>, n = 2) => { for (let i = 0; i < n; i++) m.update(0.1, i * 0.1, true); };
 
 describe("the hedgehog's maze (WORLD-14)", () => {
+  it('left in its middle by a reload: not running, yet begun while she stands between its hedges - no card there; outside - not', () => {
+    const { g } = host(3), m = createMaze(g as never);
+    const inside = () => m.begun!();
+    g.hero.root.position.set(m.geo.trunk[1].x, 0, m.geo.trunk[1].z);
+    expect(inMaze(g.hero.root.position.x, g.hero.root.position.z)).toBe(true);
+    expect(inside()).toBe(false);                                     // never started
+    m.start!(KOLYUCHKA as never, vi.fn());
+    const again = createMaze(g as never);                            // the reload: the middle is in the save
+    expect([again.active!(), again.begun!()]).toEqual([false, true]);
+    g.hero.root.position.set(MAZE_IN.x + 3, 0, MAZE_IN.z);
+    expect(again.begun!()).toBe(false);
+  });
+
   it('the walkthrough goes through it with a mistake and a way out in the middle; no skill changes; the step is done once', () => {
     const { g, wrong } = host(5), m = createMaze(g as never), done = vi.fn();
     const skills = JSON.stringify(g.save.skills);

@@ -138,27 +138,28 @@ export function emptyBeds(s: Pick<Save, 'worlds'>): number {
   return b.all - b.planted;
 }
 
-/** `xs` with the ones of fewest `have` first, those of the same count in the order of `rng`. */
-const fewestFirst = <T>(xs: readonly T[], have: (x: T) => number, rng: Rng): T[] =>
-  shuffle([...xs], rng).sort((a, b) => have(a) - have(b));
+/** `xs` with the ones of fewest `have` first, those of the same count in the order of `rng`; the ones of the `last` card after all the others. */
+const fewestFirst = <T>(xs: readonly T[], have: (x: T) => number, rng: Rng, last: (x: T) => boolean = () => false): T[] =>
+  shuffle([...xs], rng).sort((a, b) => Number(last(a)) - Number(last(b)) || have(a) - have(b));
 
 /**
  * The three gifts of a card in `world` (see the head of the file). Draws from `rng` only; the same save, world and rng
- * give the same three.
+ * give the same three. `last` - the ids of the card before this one: its gifts come after the others, so two cards in a
+ * row are not the same three (the audit of 2026-12-23).
  */
-export function offerOf(s: Save, world: string, rng: Rng): Gift[] {
+export function offerOf(s: Save, world: string, rng: Rng, last: ReadonlySet<string> = new Set()): Gift[] {
   if (world === YARD) {
     const have = (k: string) => partsOf(s)[k] ?? 0;
-    const yard = [...YARD_SHAPES].sort((a, b) => have(a) - have(b))[0];
-    return [{ part: yard }, ...offerOf(s, YARD_WITH, rng).slice(0, OFFER - 1)];
+    const yard = [...YARD_SHAPES].sort((a, b) => Number(last.has(a)) - Number(last.has(b)) || have(a) - have(b))[0];
+    return [{ part: yard }, ...offerOf(s, YARD_WITH, rng, last).slice(0, OFFER - 1)];
   }
   const parts = GIFTS[world] ?? [];
   // a world's own plant is always among its seeds and first (WORLD_PLANT); the rest of the old four of the garden
   const own = WORLD_PLANT[world];
-  const seeds = [...(own ? [own] : []), ...fewestFirst(GARDEN_PLANTS, (p) => seedsOf(s)[p] ?? 0, rng)].map((seed): Gift => ({ seed }));
+  const seeds = [...(own ? [own] : []), ...fewestFirst(GARDEN_PLANTS, (p) => seedsOf(s)[p] ?? 0, rng, (p) => last.has(`seed_${p}`))].map((seed): Gift => ({ seed }));
   if (!parts.length) return seeds.slice(0, OFFER);
   // fewest cards first: a kit counts by its cards (a wall given once is four sections), not by its sections
-  const out: Gift[] = fewestFirst(parts, (k) => Math.ceil((partsOf(s)[k] ?? 0) / kitOf(k)), rng).map((part) => ({ part }));
+  const out: Gift[] = fewestFirst(parts, (k) => Math.ceil((partsOf(s)[k] ?? 0) / kitOf(k)), rng, (k) => last.has(k)).map((part) => ({ part }));
   // a seed in the last place: an empty bed and no seed in her hands, one time in three besides; seeds fill what pieces lack
   const seedLast = rng() < 1 / 3 || (emptyBeds(s) > 0 && seedsIn(s) === 0);
   const keep = Math.min(out.length, seedLast ? OFFER - 1 : OFFER);

@@ -7,9 +7,10 @@
  *
  * A card that comes by itself (the lesson of 2026-12-03): only on a calm screen (src/game/say-later.ts calmScreen) with
  * the place of the cards free, no action button and the cat not talking; taken away with nothing picked once the screen
- * is no longer hers (a book, a shop, a task, the action button come or gone) and offered again - the same three, while
- * she is still in the world they were drawn for - after a long quiet (GIFT_AGAIN_S). None comes while a deed of the world
- * is going on; the gift owed is in the save and waits.
+ * is no longer hers (a book, a shop, a task, the action button come or gone) and offered again after a long quiet
+ * (GIFT_AGAIN_S), as the next one owed after a card answered. Every card draws its three anew, those of the card before
+ * it last (./gifts.ts `offerOf`): never the same three twice in a row. None comes while a deed of the world is going on or
+ * she stands in the middle of one (`Game.deed`); the gift owed is in the save and waits.
  *
  * `giftsState` is the walkthrough's lever (window.__game.gifts, ?debug only, src/game/debug.ts): under ?debug the cards are
  * held until the walkthrough lets them go, as the problem of the day; `wait` - the seconds of a calm screen before one;
@@ -141,19 +142,20 @@ export function installGifts(g: Game): Gifts {
       setIds = null;
     });
   };
-  let drawn: { world: string; three: Gift[] } | null = null, from: string | null = null;
+  let drawn: Gift[] | null = null, last: ReadonlySet<string> = new Set(), from: string | null = null;
+  // s of game time since a card of a gift owed was answered: the next one owed is not the next breath either
+  let since = Infinity;
   const taken: string[] = [];
 
   const show = () => {
     const world = from ?? g.worldId;
-    if (giftsState.pretend) drawn = { world, three: giftsState.pretend.map(giftOf) };
-    else if (drawn?.world !== world) drawn = { world, three: offerOf(g.save, world, Math.random) };
-    const three = drawn.three;
+    const three = drawn = giftsState.pretend ? giftsState.pretend.map(giftOf) : offerOf(g.save, world, Math.random, last);
+    last = new Set(three.map(giftId));
     open = true; openCard = GIFT_CARD.id; actionsAt = actionsNow(); offers.took('gift');
     void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: giftText(x), data: { gift: giftId(x) } }))).then((i) => {
       open = false; calm = 0;
-      if (i === -2) { withdrawn++; takenAway = true; return; }      // taken away: the same three after a long quiet
-      takenAway = false;
+      if (i === -2) { withdrawn++; takenAway = true; return; }      // taken away: three others after a long quiet
+      takenAway = false; since = 0;
       drawn = null; from = null;
       if (i >= 0) { give(g.save, three[i]); taken.push(giftId(three[i])); } else declined++;
       paid(g.save);
@@ -178,6 +180,7 @@ export function installGifts(g: Game): Gifts {
 
   const api: Gifts = {
     update(dt, canMove) {
+      since += dt;
       // in the glade: the gifts of the seasons she has and was never shown join the queue (once an entry)
       if (g.worldId !== seasonLooked) {
         seasonLooked = g.worldId;
@@ -199,6 +202,7 @@ export function installGifts(g: Game): Gifts {
       const owed = (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save);
       const due = !giftsState.held && (season.length > 0 || owed || setIds !== null) && g.started();
       if (!due || !calmScreen(g, canMove) || inDeed() || held() || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
+      if (giftsState.wait === null && !setIds && !season.length && since < GIFT_AGAIN_S) { calm = 0; return; }
       if ((calm += dt) >= (giftsState.wait ?? (takenAway ? GIFT_AGAIN_S : GIFT_WAIT_S))) { if (setIds) showSet(); else if (season.length) showSeason(); else show(); }
     },
     oweWorld: () => {
@@ -209,7 +213,7 @@ export function installGifts(g: Game): Gifts {
     },
     owe: (world) => { const ok = owe(g.save); if (ok) { if (world) from = world; g.persist(); } return ok; },
     season: (kinds) => { for (const k of kinds) if (!season.includes(k)) season.push(k); },
-    state: () => ({ set: setIds ? [...setIds] : [], due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn, season: [...season] }),
+    state: () => ({ set: setIds ? [...setIds] : [], due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.map(giftId) ?? [], taken: [...taken], declined, withdrawn, season: [...season] }),
   };
   installed.set(g, api);
   return api;

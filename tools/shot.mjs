@@ -11732,7 +11732,7 @@ async (ids) => {
       // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open - the
       // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
       // the first world's pieces or seeds - and the one tapped by a finger is hers, on the device; ✕ declines one with
-      // nothing taken; the book over the card takes it away and, closed, the same three come back; an empty bed and no seed -
+      // nothing taken; the book over the card takes it away and, closed, a card comes back, not of the same three; an empty bed and no seed -
       // a seed among the three every time; the longest words of the gifts measured on both languages. Held under ?debug
       // (as the problem of the day): let go here, held after; the save's gifts, its problem of the day and the place as they
       // were, the page back at its start screen. The hub's three seeds are the unit test's (src/game/gift-card.test.ts). ----
@@ -11796,7 +11796,7 @@ async (ids) => {
           now = await stored();
           if (JSON.stringify([now.parts, now.seeds, now.due]) !== JSON.stringify([before.parts, before.seeds, null])) fail(`after ✕: ${JSON.stringify(before)} -> ${JSON.stringify(now)}`);
           if (await gameUntil(cardUp, null, 3)) fail('after ✕ the card came again');
-          // the book over the card takes it away; closed, the same three come back
+          // the book over the card takes it away; closed, a card comes back - never the same three twice in a row
           await owed('owed before the book');
           three = await ids();
           await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened over the card: ${why(e)}`));
@@ -11804,7 +11804,7 @@ async (ids) => {
           await closeBook();
           if (!(await gameUntil(cardUp, null, 20))) fail(`the card taken away by the book did not come back: ${JSON.stringify(await st())}`);
           const back = await ids();
-          if (JSON.stringify(back) !== JSON.stringify(three)) fail(`back after the book the card offers ${JSON.stringify(back)}, not the same ${JSON.stringify(three)}`);
+          if (back.length !== three.length || JSON.stringify([...back].sort()) === JSON.stringify([...three].sort())) fail(`back after the book the card offers ${JSON.stringify(back)}: three others than ${JSON.stringify(three)} expected`);
           if ((await st()).withdrawn < 1) fail(`the book did not take the card away: ${JSON.stringify(await st())}`);
           await tapOn('#giftNo'); await cardGone('✕ after the book');
           // an empty bed of the place and no seed in her hands: a seed among the three, every time (the lead's rule, 2026-12-06)
@@ -11823,7 +11823,7 @@ async (ids) => {
             await cardGone(`"${seed}" taken`);
             if ((await stored()).seeds?.[seed.slice(5)] !== 1) fail(`"${seed}" taken, and the device holds ${JSON.stringify(await stored())}`);
           }
-          told.push('✕ declined one with nothing taken; the book took the card away and it came back with the same three; an empty bed and no seed - a seed three times of three, one taken and stored');
+          told.push('✕ declined one with nothing taken; the book took the card away and it came back with three others; an empty bed and no seed - a seed three times of three, one taken and stored');
           // the longest words of the gifts, measured on the screen (every frame is) in both languages
           for (const lang of [lang0]) {
             await g((x) => { __game.gifts.pretend(x); }, LONGEST);

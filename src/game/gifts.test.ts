@@ -2,6 +2,7 @@
  * The gifts of tasks (PLAY-65, ./gifts.ts): who gives which piece, the three of a card, the seed of an empty bed, the
  * stock that only grows and the seeds in her hands, the cards owed.
  */
+import { createRng } from '../core/rng';
 import { describe, expect, it } from 'vitest';
 import { defaultSave, defaultWorld, type Save } from '../core/save';
 import { mulberry32 } from '../core/util';
@@ -110,6 +111,15 @@ describe('the three of a card', () => {
     }
     expect(Object.keys(WORLD_PLANT).sort()).toEqual(Object.keys(GIFTS).sort());
   });
+  it('the card after another is not the same three, in every world and place; without one before - as ever', () => {
+    for (const world of [...Object.keys(GIFTS), 'hub', 'glade']) for (let seed = 1; seed <= 40; seed++) {
+      const s = defaultSave(), rng = createRng(`${world}${seed}`);
+      const first = offerOf(s, world, rng).map(giftId), next = offerOf(s, world, rng, new Set(first)).map(giftId);
+      expect(new Set(next).size, `${world}: ${next}`).toBe(next.length);
+      expect([...next].sort(), `${world} ${seed}`).not.toEqual([...first].sort());
+    }
+  });
+
   it('the same save, world and draws give the same three', () => {
     expect(offerOf(withBeds(1), 'sky', mulberry32(7))).toEqual(offerOf(withBeds(1), 'sky', mulberry32(7)));
   });

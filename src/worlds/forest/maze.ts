@@ -145,6 +145,7 @@ export function createMaze(g: Game, walked: () => boolean = () => false): MazeSt
       bubble();
     },
     active: () => on,
+    begun: () => kept().length === 3 && inMaze(hero.root.position.x, hero.root.position.z),
     owner: () => (on ? owner?.def.id ?? null : null),
     reask: async () => { bubble(); },
     update(dt, time, canMove) {
