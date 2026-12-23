@@ -355,7 +355,7 @@ export function createPlayer(g: Game): Player {
         perch = perched(grounded, ground, relief, hp.y)
           || (!!g.ground.ledges && !g.ground.noSeat?.(hp.x, hp.z) && onLedge(grounded, ground, relief, hp.y, (x, z) => groundUnder(g.ground, groundY(x, z), x, z, hp.y + 0.01), hp.x, hp.z));
         // on the clouds of the potion: nothing to sit on there, and they are drawn under her (src/game/supplyfx.ts)
-        potionWalk.onCloud = grounded && hp.y - solid > ON_CLOUD;
+        potionWalk.onCloud = fx.cloud && grounded && hp.y - solid > ON_CLOUD;
         if (potionWalk.onCloud) perch = false;
       }
       if (sitting && !perch) stand();
