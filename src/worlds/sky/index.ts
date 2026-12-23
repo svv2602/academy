@@ -117,7 +117,7 @@ export const FRIENDS: readonly CharacterDef[] = lighten([
   { id: 'mertsal', emoji: '🔭', x: ZONES.observatory.x - 3, z: ZONES.observatory.z + 3, heading: 0.3, steps: ['tale', CLOCK_STEP, 'part'], plays: ['simon', 'pattern'], shard: '#ffe27a',
     hi: 'mertsal_hi', asks: [null, 'mertsal_t3', null], thanks: 'mertsal_done', again: ['mertsal_again_1', 'mertsal_again_2'] },
   { id: 'veterok', emoji: '🧭', x: ZONES.pier.x - 3, z: ZONES.pier.z + 1.5, heading: 2.8, steps: ['tale', WINDS_STEP, 'part'], plays: ['order', 'compose'], shard: '#ffb84a',
-    hi: 'veterok_hi', asks: [null, 'veterok_t3', null], thanks: 'veterok_done', again: ['veterok_again_1', 'veterok_again_2'] },
+    hi: 'veterok_hi', asks: [null, 'veterok_t3', null], thanks: 'veterok_again_1', again: ['veterok_again_2', 'veterok_again_1'] },
   { id: 'chirika', emoji: '🐦', x: ZONES.mills.x - 3, z: ZONES.mills.z + 3, heading: 4.4, steps: ['tale'], plays: ['pairs', 'add', 'sort'], shard: '#fff09a',
     hi: 'chirika_hi', asks: [null], thanks: 'chirika_done', again: CHIRIKA_AGAIN,
     after: 'chirika_pet_ask' },
@@ -420,7 +420,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // the cloud ride: the first green add/sub star of the day is answered on a cloud in the open sky (./ride.ts)
   const ride = createRide({ g, ws }, scope);
   rideNow = ride; scope.own(() => { if (rideNow === ride) rideNow = null; });
-  const winds = createWinds(g, player, scope, scenery.ship);
+  const winds = createWinds(g, player, scope, scenery.ship, () => rayShines(ws.quests, 'veterok'));
   winds.opened((ws.quests.veterok ?? 0) > veterok.steps.indexOf(WINDS_STEP));
   // the wonder of the sky (PLAY-62, ./ledge-play.ts): once his chain is done, the ledge by the pier's west edge and his sail
   const ledge = createLedgePlay({ g, ws, ship: scenery.ship, chainDone: () => (ws.quests.veterok ?? 0) >= veterok.steps.length }, scope);
@@ -605,7 +605,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         }
         // the edge of an island, once (the draft's f5_edge): she has walked up to the cloud rail
         // in a quiet moment: a hint over another line would be turned away
-        if (!ws.flags[EDGE_SAID] && !g.busy && canMove && !speaking() && willSay('hint')) {
+        // not while the ray waits on the islet: she lands at its edge, and the word would cover the words of the ray
+        if (!ws.flags[EDGE_SAID] && !rayShines(ws.quests, 'veterok') && !g.busy && canMove && !speaking() && willSay('hint')) {
           const isle = islandAt(hp.x, hp.z);
           // off the ways: every bridge leaves an island over its edge, and the edge there is not the edge she walked up to
           if (isle && pathDist(hp.x, hp.z) > BRIDGE_W && Math.hypot(hp.x - ISLANDS[isle].x, hp.z - ISLANDS[isle].z) > ISLANDS[isle].r - RAIL - EDGE_NEAR) {

@@ -83,8 +83,25 @@ describe('the route of the winds as Veterok\'s step (WORLD-23)', () => {
     expect(done).toBe(true);
     expect(t.g.hero.root.position.distanceTo(new THREE.Vector3(ISLET_GANGWAY.x, t.g.hero.root.position.y, ISLET_GANGWAY.z))).toBeLessThan(1e-6);
     expect(JSON.stringify(t.save.skills)).toBe(before);
-    // from now on the gangways fly her: the islet's back to the pier
+    // the gangways fly her from now on, but the way back is not offered under her feet as she lands: she walks off first
+    step.update(1 / 30, time += 1 / 30, true);
+    expect(step.spots.map((s) => s.on())).toEqual([false, false]);
+    t.g.hero.root.position.z -= 3; step.update(1 / 30, time += 1 / 30, true);
+    t.g.hero.root.position.z += 3; step.update(1 / 30, time += 1 / 30, true);
     expect(step.spots.map((s) => s.on())).toEqual([false, true]);
+  });
+
+  it('as she lands Veterok speaks of the ray while it waits there, else of the way', async () => {
+    for (const shining of [true, false]) {
+      const t = game(), said: string[] = [];
+      t.g.speech.line = ((key: string) => { said.push(key); return Promise.resolve(); }) as never;
+      t.ws.flags.ship_flies = true;
+      const step = createWinds(t.g, t.player, createWorldScope(new THREE.Scene()), new THREE.Object3D(), () => shining);
+      const landed = step.fly(true);
+      for (let k = 0, time = 0; k < 3000 && step.flying; k++) step.update(1 / 30, time += 1 / 30, false);
+      await landed;
+      expect(said.at(-1)).toBe(shining ? 'veterok_done' : 'veterok_ship_land');
+    }
   });
 
   it('a flight left in the air opens on the island it flew to', () => {

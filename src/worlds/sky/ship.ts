@@ -32,6 +32,8 @@ import { height } from './terrain';
 
 /** The ids of the steps: the route (not `house`: the number house stood in for it in step 1), the flight in the save. */
 export const WINDS_STEP = 'winds', FLIGHT_KEPT = 'ship';
+/** m: how near a gangway the action button boards the airship. */
+const BOARD_R = 2.4;
 /** m: the table this near opens the map; this far she must go to open it again. */
 export const OPEN_R = 2.2, AGAIN_R = 6;
 /** m/s: the ship's speed along its way (twice it with a tap); m over the deck height at the pier it cruises at. */
@@ -80,12 +82,16 @@ export interface WindsStep extends WorldTask {
 /** The cat's hints of the route of the winds, by rung (the draft 2026-11-18). */
 export const ROUTE_HINTS = ['sky_route_hint_1', 'sky_route_hint_2', 'sky_route_hint_3'] as const;
 
-export function createWinds(g: Game, player: WorldTaskPlayer, scope: WorldScope, ship: THREE.Object3D): WindsStep {
+/** `shining`: does the ray wait on the islet now (./index.ts rayShines) - then Veterok says so as she lands. */
+export function createWinds(g: Game, player: WorldTaskPlayer, scope: WorldScope, ship: THREE.Object3D, shining: () => boolean = () => false): WindsStep {
   const { scene, hero } = g;
   const at = { ...WINDS_AT, y: height(WINDS_AT.x, WINDS_AT.z) };
   const table = new THREE.Vector3(WINDS_AT.x, at.y, WINDS_AT.z - 2.4);
   let spec: WindsSpec | null = null, flies = g.ws.flags.ship_flies === true, far = g.ws.flags.ship_far === true;
   let on = false, owner: Npc | null = null, finished: () => void = () => {}, armed = true, playing = false;
+  // the way back from the islet is offered once she has walked off its gangway and come back: offered at once on landing,
+  // the big button took her away before she saw what she came for (2026-12-23)
+  let back = false;
   let flight: { curve: THREE.CatmullRomCurve3; s: number; len: number; t0: number; fast: boolean; out: boolean; end: (t: number) => void } | null = null;
   const WAY = 't_pattern';
   const bubble = () => { g.speech.caption({ key: WAY, pri: 'story', hold: 0, speaker: '🧭', text: tf('sky_winds_way', {}) }); };
@@ -116,13 +122,13 @@ export function createWinds(g: Game, player: WorldTaskPlayer, scope: WorldScope,
     const curve = flightCurve(out);
     return new Promise((resolve) => {
       flight = { curve, s: 0, len: curve.getLength(), t0: -1, fast: false, out, end: (t) => {
-        flight = null; far = out; g.ws.flags.ship_far = far; forget(g.ws, FLIGHT_KEPT);
+        flight = null; far = out; back = false; g.ws.flags.ship_far = far; forget(g.ws, FLIGHT_KEPT);
         moor(); stand(out ? ISLET_GANGWAY : GANGWAY);
         g.camTask = null; g.busy = false;
         sfx('chime');
         g.persist();
-        // landed on the far islet: Veterok (the draft's f5_ship_land)
-        if (out) void g.speech.line('veterok_ship_land', 'story', 0, '🧭');
+        // landed on the far islet: Veterok - of the ray while it waits there, else the draft's f5_ship_land
+        if (out) void g.speech.line(shining() ? 'veterok_done' : 'veterok_ship_land', 'story', 0, '🧭');
         resolve(t);
       } };
     });
@@ -175,8 +181,8 @@ export function createWinds(g: Game, player: WorldTaskPlayer, scope: WorldScope,
   const newMap = () => { keep(g.ws, WINDS_STEP, [Math.floor(g.rng() * 1e6), windsLevel(levelFor(g.save, 'pattern'))]); g.persist(); };
 
   const spots: Spot[] = [
-    { pos: new THREE.Vector3(GANGWAY.x, height(GANGWAY.x, GANGWAY.z), GANGWAY.z), r: 2.4, label: 'sky_ship', on: () => flies && !far && !flight, run: () => { void fly(true); } },
-    { pos: new THREE.Vector3(ISLET_GANGWAY.x, height(ISLET_GANGWAY.x, ISLET_GANGWAY.z), ISLET_GANGWAY.z), r: 2.4, label: 'sky_ship_back', on: () => flies && far && !flight, run: () => { void fly(false); } },
+    { pos: new THREE.Vector3(GANGWAY.x, height(GANGWAY.x, GANGWAY.z), GANGWAY.z), r: BOARD_R, label: 'sky_ship', on: () => flies && !far && !flight, run: () => { void fly(true); } },
+    { pos: new THREE.Vector3(ISLET_GANGWAY.x, height(ISLET_GANGWAY.x, ISLET_GANGWAY.z), ISLET_GANGWAY.z), r: BOARD_R, label: 'sky_ship_back', on: () => flies && far && back && !flight, run: () => { void fly(false); } },
   ];
 
   return {
@@ -213,6 +219,7 @@ export function createWinds(g: Game, player: WorldTaskPlayer, scope: WorldScope,
         if (f.s >= f.len) f.end(time - f.t0);
         return;
       }
+      if (far && Math.hypot(hero.root.position.x - ISLET_GANGWAY.x, hero.root.position.z - ISLET_GANGWAY.z) > BOARD_R) back = true;
       if (!on || playing) return;
       const hp = hero.root.position, d = Math.hypot(hp.x - table.x, hp.z - table.z);
       if (d > AGAIN_R) armed = true;
