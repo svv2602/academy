@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CROSSES, PRESS_MS, SLOW_PRESS_MS, limitOfPress, pressSeen, pressWith } from './press.mjs';
+import { CROSSES, PRESS_MS, SLOW_PRESS_MS, limitOfPress, pressCame, pressSeen, pressWith } from './press.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -39,6 +39,14 @@ describe('the real press of the walkthroughs (tools/press.mjs)', () => {
     const e = await pressWith((ms) => ms)(fakePage({ fails: true }), '#btnBook').catch((x) => x);
     expect(e.message).toMatch(/waiting for element to be visible, enabled and stable/);
     expect(e.message).toMatch(/\n- in 5 s after it: 3 frames drawn, the button at 1 2 3 4$/);
+  });
+
+  it('a press the page took is no failure, though the wait for navigations after it ran out', async () => {
+    const page = fakePage();
+    page.click = async () => { throw new Error('page.click: Timeout 15000ms exceeded.\nCall log:\n  - performing click action\n  - click action done\n  - waiting for scheduled navigations to finish'); };
+    await expect(pressWith((ms) => ms)(page, '#play')).resolves.toBeUndefined();
+    expect(pressCame(new Error('page.tap: Timeout\n  - tap action done'))).toBe(true);
+    expect(pressCame(new Error('page.click: Timeout\n  - performing click action'))).toBe(false);
   });
 
   it('a page that answers nothing does not hold the failure back', async () => {

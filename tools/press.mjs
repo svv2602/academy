@@ -42,8 +42,16 @@ export async function pressSeen(page, sel, T = (ms) => ms) {
 }
 
 /**
+ * Whether the page took the press though the call ran out of its time: Playwright's log says the click (the tap) was done
+ * and it was only waiting for navigations after it. «Грати» on a runner at less than a frame a second builds the world in
+ * that wait: the button was pressed and gone, and the press was called failed (CI 51283841182). What the press brings is
+ * waited for by its own check, as after any press.
+ */
+export const pressCame = (e) => /- (click|tap) action done/.test(String(e?.message ?? e));
+
+/**
  * The press of a page: `press(page, selector, { limit })`, `limit` in ms before T (default: limitOfPress). On a failure
- * the error keeps Playwright's words and ends with what pressSeen saw.
+ * the error keeps Playwright's words and ends with what pressSeen saw; a press the page took is none (`pressCame`).
  */
 export function pressWith(T, { touch = false } = {}) {
   return async (page, sel, { limit = limitOfPress(sel) } = {}) => {
@@ -51,6 +59,7 @@ export function pressWith(T, { touch = false } = {}) {
     try {
       return await (touch ? page.tap(sel, { timeout }) : page.click(sel, { timeout }));
     } catch (e) {
+      if (pressCame(e)) return undefined;
       const seen = await pressSeen(page, sel, T);
       throw Object.assign(new Error(`${e.message}\n${seen}`), { cause: e });
     }
