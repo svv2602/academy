@@ -1720,6 +1720,8 @@ async function hubScenarios({ url, shots, fail: report }) {
       // reason; and the Sky Islands behind the arch after it, published later
       two.worlds.sweet = { quests: {}, final: true, starsTaken: [], flags: {}, pos: null };
       two.worlds.sky = { quests: {}, final: true, starsTaken: [], flags: {}, pos: null };
+      // «Заповідник» behind its wicket: been to already, else it is the new world the sparkles lead to
+      two.worlds.reserve = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
       const hubPart = two.worlds.hub ?? { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
       // with all five back the final chapter at the Tree would be due at this entry (WORLD-06): it is the part tree-final's -
       // here the Tree has bloomed already (its flag; src/game/bloom.ts), so the hub is the free play after it
@@ -1743,6 +1745,11 @@ async function hubScenarios({ url, shots, fail: report }) {
       await p.until(() => { const w = __game.hub.wake(); return w.shelves.length === 0 || (w.t >= 1 && !w.on && !__game.busy); }, null, 'two artifacts: the arches did not finish waking', 60000);
       const quiet = await p.g(() => ({ goal: __game.hub.goal(), tap: __game.hub.left('tap'), clip: __game.clipFor('hub_asleep') }));
       if (!quiet.goal || Math.hypot(quiet.goal.x - HUB_ARCH[0].x, quiet.goal.z - HUB_ARCH[0].z) > 0.5) fail(`two artifacts: with nothing new the sparkles lead to ${JSON.stringify(quiet.goal)}, not to the fairies' arch ${JSON.stringify(HUB_ARCH[0])}`);
+      const fresh = await p.g(() => {
+        const was = __game.save.worlds.reserve; delete __game.save.worlds.reserve;
+        try { return { goal: __game.hub.goal(), tap: __game.hub.left('tap'), spot: __game.hub.reserveWay() }; } finally { __game.save.worlds.reserve = was; }
+      });
+      if (!fresh.goal || Math.hypot(fresh.goal.x - fresh.spot.x, fresh.goal.z - fresh.spot.z) > 0.5 || fresh.tap !== null) fail(`two artifacts: «Заповідник» never entered: the sparkles lead to ${JSON.stringify(fresh.goal)} (its wicket ${JSON.stringify(fresh.spot)}), a tap on the cat says "${fresh.tap}"; its wicket and the shared word of new friends expected`);
       if (quiet.tap !== 'hub_asleep') fail(`two artifacts: with nothing new a tap on the cat says "${quiet.tap}", expected "hub_asleep"`);
       if (quiet.clip !== 'hub/hub_asleep') fail(`two artifacts: the line "hub_asleep" has the clip "${quiet.clip}", expected "hub/hub_asleep"`);
       // a second entry (a reload: no tour any more) - the cat says it as she comes in

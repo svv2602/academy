@@ -169,23 +169,24 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
   // the cat's words of the place (VOICE-19), each once in the game at a quiet moment: hello on the first visit
-  const words = gladeWords(g, () => inFamilyRoom(g.hero.root.position.x, g.hero.root.position.z));
   let lastGrid: Grid | null = null, lastNorth: Grid | null = null;
   // the second plot's own state (./layout.ts PLOT_NORTH; the customer's «Розширення», 2026-12-09): its building, edges,
   // beds, flowerbeds and feeders in `worlds.glade.north` - a game of an earlier version keeps the field as it is
   const gws = g.ws as unknown as Record<string, unknown>;
   if (!gws.north || typeof gws.north !== 'object' || Array.isArray(gws.north)) gws.north = {};
   const northWs = gws.north as Record<string, unknown>;
+  // «this is your meadow, you may build» - not over what she has built already (the audit of 2026-12-22); then the third
+  // wicket open (the sky's finale done), a whole world behind it: these two before every other word of the entry
+  const bare = !gws.build && !northWs.build;
+  const words = gladeWords(g, () => inFamilyRoom(g.hero.root.position.x, g.hero.root.position.z),
+    [...(bare ? ['glade_hello_1' as const] : []), ...(toReserve ? ['glade_reserve_open' as const] : [])]);
   const ripeNow = () => [gws, northWs].some((f) => Object.values((f.beds ?? {}) as Record<string, BedState>).some((b) => b.steps >= 2));
   // the bed of «своё» by the first world's wicket moves onto the plot, with its rabbit (./early-move.ts): before the plot
   // and the guests are made, so they stand as they are
   if (moveSeedbed(save, g.ws as unknown as Record<string, unknown>)) { g.persist(); words.say('glade_bed_moved'); }
-  // «this is your meadow, you may build» - not over what she has built already (the audit of 2026-12-22)
-  if (!gws.build && !northWs.build) { words.say('glade_hello_1', 2500); words.say('glade_hello_2'); }
+  if (bare) words.say('glade_hello_2');
   // the first set of dominoes is hers (src/game/gifts.ts payDominoStart): the cat says what to do with it, once
   if ((g.save.parts?.domino ?? 0) > 0) words.say('glade_domino_intro');
-  // the third wicket open (the sky's finale done): the cat shows it, once
-  if (toReserve && reserveOpen()) words.say('glade_reserve_open');
   // the heart over an animal she taps (./heart.ts): the guests', the pets'
   const heart = createHeart(scene, scope, camera);
   const visitors = createVisitors(g, scope, heightAt, {

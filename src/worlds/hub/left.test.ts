@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSave, defaultWorld, type Save } from '../../core/save';
 import { knowWorlds, knownWorlds } from '../../game/artifacts';
-import { HEARD_WAKE, SEA_WORDS, hubLeft, worldWord } from './index';
+import { HEARD_WAKE, SEA_WORDS, hubLeft, reserveNew, worldWord } from './index';
 import { wakingArches } from './portals';
 import { somethingNew } from './portals';
 import { strings } from './strings';
@@ -39,6 +39,18 @@ describe('the cat in the hub with nothing new', () => {
     const s = defaultSave(); final(s, 'fairy'); s.freeArches = true;
     expect(hubLeft(s, 'tap')).toBeNull();
     expect(hubLeft(s, 'entry')).toBeNull();
+  });
+
+  it('every arch done and the wicket of the reserve never passed: a new world, not "shall we go back"; passed - as ever', () => {
+    knowWorlds([{ id: 'sky', shelf: 4 }, { id: 'hub' }, { id: 'reserve' }]);
+    const s = defaultSave(); s.freeArches = true;
+    expect(reserveNew(s)).toBe(false);
+    final(s, 'sky');
+    expect(reserveNew(s)).toBe(true);
+    expect([hubLeft(s, 'tap'), hubLeft(s, 'entry')]).toEqual([null, null]);
+    s.worlds.reserve = defaultWorld();
+    expect(reserveNew(s)).toBe(false);
+    expect(hubLeft(s, 'tap')).not.toBeNull();
   });
 
   it('the line is the hub\'s own and spoken', () => {

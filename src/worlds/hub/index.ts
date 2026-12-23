@@ -103,6 +103,12 @@ const PORTAL_SPOT = 2.0;
  * 2026-11-20, reversible: false - she comes in to silence and no sparkles, as before).
  */
 export const LEAD_HOME = true;
+/**
+ * The wicket of «Заповідник» stands by the Tree and she has never been behind it (the audit of 2026-12-23: with every arch
+ * done the sparkles led back to the fairies, and nothing told of a world still new): a new world, as an arch not done.
+ */
+export const reserveNew = (save: Save): boolean => save.worlds[RESERVE_WAY.world] === undefined
+  && reserveWayStands(knownWorlds().some((w) => w.id === RESERVE_WAY.world), save.worlds.sky?.final === true);
 /** Her world's final reached (read from the save, never creating its part). */
 const doneIn = (save: Save) => (id: string) => (save.worlds[id] as { final?: boolean } | undefined)?.final === true;
 /**
@@ -112,7 +118,7 @@ const doneIn = (save: Save) => (id: string) => (save.worlds[id] as { final?: boo
  */
 export function hubLeft(save: Save, why: 'tap' | 'entry', leadHome = LEAD_HOME): SpokenKey | null {
   const { open, dozing } = archesIn(save);
-  if (somethingNew(open, doneIn(save))) return null;
+  if (somethingNew(open, doneIn(save)) || reserveNew(save)) return null;
   // an arch dozing: the picture of the world before it waits, on a tap and as she comes in
   if (dozing.length > 0) return DOZE_LINE;
   // the cauldron calls (finds enough for a potion): after a new world, Pip's meeting (he is new too: he speaks first)
@@ -487,6 +493,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const sleeping = portals.filter((p) => p.world === null), heard = new Set<number>();
   const home = portals[0];   // the arch of the first world: the fairies' (R9)
   // The cat leads to the next open arch whose world is not done yet (R10); none - back to the fairies' (LEAD_HOME).
+  // Every arch's world done, the wicket of «Заповідник» new - to it.
   // With an arch dozing - first of all to the arch of the world with the picture to set: that is the one thing left.
   const dozeGoal = dozing.length > 0 ? open.find((p) => p.world === dozing[0].before)?.at ?? null : null;
   // ... then, while the cauldron calls, to it
@@ -501,12 +508,12 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     // its spring and autumn (not made yet: its summer shown) only the Tree's green crown
     buildHubSummer(scene, ground.block);
   }
-  const frameGoal = () => dozeGoal ?? (wingsCall() ? cauldronAt : null) ?? open.find((p) => !done(p.world!))?.at ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
+  const frameGoal = () => dozeGoal ?? (wingsCall() ? cauldronAt : null) ?? open.find((p) => !done(p.world!))?.at ?? (reserveNew(save) ? reserveAt : null) ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
   let lastAt: { x: number; z: number } | null = null;
   const armed = new Set<(typeof open)[number]>();
   // the nudge after a stand-still (src/game/idle-lead.ts): the picture an arch dozes for, a world open and not played to its
   // end; the pot, the garden and the way back are hers to choose - silence
-  const nudge = (): SpokenKey | null => (dozeGoal ? DOZE_LINE : !wingsCall() && open.some((p) => !done(p.world!)) ? 'go_next' : null);
+  const nudge = (): SpokenKey | null => (dozeGoal ? DOZE_LINE : !wingsCall() && (open.some((p) => !done(p.world!)) || reserveNew(save)) ? 'go_next' : null);
   return {
     frame: {
       nudge,
@@ -587,7 +594,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       more: { perchAt: { x: NEST_SEAT.bowl.x, z: NEST_SEAT.bowl.z, y: NEST_SEAT.top }, flyoverPlayer: tour,
         // the final chapter (WORLD-06): its course; `quick` - every walk and wait at once (a slow runner)
         final: { due: () => due, state: () => final?.debug.state() ?? null, quick: (on: boolean) => { final?.debug.quick(on); }, stage: () => stage },
-        hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), dance: () => ({ order, on: !!dance && g.save.pet === DANCER, said: danceSaid, danced: [...danced], stump: { ...stumpAt() } }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
+        hub: { reserveWay: () => ({ x: RESERVE_WAY.x, z: RESERVE_WAY.z }), portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), dance: () => ({ order, on: !!dance && g.save.pet === DANCER, said: danceSaid, danced: [...danced], stump: { ...stumpAt() } }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
         // the arches waking (or woken) in this entry: how far, whether it plays; `hold(t)` keeps it at t, null lets it go
         wake: (hold?: number | null) => { if (hold !== undefined) waking.hold = hold; return { shelves: wake?.shelves ?? [], t: waking.t, on: waking.on }; },
         // Pip on his root (Season 2): where he is, whether he is met, whether his meeting plays now

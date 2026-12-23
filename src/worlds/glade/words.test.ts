@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../../game/context';
 import { dayKey } from '../../game/playtime';
-import { MORNING_S, firstMorning, gladeWords } from './words';
+import { MORNING_S, firstMorning, gladeWords, type GladeWord } from './words';
 
 /** The words over a queue of the game's speech that only records what was asked of it. */
-function setup(save?: unknown, flags: Record<string, unknown> = {}) {
+function setup(save?: unknown, flags: Record<string, unknown> = {}, first: readonly GladeWord[] = []) {
   const asked: { key: string; then: (said: boolean) => void; still?: unknown }[] = [];
   let inside = false;
   const g = {
     ws: { flags }, persist: () => {}, save,
     speech: { later: (key: string, _hold: number, o: { then: (said: boolean) => void; still?: unknown }) => { asked.push({ key, then: o.then, still: o.still }); } },
   } as unknown as Game;
-  return { words: gladeWords(g, () => inside), asked, flags: g.ws.flags, enter: () => { inside = true; }, leave: () => { inside = false; } };
+  return { words: gladeWords(g, () => inside, first), asked, flags: g.ws.flags, enter: () => { inside = true; }, leave: () => { inside = false; } };
 }
 
 describe('the words of the glade indoors', () => {
@@ -98,5 +98,26 @@ describe('the morning on the glade (the audit of 2026-12-22)', () => {
     t.words.update(MORNING_S);
     t.words.say('glade_sprout');
     expect(t.asked.at(-1)!.key).toBe('glade_sprout');
+  });
+});
+
+describe('the wicket of a new world (the audit of 2026-12-23)', () => {
+  it('its word has a place among the two of the entry: the word held over and the lesser ones give way', () => {
+    const t = setup(undefined, { held_glade_guest_mouse: true }, ['glade_hello_1', 'glade_reserve_open']);
+    for (const key of ['glade_hello_2', 'glade_domino_intro'] as const) t.words.say(key);
+    expect(t.asked.map((a) => a.key)).toEqual(['glade_hello_1', 'glade_reserve_open']);
+    expect(t.flags.held_glade_guest_mouse).toBe(true);           // not lost: the next visit
+  });
+  it('it is a word of something that lasts: not crowded out of the queue; said once, a visit cut short asks again', () => {
+    const t = setup(undefined, {}, ['glade_reserve_open']);
+    expect((t.asked[0].still as () => boolean)()).toBe(true);
+    t.asked[0].then(false);                                        // she left before it began
+    expect(setup(undefined, t.flags, ['glade_reserve_open']).asked.map((a) => a.key)).toEqual(['glade_reserve_open']);
+    const said = setup(undefined, { said_glade_reserve_open: true }, ['glade_reserve_open']);
+    expect(said.asked).toEqual([]);
+  });
+  it('the glade gives it a place whenever the wicket stands', () => {
+    const src = (import.meta.glob('./index.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./index.ts'];
+    expect(src).toMatch(/gladeWords\([^;]*toReserve \? \['glade_reserve_open'/);
   });
 });

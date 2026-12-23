@@ -19,6 +19,10 @@ export type GladeWord =
  * the cat says at most MORNING_WORDS of its own accord; the rest wait for her next visit. What answers something she has
  * just done (ANSWERS) is said as ever. Vushko's story (`glade_vushko_*`, ./vushko.ts) is said as ever too, and takes one of
  * the places: its steps go by the days, so a word put off would never be heard at its own place.
+ *
+ * `first` of `gladeWords`: the words of this entry that take their places before those held over from the last one. The
+ * audit of 2026-12-23: the wicket of a whole new world stood open, and its word gave way to the building's and the
+ * dominoes' - at the first entry after the last final she was not told of it at all.
  */
 export const MORNING_WORDS = 2, MORNING_S = 30;
 const ANSWERS: readonly GladeWord[] = ['glade_first_piece', 'glade_world_piece', 'glade_door', 'glade_roof', 'glade_first_bed', 'glade_tomorrow', 'glade_first_crop', 'glade_fed', 'glade_pet_fed', 'glade_closet_hello'];
@@ -37,7 +41,7 @@ export interface GladeWords {
 /** The first morning of the game: it begins at home, and the road from there goes on to the Tree (src/game/home-day.ts). */
 export const firstMorning = (save: Game['save']): boolean => !!save?.home?.first && save.home.day === dayKey(new Date());
 
-export function gladeWords(g: Game, indoors: () => boolean = () => false): GladeWords {
+export function gladeWords(g: Game, indoors: () => boolean = () => false, first: readonly GladeWord[] = []): GladeWords {
   const flags = g.ws.flags, waiting = new Set<string>(), held = new Map<GladeWord, number>(), nextVisit = new Set<GladeWord>();
   const said = (key: GladeWord) => !!flags[`said_${key}`] || waiting.has(key) || nextVisit.has(key);
   let age = 0, own = 0;
@@ -70,6 +74,8 @@ export function gladeWords(g: Game, indoors: () => boolean = () => false): Glade
       },
     });
   }
+  // (the wicket stays open: a word of something that lasts, it is not crowded out of the queue by words of moments)
+  for (const key of first) say(key, key === 'glade_hello_1' ? 2500 : undefined, key === 'glade_reserve_open' ? () => true : undefined);
   for (const flag of Object.keys(flags)) if (flag.startsWith('held_')) say(flag.slice('held_'.length) as GladeWord);
   return {
     said: (key) => said(key) || held.has(key),
