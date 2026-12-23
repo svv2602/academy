@@ -21,10 +21,19 @@ describe('the boost (A5a): a star each few seconds of running, nothing at nought
     for (let i = 0; i < 10; i++) b.step(0.1, true, s, paid);
     for (let i = 0; i < 100; i++) b.step(0.1, false, s, paid);
     expect(s.stars).toBe(4);
-    for (let t = 1.1; t < BOOST.secPerStar; t += 0.1) b.step(0.1, true, s, paid);
+    b.step(BOOST.secPerStar - 1.15, true, s, paid);
     expect(s.stars).toBe(4);
-    b.step(0.2, true, s, paid);
+    b.step(0.1, true, s, paid);
+    b.step(0.1, true, s, paid);
     expect(s.stars).toBe(3);
+  });
+
+  it('a minute of it takes about forty stars, one at a time', () => {
+    const s = defaultSave(); s.stars = 100;
+    const b = createBoost(), paid = vi.fn();
+    for (let i = 0; i < 600; i++) b.step(0.1, true, s, paid);
+    expect(100 - s.stars).toBeGreaterThanOrEqual(37); expect(100 - s.stars).toBeLessThanOrEqual(41);
+    expect(paid).toHaveBeenCalledTimes(100 - s.stars);
   });
 
   it('with no star she runs as always: no boost, nothing said, nothing below nought', () => {
