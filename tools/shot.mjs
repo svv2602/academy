@@ -88,6 +88,7 @@
 //                           window in CSS px at the phone's own pixel ratio, real touches. `local:<port>` - a rehearsal
 //                           with a Chrome of this machine started with --remote-debugging-port=<port>. Blocks that need a
 //                           browser or a context of their own are skipped on the phone (PHONE_SKIP, "skipped on the phone").
+import { countStarts } from './clip-starts.mjs';
 import { chromium } from 'playwright-core';
 import { TAB_WINDOW, VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
 import { textOverButtons } from './layout-text.mjs';
@@ -453,19 +454,8 @@ try {
   // (the last few), so that the scenario can tell whether a spoken line is sounding.
   // Also counted: how many times each clip was started (__starts, by the name of the line) and the serial number of
   // every start (__plays; on the element: __n), so that the scenario can tell what was started since a moment.
-  await page.addInitScript(() => {
-    const play = HTMLMediaElement.prototype.play, started = window.__started = [], starts = window.__starts = {};
-    window.__plays = 0;
-    window.__loud = [];         // clips started with a volume above zero: none of them in a walkthrough without the voice
-    // A character's clip `<key>@<voice>` (VOICE-10) counts as its line `<key>`.
-    window.__clip = (a) => decodeURIComponent((a.src.match(/voice\/(.+)\.mp3/) ?? [])[1] ?? '').split('@')[0];
-    HTMLMediaElement.prototype.play = function () {
-      started.push(this); if (started.length > 8) started.shift();
-      const id = window.__clip(this); starts[id] = (starts[id] ?? 0) + 1; this.__n = ++window.__plays;
-      if (this.volume > 0 && !this.muted) window.__loud.push(id);
-      return play.call(this);
-    };
-  });
+  // A clip the game asked for again because it did not begin (src/core/voice.ts) is one start: ./clip-starts.mjs.
+  await page.addInitScript(countStarts);
   // E2E_UPLOADS=1 (a search for a leak of the renderer, not a check): every geometry the renderer takes up and every one
   // it lets go, printed as it happens with the seconds of the walkthrough - its type, name, uuid and where it was made.
   if (process.env.E2E_UPLOADS) {
