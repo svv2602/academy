@@ -10,8 +10,8 @@ const caps = (level: number) => ({ add: capOfLevel(level), sub: capOfLevel(level
 const told = (who: string, level: number, cap: number) => ownTale(who, level, createRng('tale'), caps(cap)).body.id;
 
 describe('the story a friend tells', () => {
-  it('is its own on every level of the skill while her sums go to 8 or further, a lower one where its own of that level does not fit', () => {
-    for (const cap of [2, 3, 4, 5]) for (const level of [1, 2, 3, 4, 5]) for (const who of friends) expect(told(who, level, cap), `${who} L${level} cap${cap}`).toMatch(new RegExp(`^${who}_own_`));
+  it('is its own on every level of the skill from her first sums to five, a lower one where its own of that level does not fit', () => {
+    for (const cap of [1, 2, 3, 4, 5]) for (const level of [1, 2, 3, 4, 5]) for (const who of friends) expect(told(who, level, cap), `${who} L${level} cap${cap}`).toMatch(new RegExp(`^${who}_own_`));
   });
   it('is the one of her level where that fits', () => {
     for (const who of friends) for (const level of [1, 2, 3, 4]) expect(told(who, level, 5)).toBe(`${who}_own_${level}`);
