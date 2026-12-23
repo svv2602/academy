@@ -541,6 +541,9 @@ try {
   };
   // The bubble on a picture of a task: is it shown, with what text, and which line does the game remember for a repeat.
   const bubbleNow = () => g(() => ({ shown: !document.querySelector('#bubble').classList.contains('hidden'), text: document.querySelector('#bubbleText').textContent.trim(), key: __game.line }));
+  /** Waits for the scroll of the line `key` with `part` of its text, looked for on every frame: false after `s` s of game time. */
+  const scrollUp = (key, part, s) => gameUntil(([key, part]) => __game.line === key && !document.getElementById('bubble').classList.contains('hidden')
+    && document.getElementById('bubbleText').textContent.includes(part), [key, part], s);
   const asked = {};           // task type -> the bubble on its "task-…" picture
   /** The question of the star search in its bubble: the text without its count of the stars found (" ⭐ n / 5"). */
   const searchQuestion = (text) => text.replace(/ ?⭐ \d \/ 5$/, '');
@@ -4460,6 +4463,7 @@ async (ids) => {
           const fail = (what) => { throw new Error(`the party after the finale: ${what}`); };
           const words = () => g(() => Object.fromEntries(['flight_party', 'explore_picture', 'free', 'go_tree'].map((k) => [k, window.__starts[k] ?? 0])));
           const quiet = async (when) => { const w = await words(); if (w.flight_party !== partySaid + 1 || w.explore_picture !== pictureSaid || w.free !== freeSaid || w.go_tree > 0) fail(`${when}: ${JSON.stringify(w)}, one call and no other word expected`); };
+          if (!(await scrollUp('flight_party', 'Свято!', 20))) fail(`the call has no scroll: ${JSON.stringify(await bubbleNow())}, ${JSON.stringify(await g(() => __game.party.state()))}`);
           if (!(await gameUntil((n) => __game.party.state()?.phase === 'open' && (window.__starts.flight_party ?? 0) > n, partySaid, 20))) fail(`no call: ${JSON.stringify(await g(() => __game.party.state()))}`);
           await quiet('the call');
           const goal = (await g(() => __game.party.state())).goal;
@@ -4475,9 +4479,10 @@ async (ids) => {
           await g(() => { __game.teleport(7.8, 4); __game.cam.yaw = 0; __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; }); await framesDrawn(2);
           if (!(await gameUntil(() => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && b.textContent.trim() === '🌸 Летіти'; }, null, 20))) fail('no button by the flower');
           await act();
-          if (!(await gameUntil(() => __game.party.state().phase === 'air', null, 10))) fail('the button did not take her up');
+          // the scroll is looked at in the frame she is up: later it is gone by the clock anyway
+          if (!(await gameUntil(() => { if (__game.party.state().phase !== 'air') return false; window.__airScroll = !document.getElementById('bubble').classList.contains('hidden'); return true; }, null, 10))) fail('the button did not take her up');
+          if (await g(() => window.__airScroll)) fail(`the scroll is still over the rings in the air: ${JSON.stringify(await bubbleNow())}`);
           await gameSeconds(1.5); await shot('23-party-air');
-          if (await g(() => !document.getElementById('bubble').classList.contains('hidden'))) fail('the scroll of the call is still over the rings in the air');
           await quiet('in the air');
           await tapOn('#answersClose').catch((e) => fail(`the cross cannot be pressed: ${why(e)}`));
           if (!(await gameUntil(() => __game.party.state()?.phase === 'idle' || __game.world !== 'fairy', null, 40))) fail(`it did not end: ${JSON.stringify(await g(() => __game.party.state()))}`);
@@ -4499,9 +4504,11 @@ async (ids) => {
             const fail = (what) => { throw new Error(`after the finale, the way to the Great Tree: ${what}`); };
             if (!pictureSet) {
               // the picture left undone: its word once the party is over, no other, the sparkles to its piece
-              if (!(await gameUntil((n) => (window.__starts.explore_picture ?? 0) > n, pictureSaid, 20))) fail('"explore_picture" was not said after the party');
-              await gameSeconds(0.5); await shot('23-party-word');
-              if (await g(() => document.getElementById('bubble').classList.contains('hidden'))) fail('the word of the picture has no scroll');
+              // Its scroll is read in the very frame it is up: it goes by the clock (6 s), and on a slow machine half a second of
+              // the game and a picture outlast it. Its own scroll: the line the bubble shows and its text, not another's.
+              if (!(await scrollUp('explore_picture', 'склади картину', 20))) fail(`the word of the picture has no scroll: ${JSON.stringify(await bubbleNow())}`);
+              if (!(await gameUntil((n) => (window.__starts.explore_picture ?? 0) > n, pictureSaid, 10))) fail('"explore_picture" was not said after the party');
+              await shot('23-party-word');
               if ((await g(() => window.__starts.explore_picture ?? 0)) !== pictureSaid + 1) fail(`"explore_picture" was said ${await g(() => window.__starts.explore_picture ?? 0) - pictureSaid} times, once expected`);
               if ((await g(() => window.__starts.go_tree ?? 0)) > 0) fail('"go_tree" was said with the picture left undone');
               const at = await g(() => ({ world: __game.world, goal: __game.guide.goal(), lead: __game.explore.lead().leading, pieces: __game.collect.items.filter((i) => i.kind === 'piece' && !i.taken).map((i) => [i.x, i.z]) }));
