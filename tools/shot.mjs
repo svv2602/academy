@@ -8138,8 +8138,7 @@ async (ids) => {
       // down by the thing with her controls back; the next button takes exactly 5 and the cross far out puts her down there
       // with what was caught kept; with 3 stars the button says so and takes nothing. The frames are stepped 0.25 s of game
       // time each (a flight is some 17 s: 330 frames of 0.05 s were minutes on the runner). Stars, marks and world put back.
-      const ofFairyAndForest = has('flights'), ofIslands = has('plane');
-      if (ofFairyAndForest || ofIslands) {
+      const flightsBlock = async (FLIGHTS) => {
         const fail = (what) => { throw new Error(`flights: ${what}`); };
         const told = [];
         const started = await g(() => __game.world);
@@ -8152,11 +8151,6 @@ async (ids) => {
           if (!free) fail(`not in "${id}", free, after 120 s of game time`);
         };
         const was = await g(() => { const s = __game.save; return JSON.stringify({ stars: s.stars, records: s.records ?? null, flower: s.worlds.fairy?.marks?.flower ?? null, leaf: s.worlds.forest?.marks?.leaf ?? null, plane: s.worlds.sky?.marks?.plane ?? null }); });
-        const FLIGHTS = [
-          { world: 'fairy', name: 'the flower', lever: 'starFlower', mark: 'flower', thing: { x: 7.8, z: 1.2 }, from: { x: 7.8, z: 4 }, go: '🌸 Летіти', record: true, on: ofFairyAndForest },
-          { world: 'forest', name: 'the leaf', lever: 'leafFlight', mark: 'leaf', thing: { x: 30, z: 15 }, from: { x: 30, z: 12.6 }, go: '🍁 Летіти', record: true, after: [-1, 9.5], body: 'forest-leaf', on: ofFairyAndForest },
-          { world: 'sky', name: 'the paper plane', lever: 'starPlane', mark: 'plane', thing: { x: 8, z: -90 }, from: { x: 5.6, z: -89.4 }, go: '✈️ Летіти', after: [1.8, 5.7], body: 'sky-plane', cat: true, winter: true, on: ofIslands },
-        ].filter((f) => f.on);
         // the stars are set and spent here: the watch of the stars up to now is read, and begun anew once they are put back
         await starsKept('before the flights');
         await holdAchDuring(async () => {
@@ -8297,6 +8291,17 @@ async (ids) => {
         await enter(started);
         await watchStars(); starDrops = 0; starUnsaved = 0;
         console.log(`flights: ${told.join('; ')}`);
+      };
+      if (has('flights')) {
+        await flightsBlock([
+          { world: 'fairy', name: 'the flower', lever: 'starFlower', mark: 'flower', thing: { x: 7.8, z: 1.2 }, from: { x: 7.8, z: 4 }, go: '🌸 Летіти', record: true },
+          { world: 'forest', name: 'the leaf', lever: 'leafFlight', mark: 'leaf', thing: { x: 30, z: 15 }, from: { x: 30, z: 12.6 }, go: '🍁 Летіти', record: true, after: [-1, 9.5], body: 'forest-leaf' },
+        ]);
+      }
+      if (has('plane')) {
+        await flightsBlock([
+          { world: 'sky', name: 'the paper plane', lever: 'starPlane', mark: 'plane', thing: { x: 8, z: -90 }, from: { x: 5.6, z: -89.4 }, go: '✈️ Летіти', after: [1.8, 5.7], body: 'sky-plane', cat: true, winter: true },
+        ]);
       }
       // ---- the forest's carrot (src/worlds/forest/carrot*.ts): by the patch its button; sown, it grows ripe, the rabbit
       // comes, eats it beside her - not behind her on the screen - and goes, and the button is there again. Her controls
