@@ -13,7 +13,7 @@ import { CLOUD_STEP } from './cloud-bridge';
 import { CLOCK_STEP } from './clock';
 import { WINDS_STEP } from './ship';
 import { SECRET_HOW, SKY_SECRETS } from './secrets';
-import { FINALE, FRIENDS, LATER_IN_WORLD, OLD_STEPS, RAYS, WORLD_TASKS, sky } from './index';
+import { FINALE, FRIENDS, LATER_IN_WORLD, OLD_STEPS, RAYS, WORLD_TASKS, rayShines, sky } from './index';
 import { SHRINE, type ZoneId } from './layout';
 import { SKY_INFO } from './meta';
 import { strings } from './strings';
@@ -92,6 +92,13 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     expect(islandAt(RAYS[1].at.x, RAYS[1].at.z)).toBe('far');
   });
 
+  it('a ray shines as soon as the task before it is done, with no talk in between: after the route of the winds, after the clock', () => {
+    for (const [owner, task] of [['veterok', WINDS_STEP], ['mertsal', CLOCK_STEP]] as const) {
+      const steps = FRIENDS.find((c) => c.id === owner)!.steps, done = steps.indexOf(task) + 1;
+      expect([rayShines({ [owner]: done - 1 }, owner), rayShines({ [owner]: done }, owner), rayShines({ [owner]: steps.length }, owner)]).toEqual([false, true, false]);
+      expect(rayShines({}, owner)).toBe(false);
+    }
+  });
   it('its description is the one of a grey build: five chains, two parts, the tour, its four secrets and the finale, nothing that disagrees', () => {
     const ws = { quests: {}, flags: {}, final: false };
     const tour = marked(ws, { kind: 'flyover', id: 'toured', how: 'auto', active: () => false });

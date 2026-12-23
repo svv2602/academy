@@ -163,6 +163,13 @@ export const RAYS = [
   { owner: 'veterok', flag: 'ray_island', hint: 'veterok_hint', spot: RAY_ISLET, at: RAY_ISLET, label: 'sky_flowers', found: 'sky_ray_island_found' },
 ] as const;
 export const FINALE = 'final';
+/**
+ * Does the ray of `owner`'s chain shine now? From the moment its step is the chain's next - the clock mended, the route of
+ * the winds made - with no talk in between: the airship carries her off to the islet at once, and the ray is what she
+ * finds there (2026-12-23; the hint flag of the conversation is not asked, a save stopped there shines too).
+ */
+export const rayShines = (quests: Readonly<Record<string, number>>, owner: string): boolean =>
+  quests[owner] === FRIENDS.find((c) => c.id === owner)!.steps.indexOf('part');
 /** The flag of the cat's word at the edge of an island, said once (the draft's f5_edge); m from the rail it is said. */
 const EDGE_SAID = 'edge_said', EDGE_NEAR = 1.2;
 const TOUR = 'toured';
@@ -341,7 +348,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     return { ...r, mesh, step: def.steps.indexOf('part') };
   });
   type Ray = (typeof rays)[number];
-  const waiting = (r: Ray) => ws.flags[r.hint] === true && (ws.quests[r.owner] ?? 0) === r.step;
+  const waiting = (r: Ray) => rayShines(ws.quests, r.owner);
   let stepDone: (n: Npc, k: number) => void = () => {};
   const take = (r: Ray) => {
     ws.flags[r.flag] = true; r.mesh.visible = false;
@@ -690,6 +697,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
           ] },
         },
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },
+        // the rays that shine now, by whose chain (the walkthrough: there with no talk after the clock and the route)
+        skyRays: { shining: () => rays.filter(waiting).map((r) => r.owner) },
         // the airship's stand-in by the debug door: to the far islet (true) or back to the pier (false)
         // the airship (WORLD-05): its flight by the debug door - made flying, then there (true) or back; it settles with
         // the game seconds it took (tools/sky-grey.mjs times it, the walkthrough reaches the far islet so)
@@ -729,7 +738,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     gear,
     items: () => own,
     glimmer: () => secrets.glimmer(),
-    way: (from, to) => { const p = skyWay(from, to); return p && wayPoint.set(p.x, groundY(p.x, p.z), p.z); },
+    way: (from, to) => { const p = skyWay(from, to, winds.flies); return p && wayPoint.set(p.x, groundY(p.x, p.z), p.z); },
   };
 }
 

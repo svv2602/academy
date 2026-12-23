@@ -2923,6 +2923,19 @@ export async function playWorld(h, o = {}) {
     const wrongs = mistakes === 1 ? 'a wrong move on rung 1 with its clips' : `${mistakes} wrong moves on their rungs with their clips`;
     console.log(`world task: ${item.id} step ${step + 1} "${first.kind}": ${played.join(', ')} - opened waiting, ${wrongs}, ${kept}closed with nothing recorded and the heroine walking, opened anew${middle.length ? ' in its middle' : ''}, solved and recorded${skilled ? '' : ' in no skill'}`);
   };
+  /**
+   * The Sky Islands (`__game.skyRays`): a task done whose chain's next step is the ray - the ray shines at once, taken with
+   * no way back to the resident (without this the pass went back and talked, and the talk lit it: a child was left on the
+   * islet with nothing to find, 2026-12-23).
+   */
+  const rayAtOnce = async (item, where) => {
+    if (item?.kind !== 'chain') return;
+    const dark = await g(([w, id]) => {
+      const G = window.__game, def = G.npcs.find((n) => n.def.id === id)?.def;
+      return !!G.skyRays && def?.steps[G.save.worlds[w]?.quests?.[id] ?? 0] === 'part' && !G.skyRays.shining().includes(id);
+    }, [worldId, item.id]);
+    if (dark) fail(`${where}: its task is done and its ray does not shine: she would have to go back and talk`);
+  };
   /** The panel task that is open: pictured and its question checked at the first meeting of its type, then solved. */
   const solveTask = async (where) => {
     const t = await g(() => ({ type: document.querySelector('#taskStage').className.split(' t-')[1].split(' ')[0], planned: window.__game.inTask }));
@@ -2968,6 +2981,7 @@ export async function playWorld(h, o = {}) {
         console.log(`dare: ${where}: the card came after a clean solve - put off`);
       } else if (s === 'world') {
         await playWorldTask(item, where, again);
+        await rayAtOnce(item, where);
       } else if (s === 'task') {
         // a step the chain declares as played in the world must not come as a card
         if (item?.kind === 'chain' && worldStepOf(item, await partNow(), 'card').error === null) {
