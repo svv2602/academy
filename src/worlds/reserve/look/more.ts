@@ -4,7 +4,8 @@ import { COLLECT, DAILY_PLACES } from '../collect';
 import { LANDS, MYSTERY_SPOTS, YARD_R, type LandId, type Place } from '../layout';
 import type { Batch } from './batch';
 import { PATH_HALF, SEA, onPath } from './ground';
-import { bar, heap, type Block } from './lands';
+import { fir, landToward } from './fields';
+import { bar, heap, palm, type Block } from './lands';
 import { reserved, scatter, type Put } from './places';
 import { inTask } from '../../../game/worldtasks/blockers';
 import type { WorldTaskShow } from '../../../game/worldtasks/core';
@@ -133,7 +134,7 @@ export function wayside(b: Batch): void {
 }
 
 /** A bush of berries: a round green crown with red berries on it. */
-function berryBush(b: Batch, x: number, z: number, s: number): void {
+export function berryBush(b: Batch, x: number, z: number, s: number): void {
   b.add(new THREE.IcosahedronGeometry(0.55 * s, 1).scale(1, 0.75, 1), '#4d8a3e', x, 0.4 * s, z);
   b.add(new THREE.IcosahedronGeometry(0.4 * s, 1).scale(1, 0.75, 1), '#5c9a46', x + 0.35 * s, 0.32 * s, z + 0.15 * s);
   const berry = new THREE.IcosahedronGeometry(0.06, 0), rnd = mulberry32(Math.floor(x * 13 + z * 7));
@@ -144,7 +145,7 @@ function berryBush(b: Batch, x: number, z: number, s: number): void {
 }
 
 /** A pile of logs: three below, two above, one on top, their cut ends pale. */
-function logPile(b: Batch, x: number, z: number, rot: number): void {
+export function logPile(b: Batch, x: number, z: number, rot: number): void {
   const dx = Math.cos(rot), dz = Math.sin(rot), r = 0.2;
   const rows: [number, number][] = [[-2, 0], [0, 0], [2, 0], [-1, 1], [1, 1], [0, 2]];
   for (const [k, row] of rows) {
@@ -215,7 +216,7 @@ export function shoreMore(b: Batch, block: Block): void {
 }
 
 /** A twisted shrub of the sands: a few dark crooked branches with grey-green tufts. */
-function sandShrub(b: Batch, x: number, z: number, seed: number): void {
+export function sandShrub(b: Batch, x: number, z: number, seed: number): void {
   const rnd = mulberry32(seed);
   for (let i = 0; i < 4; i++) {
     const a = rnd() * Math.PI * 2, h = 0.5 + rnd() * 0.4, tx = Math.cos(a) * 0.35, tz = Math.sin(a) * 0.35;
@@ -481,7 +482,14 @@ function gapTrees(): { x: number; z: number; s: number; rot: number }[] {
  */
 export function gapThings(b: Batch, block: Block): void {
   const rnd = mulberry32(5160), cap = new THREE.SphereGeometry(0.12, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-  gapTrees().forEach((t, i) => { copseTree(b, t.x, t.z, t.s, i); block(t.x, t.z, 0.5); });
+  gapTrees().forEach((t, i) => {
+    // each copse is of the lands it stands between: firs by the forest and the ice, palms by the desert, birches elsewhere
+    const land = landToward(Math.atan2(t.z, t.x));
+    if (land === 'forest' || land === 'polar') fir(b, t.x, t.z, t.s * (i % 3 ? 1.15 : 0.8), land === 'polar');
+    else if (land === 'desert') palm(b, t.x, t.z, 2.8 + t.s * 1.4, t.rot, 0.85, 0.12);
+    else copseTree(b, t.x, t.z, t.s, i);
+    block(t.x, t.z, 0.5);
+  });
   for (const a of GAPS) {
     const at = (r: number, da: number, rad: number): Place | null => {
       for (let t = 0; t < 30; t++) { const p = gapAt(a, r + (rnd() - 0.5) * 6, da + (rnd() - 0.5) * 0.2); if (free(p.x, p.z, rad)) return p; }

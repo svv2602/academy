@@ -49,11 +49,16 @@ export function herdOf(): Creature[] {
   // things. The gulls circle over the sea, the larks over the steppe's east
   add('gull', [0, 1, 2].map(() => ({ x: LANDS.shore.x + 9, z: LANDS.shore.z - 6 })));
   add('lark', [0, 1, 2].map((i) => ({ x: LANDS.steppe.x + 7 + i * 2.5, z: LANDS.steppe.z - 5 + i * 1.5 })));
-  add('hare', HARES);
+  add('hare', [...HARES, ...FIELD_HARES]);
   add('fish', HOLES);
-  add('lizard', STONES);
+  add('lizard', [...STONES, ...FIELD_STONES]);
   return out;
 }
+
+/** Hares out in the fields, by the ways between the friends (the audit of 2026-12-23: a child runs there). */
+export const FIELD_HARES: readonly Place[] = [{ x: -4, z: 27 }, { x: -37, z: 5 }, { x: 18, z: -30 }, { x: 37, z: 5 }];
+/** Lizards' stones out in the fields: toward the desert, from the steppe's side and from the polar land's. */
+export const FIELD_STONES: readonly Place[] = [{ x: 17, z: 7 }, { x: 13, z: 30 }, { x: 3, z: 19 }];
 
 const hop = (t: number) => Math.abs(Math.sin(t * Math.PI));
 
@@ -138,7 +143,7 @@ export function createReserveCreatures(g: Game, scope: WorldScope, parts: () => 
     meshes.set(kind, m); g.scene.add(m);
   }
   const sb = new Batch();
-  for (const s of STONES) sb.add(new THREE.DodecahedronGeometry(0.55, 0).scale(1.2, 0.5, 1), '#c9a77a', s.x, 0.12, s.z);
+  for (const s of [...STONES, ...FIELD_STONES]) sb.add(new THREE.DodecahedronGeometry(0.55, 0).scale(1.2, 0.5, 1), '#c9a77a', s.x, 0.12, s.z);
   const stones = new THREE.Mesh(sb.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }));
   stones.name = 'reserve-stones'; stones.receiveShadow = true;
   g.scene.add(stones);

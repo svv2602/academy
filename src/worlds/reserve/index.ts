@@ -440,7 +440,7 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         }
         creatures.update(time);
         aurora.update(dt, time);
-        scenery.update(time);
+        scenery.update(time, hero.root.position, g.camera.position);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);

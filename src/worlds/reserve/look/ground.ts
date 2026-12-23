@@ -56,6 +56,9 @@ export function groundColour(x: number, z: number): string {
 /** m: the side of a cell of the ground; how far past the reserve's edge it goes on. */
 const CELL = 1.25, BEYOND = 30;
 
+/** Patches of light and shade over the ground, as the first world's meadow has. */
+const light = (x: number, z: number) => 0.9 + 0.2 * fbm(x * 0.33 + 40, z * 0.33, 2);
+
 export function groundMesh(): THREE.Mesh {
   const R = RADIUS + BEYOND, n = Math.ceil((2 * R) / CELL), rand = mulberry32(64);
   const xs = new Float32Array((n + 1) * (n + 1)), zs = new Float32Array(xs.length);
@@ -64,12 +67,17 @@ export function groundMesh(): THREE.Mesh {
     xs[k] = -R + i * CELL + (rand() - 0.5) * CELL * 0.6;
     zs[k] = -R + j * CELL + (rand() - 0.5) * CELL * 0.6;
   }
-  const pos: number[] = [], col: number[] = [], c = new THREE.Color();
+  const pos: number[] = [], col: number[] = [], c = new THREE.Color(), mid = new THREE.Color();
   const tri = (a: number, b: number, d: number) => {
     const x = (xs[a] + xs[b] + xs[d]) / 3, z = (zs[a] + zs[b] + zs[d]) / 3;
     if (Math.hypot(x, z) > R) return;
-    c.set(groundColour(x, z)).multiplyScalar(0.97 + rand() * 0.06);
-    for (const v of [a, b, d]) { pos.push(xs[v], 0, zs[v]); col.push(c.r, c.g, c.b); }
+    // half its own flat tone, half each corner's: the facets and the edges of the paths run softly into each other
+    mid.set(groundColour(x, z));
+    const own = 0.97 + rand() * 0.06;
+    for (const v of [a, b, d]) {
+      c.set(groundColour(xs[v], zs[v])).lerp(mid, 0.45).multiplyScalar(own * light(xs[v], zs[v]));
+      pos.push(xs[v], 0, zs[v]); col.push(c.r, c.g, c.b);
+    }
   };
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const a = j * (n + 1) + i, b = a + 1, d = a + n + 1, e = d + 1;

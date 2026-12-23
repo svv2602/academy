@@ -4,6 +4,7 @@ import { mulberry32 } from '../../core/util';
 import { HOUSE, LANDMARKS, LANDS, type LandId } from './layout';
 import { Batch } from './look/batch';
 import { plantOak, plantTrees, scatterFlora, type Flora } from './look/flora';
+import { createMeadow, groupThings, horizon, wayGroups, WAYS } from './look/fields';
 import { groundMesh } from './look/ground';
 import { desert, featherTuft, forest, heap, palm, polar, shore, steppe } from './look/lands';
 import { scatter, type Put } from './look/places';
@@ -18,12 +19,35 @@ import { house, houseLights, yard } from './look/yard';
  * LANDMARKS).
  */
 
+type Point = { x: number; y: number; z: number };
+
+/**
+ * Whether the keeper's house stands between the camera at `eye` and her at `at` (or holds the camera): a run behind it
+ * showed its brown inside for a second (the audit of 2026-12-23). The line to her middle against the box of its walls
+ * and roof.
+ */
+export function houseHides(eye: Point, at: Point): boolean {
+  const from = [eye.x, eye.y, eye.z], to = [at.x, at.y + 1, at.z];
+  const lo = [HOUSE.x - HOUSE.w / 2 - 0.3, -1, HOUSE.z - HOUSE.d / 2 - 0.3], hi = [HOUSE.x + HOUSE.w / 2 + 0.3, HOUSE.h + 1.8, HOUSE.z + HOUSE.d / 2 + 0.3];
+  let enter = 0, leave = 1;
+  for (let i = 0; i < 3 && enter <= leave; i++) {
+    const d = to[i] - from[i];
+    if (Math.abs(d) < 1e-9) { if (from[i] < lo[i] || from[i] > hi[i]) return false; continue; }
+    const a = (lo[i] - from[i]) / d, b = (hi[i] - from[i]) / d;
+    enter = Math.max(enter, Math.min(a, b)); leave = Math.min(leave, Math.max(a, b));
+  }
+  return enter <= leave;
+}
+/** How much of the house is left when it gives way; how fast it fades, 1/s. */
+const GHOST = 0.28, FADE_RATE = 7;
+
 export interface Scenery {
   /** The landmark of each land (LANDMARKS), by its land. */
   landmarks: Record<LandId, THREE.Object3D>;
   /** Where the fan of the feathers opens in the finale: over the house's roof. */
   fanTop: THREE.Vector3;
-  update(time: number): void;
+  /** `at`: where she is - the grass and the flowers grow round her; `eye`: where the camera is - the house gives way. */
+  update(time: number, at?: Point, eye?: Point): void;
 }
 
 /** m: how far from the look across the forest (below) a tree stands at least. */
@@ -69,6 +93,15 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
   batch('reserve-desert', (b) => { desert(b, block); desertMore(b, block); });
   batch('reserve-polar', (b) => { polar(b); polarMore(b, block); });
   batch('reserve-wayside', (b) => { wayside(b); gapThings(b, block); });
+  // the fields between the lands (./look/fields.ts): a batch a way, so the ways out of the picture cost nothing
+  const groups = wayGroups();
+  WAYS.forEach((_, way) => batch(`reserve-way-${way}`, (b) => { for (const g of groups) if (g.way === way) groupThings(b, block, g); }));
+  horizon().forEach((q, i) => {
+    const m = q.mesh(`reserve-horizon-${i}`);
+    m.castShadow = false;
+    scene.add(m);
+  });
+  const meadow = createMeadow(scene);
   const beasts = createBeasts(scene, () => new Batch(), block);
   const air = createAir(scene, task);
 
@@ -95,7 +128,8 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
     return m;
   };
   const keeper = lm(LANDMARKS.yard, house().mesh(''), HOUSE.x, 0, HOUSE.z);
-  scene.add(houseLights());
+  const lights = houseLights();
+  scene.add(lights);
   for (let i = -1; i <= 1; i++) block(HOUSE.x + i * 2, HOUSE.z, 1.9);
   const oakX = LANDS.forest.x - 2, oakZ = LANDS.forest.z - 3;
   const oak = plantOak(scene, flora, oakX, oakZ, LANDMARKS.forest);
@@ -128,9 +162,20 @@ export function buildScenery(scene: THREE.Scene, flora: Flora, block: (x: number
   const berg = lm(LANDMARKS.polar, ice.mesh(''), bergX, 0, bergZ);
   block(bergX, bergZ, 2.6);
 
+  let opacity = 1, last = 0;
   return {
     landmarks: { yard: keeper, forest: oak, steppe: mound, shore: duneBig, desert: big, polar: berg },
     fanTop: new THREE.Vector3(HOUSE.x, HOUSE.h + 2.6, HOUSE.z),
-    update: (time: number) => { water.update(time); beasts.update(time); air.update(time); },
+    update: (time, at, eye) => {
+      water.update(time); beasts.update(time); air.update(time); meadow.update(at ?? null, task());
+      const hides = !!at && !!eye && houseHides(eye, at), dt = Math.min(0.1, Math.max(0, time - last));
+      last = time;
+      opacity += ((hides ? GHOST : 1) - opacity) * (1 - Math.exp(-FADE_RATE * dt));
+      if (!hides && opacity > 0.98) opacity = 1;
+      const m = keeper.material as THREE.MeshStandardMaterial;
+      if (m.transparent !== opacity < 1) { m.transparent = opacity < 1; m.needsUpdate = true; }
+      m.opacity = opacity;
+      lights.visible = opacity > 0.6;
+    },
   };
 }
