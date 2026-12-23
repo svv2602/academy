@@ -37,6 +37,24 @@ describe('the snow of the islands (./winter-look.ts)', () => {
     expect(snowed(birds.material as THREE.Material)).toBe(false);
   });
 
+  it('bends the light of the decks once, though they share a material, and smooths the puffs', () => {
+    const scene = new THREE.Scene(), painted = new THREE.MeshStandardMaterial();
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(), painted); deck.name = 'cloud-bridges';
+    const gap = new THREE.Mesh(new THREE.BoxGeometry(), painted); gap.name = 'cloud-gap-deck';
+    const puffs = new THREE.Mesh(new THREE.IcosahedronGeometry(2, 1), new THREE.MeshStandardMaterial({ flatShading: true })); puffs.name = 'cloud-puffs';
+    scene.add(deck, gap, puffs);
+    dressSkyWinter(scene, () => false);
+    const compiled = (m: THREE.Material) => {
+      const sh = { uniforms: {}, fragmentShader: 'void main() {\n#include <opaque_fragment>\n}', vertexShader: '' };
+      m.onBeforeCompile(sh as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer);
+      return sh.fragmentShader;
+    };
+    expect(gap.material).toBe(deck.material);
+    expect(compiled(deck.material).match(/uniform float uWinterDusk;/g)).toHaveLength(1);
+    expect((puffs.material as THREE.MeshStandardMaterial).flatShading).toBe(false);
+    expect(puffs.geometry.index).not.toBeNull();   // the corners joined: one normal a corner
+  });
+
   it('hides the flowers and the grass under it, and names every cloud and creature of the islands', () => {
     expect(UNDER_SNOW).toEqual([FLOWERS_MESH, GRASS_MESH]);
     const scene = new THREE.Scene();
