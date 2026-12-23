@@ -115,6 +115,29 @@ function snowHalf(p: HalfPattern, side: 1 | -1): THREE.BufferGeometry {
 }
 
 /**
+ * A valve of a sea shell, flat on the floor, its cut edge the hinge, coloured by vertex: cream inside a deep rim with
+ * ribs out from the hinge - a pale disc alone was all but lost on the sand (the audit of 2026-12-23). The figures lie
+ * on the cream.
+ */
+export function shellHalf(): THREE.BufferGeometry {
+  const paint = (geo: THREE.BufferGeometry, hex: string, y: number) => {
+    geo.rotateX(-Math.PI / 2).translate(0, y, 0);
+    const c = new THREE.Color(hex), n = geo.getAttribute('position').count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+  };
+  const parts = [paint(new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI), SHELL.rim, 0), paint(new THREE.CircleGeometry(R * 0.88, 24, -Math.PI / 2, Math.PI), SHELL.inside, 0.002)];
+  for (let i = -3; i <= 3; i++) parts.push(paint(new THREE.PlaneGeometry(R * 0.86, 0.022).translate(R * 0.43, 0, 0).rotateZ(i * 0.4), SHELL.rib, 0.004));
+  parts.push(paint(new THREE.PlaneGeometry(0.07, R * 2).translate(0.035, 0, 0), SHELL.rim, 0.005));
+  const out = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  return out;
+}
+/** The colours of a shell's valve: its rim and hinge, its inside, its ribs. */
+export const SHELL = { rim: '#8d4a7c', inside: '#fbe3bd', rib: '#e3b489' } as const;
+
+/**
  * The half of a pysanka, flat on the floor, its cut edge the hinge, coloured by vertex: a dark field for the figures in a
  * red border with a thin yellow line inside it, a light round under each figure of `p` (the wax's white, so that a
  * figure of every colour reads on the dark), and a yellow star towards its end. `side` -1 is the open half - the blunt
@@ -154,12 +177,10 @@ export function eggHalf(p: HalfPattern, side: 1 | -1): THREE.BufferGeometry {
 function valve(p: HalfPattern, side: 1 | -1, geos: THREE.BufferGeometry[], mats: THREE.Material[], ghost = false, look?: 'snow' | 'egg'): THREE.Group {
   const g = new THREE.Group();
   if (!ghost) {
-    const own = look === 'snow' ? snowHalf(p, side) : look === 'egg' ? eggHalf(p, side) : null;
-    const shellGeo = own ?? new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI);
-    if (!own) shellGeo.rotateX(-Math.PI / 2);
+    const shellGeo = look === 'snow' ? snowHalf(p, side) : look === 'egg' ? eggHalf(p, side) : shellHalf();
     if (side < 0) shellGeo.rotateY(Math.PI);
     geos.push(shellGeo);
-    const m = new THREE.MeshStandardMaterial({ color: own ? '#ffffff' : '#f3e4d0', vertexColors: !!own, roughness: 0.6, emissive: '#ffd27a', emissiveIntensity: 0, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.6, emissive: '#ffd27a', emissiveIntensity: 0, side: THREE.DoubleSide });
     mats.push(m);
     g.add(new THREE.Mesh(shellGeo, m));
   }
@@ -168,7 +189,7 @@ function valve(p: HalfPattern, side: 1 | -1, geos: THREE.BufferGeometry[], mats:
     const m = new THREE.MeshStandardMaterial({ color: HEX[f.color], roughness: 0.5, transparent: ghost, opacity: ghost ? 0.45 : 1 });
     mats.push(m);
     const fig = new THREE.Mesh(geo, m);
-    fig.position.set(side * (f.col + 0.5) * CELL, 0.01, ((ROWS - 1) / 2 - f.row) * CELL);
+    fig.position.set(side * (f.col + 0.5) * CELL, 0.012, ((ROWS - 1) / 2 - f.row) * CELL);
     g.add(fig);
   }
   return g;
