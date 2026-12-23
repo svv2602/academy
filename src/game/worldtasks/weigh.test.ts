@@ -1,6 +1,6 @@
 /**
- * "The feed on the scales" (./weigh.ts, WORLD-32): the generator on the rungs of «Маса» (one weight of two to 5 kg, of
- * three to 10, two or three together to 20, the missing one beside a weight already on, grams by hundreds) - each balances
+ * "The feed on the scales" (./weigh.ts, WORLD-32): the generator on the rungs of «Маса» (two weights together to 5 kg,
+ * two to 10, two or three to 20, the missing one beside a weight already on, grams by hundreds) - each balances
  * and has a weight that cannot be part of any way; the rule and what may still balance; the course of the task over a
  * view - weights go on and come off, the scales rock at a weight that leaves no way, the hint in three rungs, the
  * walkthrough's door.
@@ -31,8 +31,9 @@ describe('the scales with the feed by the rungs of «Маса» (WORLD-32)', () 
       expect(new Set(b.answer).size).toBe(b.answer.length);
       expect(b.weights.some((_, i) => wayFrom(b, [i]) === null), JSON.stringify(b)).toBe(true);
       expect(b.weights.every((w) => w > 0)).toBe(true);
-      if (level === 1) { expect(b.weights).toHaveLength(2); expect(b.bowl).toBeLessThanOrEqual(5); expect(b.answer).toHaveLength(1); }
-      if (level === 2) { expect(b.weights).toHaveLength(3); expect(b.bowl).toBeLessThanOrEqual(10); expect(Math.max(...b.weights)).toBeLessThanOrEqual(10); }
+      if (level <= 2) { expect(b.answer).toHaveLength(2); expect(b.weights, 'no weight with the number of the bowl').not.toContain(b.bowl); }
+      if (level === 1) { expect(b.weights).toHaveLength(3); expect(b.bowl).toBeLessThanOrEqual(5); }
+      if (level === 2) { expect(b.weights).toHaveLength(4); expect(b.bowl).toBeLessThanOrEqual(10); expect(Math.max(...b.weights)).toBeLessThanOrEqual(10); }
       if (level === 3) { expect(b.answer.length).toBeGreaterThanOrEqual(2); expect(b.answer.length).toBeLessThanOrEqual(3); expect(b.bowl).toBeLessThanOrEqual(20); }
       if (level === 4) { expect(b.fixed).toHaveLength(1); expect(b.bowl).toBeLessThanOrEqual(20); expect(b.weights[b.answer[0]]).toBe(b.bowl - b.fixed[0]); }
       if (level === 5) {

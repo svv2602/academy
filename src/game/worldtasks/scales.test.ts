@@ -30,7 +30,7 @@ describe('the scales by the level of "Comparing" (WORLD-22)', () => {
       expect(s.level).toBe(level);
       expect(mode).toBe('weight');
       expect(right).toEqual([]);
-      expect(left).toHaveLength(CANDIES(level));
+      expect(left).toHaveLength(CANDIES);
       expect(choices).toHaveLength(WEIGHTS(level));
       expect(choices.length).toBeGreaterThanOrEqual(2);
       expect(choices.length).toBeLessThanOrEqual(4);
@@ -51,8 +51,8 @@ describe('the scales by the level of "Comparing" (WORLD-22)', () => {
   it('the boundaries of the levels: up to 5 with a gap of 2, up to 8, up to 10, 11 to 20 written as digits - each reached', () => {
     const totals = (l: number) => many(l).map((s) => sum(s.body.left));
     const weights = (l: number) => many(l).flatMap((s) => s.body.choices as number[]);
-    expect([Math.min(...totals(1)), Math.max(...totals(1))]).toEqual([1, 5]);
-    expect([Math.min(...totals(2)), Math.max(...totals(2))]).toEqual([1, 8]);
+    expect([Math.min(...totals(1)), Math.max(...totals(1))]).toEqual([3, 5]);
+    expect([Math.min(...totals(2)), Math.max(...totals(2))]).toEqual([3, 8]);
     expect([Math.min(...totals(3)), Math.max(...totals(3))]).toEqual([3, 10]);
     expect([Math.min(...totals(4)), Math.max(...totals(4))]).toEqual([11, 20]);
     expect(Math.max(...weights(1))).toBe(5);

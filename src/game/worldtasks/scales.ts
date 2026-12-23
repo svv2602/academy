@@ -51,8 +51,8 @@ export const scalesLevel = (level: number) => Math.min(5, Math.max(1, Math.round
 
 /** How many weights lie by the scales at a level of the weights (1-4): two at first, four at the top - the card's 2-4. */
 export const WEIGHTS = (level: number) => (level <= 1 ? 2 : level >= 4 ? 4 : 3);
-/** How many candies lie on the pan: one at levels 1-2 (a number against a number), two from level 3 (the card's "8 and 5"). */
-export const CANDIES = (level: number) => (level <= 2 ? 1 : 2);
+/** How many candies lie on the pan: two (the card's "8 and 5") - with one the task was to find the same number (2026-12-23). */
+export const CANDIES = 2;
 /** How far from the right number the other weights are drawn (first within this, wider only where it has too few). */
 const NEAR = (level: number) => (level >= 4 ? 5 : 3);
 
@@ -111,10 +111,9 @@ function otherWeights(level: number, right: number, n: number, rng: Rng): number
 
 /** The candies of the pan at a level of the weights: their numbers and their sum within the level's numbers. */
 function candies(level: number, rng: Rng): number[] {
-  if (CANDIES(level) === 1) return [randInt(1, MAX(level), rng)];
-  if (level === 3) {
-    // two candies whose sum is up to 10
-    const total = randInt(3, MAX(3), rng), a = randInt(1, total - 1, rng);
+  if (level <= 3) {
+    // two candies whose sum is up to the level's number: 5, 8, 10
+    const total = randInt(3, MAX(level), rng), a = randInt(1, total - 1, rng);
     return [a, total - a];
   }
   // level 4: the numbers to 20 written as digits - a candy of ten and some, and a small one with it (11..20 together)

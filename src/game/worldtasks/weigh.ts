@@ -7,8 +7,8 @@
  * mistake is the frame's, ./core.ts); the hint is the one in three rungs of every task (LEARN-10).
  *
  * The rungs keep to the row «Маса» of «Міри» (the customer's «да, добавляй ступени в «Міри»» of 2026-12-11; the
- * centimetres and grams of the reserve only, the lead's decision of the same day): 1 - which is heavier, by the tilt: one
- * weight of two balances a bowl to 5 kg; 2 - one weight to 10 kg, of three; 3 - two or three weights of 1, 2, 5, 10 kg
+ * centimetres and grams of the reserve only, the lead's decision of the same day): 1 - two weights of three
+ * together make a bowl to 5 kg; 2 - two of four, to 10 kg; 3 - two or three weights of 1, 2, 5, 10 kg
  * together, to 20 kg;
  * 4 - by how much heavier: a weight already stands on the right pan, the one that is missing goes with it, to 20 kg;
  * 5 - grams: a bowl of 300-900 g by hundreds, the set of weights 100, 200, 200, 500 g and one kilogram. Written to
@@ -80,21 +80,21 @@ export function weighAngle(body: WeighBody, on: readonly number[]): number {
 /** At least one weight that cannot be part of any way: a mistake can be made (the walkthrough makes one, the card asks for it). */
 const hasWrong = (b: WeighBody) => b.weights.some((_, i) => wayFrom(b, [i]) === null);
 
+/**
+ * Two weights that make up the bowl together, and `n` others of 1..`max`: none of them equal to the bowl - one weight with
+ * the bowl's own number would be a match of two signs, with nothing to count (2026-12-23).
+ */
+function pair(bowl: number, max: number, n: number, rng: Rng): WeighBody {
+  const a = randInt(1, bowl - 1, rng), right = [a, bowl - a];
+  const others = shuffle(Array.from({ length: max }, (_, i) => i + 1).filter((w) => w !== bowl && !right.includes(w)), rng).slice(0, n);
+  const all = shuffle([...right.map((w) => ({ w, on: true })), ...others.map((w) => ({ w, on: false }))], rng);
+  return { unit: 'kg', bowl, fixed: [], weights: all.map((x) => x.w), answer: all.flatMap((x, i) => (x.on ? [i] : [])) };
+}
+
 function draw(level: number, rng: Rng): WeighBody {
   switch (level) {
-    case 1: {
-      // one of two: the other is clearly different, heavier or lighter - the tilt shows which
-      const bowl = randInt(2, 5, rng), other = bowl <= 3 ? bowl + randInt(2, 3, rng) : bowl - randInt(2, 3, rng);
-      const weights = shuffle([bowl, other], rng);
-      return { unit: 'kg', bowl, fixed: [], weights, answer: [weights.indexOf(bowl)] };
-    }
-    case 2: {
-      // the right one and two others of 1-10, at least 2 kg away from the bowl (the tilt shows them clearly)
-      const bowl = randInt(3, 10, rng);
-      const others = shuffle(Array.from({ length: 10 }, (_, i) => i + 1).filter((w) => Math.abs(w - bowl) >= 2), rng).slice(0, 2);
-      const weights = shuffle([bowl, ...others], rng);
-      return { unit: 'kg', bowl, fixed: [], weights, answer: [weights.indexOf(bowl)] };
-    }
+    case 1: return pair(randInt(3, 5, rng), 6, 1, rng);
+    case 2: return pair(randInt(5, 10, rng), 10, 2, rng);
     case 3: {
       // two or three weights of the set 1, 2, 5, 10 kg together (the row «Маса» of «Міри», src/game/tasks/measure.ts),
       // to 20 kg, and two more of the set
