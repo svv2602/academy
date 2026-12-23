@@ -46,3 +46,11 @@ export function followMagic(saved: () => number, apply: (m: number, dt: number) 
     },
   };
 }
+
+/**
+ * Which word of a world waking the cat owes now: the first of `lines` (by how many parts are back) not told yet. None once
+ * the finale is played: «от-от засміється», «майже прокинулося» are said of a world that has not woken yet (the audit of
+ * 2026-12-23: the last ruby and the finale right after it - the word came when the land was already laughing).
+ */
+export const magicWordDue = (lines: Readonly<Record<number, string>>, back: number, told: (n: number) => boolean, final: boolean): number | undefined =>
+  (final ? undefined : Object.keys(lines).map(Number).find((n) => n <= back && !told(n)));

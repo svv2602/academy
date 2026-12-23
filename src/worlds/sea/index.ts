@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { magicWordDue } from '../../game/magic';
 import { lighten } from '../../game/own-tale';
 import { moveAll, type OldChain } from '../../game/chains';
 import { gltf, rig, type Rig } from '../../core/assets';
@@ -738,7 +739,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
           else if (!ws.flags[ONCE.wet] && npcs.some(finished)) once(ONCE.wet, 'sea_cat_wet');
           else {
             // the sea waking, told by the cat at the 1st, 3rd and 5th pearl back (MAGIC_LINES), each once
-            const k = Object.keys(MAGIC_LINES).map(Number).find((m) => m <= back() && !ws.flags[toldFlag(m)]);
+            const k = magicWordDue(MAGIC_LINES, back(), (m) => ws.flags[toldFlag(m)] === true, ws.final);
             if (k !== undefined) { ws.flags[toldFlag(k)] = true; g.persist(); quiet = 0; void g.speech.line(MAGIC_LINES[k as keyof typeof MAGIC_LINES], 'story'); }
           }
         }

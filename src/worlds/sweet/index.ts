@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { magicWordDue } from '../../game/magic';
 import { lighten } from '../../game/own-tale';
 import { moveAll, type OldChain } from '../../game/chains';
 import { rig, type Rig } from '../../core/assets';
@@ -612,7 +613,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         // the land waking, told by the cat at the 1st, 3rd and 5th ruby (MAGIC_LINES), in a quiet moment
         quiet = canMove && !g.busy && !player.open && !speaking() ? quiet + dt : 0;
         if (quiet > QUIET) {
-          const n = Object.keys(MAGIC_LINES).map(Number).find((k) => k <= back() && !ws.flags[toldFlag(k)]);
+          const n = magicWordDue(MAGIC_LINES, back(), (k) => ws.flags[toldFlag(k)] === true, ws.final);
           if (n !== undefined) { ws.flags[toldFlag(n)] = true; g.persist(); quiet = 0; void g.speech.line(MAGIC_LINES[n as keyof typeof MAGIC_LINES], 'story'); }
         }
         // the finale: the five fly up from round the shrine to the candle's top over GATHER_S s of game time
