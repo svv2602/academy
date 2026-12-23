@@ -76,6 +76,7 @@ export const BLOCKS = [
   'pip',            // Pip (Season 2, G): met in the hub, his request of the fairies whole, note 2 and its bookmark, by the forest's arch, gone with English off, his model missing
   'signpost',       // the signpost in the forest (LEARN-40): its card, three rungs at a wrong place, solved at the right one with read recorded; closed with the cross
   'flights',        // the flights through rings of stars, the flower's and the leaf's: the button, steered to every ring, the price, the cross, no stars for it; stars, marks and world put back
+  'plane',          // the same of the paper plane of the Sky Islands (online only), the cat aboard, and once more in their winter with the draw along the arc
   'carrot',         // the forest's carrot: its button, ripe as she watches, the rabbit beside her not behind her, eats, goes, the button again; her controls kept
   'burrow',         // the burrow, the cauldron and back (PLAY-48): in the forest the eyes in the dark burrow, the cat wonders - wished; the hub's cauldron calls to the fireflies, its card opens with them chosen, brewed; back - the cat sends her, drunk at its foot - lit
   'grown',          // the screens grown full (PLAY-67): the book under its tallest head with every world, every tab and page in both languages; the counters of 9999 stars; the cauldron with every world
@@ -409,9 +410,10 @@ export const GROUPS = {
     save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), pos: [32, 3.2], regrow: { day: todayKey(), taken: [], told: true } }; return s; },
     // the carrot plays between them: she is in the forest after the signpost, so it costs no change of world (in pip2 it
     // cost two, and that piece stood at 1346 s of its 1800 on the runner without it, CI 49875939024)
+    // the paper plane of the islands (online only) after the signpost: four changes of world, a room for them only here
     // the block path (online only: the phone's size) last, it opens the page anew by itself; here for the room - 345-364 s of
     // the 1800 on mobile (the gates of 2026-12-22), path 130 s on a Mac
-    friends: [], blocks: ['signpost', 'carrot', 'board', 'path'],
+    friends: [], blocks: ['signpost', 'plane', 'carrot', 'board', 'path'],
   },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks the finds of its world and the one before it: shown once the forest is open). The blocks of the forest go there themselves (`toForest`,

@@ -23,7 +23,7 @@ const uk = {
   // its place (src/game/pip-world.ts)
   pip_cat_go_cloud: 'Піп просить: знайди білу хмаринку!',
   subtitle: 'Небесні острови', sky_to_tree: 'До Дерева', sky_part: 'Промінчик Зірки!', sky_count: '{n} з 5',
-  sky_clock: 'Годинник', sky_flowers: 'Квіти', sky_ship: 'На корабель', sky_ship_back: 'До причалу',
+  sky_clock: 'Годинник', sky_flowers: 'Квіти', sky_ship: 'На корабель', sky_ship_back: 'До причалу', sky_plane_go: '✈️ Летіти',
   // the cloud bridge (WORLD-25): the bubble on the way to the gap, under the recorded question of addition
   sky_bridge_way: 'До хмаринок на мосту до дракона!',
   // the observatory's clock (WORLD-24): the bubble on the way (the gears found so far), the action button by a gear

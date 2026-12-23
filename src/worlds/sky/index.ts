@@ -20,7 +20,7 @@ import { createStage, type Game } from '../../game/context';
 import { declared, finaleWaits, marked, ready } from '../../game/describe';
 import { createDialogue } from '../../game/dialogue';
 import { flyoverOf, setTour, tour } from '../../game/flyover';
-import { playStory, setStories } from '../../game/story';
+import { playStory, setStories, storyOf } from '../../game/story';
 import { createGear } from '../../game/gear';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
@@ -80,7 +80,10 @@ import { CHIRIKA_COLOURS, CHIRIKA_MARKS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MO
 import { wearBirdMarks } from '../../game/bird-marks';
 import type { WingsOffer } from '../../game/world-wings';
 import { createErrands, npcHost } from '../../game/errand-play';
-import { finaleWord } from '../../game/explore-lead';
+import { afterFinale } from '../../game/explore-lead';
+import { standFor } from '../../game/final-party';
+import { AFTER_FINALE, STAND } from './star-plane';
+import { createStarPlane } from './star-plane-play';
 import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): mertsal gives them for a potion of the world and 40 stars, once the chain is done. */
@@ -406,6 +409,9 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // built the gap cannot be walked across (./terrain.ts): the way to Gromykhalo opens with it.
   // the lambs hidden while a task in the world is open (./creatures.ts lambsAway)
   const player = lambsAway(worldTaskPlayer(g, scope), g.scene);
+  // the paper plane on its stand by the stargazer's edge: a flight through rings of stars (./star-plane-play.ts), and with
+  // it the party after the finale (src/game/final-party.ts)
+  const starPlane = createStarPlane({ g, ws, hidden: () => player.open !== null }, scope);
   const lazur = FRIENDS.find((c) => c.id === 'lazur')!;
   const bridge = createCloudBridge(g, player, scope, scenery.gapDeck);
   bridge.opened((ws.quests.lazur ?? 0) > lazur.steps.indexOf(CLOUD_STEP));
@@ -509,7 +515,12 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     await g.speech.line('mertsal_clock_chime', 'story', 0, '🔭');
     await g.speech.line('sky_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  }).then(() => playStory(g, 'story_star')).then(() => finaleWord(g, 'sky_tree_calls'));
+  }).then(() => afterFinale(g, () => {
+    // under the scene, which covers the screen: she stands before the paper plane, so the party's picture shows it ahead
+    const shown = playStory(g, 'story_star');
+    if (storyOf(g)?.active) standFor(g, AFTER_FINALE, STAND);
+    return shown;
+  }, 'sky_tree_calls'));
   const raySpots = rays.map((r): Spot => ({ pos: point(r.spot), r: RAY_R, label: r.label, on: () => waiting(r), run: () => take(r) }));
 
   // the winter of the islands (./winter-look.ts), once everything stands, its things in one draw call in place of the
@@ -549,6 +560,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         postcard.spot,
         ...secrets.spots,
         ...leap.spots,
+        ...starPlane.spots,
         ...npcs.map((n) => {
           const spot = talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0);
           // Gromykhalo's talk is off while his flight's scene goes on: it walks with him to the edge, where «💪 Ти зможеш!» is
@@ -635,6 +647,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         secrets.update(dt, time, canMove);
         potion.update(dt, time, canMove);
         leap.update(dt, time, canMove);
+        starPlane.update(dt);
         pip.update(dt, time, canMove);
         grandpa.update(dt, time);
         letter.update(canMove);
@@ -673,7 +686,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the east edge of the pier's island
       // over the sea of clouds - away from Veterok's ledge (west), the bridge (north) and the airship (south); the walkthrough's
       // step of it (tools/world-pass.mjs) puts her there
-      more: { errands: errands.debug, ride: ride.debug, leap: leap.debug, episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard), leapEpisode(leap)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { errands: errands.debug, ride: ride.debug, leap: leap.debug, starPlane: starPlane.debug, episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard), leapEpisode(leap)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         // the seasons' step of the pass (tools/world-pass.mjs 5c, the part sky-late): the winter's Chirika's «Годівничка» in

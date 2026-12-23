@@ -229,12 +229,12 @@ describe('no party', () => {
     expect(s.said).toEqual(['sea_free']);
   });
 
-  it('only the Fairy Kingdom and the Enchanted Forest fly: the sea, the Sweet Land, the Sky Islands and the reserve have no part in it', () => {
+  it('only the Fairy Kingdom, the Enchanted Forest and the Sky Islands fly: the sea, the Sweet Land and the reserve have no part in it', () => {
     const files = import.meta.glob('../worlds/*/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const worlds = (re: RegExp) => [...new Set(Object.entries(files).filter(([f, s]) => !f.endsWith('.test.ts') && re.test(s)).map(([f]) => f.split('/')[2]))].sort();
-    expect(worlds(/createStarFlight\(/)).toEqual(['fairy', 'forest']);
-    expect(worlds(/final-party|afterFinale\(/)).toEqual(['fairy', 'forest']);
-    expect(worlds(/finaleWord\(/)).toEqual(['fairy', 'sea', 'sky', 'sweet']);
+    expect(worlds(/createStarFlight\(/)).toEqual(['fairy', 'forest', 'sky']);
+    expect(worlds(/final-party|afterFinale\(/)).toEqual(['fairy', 'forest', 'sky']);
+    expect(worlds(/finaleWord\(/)).toEqual(['fairy', 'sea', 'sweet']);
   });
 
   it('a world finished before: the word as she comes in, no call; held for the walkthrough: as before', async () => {

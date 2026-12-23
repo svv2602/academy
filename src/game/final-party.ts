@@ -1,10 +1,10 @@
 /**
  * The party after a world's final: a flight through the rings of stars - what she likes most - as the reward of the story
  * (the audit of 2026-12-22, Д2; the customer's «все 4 пункта - да , делаем»). The Fairy Kingdom has its star flower, the
- * Enchanted Forest its leaf (./star-flight-play.ts); a world with no flight has no party, and nothing changes in it.
+ * Enchanted Forest its leaf, the Sky Islands their paper plane (./star-flight-play.ts); a world with no flight has no party, and nothing changes in it.
  *
  * The final's last scene and its card over, the cat calls once - «Свято! Політаймо крізь зіркові кільця!» - and the
- * sparkles lead to the flower or the leaf, the camera turning to them once (`camTurn`); its own button takes her up. It ends when she has landed, at the end of the
+ * sparkles lead to the thing she flies from, the camera turning to them once (`camTurn`); its own button takes her up. It ends when she has landed, at the end of the
  * arc or by the cross, or when she does something else: a talk, a task, OPEN_S of a calm screen away from it (by it the
  * time stands, but no longer than LONGEST_S in all). Then comes the word of the picture (./explore-lead.ts), once.
  *

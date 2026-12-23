@@ -200,7 +200,7 @@ let jankEnd = async () => {};
  * among the blocks played.
  */
 // build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
-const ONLINE_ONLY = ['pip3', 'build', 'family', 'farm', 'north', 'orders', 'year-gifts', 'domino', 'vushko', 'path'];
+const ONLINE_ONLY = ['pip3', 'build', 'family', 'farm', 'north', 'orders', 'year-gifts', 'domino', 'vushko', 'path', 'plane'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
@@ -8131,12 +8131,15 @@ async (ids) => {
         console.log(`signpost: ${told.join('; ')}`);
       }
       // ---- the flights through rings of stars (shared src/game/star-flight*.ts): the flower of the first world
-      // (src/worlds/fairy/star-flower*.ts), then the leaf of the forest (src/worlds/forest/leaf-flight*.ts). Each: its button
+      // (src/worlds/fairy/star-flower*.ts), then the leaf of the forest (src/worlds/forest/leaf-flight*.ts); the block `plane`
+      // (the piece pip-board, online) is the same for the paper plane of the islands (src/worlds/sky/star-plane*.ts), and once
+      // more in their winter: seen, flown, the cat aboard, the draw along the arc within the budget of a world. Each: its button
       // by the thing; the free flight, steered through the lever to every ring, gives exactly what was caught and puts her
       // down by the thing with her controls back; the next button takes exactly 5 and the cross far out puts her down there
       // with what was caught kept; with 3 stars the button says so and takes nothing. The frames are stepped 0.25 s of game
       // time each (a flight is some 17 s: 330 frames of 0.05 s were minutes on the runner). Stars, marks and world put back.
-      if (has('flights')) {
+      const ofFairyAndForest = has('flights'), ofIslands = has('plane');
+      if (ofFairyAndForest || ofIslands) {
         const fail = (what) => { throw new Error(`flights: ${what}`); };
         const told = [];
         const started = await g(() => __game.world);
@@ -8148,11 +8151,12 @@ async (ids) => {
             return x.world === w && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, id, 120);
           if (!free) fail(`not in "${id}", free, after 120 s of game time`);
         };
-        const was = await g(() => { const s = __game.save; return JSON.stringify({ stars: s.stars, records: s.records ?? null, flower: s.worlds.fairy?.marks?.flower ?? null, leaf: s.worlds.forest?.marks?.leaf ?? null }); });
+        const was = await g(() => { const s = __game.save; return JSON.stringify({ stars: s.stars, records: s.records ?? null, flower: s.worlds.fairy?.marks?.flower ?? null, leaf: s.worlds.forest?.marks?.leaf ?? null, plane: s.worlds.sky?.marks?.plane ?? null }); });
         const FLIGHTS = [
-          { world: 'fairy', name: 'the flower', lever: 'starFlower', mark: 'flower', thing: { x: 7.8, z: 1.2 }, from: { x: 7.8, z: 4 }, go: '🌸 Летіти' },
-          { world: 'forest', name: 'the leaf', lever: 'leafFlight', mark: 'leaf', thing: { x: 30, z: 15 }, from: { x: 30, z: 12.6 }, go: '🍁 Летіти' },
-        ];
+          { world: 'fairy', name: 'the flower', lever: 'starFlower', mark: 'flower', thing: { x: 7.8, z: 1.2 }, from: { x: 7.8, z: 4 }, go: '🌸 Летіти', record: true, on: ofFairyAndForest },
+          { world: 'forest', name: 'the leaf', lever: 'leafFlight', mark: 'leaf', thing: { x: 30, z: 15 }, from: { x: 30, z: 12.6 }, go: '🍁 Летіти', record: true, after: [-1, 9.5], body: 'forest-leaf', on: ofFairyAndForest },
+          { world: 'sky', name: 'the paper plane', lever: 'starPlane', mark: 'plane', thing: { x: 8, z: -90 }, from: { x: 5.6, z: -89.4 }, go: '✈️ Летіти', after: [1.8, 5.7], body: 'sky-plane', cat: true, winter: true, on: ofIslands },
+        ].filter((f) => f.on);
         // the stars are set and spent here: the watch of the stars up to now is read, and begun anew once they are put back
         await starsKept('before the flights');
         await holdAchDuring(async () => {
@@ -8192,24 +8196,28 @@ async (ids) => {
                 await g(() => __game.stepFrames(null));
                 const at = await g(([mark, b]) => { const hp = __game.hero.root.position; return { far: Math.hypot(hp.x - b.x, hp.z - b.z), busy: __game.busy, cross: !document.getElementById('answersClose').classList.contains('hidden'), rings: __game.scene.getObjectByName('star-rings')?.visible, mark: __game.save.worlds[__game.world].marks?.[mark]?.v }; }, [f.mark, f.thing]);
                 if (at.far > 3.4 || at.busy || at.cross || at.rings || at.mark !== 'flown') bad(`after the landing: ${JSON.stringify(at)}, not by the thing, free, the cross and the rings gone, "flown"`);
-                if (f.lever === 'leafFlight') {
-                  const leaf = await g(() => __game.scene.getObjectByName('forest-leaf').position.toArray());
-                  if (Math.hypot(leaf[0] - f.thing.x, leaf[2] - f.thing.z) > 0.1) bad(`the leaf is not back on its stump: ${leaf}`);
+                if (f.body) {
+                  const body = await g((n) => __game.scene.getObjectByName(n).position.toArray(), f.body);
+                  if (Math.hypot(body[0] - f.thing.x, body[2] - f.thing.z) > 0.1) bad(`${f.name} is not back in its place: ${body}`);
+                }
+                if (f.cat) {
+                  const c = await g(() => { const c = __game.cat.root.position, h = __game.hero.root.position; return { far: Math.hypot(c.x - h.x, c.z - h.z), under: h.y - c.y }; });
+                  if (c.far > 6 || Math.abs(c.under) > 1) bad(`the cat is not by her after the landing: ${JSON.stringify(c)}`);
                 }
               };
               // no record of this flight yet counts in: the best is set to every ring, so no flight here pays a record's two
-              await g(([mark]) => { delete __game.save.worlds[__game.world].marks?.[mark]; __game.save.stars = 0;
-                __game.save.records = { ...__game.save.records, [mark]: 99 }; __game.persist?.(); }, [f.mark]);
+              await g(([mark, record]) => { delete __game.save.worlds[__game.world].marks?.[mark]; __game.save.stars = 0;
+                if (record) __game.save.records = { ...__game.save.records, [mark]: 99 }; __game.persist?.(); }, [f.mark, f.record === true]);
               // The party after the world's final (src/game/final-party.ts) by its lever: one call, the sparkles to the thing. In
-              // the Fairy Kingdom she does not come - it is let go, they lead on; in the forest she flies, and the flight pays a
+              // the Fairy Kingdom she does not come - it is let go, they lead on; in the forest and on the islands she flies, and the flight pays a
               // star a ring though the first of the day is flown. (The real finale with its party: the block `finale`.)
               const said = (k) => g((k) => window.__starts[k] ?? 0, k), calls = await said('flight_party'), party = () => g(() => __game.party.state());
               await gameUntil(() => !__game.busy && !__game.speaking, null, 20);
-              const flies = f.world === 'forest';
+              const flies = !!f.after;
               if (flies) await g(([mark]) => { const n = new Date(), d = (v) => String(v).padStart(2, '0'); (__game.save.worlds[__game.world].marks ??= {})[mark] = { v: 'flown', day: `${n.getFullYear()}-${d(n.getMonth() + 1)}-${d(n.getDate())}` }; }, [f.mark]);
-              // in the forest from where she is stood after its finale (src/worlds/forest/leaf-flight.ts AFTER_FINALE), the camera turned away
-              if (flies) { const a = await g(() => __game.items.find((i) => i.kind === 'finale').at); await g(([x, z]) => { __game.teleport(x - 1, z + 9.5); __game.cam.yaw = 0; }, [a.x, a.z]); await framesDrawn(2);
-                if (!(await g(([x, z]) => __game.free(x - 1, z + 9.5, 0.6), [a.x, a.z]))) bad('the place she is stood at after the finale is in an obstacle'); }
+              // from where she is stood after the finale (AFTER_FINALE of src/worlds/forest/leaf-flight.ts and src/worlds/sky/star-plane.ts), the camera turned away
+              if (flies) { const a = await g(() => __game.items.find((i) => i.kind === 'finale').at); const from = [a.x + f.after[0], a.z + f.after[1]]; await g(([x, z]) => { __game.teleport(x, z); __game.cam.yaw = 0; }, from); await framesDrawn(2);
+                if (!(await g(([x, z]) => __game.free(x, z, 0.6), from))) bad('the place she is stood at after the finale is in an obstacle'); }
               await g(() => { __game.party.release(); __game.party.play(); });
               if (!(await gameUntil((n) => __game.party.state()?.phase === 'open' && (window.__starts.flight_party ?? 0) > n, calls, 20))) bad(`the party: no call: ${JSON.stringify(await party())}`);
               const lead = (await party()).goal;
@@ -8246,10 +8254,43 @@ async (ids) => {
               const again = await state(), left = await stars();
               if (!(again.caught > 0) || left !== 1) bad(`a flight again cut by the cross: ${again.caught} caught, ${left} stars, not one`);
               told.push(`${f.name}: ${flies ? 'the flight of the party, the day\'s first flown' : 'the party let go, first of the day'}, ${first.caught} of ${rings} rings and as many stars; again, cut by the cross with ${again.caught} caught - one star`);
+              // the winter of the world (its look is built at the entry: out and in again): the thing by her button under the snow,
+              // a whole flight steered to every ring, the frame drawn along the arc within the budget of a world
+              if (f.winter) {
+                const pack = await g(async () => (window.__game.seasonPack ? [await window.__game.seasonPack.ensure(), window.__game.seasonPack.why()] : ['no __game.seasonPack', null]));
+                if (pack[0] !== 'ready') bad(`the pack of the seasons is not here: ${pack.join(', ')}`);
+                await g(() => __game.season.set('winter'));
+                await enter(started);
+                await enter(f.world);
+                const now = await g(() => __game.season.state.now);
+                if (now !== 'winter') bad(`entered in the winter, the world shows "${now}"`);
+                await gameUntil(() => !__game.busy && !__game.speaking, null, 40);
+                await stand();
+                await button(f.go);
+                await shot(`flights-${f.mark}-winter-button`);
+                await g((l) => {
+                  const most = window.__flightDraw = { calls: 0, triangles: 0, frames: 0 };
+                  const look = () => {
+                    const s = __game[l].state(), i = __game.renderer.info.render;
+                    if (s.phase !== 'idle') { most.calls = Math.max(most.calls, i.calls); most.triangles = Math.max(most.triangles, i.triangles); most.frames++; }
+                    if (s.phase === 'idle' && most.frames) return;
+                    requestAnimationFrame(look);
+                  };
+                  look();
+                }, f.lever);
+                await takeOff(2);
+                if (!(await gameUntil((l) => __game[l].state().u >= 0.45, f.lever, 30))) bad('in the winter she did not get along the arc');
+                await shot(`flights-${f.mark}-winter-air`);
+                await down();
+                const cold = await state(), draw = await g(() => window.__flightDraw);
+                if (cold.caught !== rings) bad(`in the winter: ${cold.caught} of ${rings} rings`);
+                if (draw.frames < 3 || draw.calls > 140 || draw.triangles > 650000) bad(`in the winter the flight draws ${JSON.stringify(draw)}, at most 140 calls and 650000 triangles`);
+                told.push(`${f.name} in the winter: ${cold.caught} of ${rings} rings, at most ${draw.calls} calls and ${Math.round(draw.triangles / 1000)}k triangles in the air (${draw.frames} frames)`);
+              }
             }
           } finally {
-            await g((w) => { __game.stepFrames(null); __game.party.hold(); const x = JSON.parse(w), s = __game.save; s.stars = x.stars; if (x.records) s.records = x.records; else delete s.records;
-              for (const [id, mark] of [['fairy', 'flower'], ['forest', 'leaf']]) { const ws = s.worlds[id]; if (!ws?.marks) continue; if (x[mark]) ws.marks[mark] = x[mark]; else delete ws.marks[mark]; }
+            await g((w) => { __game.stepFrames(null); __game.party.hold(); __game.season.set(null); const x = JSON.parse(w), s = __game.save; s.stars = x.stars; if (x.records) s.records = x.records; else delete s.records;
+              for (const [id, mark] of [['fairy', 'flower'], ['forest', 'leaf'], ['sky', 'plane']]) { const ws = s.worlds[id]; if (!ws?.marks) continue; if (x[mark]) ws.marks[mark] = x[mark]; else delete ws.marks[mark]; }
               __game.persist?.(); }, was);
           }
         });
