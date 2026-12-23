@@ -101,7 +101,7 @@ export async function pathBlock(x) {
     // ---- 1. the picture after the final, before every other offer ----
     await enter('fairy', done);
     await g(() => { __game.offers.on(); __game.offers.take('card'); });
-    const said = await gameUntil(() => __game.later.said.includes('explore_picture'), null, 40);
+    const said = await gameUntil(() => [...__game.later.said, ...__game.later.atOnce].includes('explore_picture'), null, 40);
     if (!said) left.push('1. an offer made just before holds the word of the picture back: not said in 40 s of game time');
     const at = await g(() => ({ due: __game.errands.state().due, goal: __game.guide.goal(), asker: __game.errands.where().asker, lead: __game.explore.lead().leading,
       pieces: __game.collect.items.filter((i) => i.kind === 'piece' && !i.taken).map((i) => [i.x, i.z]) }));

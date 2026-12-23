@@ -264,7 +264,7 @@ export async function seasonsBlock(x) {
   const owed = () => g(() => __game.save.worlds.hub.flags.amulet_word_due === true);
   if (!(await owed())) fail('after the gift the word of the stones is not owed');
   await g(() => { const p = __game.hub.portals().find((x) => x.world === 'fairy'), k = 1 - 4 / Math.hypot(p.x, p.z); __game.teleport(p.x * k, p.z * k); });
-  if (!(await gameUntil(() => __game.later.said.includes('hub_amulet'), null, 60))) fail('by an arch with its stones the cat did not say "hub_amulet" in 60 s of game time');
+  if (!(await gameUntil(() => [...__game.later.said, ...__game.later.atOnce].includes('hub_amulet'), null, 60))) fail('by an arch with its stones the cat did not say "hub_amulet" in 60 s of game time');
   if (await owed()) fail('"hub_amulet" is said and still owed');
   await rest('the word of the stones');
   // seen from the glade: the fairies' arch ahead of her

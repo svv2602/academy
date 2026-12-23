@@ -5397,7 +5397,7 @@ async (ids) => {
           const nearPiece = (at) => !!at && pieces.some((p) => Math.hypot(at.x - p.x, at.z - p.z) < 0.5);
           const h0 = await hinted('after the final');
           if (h0.goal || !nearPiece(h0.lead)) fail(`the sparkles lead to ${JSON.stringify(h0)} after the final, not to a piece of the picture`);
-          await until(() => __game.later.said.includes('explore_picture'), null, 'the cat did not say "explore_picture" before the hub was seen', 30);
+          await until(() => [...__game.later.said, ...__game.later.atOnce].includes('explore_picture'), null, 'the cat did not say "explore_picture" before the hub was seen', 30);
           // the hub: the forest's arch dozes, the cat speaks of the picture by it, the sparkles lead back to the fairies
           await go('hub');
           const h1 = await g(() => ({ portals: __game.hub.portals().map((p) => p.world), dozing: __game.hub.dozing(), goal: __game.hub.goal(), fairy: __game.hub.portals()[0] }));
@@ -5443,7 +5443,7 @@ async (ids) => {
           await shot('doze-easel');
           await act();
           await until(() => __game.easel.card.open === true, null, 'the easel\'s card did not open');
-          const pictureSaid = () => g(() => __game.later.said.filter((id) => id === 'explore_picture').length);
+          const pictureSaid = () => g(() => [...__game.later.said, ...__game.later.atOnce].filter((id) => id === 'explore_picture').length);
           const before = await pictureSaid();
           await g(() => __game.easel.setAll());
           await until(() => !!document.querySelector('#pictureAlive:not(.hidden)'), null, 'the picture did not come alive');

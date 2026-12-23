@@ -237,7 +237,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     get speaking() { return speaking(); },
     /**
      * The words of events that wait for a quiet moment (VOICE-17, src/core/voice.ts): `waiting` - the ids that wait now;
-     * `later` - what the queue did since the page loaded (`waited`, `said`, `expired`, `crowded`, `stale`, `cleared`).
+     * `later` - what the queue did since the page loaded (`waited`, `said`, `atOnce`, `expired`, `crowded`, `stale`, `cleared`).
      */
     get waiting() { return waitingLines(); },
     later: laterLog,

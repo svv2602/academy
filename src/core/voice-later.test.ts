@@ -46,7 +46,8 @@ describe('a word of an event in a quiet moment', () => {
     settle();
     later('first_find');
     expect(log).toEqual(['then first_find true', 'start first_find']);
-    expect([waitingLines(), laterLog.waited, laterLog.said]).toEqual([[], [], []]);
+    // the walkthrough asks whether a word was said: one said at once is told of too, apart from those that waited
+    expect([waitingLines(), laterLog.waited, laterLog.said, laterLog.atOnce]).toEqual([[], [], [], ['first_find']]);
   });
 
   it('waits when the quiet has only just begun (a line ended this very frame), and starts once it has lasted', () => {
@@ -57,7 +58,7 @@ describe('a word of an event in a quiet moment', () => {
     expect(log).toEqual([]);
     frames(0.2);
     expect(log).toEqual(['then first_find true', 'start first_find']);
-    expect([laterLog.waited, laterLog.said, waitingLines()]).toEqual([['first_find'], ['first_find'], []]);
+    expect([laterLog.waited, laterLog.said, laterLog.atOnce, waitingLines()]).toEqual([['first_find'], ['first_find'], [], []]);
   });
 });
 

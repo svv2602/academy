@@ -232,12 +232,12 @@ const laterQueue: (Later & { left: number })[] = [];
 let quietFor = 0;
 /**
  * What the queue did since the page loaded, ids in order, for the walkthrough and the measure of its numbers: `waited` -
- * put in the queue; `said` - started after a wait; `expired` - waited its whole life; `crowded` - gave its place to a
+ * put in the queue; `said` - started after a wait; `atOnce` - never waited, the moment was quiet as it was asked for; `expired` - waited its whole life; `crowded` - gave its place to a
  * newer line; `stale` - what it was about ended while it waited (`Later.still`); `cleared` - still waiting when the
  * queue was emptied (the world left).
  */
 export const laterLog = {
-  waited: [] as string[], said: [] as string[], expired: [] as string[], crowded: [] as string[], stale: [] as string[], cleared: [] as string[],
+  waited: [] as string[], said: [] as string[], atOnce: [] as string[], expired: [] as string[], crowded: [] as string[], stale: [] as string[], cleared: [] as string[],
 };
 /** The ids of the lines that wait now, the oldest first. */
 export const waitingLines = (): string[] => laterQueue.map((w) => w.id);
@@ -247,7 +247,7 @@ export const waitingLines = (): string[] => laterQueue.map((w) => w.id);
  * (`tickLater`). A line of the same id that waits already is not put in twice.
  */
 export function sayLater(l: Later): void {
-  if (!laterQueue.length && quietFor >= LATER_QUIET && sounding === null && willSay('hint') && (!l.may || l.may())) { quietFor = 0; l.then?.(true); l.start(); return; }
+  if (!laterQueue.length && quietFor >= LATER_QUIET && sounding === null && willSay('hint') && (!l.may || l.may())) { quietFor = 0; laterLog.atOnce.push(l.id); l.then?.(true); l.start(); return; }
   if (laterQueue.some((w) => w.id === l.id)) return;
   // the room is for the words of moments: a word of something that lasts (`still`) waits beside them - it takes no
   // place of the three, crowds nobody out and is never crowded out (one a place at most: an id waits once)
