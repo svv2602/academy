@@ -21,6 +21,7 @@ import type { Key } from '../ui/strings';
 import type { Game } from './context';
 import type { WorldFrame } from './loop';
 import type { WorldGround } from './world';
+import { worldTaskOf } from './worldtasks/core';
 
 /** A place the heroine can do something at: the last one that fits wins (the world lists them in that order). */
 
@@ -398,14 +399,17 @@ export function createPlayer(g: Game): Player {
       // the resident talked to is still heard: its button is not there (./talk-quiet.ts)
       const held = (s: Spot) => s.label === 'talk' && talked.has(s);
       const offered = quiet.hides(apart.some(held), canMove, g.speech?.heard?.() ?? false, performance.now()) ? apart.filter((s) => !held(s)) : apart;
-      const near = canMove && !sitting ? spotInReach(offered, hp.x, hp.z) : null;
+      // while a task stands open in its frame the buttons of walking do nothing for it and lay over its things (the
+      // audit of 2026-12-23: the boost over the last gear of Mertsal's axle): none of them is shown
+      const free = canMove && !worldTaskOf(g);
+      const near = free && !sitting ? spotInReach(offered, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
-      el.btnJump.classList.toggle('hidden', !canMove);
-      el.btnBoost?.classList.toggle('hidden', !canMove);
+      el.btnJump.classList.toggle('hidden', !free);
+      el.btnBoost?.classList.toggle('hidden', !free);
       el.btnBoost?.classList.toggle('dim', g.save.stars < 1 && !catRaceOf(g)?.free());
       // the button down beside it only high in the water (the customer's «да» of 2026-12-08)
-      el.btnDown?.classList.toggle('hidden', !(canMove && aloft));
+      el.btnDown?.classList.toggle('hidden', !(free && aloft));
       if (input.act && near) run(near);
       input.act = false;
     },
