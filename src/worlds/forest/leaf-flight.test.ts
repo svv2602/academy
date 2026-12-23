@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { angleDiff, damp } from '../../core/util';
 import { FLIGHT_S, STEER, caught, follow } from '../../game/star-flight';
-import { MYSTERY_SPOTS, SPAWN, STREAM, ZONES } from './layout';
-import { LEAF_ARC, LEAF_BUTTON_R, LEAF_CAM, LEAF_RING_AT, LEAF_RING_OFF, STUMP, leafPath, leafRings } from './leaf-flight';
+import { ALTAR, MYSTERY_SPOTS, SPAWN, STREAM, STREAM_HALF, ZONES } from './layout';
+import { tuning } from '../../core/tuning';
+import { AFTER_FINALE, LEAF_ARC, LEAF_BUTTON_R, LEAF_CAM, LEAF_RING_AT, LEAF_RING_OFF, STUMP, leafPath, leafRings } from './leaf-flight';
 import { placeTrees } from './scenery';
 import { height, pathDist, streamDist } from './terrain';
 
@@ -31,6 +32,21 @@ function fly(side: (u: number) => number) {
 }
 
 describe('the leaf of the forest (./leaf-flight.ts)', () => {
+  it('after the finale she stands on dry ground (clear of the obstacles: the block `flights` of tools/shot.mjs), the altar and the Emerald over it behind the camera', () => {
+    const p = AFTER_FINALE, d = Math.hypot(STUMP.x - p.x, STUMP.z - p.z);
+    expect(streamDist(p.x, p.z), 'not in the stream').toBeGreaterThan(STREAM_HALF + 2);
+    // how far the altar lies behind her along the way to the leaf: past the camera, its disc (1.2 m) and more
+    expect(((ALTAR.x - p.x) * (STUMP.x - p.x) + (ALTAR.z - p.z) * (STUMP.z - p.z)) / d).toBeLessThan(-(tuning.camDist + 1.5));
+  });
+
+  it('after the finale she stands with no trunk on the first 14 m of the sparkles (src/game/guide.ts) nor behind her, before the camera', () => {
+    const p = AFTER_FINALE, d = Math.hypot(STUMP.x - p.x, STUMP.z - p.z), ux = (STUMP.x - p.x) / d, uz = (STUMP.z - p.z) / d;
+    for (let s = -6.2; s <= 14; s += 0.25) for (const t of placeTrees().trees) {
+      expect(Math.hypot(t.x - p.x - ux * s, t.z - p.z - uz * s), `${s} m on: the tree at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`).toBeGreaterThan(1.2);
+    }
+  });
+
+
   it('neither she nor the camera goes into a crown, steered to either side or not at all', () => {
     for (const side of [-1, 0, 1]) expect(fly(() => side), `the stick at ${side}`).toEqual([]);
   });

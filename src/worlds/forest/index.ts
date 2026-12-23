@@ -40,10 +40,11 @@ import { createStarLanes } from '../../game/star-lanes';
 import { LANES } from './lanes';
 import { PET_FLAG, loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
-import { playStory, setStories } from '../../game/story';
+import { playStory, setStories, storyOf } from '../../game/story';
+import { standFor } from '../../game/final-party';
 import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { FOREST_FLYOVER } from './flyover-path';
-import { STUMP } from './leaf-flight';
+import { AFTER_FINALE, STUMP } from './leaf-flight';
 import { createLeafFlight } from './leaf-flight-play';
 import { ALTAR, CAVE, EASEL, FAIRY_RING, HALF, HOLLOW, LANDMARKS, MYSTERY_ROCKS, MYSTERY_SHOW_R, MYSTERY_SPOTS, ROOTS, SONG_TREE, TREE_ROOM, MAZE_END, MAZE_IN, OWL_TREE, PATHS, ROUTE, SCALE, SPAWN, ZONES, type ZoneId } from './layout';
 import { MAZE, createMaze } from './maze';
@@ -90,7 +91,7 @@ import { FOREST_FIGURES, FOREST_MODELS } from '../residents';
 import { perform } from '../../game/hero-acts';
 import type { WingsOffer } from '../../game/world-wings';
 import { createErrands, npcHost } from '../../game/errand-play';
-import { finaleWord } from '../../game/explore-lead';
+import { afterFinale } from '../../game/explore-lead';
 import { ERRANDS } from './errands';
 
 /** The world's wings (src/game/world-wings.ts): yasen gives them for a potion of the world and 20 stars, once the chain is done. */
@@ -567,7 +568,11 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     await g.speech.line('yasen_chorus', 'story', 0, '🌳');
     await g.speech.line('forest_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  }).then(() => playStory(g, 'story_emerald')).then(() => finaleWord(g, 'forest_free'));
+  }).then(() => afterFinale(g, () => {
+    const shown = playStory(g, 'story_emerald');
+    if (storyOf(g)?.active) standFor(g, AFTER_FINALE, STUMP);
+    return shown;
+  }, 'forest_free'));
 
   // the forest's winter (WORLD-31 step 4): snow on what faces the sky, once everything stands - the heroine, the cat, the
   // residents and the room in Shustrik's tree stay as they are - a light of the snow from below, and the things of the

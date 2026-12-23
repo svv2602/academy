@@ -9,6 +9,7 @@ import { markOf } from './marks';
  * most, and the game took stars for just that). The first flight of a day in a world pays a star a ring; a flight again the
  * same day rings and counts for her record as ever, and pays one star on landing if she caught any - the rule of a game
  * of the board played again (2026-12-16): nine stars in seventeen seconds would outpay every task.
+ * The flight of the party after the world's final (./final-party.ts) is paid as a first one whatever the day.
  * Each world keeps its own mark of the day. Pure: the drawing and the flight are ./star-flight-play.ts.
  */
 
@@ -84,9 +85,9 @@ export function moodOf(ws: Partial<WorldState>, today: string, mark: string): Mo
 
 const IN_AIR: Record<Mood, string> = { first: 'air:free', again: 'air:again', prepaid: 'air:paid' };
 
-/** Writes that she is in the air and returns what this flight is. */
-export function takeOff(ws: WorldState, today: string, mark: string): Mood {
-  const mood = moodOf(ws, today, mark);
+/** Writes that she is in the air and returns what this flight is; `party` - paid as the first of the day (./final-party.ts). */
+export function takeOff(ws: WorldState, today: string, mark: string, party = false): Mood {
+  const now = moodOf(ws, today, mark), mood = party && now === 'again' ? 'first' : now;
   ws.marks = { ...(ws.marks ?? {}), [mark]: { v: IN_AIR[mood], day: today } };
   return mood;
 }

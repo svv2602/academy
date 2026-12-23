@@ -11,6 +11,8 @@ import { inWater } from './water';
  * with the same tilt, so the horizon and the landmarks over it stay where they are on the screen - and follows softer, by WATER_SOFT of its usual speed, so nothing turns sharply; the tasks and the scenes keep their own.
  */
 export const WATER_LIFT = 0.6, WATER_SOFT = 0.5;
+/** How fast the camera turns to where the sparkles lead (g.camTurn): nine tenths of the way in about a second. */
+export const TURN_RATE = 2.4;
 
 /**
  * The camera (ARCH-05): turned by a drag, then the dressing room on the start screen, a conversation/task framing or the
@@ -25,6 +27,7 @@ export function createCamera(g: Game, focusDist: () => number): { look(): void; 
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), fp = new THREE.Vector3(), fl = new THREE.Vector3();
   return {
     look: () => {
+      if (input.lookDX !== 0 || input.lookDY !== 0) g.camTurn = null;   // her finger turns it: never against her
       cam.yaw -= input.lookDX * tuning.lookX; input.lookDX = 0;
       userPitch = clamp(userPitch + input.lookDY * tuning.lookY, 0.06, 1.15); input.lookDY = 0;
     },
@@ -39,6 +42,13 @@ export function createCamera(g: Game, focusDist: () => number): { look(): void; 
         cam.target.copy(v); cam.dist = wide ? 3.6 : 5.2; cam.pitch = 0.12;
       } else {
         const t = g.camTask;
+        // once to where the sparkles lead (g.camTurn): behind her, facing the place; whatever else has the camera, or a step of hers, ends it
+        if (g.camTurn && (t || cam.focus || g.camLook || g.busy || mag > 0.1)) g.camTurn = null;
+        if (g.camTurn) {
+          const left = angleDiff(Math.atan2(hp.x - g.camTurn.x, hp.z - g.camTurn.z), cam.yaw);
+          cam.yaw += left * k(TURN_RATE, dt);
+          if (Math.abs(left) < 0.01) g.camTurn = null;
+        }
         if (t) {
           // a task in the world (src/game/worldtasks/core.ts): its own frame, looked at from above as a table; glided to
           v.copy(t.target); cam.yaw += angleDiff(t.yaw, cam.yaw) * k(3, dt);

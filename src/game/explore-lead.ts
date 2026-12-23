@@ -14,9 +14,12 @@ import type { SpokenKey } from '../ui/strings';
 import { offers, type OfferKind } from './offers';
 import { wingsNow } from './world-wings';
 import { wingsLead } from './wings-lead';
+import { PARTY_WORD, partyOn, withParty } from './final-party';
 
 /**
  * The cat after the final, and the key's row under the counters.
+ *
+ * First the party, where the world has a flight (./final-party.ts): while it is on nothing here is said or shown.
  *
  * The next arch wakes by the world's picture (./arch.ts, the customer's word of 2026-12-16): once the final is played and
  * the picture is not set, one thing is left, and it is shown without reading - the picture itself under the counters,
@@ -83,7 +86,7 @@ const installed = new WeakMap<Game, ExploreLead>();
 export const exploreLeadOf = (g: Game): ExploreLead | undefined => installed.get(g);
 
 export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
-  let since = EVERY, now: Explored | null = null, left: Waiting | null = null, of: string | null = null;
+  let since = EVERY, partying = false, now: Explored | null = null, left: Waiting | null = null, of: string | null = null;
   /** The world whose entry has had the word of its picture (once by itself each time she comes). */
   let toldIn: string | null = null;
   const shelf = () => knownWorlds().filter((w) => w.shelf !== undefined).sort((a, b) => a.shelf! - b.shelf!);
@@ -96,7 +99,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     for (const o of g.worldId === 'hub' ? shelf() : w ? [w] : []) if ((left = waitingOf(g.save, o))) break;
     // the picture takes the place of the row of the points while it is the one thing left
     setExploreRow(!left && exploreRowShows(now, g.ws.final === true) ? now : null);   // the row hidden until the first point is got
-    setPictureChip(left, () => guideState.ask());
+    setPictureChip(partying ? null : left, () => guideState.ask());
   };
   // marked told only when it really starts: the guard (./offers.ts) may hold it, a line the planner turns away is asked again
   // `still`: a word waiting for its moment is dropped once it is no longer true (the picture set meanwhile)
@@ -118,8 +121,11 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
   };
   const api: ExploreLead = {
     update(dt, canMove) {
-      if (of !== g.worldId || (since += dt) >= EVERY) { since = 0; count(); }
-      pictureNow.key = left && left.world === g.worldId ? EXPLORE_WORDS.picture : null;
+      const party = partyOn(g);
+      if (of !== g.worldId || party !== partying || (since += dt) >= EVERY) { since = 0; partying = party; count(); }
+      pictureNow.key = party ? PARTY_WORD : left && left.world === g.worldId ? EXPLORE_WORDS.picture : null;
+      // the party after the final: its own word only, no offer of the game beside it; what is left here comes after it
+      if (party) { offers.path(true); return; }
       const w = meta(), state = w ? archState(g.save, w) : null;
       // the word of the way on not said yet: the other offers of the game wait after it (./offers.ts)
       offers.path(!!w && ((state === 'picture' && toldIn !== w.id) || (state === 'woke' && g.ws.flags[EXPLORE_WORDS.woke] !== true)));
@@ -175,6 +181,14 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
   return api;
 }
 
+/**
+ * The end of a world's final: its last scenes, the party where the world has a flight, then the cat's word. Refused, the
+ * party leaves the word to the lead (`update`): it comes at her next quiet moment, not into what she is doing.
+ */
+export async function afterFinale(g: Game, scenes: () => Promise<unknown>, free: SpokenKey): Promise<void> {
+  const how = await withParty(g, scenes);
+  if (how === 'none' || how === 'flown') await finaleWord(g, free);
+}
 /**
  * The cat's word once a world's final and its last scene are over - the one place every world calls: the picture left
  * undone, else the world's own `free` («walk around»). What is to come between the final and this word comes before the call.

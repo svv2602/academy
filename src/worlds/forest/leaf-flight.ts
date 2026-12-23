@@ -1,4 +1,5 @@
 import { makeArc, type Ring } from '../../game/star-flight';
+import { ALTAR } from './layout';
 import { height } from './terrain';
 
 /**
@@ -13,6 +14,11 @@ import { height } from './terrain';
 export const STUMP = { x: 30, z: 15, r: 0.75, h: 0.9 } as const;
 /** m: how near the stump the button shows. */
 export const LEAF_BUTTON_R = 3.2;
+/**
+ * Where she stands after the finale's last scene (../../game/final-party.ts `standFor`): on the path from the altar, so far that the
+ * altar and the Emerald over it are behind the camera, not between it and her; the sparkles go along the path.
+ */
+export const AFTER_FINALE = { x: ALTAR.x - 1, z: ALTAR.z + 9.5 } as const;
 /** The mark of the day's flight in the world's marks: not a thing changed in the world, no row of src/game/changes.ts (as the flower's). */
 export const MARK = 'leaf';
 /** m: a cross pressed farther from the stump than this takes her to it under a white fade, not through the crowns. */

@@ -5,9 +5,12 @@ import { occluders } from './hiding';
 import { CASTLE, EASEL, GLADE_WICKET, POND, SHOP_SIGN, SPAWN, TREE_WAY, UNICORN } from './layout';
 import { placeTrees, type TreeSpot } from './scenery';
 import {
-  ARC, BUTTON_R, FLIGHT_S, FLOWER, FOLLOW, HEAD_H, MARK, RING_OFF, RING_R, STEER, arcAt, caught, follow, landed, moodOf, placeOf, rings, takeOff,
+  AFTER_FINALE, ARC, BUTTON_R, FLIGHT_S, FLOWER, FOLLOW, HEAD_H, MARK, RING_OFF, RING_R, STEER, arcAt, caught, follow, landed, moodOf, placeOf, rings, takeOff,
 } from './star-flower';
 import { height, nearestOnPath } from './terrain';
+import { OAKS } from './collect';
+import { SHRINE } from './quests';
+import { tuning } from '../../core/tuning';
 
 const today = '2026-12-15', tomorrow = '2026-12-16';
 const ws = (): WorldState => ({ flags: {}, shards: [] } as unknown as WorldState);
@@ -21,6 +24,22 @@ const samples = (): { u: number; o: number; x: number; y: number; z: number }[] 
   for (let i = 0; i <= 400; i++) for (const o of [-STEER, 0, STEER]) { const u = i / 400, p = placeOf(u, o); out.push({ u, o, x: p.x, y: p.y, z: p.z }); }
   return out;
 };
+
+describe('after the finale (../../game/final-party.ts)', () => {
+  // (clear of every obstacle of the world: the walkthrough's block `finale`, `__game.free`)
+  it('she stands clear of the gazebo, and neither it, a trunk nor the easel is between the camera behind her and the flower', () => {
+    const p = AFTER_FINALE, d = Math.hypot(p.x - FLOWER.x, p.z - FLOWER.z), back = tuning.camDist / d;
+    const cam = { x: p.x + (p.x - FLOWER.x) * back, z: p.z + (p.z - FLOWER.z) * back };
+    const off = (q: { x: number; z: number }) => {
+      const dx = FLOWER.x - cam.x, dz = FLOWER.z - cam.z, t = Math.max(0, Math.min(1, ((q.x - cam.x) * dx + (q.z - cam.z) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(q.x - cam.x - dx * t, q.z - cam.z - dz * t);
+    };
+    expect(off(SHRINE)).toBeGreaterThan(4);
+    expect(off(EASEL)).toBeGreaterThan(2);
+    for (const t of [...treesOf(1), ...treesOf(0.6), ...OAKS]) expect(off(t), `the tree at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`).toBeGreaterThan(1.5);
+    expect(Math.hypot(p.x - POND.x, p.z - POND.z), 'not in the pond').toBeGreaterThan(POND.r + 2);
+  });
+});
 
 describe('the rings of the star flower', () => {
   it('nine of them, each within the reach of the steering; without steering she catches three or four, steering - every one', () => {

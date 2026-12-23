@@ -4,6 +4,7 @@ import { sfx } from '../../core/audio';
 import { damp, lerp } from '../../core/util';
 import type { Game } from '../../game/context';
 import { finaleWord } from '../../game/explore-lead';
+import { withParty } from '../../game/final-party';
 import type { WorldScope } from '../../game/scope';
 import { playScene, type Stage } from '../../game/stage';
 import { stopPoint } from '../../game/stops';
@@ -75,7 +76,7 @@ export function buildShrine(g: Game, L: FairyLoads, _sky: ReturnType<typeof buil
  * what the cat says after it is said once the scene is over (its end clears the bubble), never inside it.
  * `after` runs once the scene and its last words are over, before "walk around": the cut-scene of the return of the
  * crystal (WORLD-13, ./story.ts). `away`, asked then: the way out of the world she takes right now (the first time,
- * to the Great Tree, ./tree-way.ts) - she goes there instead of "walk around", after the stop point; null: she stays.
+ * to the Great Tree, ./tree-way.ts) - she goes there instead of "walk around"; null: she stays.
  */
 export function createFinale(g: Game, stage: Stage, shrine: Shrine, npcs: readonly Npc[], scope: WorldScope, after: () => Promise<unknown> = async () => {},
   away: () => (() => Promise<unknown>) | null = () => null): () => Promise<void> {
@@ -100,17 +101,19 @@ export function createFinale(g: Game, stage: Stage, shrine: Shrine, npcs: readon
       await fanfare('final_title', t('final_text'));
       cat.play('Idle'); hero.play('Idle'); npcs.forEach((n) => n.actor.play('Idle'));
       // After the scene (its end clears the bubble) and after the final words: a hint does not cut the story off.
-      // The last words, then the return of the crystal (its cut-scene, `after`), then "free", then a stop point (PLAY-08):
-      // the achievement of the artifact restored has its scene right after the finale, not at whatever point comes next.
-      // The picture left undone takes the place of "free" (../../game/explore-lead.ts `finaleWord`). With the picture set
-      // before the finale she goes to the Great Tree the first time (R12, R29): "let's go to the Great Tree", the stop
-      // point, then the way out.
+      // The last words, then the return of the crystal (its cut-scene, `after`), then a stop point (PLAY-08): the
+      // achievement of the artifact restored has its scene right after the finale, not at whatever point comes next. Then the
+      // party - the flight of the star flower (../../game/final-party.ts) - and "free", or the picture left undone in its
+      // place (../../game/explore-lead.ts `finaleWord`). With the picture set before the finale she goes to the Great Tree
+      // the first time (R12, R29): "let's go to the Great Tree", then the way out. The party refused, she is busy with
+      // something of her own: nothing is said into it and she is taken nowhere, the word and the sparkles come by themselves.
       onward = () => {
-        void words.then(after).then(async () => {
+        void withParty(g, async () => { await words; await after(); await stopPoint('finale', g); }).then(async (how) => {
+          if (how === 'refused' || how === 'left') return;
           const go = away();
-          await (go ? line('go_tree', 'hint', 4000) : finaleWord(g, 'free'));
-          await stopPoint('finale', g);
-          if (go) await go();
+          if (!go) { await finaleWord(g, 'free'); return; }
+          await line('go_tree', 'hint', 4000);
+          await go();
         });
       };
     });

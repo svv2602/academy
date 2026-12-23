@@ -67,7 +67,8 @@ import { mysteryHold } from './mystery-stars';
 import { dailyStars, englishStars } from './mystery';
 import { exploreOf, fillExplore } from './explore';
 import { knownWorlds } from './artifacts';
-import { EXPLORE_WORDS, exploreLeadOf } from './explore-lead';
+import { EXPLORE_WORDS, afterFinale, exploreLeadOf } from './explore-lead';
+import { partyHold, partyOf } from './final-party';
 import { easelState } from '../ui/easel';
 import { guideState, type HintsChoice } from './guide-rule';
 import { cpaHold, cpaOf, type Cpa } from './tasks/cpa';
@@ -164,6 +165,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   achScenes.on = false;   // every achievement has its scene under ?debug (the walkthrough expects them); `__game.ach.limit(true)` turns the limit on
   handHint.on = false;   // and the hand that shows how to walk (src/game/hand-hint.ts)
   idleLead.on = false;   // the nudge after a stand-still is off under ?debug too (src/game/idle-lead.ts)
+  partyHold.held = true;   // no party after a world's final (./final-party.ts) until `__game.party.release()`
   offers.on = false;   // the guard of the game's own offers is off under ?debug, like the cards held below; `__game.offers.on()` turns it on
   waitingState.held = true;   // the cat's line of what waits today after the meeting: `__game.waitToday.release()`
   catRaceState.held = true;   // the ball of yarn and the cat's card of the catch-up: `__game.catRaceLever.release()`
@@ -490,6 +492,17 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       lead: () => { const l = exploreLeadOf(g); const p = l?.leading(); return { leading: p ? { x: p.x, z: p.z } : null, words: Object.values(EXPLORE_WORDS).filter((k) => g.ws.flags[k] === true) }; },
       // the picture left undone as the chip under the counters shows it (./explore-lead.ts); null - none
       waiting: () => { const w = exploreLeadOf(g)?.waiting(); return w ? { world: w.world, found: [...w.found], of: w.of, ready: w.ready } : null; },
+    },
+    /**
+     * The party after a world's final (./final-party.ts): held under ?debug, `release()` lets the next final have it; `play()` -
+     * the end of a final once more in the world played (no scene of its own), `skip(s)` - s more of the time she has to come.
+     */
+    party: {
+      hold: () => { partyHold.held = true; },
+      release: () => { partyHold.held = false; },
+      play: () => { void afterFinale(g, async () => {}, (g.worldId === 'forest' ? 'forest_free' : 'free') as SpokenKey); },
+      skip: (s: number) => partyOf(g)?.skip(s),
+      state: () => { const p = partyOf(g), at = p?.goal(); return p ? { ...p.state(), goal: at ? { x: at.x, z: at.z } : null } : null; },
     },
     mystery: {
       get held() { return mysteryHold.held; },

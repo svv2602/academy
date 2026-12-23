@@ -114,6 +114,11 @@ export interface Game extends GameWorld {
   auto: Auto | null;
   camOverride: number | null;
   /**
+   * A place the camera turns to face once, behind her: where the sparkles lead as a scene gives her the controls back
+   * (./final-party.ts). It glides there and is null again; her own finger, her first step or a scene ends it at once.
+   */
+  camTurn: { x: number; z: number } | null;
+  /**
    * The least pitch of the camera behind her (rad over the horizon) while a world asks for it, else null: in a maze
    * between hedges the camera looks down steeper, so the path ahead and its stones show over the hedge and past her.
    * Dragging up still raises it; the world clears it when she is out.
@@ -358,7 +363,7 @@ export function createGame(o: {
     get easel() { return easel!; },
     get collect() { return collect!; },
     plan: createPlanner(save),
-    busy: false, paused: false, still: false, camSnap: false, frameStep: null, dark: false, auto: null, camOverride: null, camPitchMin: null, camLook: null, camTask: null, finale: 0, failNext: false,
+    busy: false, paused: false, still: false, camSnap: false, frameStep: null, dark: false, auto: null, camOverride: null, camPitchMin: null, camTurn: null, camLook: null, camTask: null, finale: 0, failNext: false,
     // the world's part (GameWorld): everything `worldPart` made, the way `enter` swaps it
     ...part, groundY, get visit() { return visit; },
     started: () => el.start.classList.contains('hidden'),

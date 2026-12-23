@@ -8792,5 +8792,13 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "flight_party": {
+  "text": "Свято! Політаймо крізь зіркові кільця!",
+  "heard": "Свято, політаймо крізь зіркові кільця!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

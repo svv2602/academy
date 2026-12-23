@@ -28,6 +28,7 @@ import { offers } from './offers';
 import { storyOf } from './story';
 import { suppliesOf } from './supplyfx';
 import { exploreLeadOf } from './explore-lead';
+import { partyOf } from './final-party';
 import { riddleDayOf } from './riddle-day';
 import { giftsOf } from './gift-card';
 import { jobsOf } from './job-offer';
@@ -145,19 +146,22 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     // The words of events that wait for a quiet moment (VOICE-17, src/core/voice.ts): after everything that may have put
     // one in this frame; they start only on a screen that is the heroine's (./say-later.ts).
     offers.tick(dt, g.started() && !g.paused && !document.hidden);   // the window between two offers of the game's own (./offers.ts)
-    tickLater(dt, calmScreen(g, canMove));
+    const party = partyOf(g);
+    party?.update(dt, canMove);              // the flight after the world's final (./final-party.ts): while it is on, no other lead and no waiting word
+    const partying = party?.on() === true;
+    tickLater(dt, calmScreen(g, canMove) && !partying);
     riddleDayOf(g)?.update(dt, canMove);     // the funny word problem of the day: the cat's card (src/game/riddle-day.ts)
     giftsOf(g)?.update(dt, canMove);         // a gift earned by a task: the card of three (src/game/gift-card.ts)
     jobsOf(g)?.update(dt, canMove);          // an order of the building on the glade: the cat's card (src/game/job-offer.ts)
     exploreLeadOf(g)?.update(dt, canMove);   // the explorer's key: the cat's word of the points (src/game/explore-lead.ts)   // the potions: their time runs while she can walk (src/game/supplyfx.ts)
     // the lead to the easel after the world's first piece goes over the world's own goal for a while (src/game/easel.ts);
     // the world's own done, while the next arch dozes - to the nearest thing not found (src/game/explore-lead.ts)
-    const ownTo = g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? null : null;
-    const guideTo = ownTo ?? (g.started() && !g.busy ? exploreLeadOf(g)?.leading() ?? null : null);
+    const ownTo = g.started() && !g.busy ? partying ? party!.goal() : signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? null : null;
+    const guideTo = ownTo ?? (g.started() && !g.busy && !partying ? exploreLeadOf(g)?.leading() ?? null : null);
     guide.update(time, guideTo);
     handHint(dt, canMove);   // the hand that shows how to walk, first entry on a touch screen (./hand-hint.ts)
     // not while she sits up high, swims or the tab is hidden: nothing to say to her then
-    idleLead(dt, canMove && !player.sitting && !swimming(g) && !document.hidden, guideTo, { byLead: !ownTo, own: world.nudge && (() => world.nudge!()) });   // the word and the sparkles after a stand-still (./idle-lead.ts)
+    idleLead(dt, canMove && !player.sitting && !swimming(g) && !document.hidden, guideTo, { byLead: !ownTo, own: partying ? () => 'sparkles' : world.nudge && (() => world.nudge!()) });   // the word and the sparkles after a stand-still (./idle-lead.ts)
     player.fadeRing(dt);
 
     hero.update(dt); cat.update(dt);

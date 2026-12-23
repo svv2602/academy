@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../core/audio', () => ({ sfx: () => {} }));
-vi.mock('../ui/ui', () => ({ el: { joy: document.createElement('div'), btnJump: document.createElement('div'), btnDown: document.createElement('div') }, hideAnswers: () => {}, setAct: () => {}, showClose: () => {} }));
+vi.mock('../core/audio', () => ({ sfx: () => {}, speaking: () => false }));
+vi.mock('../ui/ui', () => ({ el: { joy: document.createElement('div'), btnJump: document.createElement('div'), btnDown: document.createElement('div') }, hideAnswers: () => {}, bubble: () => {}, setAct: () => {}, showClose: () => {} }));
 vi.mock('../ui/record-caption', () => ({ showRecordCaption: () => {} }));
 
 import { createStarFlight } from './star-flight-play';

@@ -14,7 +14,8 @@ import { NOTE_PLACES } from './notes';
 import { createDialogue } from '../../game/dialogue';
 import { marked } from '../../game/describe';
 import { setTour, tour } from '../../game/flyover';
-import { playStory, setStories } from '../../game/story';
+import { playStory, setStories, storyOf } from '../../game/story';
+import { standFor } from '../../game/final-party';
 import type { DebugExtras } from '../../game/debug';
 import type { WorldFrame } from '../../game/loop';
 import type { Spot } from '../../game/player';
@@ -48,6 +49,7 @@ import { createFirefly } from './firefly';
 import { createCaterpillar } from './caterpillar-play';
 import { createCrown } from './crown-play';
 import { createStarFlower } from './star-flower-play';
+import { AFTER_FINALE, FLOWER } from './star-flower';
 import { createGates } from './gates-play';
 import { capSupport, springAt } from './mushrooms';
 import { createCastleDoor } from './castle-door';
@@ -208,7 +210,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const story = setStories(g, FAIRY_STORIES, scope, prologueHere);
   // The way to the Great Tree (WORLD-01): the first time she goes there by herself once the crystal is back.
   const treeWay = createTreeWay(g);
-  const restoreCrystal = createFinale(g, stage, shrine, npcs, scope, () => playStory(g, 'story_crystal'),
+  const restoreCrystal = createFinale(g, stage, shrine, npcs, scope,
+    () => { const shown = playStory(g, 'story_crystal'); if (storyOf(g)?.active) standFor(g, AFTER_FINALE, FLOWER); return shown; },
     () => (treeFirst(g.save) ? () => travel(HUB) : null));
   // The shared conversation (src/game/dialogue.ts): a step of a chain that is not a panel task names one of these.
   // ---------- tasks played in the world (PLAY-01, src/game/worldtasks/): steps of the chains, on the shared frame ----------

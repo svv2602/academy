@@ -4419,6 +4419,9 @@ async (ids) => {
         await gameSeconds(0.5); await shot('21-finale');   // a moment into the finale
         await fanfareCard(20, 'the finale'); await calm(); await shot('22-final-card');
         const freeSaid = await g(() => window.__starts.free ?? 0), pictureSaid = await g(() => window.__starts.explore_picture ?? 0);
+        const over0 = await g(() => (__game.ach.over.finale ?? 0)), partySaid = await g(() => window.__starts.flight_party ?? 0);
+        // the party after the finale (src/game/final-party.ts), held for every other block, is played here
+        await g(() => __game.party.release());
         await page.click('#fanfareOk');
         // the cut-scene of the return of the crystal (WORLD-13): after the finale's last words, before "walk around"
         await gameFor(() => __game.story?.active && __game.story.id === 'story_crystal', null, 20)
@@ -4433,39 +4436,64 @@ async (ids) => {
           console.log(`the cut-scenes: the return of the crystal after the finale, all ${shown.length} frames in 2.5D by taps`);
         } else await g(() => __game.story.skip());
         await gameFor(() => !__game.story.active, null, 10).catch(() => storyFail('the return of the crystal did not end'));
+        // The end of the finale is a stop point (PLAY-08): the scene of the artifact restored comes right here, before the party
+        // and any other word. Waited for by the game - its scene on screen, or the point over -, not the clock.
+        if (!(await gameUntil((n) => __game.ach.scene !== null || (__game.ach.over.finale ?? 0) > n, over0, 30))) {
+          throw new Error('after the finale: its stop point did not come (in 30 s of game time)');
+        }
+        if ((await g(() => window.__starts.flight_party ?? 0)) > partySaid) throw new Error('after the finale: the party called before the scene of the artifact restored');
+        await fanfareUp('the end of the finale');
+        if (!(await gameUntil((n) => (__game.ach.over.finale ?? 0) > n, over0, 10))) throw new Error('after the finale: its stop point is not over');
+        if (!achSeen.includes('first_artifact')) errors.push(`achievements: ${mode}: the scene of first_artifact did not come right after the finale (shown so far: ${achSeen.join(', ') || 'none'})`);
+        // The party (src/game/final-party.ts): the cat calls once, the sparkles lead to the star flower and nowhere else, nobody
+        // speaks of the picture or of the Tree yet; up from its own button, down at once by the cross - and only then the
+        // word after the finale (below).
+        {
+          const fail = (what) => { throw new Error(`the party after the finale: ${what}`); };
+          const words = () => g(() => Object.fromEntries(['flight_party', 'explore_picture', 'free', 'go_tree'].map((k) => [k, window.__starts[k] ?? 0])));
+          const quiet = async (when) => { const w = await words(); if (w.flight_party !== partySaid + 1 || w.explore_picture !== pictureSaid || w.free !== freeSaid || w.go_tree > 0) fail(`${when}: ${JSON.stringify(w)}, one call and no other word expected`); };
+          if (!(await gameUntil((n) => __game.party.state()?.phase === 'open' && (window.__starts.flight_party ?? 0) > n, partySaid, 20))) fail(`no call: ${JSON.stringify(await g(() => __game.party.state()))}`);
+          await quiet('the call');
+          const goal = (await g(() => __game.party.state())).goal;
+          if (!goal || Math.hypot(goal.x - 7.8, goal.z - 1.2) > 0.5) fail(`the sparkles lead to ${JSON.stringify(goal)}, not to the flower`);
+          if (await g(() => { const c = document.getElementById('picleft'); return !!c && !c.classList.contains('hidden'); })) fail('the picture stands under the counters already');
+          // the camera has turned to where they lead: the flower is ahead, on the screen, not behind her back
+          if (!(await gameUntil(() => { const p = __game.hero.root.position, d = Math.atan2(p.x - 7.8, p.z - 1.2) - __game.cam.yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.05; }, null, 6))) fail(`the camera is not turned to the flower: yaw ${await g(() => __game.cam.yaw)}`);
+          // and in sight: she was stood beside the gazebo under the cut-scene (src/worlds/fairy/star-flower.ts AFTER_FINALE)
+          const stood = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
+          if (Math.hypot(stood[0] - 23.5, stood[1] + 2.5) > 0.6) fail(`after the cut-scene she stands at ${stood.map((v) => v.toFixed(1))}, not beside the gazebo in sight of the flower`);
+          if (!(await g(() => __game.free(23.5, -2.5, 0.6)))) fail('the place she is stood at after the cut-scene is in an obstacle');
+          await shot('23-party-call');
+          await g(() => { __game.teleport(7.8, 4); __game.cam.yaw = 0; __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; }); await framesDrawn(2);
+          if (!(await gameUntil(() => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && b.textContent.trim() === '🌸 Летіти'; }, null, 20))) fail('no button by the flower');
+          await act();
+          if (!(await gameUntil(() => __game.party.state().phase === 'air', null, 10))) fail('the button did not take her up');
+          await gameSeconds(1.5); await shot('23-party-air');
+          if (await g(() => !document.getElementById('bubble').classList.contains('hidden'))) fail('the scroll of the call is still over the rings in the air');
+          await quiet('in the air');
+          await tapOn('#answersClose').catch((e) => fail(`the cross cannot be pressed: ${why(e)}`));
+          if (!(await gameUntil(() => __game.party.state()?.phase === 'idle' || __game.world !== 'fairy', null, 40))) fail(`it did not end: ${JSON.stringify(await g(() => __game.party.state()))}`);
+          await g(() => __game.party.hold());
+          console.log('the party after the finale: the card first, one call, the sparkles to the flower, down by the cross, no other word before its end');
+        }
         // While the way to the Great Tree is hidden (src/worlds/fairy/tree-way.ts TREE_WAY_OPEN): "walk around" comes after the
-        // scene and after the final words, with its subtitle - like "go on" after a shard.
+        // party, with its subtitle - like "go on" after a shard.
         if (!(await g(() => __game.treeWayOpen === true))) {
           await page.waitForFunction((n) => !__game.busy && __game.line === 'free' && (window.__starts.free ?? 0) > n
             && !document.querySelector('#bubble').classList.contains('hidden'), freeSaid, { timeout: T(20000) }) /* clock: audio */
             .catch(() => { throw new Error('after the finale: "free" was not said with its subtitle'); });
           await shot('23-restored');
-          // After "free" the end of the finale is a stop point (PLAY-08): the scene of the artifact restored comes right here.
-          const over0 = await g(() => (__game.ach.over.finale ?? 0));
-          if (!(await gameUntil((n) => __game.ach.scene !== null || (__game.ach.over.finale ?? 0) > n, over0, 30))) {
-            throw new Error('after the finale: its stop point did not come (in 30 s of game time)');
-          }
-          await fanfareUp('the end of the finale');
-          if (!(await gameUntil((n) => (__game.ach.over.finale ?? 0) > n, over0, 10))) throw new Error('after the finale: its stop point is not over');
-          if (!achSeen.includes('first_artifact')) errors.push(`achievements: ${mode}: the scene of first_artifact did not come right after the finale (shown so far: ${achSeen.join(', ') || 'none'})`);
           if (await g(() => __game.world !== 'fairy')) throw new Error('after the finale: she left the Fairy Kingdom, though the way to the Great Tree is hidden');
         } else {
           // The first time she goes to the Great Tree (WORLD-01, R12, R29; src/worlds/fairy/tree-way.ts): no "walk around" -
-          // the end of the finale is a stop point (PLAY-08), the scene of the artifact restored comes right here, then the
-          // hub by itself. Waited for by the game - its scene on screen, or the point over -, not the clock.
-          {
-            const over0 = await g(() => (__game.ach.over.finale ?? 0));
-            if (!(await gameUntil((n) => __game.ach.scene !== null || (__game.ach.over.finale ?? 0) > n, over0, 30))) {
-              throw new Error('after the finale: its stop point did not come (in 30 s of game time)');
-            }
-            await fanfareUp('the end of the finale');
-            if (!(await gameUntil((n) => (__game.ach.over.finale ?? 0) > n, over0, 10))) throw new Error('after the finale: its stop point is not over');
-            if (!achSeen.includes('first_artifact')) errors.push(`achievements: ${mode}: the scene of first_artifact did not come right after the finale (shown so far: ${achSeen.join(', ') || 'none'})`);
-          }
+          // after the party the hub by itself.
           {
             const fail = (what) => { throw new Error(`after the finale, the way to the Great Tree: ${what}`); };
             if (!pictureSet) {
-              // the picture left undone: its word right after the return of the crystal, no other, the sparkles to its piece
+              // the picture left undone: its word once the party is over, no other, the sparkles to its piece
+              if (!(await gameUntil((n) => (window.__starts.explore_picture ?? 0) > n, pictureSaid, 20))) fail('"explore_picture" was not said after the party');
+              await gameSeconds(0.5); await shot('23-party-word');
+              if (await g(() => document.getElementById('bubble').classList.contains('hidden'))) fail('the word of the picture has no scroll');
               if ((await g(() => window.__starts.explore_picture ?? 0)) !== pictureSaid + 1) fail(`"explore_picture" was said ${await g(() => window.__starts.explore_picture ?? 0) - pictureSaid} times, once expected`);
               if ((await g(() => window.__starts.go_tree ?? 0)) > 0) fail('"go_tree" was said with the picture left undone');
               const at = await g(() => ({ world: __game.world, goal: __game.guide.goal(), lead: __game.explore.lead().leading, pieces: __game.collect.items.filter((i) => i.kind === 'piece' && !i.taken).map((i) => [i.x, i.z]) }));
@@ -8164,6 +8192,27 @@ async (ids) => {
               // no record of this flight yet counts in: the best is set to every ring, so no flight here pays a record's two
               await g(([mark]) => { delete __game.save.worlds[__game.world].marks?.[mark]; __game.save.stars = 0;
                 __game.save.records = { ...__game.save.records, [mark]: 99 }; __game.persist?.(); }, [f.mark]);
+              // The party after the world's final (src/game/final-party.ts) by its lever: one call, the sparkles to the thing. In
+              // the Fairy Kingdom she does not come - it is let go, they lead on; in the forest she flies, and the flight pays a
+              // star a ring though the first of the day is flown. (The real finale with its party: the block `finale`.)
+              const said = (k) => g((k) => window.__starts[k] ?? 0, k), calls = await said('flight_party'), party = () => g(() => __game.party.state());
+              await gameUntil(() => !__game.busy && !__game.speaking, null, 20);
+              const flies = f.world === 'forest';
+              if (flies) await g(([mark]) => { const n = new Date(), d = (v) => String(v).padStart(2, '0'); (__game.save.worlds[__game.world].marks ??= {})[mark] = { v: 'flown', day: `${n.getFullYear()}-${d(n.getMonth() + 1)}-${d(n.getDate())}` }; }, [f.mark]);
+              // in the forest from where she is stood after its finale (src/worlds/forest/leaf-flight.ts AFTER_FINALE), the camera turned away
+              if (flies) { const a = await g(() => __game.items.find((i) => i.kind === 'finale').at); await g(([x, z]) => { __game.teleport(x - 1, z + 9.5); __game.cam.yaw = 0; }, [a.x, a.z]); await framesDrawn(2);
+                if (!(await g(([x, z]) => __game.free(x - 1, z + 9.5, 0.6), [a.x, a.z]))) bad('the place she is stood at after the finale is in an obstacle'); }
+              await g(() => { __game.party.release(); __game.party.play(); });
+              if (!(await gameUntil((n) => __game.party.state()?.phase === 'open' && (window.__starts.flight_party ?? 0) > n, calls, 20))) bad(`the party: no call: ${JSON.stringify(await party())}`);
+              const lead = (await party()).goal;
+              if (!lead || Math.hypot(lead.x - f.thing.x, lead.z - f.thing.z) > 0.6) bad(`the party: the sparkles lead to ${JSON.stringify(lead)}`);
+              if (!(await gameUntil((t) => { const p = __game.hero.root.position, d = Math.atan2(p.x - t.x, p.z - t.z) - __game.cam.yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.05; }, f.thing, 6))) bad(`the party: the camera is not turned to it: yaw ${await g(() => __game.cam.yaw)}`);
+              await shot(`flights-${f.mark}-party`);
+              if (!flies) {
+                await gameUntil(() => !__game.speaking, null, 20);
+                await g(() => __game.party.skip(80));
+                if (!(await gameUntil(() => __game.party.state()?.phase === 'idle', null, 10))) bad(`the party: not let go: ${JSON.stringify(await party())}`);
+              }
               await stand();
               await button(f.go);
               await shot(`flights-${f.mark}-button`);
@@ -8171,6 +8220,9 @@ async (ids) => {
               if (!(await gameUntil((l) => __game[l].state().u >= 0.6, f.lever, 30))) bad('she did not get along the arc');
               await shot(`flights-${f.mark}-air`);
               await down();
+              if (!(await gameUntil(() => __game.party.state()?.phase === 'idle', null, 20))) bad(`the party: not over: ${JSON.stringify(await party())}`);
+              if ((await said('flight_party')) !== calls + 1) bad(`the party: called ${(await said('flight_party')) - calls} times, once expected`);
+              await g(() => __game.party.hold());
               const rings = await g((l) => __game[l].rings().length, f.lever), first = await state(), got = await stars();
               if (first.caught !== rings || got !== first.caught) bad(`the first flight of the day: ${first.caught} of ${rings} rings, ${got} stars from 0`);
               // again, with no star at all: free, the rings ring, one star comes at the landing
@@ -8185,10 +8237,10 @@ async (ids) => {
               await shot(`flights-${f.mark}-again-landed`);
               const again = await state(), left = await stars();
               if (!(again.caught > 0) || left !== 1) bad(`a flight again cut by the cross: ${again.caught} caught, ${left} stars, not one`);
-              told.push(`${f.name}: first of the day, ${first.caught} of ${rings} rings and as many stars; again, cut by the cross with ${again.caught} caught - one star`);
+              told.push(`${f.name}: ${flies ? 'the flight of the party, the day\'s first flown' : 'the party let go, first of the day'}, ${first.caught} of ${rings} rings and as many stars; again, cut by the cross with ${again.caught} caught - one star`);
             }
           } finally {
-            await g((w) => { __game.stepFrames(null); const x = JSON.parse(w), s = __game.save; s.stars = x.stars; if (x.records) s.records = x.records; else delete s.records;
+            await g((w) => { __game.stepFrames(null); __game.party.hold(); const x = JSON.parse(w), s = __game.save; s.stars = x.stars; if (x.records) s.records = x.records; else delete s.records;
               for (const [id, mark] of [['fairy', 'flower'], ['forest', 'leaf']]) { const ws = s.worlds[id]; if (!ws?.marks) continue; if (x[mark]) ws.marks[mark] = x[mark]; else delete ws.marks[mark]; }
               __game.persist?.(); }, was);
           }

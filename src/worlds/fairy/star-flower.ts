@@ -16,6 +16,8 @@ export { FLIGHT_S, FOLLOW, LAND_S, LIFT_S, RING_R, STEER, caught, follow, type A
 /** Where the flower stands (its stem; the head is HEAD_H over it) and the radius of its stem (she is held off it). */
 export const FLOWER = { x: 7.8, z: 1.2, stem: 0.55 } as const;
 export const HEAD_H = 3.3;
+/** Where she stands after the finale's last scene (../../game/final-party.ts `standFor`): beside the gazebo, the flower in sight between the trees. */
+export const AFTER_FINALE = { x: 23.5, z: -2.5 } as const;
 /** m: how near the flower the button shows. */
 export const BUTTON_R = 3.4;
 

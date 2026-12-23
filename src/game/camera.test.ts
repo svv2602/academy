@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { WATER_LIFT, WATER_SOFT, createCamera } from './camera';
+import { input } from '../core/input';
 import type { Game } from './context';
 
 /** The parts of the game the camera reads; the heroine stands at (0, 0, 0), then is put 3 m away. */
@@ -67,6 +68,36 @@ describe('the camera of a task, of a conversation and of her walking: the same a
 
   it('swings behind her while she walks with the stick, turned away from it', () => {
     same((g) => { g.hero.heading = Math.PI / 2; }, 1.5, 1);
+  });
+});
+
+describe('turned once to where the sparkles lead (g.camTurn, src/game/final-party.ts)', () => {
+  /** The place lies behind the camera: it looks along -z at first, the place is at +z. */
+  const turned = (each: (g: ReturnType<typeof game>, i: number) => number) => {
+    const g = game(), c = createCamera(g, () => 6.5);
+    g.camTurn = { x: 5, z: 20 };
+    let most = 0;
+    for (let i = 0; i < 180; i++) { const mag = each(g, i), was = g.cam.yaw; c.look(); c.update(1 / 60, i / 60, mag); most = Math.max(most, Math.abs(g.cam.yaw - was)); }
+    const ahead = new THREE.Vector3(); g.camera.getWorldDirection(ahead);
+    return { g, most, off: Math.abs(ahead.setY(0).normalize().angleTo(new THREE.Vector3(5, 0, 20).normalize())) };
+  };
+  it('glides until the place is ahead of her, then is hers again', () => {
+    const r = turned(() => 0);
+    expect(r.off).toBeLessThan(0.02);
+    expect(r.most, 'glided, not jumped').toBeLessThan(0.15);
+    expect(r.g.camTurn).toBeNull();
+  });
+  it('her finger, her step or a scene ends it at once, and it does not come back', () => {
+    const hers: Record<string, (g: ReturnType<typeof game>, i: number) => number> = {
+      finger: (_g, i) => { if (i === 6) input.lookDX = 1; return 0; },
+      step: (_g, i) => (i === 6 ? 1 : 0),
+      scene: (g, i) => { (g as unknown as { busy: boolean }).busy = i === 6; return 0; },
+    };
+    for (const [what, each] of Object.entries(hers)) {
+      const r = turned(each);
+      expect(r.g.camTurn, what).toBeNull();
+      expect(r.off, what).toBeGreaterThan(1);
+    }
   });
 });
 

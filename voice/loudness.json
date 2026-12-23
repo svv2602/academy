@@ -389,6 +389,11 @@
   "tp": -2.52,
   "sha256": "f80c1a24d208d220fc2099b6689cf72b45ab3a723b9898651a8bea3a259176ee"
  },
+ "public/voice/flight_party.mp3": {
+  "lufs": -17.95,
+  "tp": -2.84,
+  "sha256": "8682d07a4d9b2a98fbaec37f8db63cc2f06c82492ab72d071247d1132f1d4cd4"
+ },
  "public/voice/flight_record.mp3": {
   "lufs": -17.98,
   "tp": -1.92,

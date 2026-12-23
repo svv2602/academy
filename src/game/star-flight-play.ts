@@ -16,8 +16,9 @@ import type { WorldState } from '../core/save';
 import type { Key } from '../ui/strings';
 import { noteRecord, recordCaption } from './records';
 import { showRecordCaption } from '../ui/record-caption';
-import { el, hideAnswers, setAct, showClose } from '../ui/ui';
+import { bubble, el, hideAnswers, setAct, showClose } from '../ui/ui';
 import type { Game } from './context';
+import { createParty } from './final-party';
 import { dayKey } from './playtime';
 import type { Spot } from './player';
 import type { WorldScope } from './scope';
@@ -122,7 +123,7 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
 
   function start() {
     if (phase !== 'idle' || g.busy) return;
-    kind = takeOff(ws, today(), plan.mark);
+    kind = takeOff(ws, today(), plan.mark, party.pays());
     g.persist();
     g.busy = true; g.auto = null; setAct(null);
     hide.forEach((e, i) => { was[i] = e.classList.contains('hidden'); e.classList.add('hidden'); });
@@ -130,6 +131,8 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     g.camOverride = plan.cam ?? CAM; g.camPitchMin = 0.3;
     from.copy(g.hero.root.position);
     phase = 'lift'; t = 0; u = 0; o = 0; caughtN = 0; whole = false; stick = 0; keyAxis = 0; keys.clear(); lean = 0;
+    // the scroll of the last line goes, over the first rings it would lie; the voice says it to its end
+    bubble(null);
     // her record, written for a moment as she takes off (src/game/records.ts): not spoken
     const cap = plan.record ? recordCaption(g.save, plan.record, all.length) : null;
     if (cap) showRecordCaption(cap);
@@ -198,6 +201,9 @@ export function createStarFlight({ g, ws }: StarFlightHost, scope: WorldScope, p
     g.scene.remove(ringMesh);
     ringMesh.geometry.dispose(); (ringMesh.material as THREE.Material).dispose(); ringMesh.dispose();
   });
+
+  // the party after the world's final leads here (./final-party.ts)
+  const party = createParty(g, scope, { at: plan.at, flying: () => phase !== 'idle' });
 
   const spots: Spot[] = [{ pos: plan.at, r: plan.r, label: plan.label, on: () => phase === 'idle' && !g.busy, run: start }];
 
