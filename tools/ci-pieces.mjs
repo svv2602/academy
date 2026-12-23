@@ -251,7 +251,8 @@ export const MEASURED = '2026-12-13, the walkthrough jobs of ci.yml from 2026-12
  * reckoned by the seconds of the blocks moved between them on 2026-12-13, until their gates give their own. The other
  * pieces blocks moved between that day (tools/e2e-saves.mjs PIECES) still carry their minutes from before the move. "world1" and "world1b" are estimates since the two friends
  * went apart on 2026-12-14, "world1" and "world1u" since the unicorn went apart of the new player's blocks the same day
- * (the desktop job of world1 then: 14.6-23.7 min, median 20).
+ * (the desktop job of world1 then: 14.6-23.7 min, median 20). "mobile pip-board" is one job of the probe 51303605882
+ * (2026-12-23), the first with the block plane.
  */
 export const WALK_MINUTES = {
   'desktop world1': 9.5, 'mobile world1': 6,
@@ -269,7 +270,7 @@ export const WALK_MINUTES = {
   'desktop collect': 15.4, 'mobile collect': 9.3,
   'desktop wide': 13.7, 'mobile wide': 10.9,
   'desktop pip': 15.8, 'mobile pip': 10.6,
-  'desktop pip-board': 6, 'mobile pip-board': 4.3,
+  'desktop pip-board': 6, 'mobile pip-board': 10.7,
   'desktop pip2': 13.7, 'mobile pip2': 19.2,
   'desktop logic': 14.8, 'mobile logic': 10.9,
   'desktop seasons': 8.4, 'mobile seasons': 6.1,

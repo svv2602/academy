@@ -410,7 +410,8 @@ export const GROUPS = {
     save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), pos: [32, 3.2], regrow: { day: todayKey(), taken: [], told: true } }; return s; },
     // the carrot plays between them: she is in the forest after the signpost, so it costs no change of world (in pip2 it
     // cost two, and that piece stood at 1346 s of its 1800 on the runner without it, CI 49875939024)
-    // the paper plane of the islands (online only) after the signpost: four changes of world, a room for them only here
+    // the paper plane of the islands (online only) after the signpost: four changes of world, a room for them only here:
+    // 130 s, the whole piece 621 s of its 1800 on mobile (the probe 51303605882, 2026-12-23)
     // the block path (online only: the phone's size) last, it opens the page anew by itself; here for the room - 345-364 s of
     // the 1800 on mobile (the gates of 2026-12-22), path 130 s on a Mac
     friends: [], blocks: ['signpost', 'plane', 'carrot', 'board', 'path'],
