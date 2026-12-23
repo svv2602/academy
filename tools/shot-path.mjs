@@ -4,7 +4,7 @@
 // other block has held under ?debug. In order:
 //   1. the picture after the final (src/game/explore-lead.ts): the fairies done, no piece set, today's errand waiting and
 //      another offer just made - the cat's word of the picture comes all the same, the sparkles lead to its piece and not to
-//      the errand's asker;
+//      the errand's asker; the picture set - the same with the way to the Tree, where its arch has woken;
 //   2. the nudge after a stand-still (src/game/idle-lead.ts) in every place: after the final - the picture; by the Tree - the
 //      dozing arch, or a world not played to its end; the first morning at home and on the glade - the road; an ordinary day
 //      on the glade - silence;
@@ -110,6 +110,12 @@ export async function pathBlock(x) {
     if (said) told.push('the word of the picture comes with another offer just made, the sparkles lead to its piece while an errand waits');
     // ---- 2. the nudge ----
     let all = await nudge('after the final', 'explore_picture');
+    // the picture set, its arch not seen yet, the errand still waiting: to the Tree, by the cat's word too
+    await enter('fairy', (s) => { s.worlds.fairy.flags.easel = true; s.worlds.fairy.flags.explore_woke = true; });
+    const woken = await g(() => ({ due: __game.errands.state().due, goal: __game.guide.goal(), asker: __game.errands.where().asker, lead: __game.explore.lead().leading }));
+    if (!woken.due) left.push(`1. the picture set: no errand waits, the order cannot be seen: ${JSON.stringify(woken)}`);
+    if (woken.goal || !woken.lead) left.push(`1. with the picture set the sparkles lead to ${JSON.stringify(woken.goal ?? woken.lead)} (the errand's asker: ${JSON.stringify(woken.asker)}), not to the Tree`);
+    all = (await nudge('the picture set', 'explore_woke')) && all;
     await enter('hub', done);
     all = (await nudge('by the Tree, an arch dozing', 'hub_picture')) && all;
     await enter('hub', (s) => { s.worlds.fairy.final = false; s.pip.met = false; });
@@ -165,7 +171,7 @@ export async function pathBlock(x) {
     await shot('path-room');
     await enter('glade', (s, day) => { s.home = { day, greeted: true }; s.worlds.glade.pos = null; }, today);
     all = (await nudge('an ordinary day on the glade', null)) && all;
-    if (all) told.push('twenty seconds of standing still: the picture after the final, the dozing arch or the open world by the Tree, the road of the first morning in the room and on the glade, silence on an ordinary day');
+    if (all) told.push('twenty seconds of standing still: the picture after the final, the way to the Tree once it is set, the dozing arch or the open world by the Tree, the road of the first morning in the room and on the glade, silence on an ordinary day');
   } finally {
     await g((s) => { sessionStorage.removeItem('amw-errand-let'); if (s === null) localStorage.removeItem('amw-save'); else localStorage.setItem('amw-save', s); }, saved0).catch(() => {});
     await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */

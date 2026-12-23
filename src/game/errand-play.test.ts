@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Where today's errand leads (./errand-play.ts `invite`): the picture left undone - what wakes the next arch - comes
- * first, so the errand takes no sparkles until it is set; it waits by its asker all the same, and in a world with no
- * arch after it it leads as ever.
+ * Where today's errand leads (./errand-play.ts `invite`): the way on - the picture left undone, then the arch it woke -
+ * comes first, so the errand takes no sparkles until she has been by the Tree; it waits by its asker all the same, and
+ * in a world with no arch after it it leads as ever.
  */
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,12 +31,15 @@ function errands(id: string) {
 }
 
 describe('the errand of the day and the picture (src/game/errand-play.ts)', () => {
-  it('the picture not set: due, but it leads nowhere; set - to its asker', () => {
-    const { e, ws, fox } = errands('a');
+  it('the picture not set, or set and the arch it woke not seen: due, but it leads nowhere; seen - to its asker', () => {
+    const { e, save, ws, fox } = errands('a');
     expect(e.debug.state().due).toBe('e');
     expect(e.debug.where().asker).toEqual({ x: 5, z: 5 });
     expect(e.invite()).toBeNull();
     ws.flags.easel = true;
+    expect(e.debug.state().due).toBe('e');
+    expect(e.invite()).toBeNull();
+    worldState(save, 'hub').flags.woke1 = true;
     expect(e.invite()).toBe(fox);
   });
   it('no arch waits for the picture - the free pass, the last world: to its asker', () => {

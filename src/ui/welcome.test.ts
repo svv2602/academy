@@ -5,7 +5,8 @@
  * bubble again, or "where we stopped" by the state of the world. On the page's own markup (index.html).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultSave, type Save, type WorldState } from '../core/save';
+import { defaultSave, worldState, type Save, type WorldState } from '../core/save';
+import { knowWorlds, knownWorlds } from '../game/artifacts';
 import { dayKey } from '../game/playtime';
 import { waitingState } from '../game/waiting';
 import { STRINGS } from './strings';
@@ -274,6 +275,23 @@ describe('"where we stopped" (R40)', () => {
     raw.ws = ws({}, true);
     mod.catTap(g);
     expect(said).toEqual(['left_new_world', 'tree_calls']);
+  });
+
+  it('the picture set and the arch it woke not seen yet: the tap says so, the world\'s own word before it; seen - the shared one', () => {
+    const { g, save, said, raw } = game();
+    const known = knownWorlds();
+    knowWorlds([{ id: 'a', shelf: 0, collect: { items: [{ kind: 'piece' as const }], picture: { image: 'p', cols: 1, rows: 1 } } }, { id: 'b', shelf: 1 }, { id: 'hub' }]);
+    try {
+      Object.assign(raw, { worldId: 'a', ws: Object.assign(worldState(save, 'a'), { final: true }) });
+      worldState(save, 'a').flags.easel = true;
+      mod.catTap(g);
+      (raw.world as { left?: () => string | null }).left = () => 'tree_calls';
+      mod.catTap(g);
+      delete (raw.world as { left?: () => string | null }).left;
+      worldState(save, 'hub').flags.woke1 = true;
+      mod.catTap(g);
+      expect(said).toEqual(['explore_woke', 'tree_calls', 'left_after_artifact']);
+    } finally { knowWorlds(known); }
   });
 
   it('a tap on the cat with a line in the bubble repeats it', () => {

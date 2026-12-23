@@ -27,6 +27,7 @@ import { dayKey } from '../game/playtime';
 import { waitingKey, waitingState } from '../game/waiting';
 import type { WorldState } from '../core/save';
 import { pictureNow } from './explore-word';
+import { archStateOf } from '../game/arch';
 import { pickOther } from './session';
 import { t, type SpokenKey } from './strings';
 import { el } from './ui';
@@ -168,9 +169,11 @@ export function firstDay(g: Pick<Game, 'save' | 'persist'>, now = Date.now()): v
 }
 
 /** A tap on the cat (src/game/player.ts): the line of the bubble once more; with the bubble empty - where we stopped. */
-export function catTap(g: Pick<Game, 'speech' | 'world' | 'ws' | 'save'>): void {
+export function catTap(g: Pick<Game, 'speech' | 'world' | 'worldId' | 'ws' | 'save'>): void {
   if (!el.bubble.classList.contains('hidden')) { g.speech.repeat(); return; }
   if (speaking()) return;   // as a repeat: a line that sounds is not cut off
-  // after the final, a picture left undone: its word again (src/game/explore-lead.ts)
-  void g.speech.line(pictureNow.key ?? g.world.left?.(g.ws, g.save, 'tap') ?? leftKey(g.world, g.ws), 'hint', LEFT_HOLD_MS);
+  // after the final, a picture left undone: its word again (src/game/explore-lead.ts); set, and the arch it woke not seen
+  // yet - the word of the arch, where the sparkles lead (the world's own word of the Tree goes before it)
+  const woken = archStateOf(g.save, g.worldId) === 'woke' ? 'explore_woke' as const : null;
+  void g.speech.line(pictureNow.key ?? g.world.left?.(g.ws, g.save, 'tap') ?? woken ?? leftKey(g.world, g.ws), 'hint', LEFT_HOLD_MS);
 }

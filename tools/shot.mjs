@@ -10393,14 +10393,17 @@ async (ids) => {
         const fail = (what) => { throw new Error(`welcome: ${what}`); };
         const left = [];
         const HELLOS = ['hello_1', 'hello_2', 'hello_3', 'hello_4', 'hello_5'], GIFTS = ['gift_star_1', 'gift_star_2'];
-        const LEFTS = ['left_new_world', 'left_mid_chain', 'left_between', 'left_before_final', 'left_after_artifact', 'tree_calls'];
+        const LEFTS = ['left_new_world', 'left_mid_chain', 'left_between', 'left_before_final', 'left_after_artifact', 'tree_calls', 'explore_woke'];
         // what the state of the world asks for (e4-texts.md §3), from the save of the page; with the crystal whole, the way
         // to the Great Tree open and the hub not visited yet the world's own word: "the Great Tree calls" (R28, WorldDef.left);
-        // the picture left undone before any of them (src/game/explore-lead.ts)
+        // the picture left undone before any of them (src/game/explore-lead.ts); set, and the arch it woke not seen yet
+        // (src/game/arch.ts) - the word of the arch
         const wantLeft = () => g(() => {
-          const w = __game.save.worlds.fairy, at = __game.npcs.map((c) => [w.quests[c.def.id] ?? 0, c.def.steps.length]), n = __game.npcs.length;
+          const S = __game.save, hub = S.worlds.hub, woken = hub !== undefined && S.worlds.fairy.flags.easel === true && S.freeArches !== true
+            && hub.flags?.woke1 !== true && S.worlds.forest === undefined && S.worlds.fairy.flags.explore_half !== true;
+          const w = S.worlds.fairy, at = __game.npcs.map((c) => [w.quests[c.def.id] ?? 0, c.def.steps.length]), n = __game.npcs.length;
           if (w.final && __game.explore.waiting()?.world === 'fairy') return 'explore_picture';
-          if (w.final) return __game.treeWayOpen === true && __game.save.worlds.hub === undefined ? 'tree_calls' : 'left_after_artifact';
+          if (w.final) return __game.treeWayOpen === true && __game.save.worlds.hub === undefined ? 'tree_calls' : woken ? 'explore_woke' : 'left_after_artifact';
           if (at.filter(([v, len]) => v >= len).length >= n) return 'left_before_final';
           if (at.some(([v, len]) => v > 0 && v < len)) return 'left_mid_chain';
           return at.some(([v, len]) => v >= len) ? 'left_between' : 'left_new_world';
