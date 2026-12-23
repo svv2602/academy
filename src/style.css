@@ -53,6 +53,10 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .tune-btns { display: flex; gap: 8px; margin-top: 4px; }
 .tune-btns button { flex: 1; min-height: 44px; border-radius: 12px; background: #f1e6fa; color: #7a4fd0; font-weight: 700; font-size: 14px; }
 #tuneText { width: 100%; margin-top: 4px; font: 12px monospace; user-select: text; -webkit-user-select: text; }
+/* a phone lying: the column of the jump, the boost and the button down reaches the middle of the edge; the ⚙ stands under
+   the potions' flask, and is away while its kinds are open */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) { #tuneBtn { top: 74px; } }
+body.potions-open #tuneBtn { visibility: hidden; }
 @media (max-aspect-ratio: 5/4) { #tune { top: 140px; right: 64px; width: min(280px, calc(100vw - 80px)); } }
 /* a short window (a phone lying, 390 px high): the sliders in two columns, else the panel's buttons fall under its edge;
    under the row of the counters and the book, which the wider panel would cover */
@@ -103,21 +107,25 @@ body:not(.touch) #btnJump { display: none !important; }
 #btnJump.play-cue { background: #b8ffe0; box-shadow: 0 0 0 7px rgba(95, 240, 176, 0.6), 0 0 24px #5ff0b0; transform: scale(1.18); }
 /* the sea's chase with the dolphin (src/worlds/sea/dolphin-play.ts): the boost, the one button of the play, is ringed in yellow */
 #btnBoost.play-cue { box-shadow: 0 0 0 7px rgba(255, 214, 64, 0.65), 0 0 24px #ffd240; transform: scale(1.12); }
-/* the button down: over the jump, in the air and high in the water only (src/game/player.ts); C or Ctrl on a computer */
-/* (52 px: under the debug ⚙ at the middle of the right edge in a 384 px high window) */
-#btnDown { right: max(38px, calc(env(safe-area-inset-right) + 16px)); bottom: max(116px, calc(env(safe-area-inset-bottom) + 90px)); width: 52px; height: 52px;
+/* the button down: in the air and high in the water only (src/game/player.ts), over the boost - over the jump where there
+   is no boost (the water); away while the kinds of the potions stand open there (src/ui/supplies.ts); C or Ctrl on a computer */
+#btnDown { right: max(38px, calc(env(safe-area-inset-right) + 16px)); bottom: max(198px, calc(env(safe-area-inset-bottom) + 172px)); width: 52px; height: 52px;
   font-size: 24px; color: #6b8fe0; }
+#btnBoost.hidden ~ #btnDown { bottom: max(122px, calc(env(safe-area-inset-bottom) + 96px)); }
+body.potions-open #btnDown { visibility: hidden; }
 body:not(.touch) #btnDown { display: none !important; }
-/* the boost (A5a, src/game/boost.ts): on a phone right over the action button (left of it it met its wide label: the button grows */
-/* to the left; at the right edge it met the debug ⚙ and the button down); on a computer in the corner, with its key written on it */
-#btnBoost { right: max(160px, calc(env(safe-area-inset-right) + 140px)); bottom: max(182px, calc(env(safe-area-inset-bottom) + 156px)); width: 64px; height: 64px; font-size: 28px; color: #e0a92a; line-height: 1; }
+/* the boost (A5a, src/game/boost.ts): on a phone over the jump, in one column for the thumb (the customer 2026-12-23: over the */
+/* action button it lay under the potions, «Продовжити» and «Скільки впаде?»); on a computer in the corner, with its key written on it */
+#btnBoost { right: max(32px, calc(env(safe-area-inset-right) + 10px)); bottom: max(122px, calc(env(safe-area-inset-bottom) + 96px)); width: 64px; height: 64px; font-size: 28px; color: #e0a92a; line-height: 1; }
 #btnBoost .key { display: none; }
 #btnBoost.dim { opacity: .55; }
-body:not(.touch) #btnBoost { right: 24px; bottom: 96px; width: 76px; height: 76px; }   /* over the row of potions (#supplies) */
+body:not(.touch) #btnBoost { right: 24px; bottom: 96px; width: 76px; height: 76px; }   /* over the potions' flask (#supplies) */
 body:not(.touch) #btnBoost .key { display: block; font-size: 13px; font-weight: 800; color: #9a5a00; }
 #btnAct { right: max(120px, calc(env(safe-area-inset-right) + 100px)); bottom: max(70px, calc(env(safe-area-inset-bottom) + 44px)); min-width: 104px; height: 104px;
-  padding: 0 18px; font-size: 22px; background: linear-gradient(#fff7c4, #ffd95e); color: #9a5a00; box-shadow: 0 6px 0 #e0a92a; animation: pulse 1.1s infinite; }
-body:not(.touch) #btnAct { right: 50%; transform: translateX(50%); bottom: 40px; height: 64px; border-radius: 32px; }
+  padding: 0 18px; font-size: 22px; background: linear-gradient(#fff7c4, #ffd95e); color: #9a5a00; box-shadow: 0 6px 0 #e0a92a; animation: pulse 1.1s infinite;
+  /* a long label («Допоможи Громихалу») goes in two lines: in one it was 310 px wide and reached the heroine */
+  max-width: 210px; line-height: 1.15; border-radius: 52px; }
+body:not(.touch) #btnAct { right: 50%; transform: translateX(50%); bottom: 40px; height: 64px; border-radius: 32px; max-width: none; white-space: nowrap; }
 body:not(.touch) #btnAct::after { content: " (E)"; opacity: .6; font-size: 16px; }
 /* «Продовжити: <world>» at the door of her family's room, above the door's own button (src/worlds/glade/family.ts) */
 #btnOnward { right: max(120px, calc(env(safe-area-inset-right) + 100px)); bottom: max(190px, calc(env(safe-area-inset-bottom) + 164px));
@@ -801,14 +809,18 @@ button.it { min-width: 44px; min-height: 44px; }
   .sleep-cat { font-size: 56px; } #sleepSay { font-size: 17px; }
 }
 
-/* The potions and the compass (src/ui/supplies.ts): a row on the right, above the action button (whose label may be
-   long: the row never lies over it, a tap meant for it must not drink a potion), while she can walk; one tap drinks
-   one. The top is the cat's bubble's; right of the row the debug panel's button. Without a touch screen (no jump
-   button, the action button in the middle) the row stands in the bottom corner. */
-#supplies { position: fixed; bottom: calc(max(70px, env(safe-area-inset-bottom) + 44px) + 116px); right: max(90px, env(safe-area-inset-right) + 70px);
-  display: flex; gap: 8px; flex-direction: row-reverse; }
-body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); }
-@media (max-aspect-ratio: 5/4) { #supplies { right: max(22px, env(safe-area-inset-right)); } }
+/* The potions (src/ui/supplies.ts): one flask in the top right corner while she can walk - away from the buttons of the
+   thumb, a tap meant for them must not drink a potion; its kinds open under it, two by two, right of the cat's bubble.
+   The cross of a task in the world stands in the same corner: no flask then. Held upright (the bubble is as wide as the
+   screen) and without a touch screen the flask stands at the bottom right, its kinds in a row to the left. */
+#supplies { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+#supplies .kinds { position: absolute; right: 0; top: 56px; display: grid; grid-template-columns: 48px 48px; gap: 8px 6px; direction: rtl; }
+#supplies .kinds .sup { direction: ltr; }
+#answersClose:not(.hidden) ~ #supplies { display: none; }
+body:not(.touch) #supplies { top: auto; right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); }
+@media (max-aspect-ratio: 5/4) { body.touch #supplies { top: auto; right: max(22px, env(safe-area-inset-right)); bottom: calc(max(198px, env(safe-area-inset-bottom) + 172px) + 76px); }
+  body.touch #supplies .kinds { top: 0; right: 56px; display: flex; gap: 8px; } }
+body:not(.touch) #supplies .kinds { top: 0; right: 56px; display: flex; gap: 8px; }
 #supplies .sup { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 0; font-size: 26px; line-height: 1;
   background: radial-gradient(circle at 50% 60%, var(--c) 0 55%, rgba(255,255,255,.92) 56%); box-shadow: 0 4px 0 rgba(120,80,160,.25); }
 #supplies .sup.on::before { content: ""; position: absolute; inset: -4px; border-radius: 50%;

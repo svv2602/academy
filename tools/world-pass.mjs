@@ -3176,6 +3176,8 @@ export async function playWorld(h, o = {}) {
       await g((id) => { const s = window.__game.save; s.supplies = { ...(s.supplies ?? {}), [id]: 1 }; }, p0.potion);
       const button = `#supplies .sup[data-id="${p0.potion}"]`;
       if (!(await gameUntil((sel) => !!document.querySelector(sel), button, REACTS))) fail(`${where}: the row of potions has no button of ${p0.potion}`);
+      // the kinds stand behind the flask (src/ui/supplies.ts): opened by a tap, then the potion
+      await tapOn('#supplies .flask').catch((e) => fail(`${where}: the flask of the potions cannot be pressed: ${why(e)}`));
       await tapOn(button).catch((e) => fail(`${where}: the button of its potion cannot be pressed: ${why(e)}`));
       if (!(await gameUntil((w) => window.__game.potions.place(w).acting, worldId, REACTS))) fail(`${where}: its potion drunk by its button does not act ${JSON.stringify(await place())}`);
       let by = 'by its effect';

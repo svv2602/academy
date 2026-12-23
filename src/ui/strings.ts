@@ -217,7 +217,7 @@ const S = {
     shop_more: 'Ще трішки зірочок, і ця річ буде твоя!',
     shop_bought: 'Тепер це твоє назавжди!',
     // --- the potions (src/game/supplies.ts): the names of the buttons (not spoken)
-    supn_bubbles: 'Зілля бульбашок', supn_firefly: 'Зілля світлячків', supn_light: 'Зілля легкості', supn_cloud: 'Хмаринкове зілля', supn_owl: 'Совеня-підказник', supn_abacus: 'Чарівна рахівниця',
+    supn_flask: 'Зілля', supn_bubbles: 'Зілля бульбашок', supn_firefly: 'Зілля світлячків', supn_light: 'Зілля легкості', supn_cloud: 'Хмаринкове зілля', supn_owl: 'Совеня-підказник', supn_abacus: 'Чарівна рахівниця',
     shop_stock: 'є {n}',
     // --- the device cannot run the game / the game could not load (TECH-07, TECH-08): for the grown-ups, text only
     no_webgl: 'Цей браузер не вміє показувати тривимірний світ гри. Оновіть браузер до нової версії або відкрийте гру в іншому браузері.',

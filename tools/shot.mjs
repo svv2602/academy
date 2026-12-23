@@ -8424,6 +8424,7 @@ async (ids) => {
             const berries = await g(() => __game.save.stash?.berry ?? 0);
             await stand(out(1), b.mouth);
             if ((await place()).taken) fail('taken at its foot before the potion was drunk');
+            await tapOn('#supplies .flask').catch((e) => fail(`the flask of the potions cannot be pressed: ${why(e)}`));
             await tapOn('#supplies .sup[data-id="firefly"]').catch((e) => fail(`the button of the fireflies cannot be pressed: ${why(e)}`));
             if (!(await gameUntil(() => __game.potions.place('forest').taken, null, 15))) fail(`the fireflies drunk at its foot, the burrow not taken: ${JSON.stringify(await place())}`);
             if (!(await gameUntil(() => __game.line === 'forest_burrow_lit', null, 30))) fail(`lit, the cat did not say so (the line is ${await g(() => __game.line)})`);
@@ -11519,6 +11520,46 @@ async (ids) => {
           const label = await g(() => document.querySelector('#btnOnward').textContent);
           if (!label.includes('Підводне королівство')) fail(`the button says "${label}", not the begun world`);
           await calm(); await shot('family-onward');
+          // the buttons of the right side at their fullest (the customer 2026-12-23: the potions lay over the boost and over
+          // «Продовжити», a finger aiming at them drank one): every kind of potion, by «Продовжити», the flask shut and open
+          {
+            const had = await g(() => { const s = __game.save, was = JSON.stringify(s.supplies ?? null); s.supplies = { ...(s.supplies ?? {}), bubbles: 2, firefly: 1, light: 3, cloud: 1 }; return was; });
+            try {
+              await gameFor(() => !!document.querySelector('#supplies:not(.hidden) .flask'), null, 10).catch(() => fail('no flask of the potions'));
+              await checkLayout('right-buttons', true); await shot('right-buttons');
+              // the rarer ones shown by hand and measured in one go, no frame between: the button down, the longest label,
+              // «Скільки впаде?» in the place of «Продовжити»; the action button must stay clear of the heroine's middle
+              const met = await g(() => {
+                const by = (id) => document.getElementById(id), out = [], was = ['btnDown', 'btnBoost', 'btnGuess', 'btnOnward', 'btnAct'].map((id) => [by(id), by(id)?.className, by(id)?.textContent]);
+                const measure = (name) => {
+                  const list = [...document.querySelectorAll('#btnJump, #btnBoost, #btnDown, #btnAct, #btnGuess, #btnOnward, #supplies .sup')]
+                    .filter((e) => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && e.getBoundingClientRect().width > 0; });
+                  const r = list.map((e) => e.getBoundingClientRect()), id = (e) => e.id || e.dataset.id;
+                  for (let i = 0; i < list.length; i++) {
+                    if (r[i].left < 0 || r[i].top < 0 || r[i].right > innerWidth || r[i].bottom > innerHeight) out.push(`${name}: ${id(list[i])} is out of the window`);
+                    for (let j = i + 1; j < list.length; j++) if (Math.min(r[i].right, r[j].right) > Math.max(r[i].left, r[j].left) && Math.min(r[i].bottom, r[j].bottom) > Math.max(r[i].top, r[j].top)) out.push(`${name}: ${id(list[i])} lies on ${id(list[j])}`);
+                  }
+                };
+                const flask = document.querySelector('#supplies .flask'), touch = document.body.classList.contains('touch');
+                try {
+                  by('btnAct').classList.remove('hidden'); by('btnAct').textContent = '☁️ Допоможи Громихалу'; by('btnDown').classList.remove('hidden');
+                  const wide = by('btnAct').getBoundingClientRect().width;
+                  if (touch && wide > 224) out.push(`the action button is ${Math.round(wide)} px wide`);
+                  measure('with «Продовжити»');
+                  flask.click(); measure('with «Продовжити», the flask open'); flask.click();
+                  by('btnBoost').classList.add('hidden'); measure('without the boost'); by('btnBoost').classList.remove('hidden');
+                  if (by('btnGuess')) { by('btnOnward').classList.add('hidden'); by('btnGuess').classList.remove('hidden'); by('btnGuess').textContent = 'Скільки впаде?'; measure('with «Скільки впаде?»'); }
+                } finally { for (const [e, c, text] of was) if (e) { e.className = c; if (e.textContent !== text) { if (e.id === 'btnBoost') continue; e.textContent = text; } } }
+                return out;
+              });
+              if (met.length) fail(`the buttons of the right side: ${met.join('; ')}`);
+              await tapOn('#supplies .flask').catch((e) => fail(`the flask of the potions cannot be pressed: ${why(e)}`));
+              if (await g(() => document.querySelector('#supplies .kinds').classList.contains('hidden'))) fail('a tap on the flask did not open its kinds');
+              await checkLayout('right-buttons-open', true); await shot('right-buttons-open');
+              await tapOn('#supplies .flask').catch((e) => fail(`the flask of the potions cannot be shut: ${why(e)}`));
+              if (await g(() => Object.values(__game.save.supplies).reduce((a, b) => a + b, 0) < 7)) fail('a potion was drunk by the flask alone');
+            } finally { await g((w) => { const v = JSON.parse(w); if (v) __game.save.supplies = v; else delete __game.save.supplies; }, had); }
+          }
           // out to the yard; five stars more than the morning's mark - a deed of the day without a star given
           await g(() => { __game.teleport(0, 6); });
           await gameFor(() => __game.family.state().mode === 'yard', null, 20).catch(async () => fail(`they are not in the yard: ${JSON.stringify(await home())}`));

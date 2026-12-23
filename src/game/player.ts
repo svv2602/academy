@@ -298,7 +298,7 @@ export function createPlayer(g: Game): Player {
 
       // boosted: only in the open and only while she goes - a task, a talk, a scene, the water or standing still pay nothing
       const boosted = boost.step(dt, input.boostHeld && canMove && !sitting && mag > 0.08 && (!swimming(g) || !!catRaceOf(g)?.free()), g.save, () => { g.sparks.burst(g.above(hp, 0.2), '#ffe066', 10, 2); g.refreshHud(); g.persist(); }, catRaceOf(g)?.free());
-      tellBoost(g, canMove);
+      tellBoost(g, canMove && !swimming(g));   // in the water there is no such button
       const speed = tuning.speed * Math.min(1, mag) * (boosted ? BOOST.speed : 1);
       if (mag > 0.08) {
         const l = Math.hypot(mx, mz) || 1;
@@ -406,7 +406,8 @@ export function createPlayer(g: Game): Player {
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !free);
-      el.btnBoost?.classList.toggle('hidden', !free);
+      // the boost does nothing in the water but in a play of the sea (the dolphin's chase): not shown there
+      el.btnBoost?.classList.toggle('hidden', !free || (swimming(g) && !catRaceOf(g)?.free()));
       el.btnBoost?.classList.toggle('dim', g.save.stars < 1 && !catRaceOf(g)?.free());
       // the button down beside it only high in the water (the customer's «да» of 2026-12-08)
       el.btnDown?.classList.toggle('hidden', !(free && aloft));
