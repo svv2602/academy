@@ -1,7 +1,11 @@
 /** The fields between the lands (./look/fields.ts): groups by the ways between the friends, the grass, the horizon. */
 import { describe, expect, it } from 'vitest';
-import { HOMES, HOUSE, LANDS, RADIUS, YARD_R } from './layout';
-import { FLOWER_CAP, GRASS_R, GROVES_FROM, OFF_WAY, TUFT_CAP, WAYS, horizon, meadowPlaces, toWay, wayGroups } from './look/fields';
+import { GATHER } from './gather';
+import { CLOCK, FAN_SPOT, HOMES, HOUSE, LANDS, RADIUS, RINK, RINK_FAR, SCALES_AT, YARD_R } from './layout';
+import { PLANT_AT } from './sapling';
+import { OFF, trailOf } from './tracks';
+import { Batch } from './look/batch';
+import { FLOWER_CAP, GRASS_R, GROVES_FROM, OFF_WAY, TUFT_CAP, WAYS, groupThings, horizon, meadowPlaces, toWay, wayGroups } from './look/fields';
 import { onPath } from './look/ground';
 import { free } from './look/more';
 import { houseHides } from './scenery';
@@ -53,5 +57,31 @@ describe('the keeper\'s house between the camera and her', () => {
   it('stays when she is in front of it or beside it', () => {
     expect(houseHides(eye(HOUSE.x, HOUSE.z + 10), her(HOUSE.x, HOUSE.z + 4))).toBe(false);
     expect(houseHides(eye(HOUSE.x + 9, HOUSE.z + 6), her(HOUSE.x + 7, HOUSE.z - 1))).toBe(false);
+  });
+});
+
+describe('the groups of the ways keep out of the deeds', () => {
+  const stops: { x: number; z: number; r: number }[] = [];
+  for (const g of wayGroups()) groupThings(new Batch(), (x, z, r) => { stops.push({ x, z, r }); }, g);
+  const clear = (x: number, z: number, what: string, by = 0.6) => {
+    for (const s of stops) expect(Math.hypot(x - s.x, z - s.z), `${what} at ${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(s.r + by);
+  };
+  const walk = (a: { x: number; z: number }, b: { x: number; z: number }, what: string) => {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z));
+    for (let i = 0; i <= n; i++) clear(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, what);
+  };
+  it('the trails of the tracks, every day\'s', () => {
+    for (let seed = 0; seed < 400; seed++) {
+      const line = trailOf(HOMES.burmylo, seed);
+      for (let i = 1; i < line.length; i++) walk(line[i - 1], line[i], `trail ${seed}`);
+      const [a, b] = line.slice(-2), len = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
+      // the finds a branch off the trail, the cards past its end and the animal beside them
+      for (const p of line.slice(1)) for (const side of [-OFF, OFF]) clear(p.x + dz * side, p.z - dx * side, `find ${seed}`, 0.2);
+      walk(b, { x: b.x + dx * 3.5, z: b.z + dz * 3.5 }, `cards ${seed}`);
+    }
+  });
+  it('the places of the tasks, the feathers and the animals of the finale', () => {
+    for (const p of [SCALES_AT, PLANT_AT, CLOCK, RINK, RINK_FAR]) clear(p.x, p.z, 'a deed', 2);
+    for (const a of GATHER) walk({ x: a.at.x, z: a.at.z }, FAN_SPOT, `gathering ${a.id}`);
   });
 });

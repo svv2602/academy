@@ -440,7 +440,9 @@ function buildReserve(g: Game, L: Loaded, sky: WorldSky, scope: WorldScope): Bui
         }
         creatures.update(time);
         aurora.update(dt, time);
-        scenery.update(time, hero.root.position, g.camera.position);
+        // the house gives way only to the camera that follows her: the tour, the finale and a task show it whole
+        const follows = !g.cam.focus && !g.camTask && !flyoverOf(g)?.weight();
+        scenery.update(time, hero.root.position, follows ? g.camera.position : undefined);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
