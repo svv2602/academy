@@ -21,7 +21,9 @@ function codeFiles(dir: string): string[] {
 /** Comments name keys without saying them (that is how `t_stars_back` stayed recorded after its speaker was gone). */
 const uncommented = (ts: string) => ts.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 const code = codeFiles(SRC).map((f) => uncommented(readFileSync(f, 'utf8'))).join('\n');
-const literal = (key: string) => new RegExp(`['"\`]${key}['"\`]`).test(code);
+/** Every quoted word of the code, gathered once: a search of the whole code for each key ran out of the test's time on a busy machine. */
+const quoted = new Set([...code.matchAll(/['"`](?=(\w+)['"`])/g)].map((m) => m[1]));
+const literal = (key: string) => quoted.has(key);
 /** The templates of the code that build a key: each ${...} any word, the rest as written; only those with a word of their own. */
 const templates = [...code.matchAll(/`([^`]*\$\{[^`]*)`/g)].map((m) => m[1].split(/\$\{[^}]*\}/))
   .filter((parts) => parts.some((p) => /[a-z]{3,}|_[a-z]{2,}/.test(p)))
