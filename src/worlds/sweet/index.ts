@@ -62,6 +62,7 @@ import { SWEET_DOME_NAME, SWEET_SKY_STEPS, createSweetMagic } from './magic';
 import { skyDome, type SkyLook } from '../../game/meadow/meadow';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
 import { createSweetPotion, cakeFoot } from './potion';
+import { finaleView } from './finale-view';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
 import type { SpokenKey } from '../../ui/strings';
@@ -501,12 +502,16 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const rubyStoryItem = marked(ws, { kind: 'scene', id: 'story_ruby', how: 'tap', after: [FINALE], active: sceneOn('story_ruby') });
   const own: readonly WorldItem[] = [introItem, tourItem, ...rubyItems, ...secretItems, finaleItem, rubyStoryItem, ...potionItems(ws, 'sweet', cakeFoot())];
   const CONFETTI = ['#ff8fb1', '#ffd84a', '#7bd36a', '#a8e4ff', '#ffffff'];
+  scope.own(() => { g.camTask = null; });
   const restore = () => playScene(stage, 'sweet finale', async () => {
     finaleOn = true;
-    g.cam.focus = g.above(shrine, 6);
+    // she before the cake, the camera from the square: both she and the Ruby in the picture (./finale-view.ts)
+    const view = finaleView(g.camera.fov, shrine, whole.position);
+    g.hero.root.position.set(view.stand.x, g.groundY(view.stand.x, view.stand.z), view.stand.z); g.hero.heading = 0; g.hero.root.rotation.y = 0;
+    g.camTask = view.cam;
     sfx('fanfare');
     five.forEach((m) => { m.visible = true; });
-    const whole = g.speech.line('sweet_ruby_whole', 'story');
+    const said = g.speech.line('sweet_ruby_whole', 'story');
     await new Promise<void>((done) => { finaleLeft = GATHER_S; finaleEnd = done; });
     // the Ruby whole on the candle: the candle lights, the magic comes to 1 (the carousel at its fastest), confetti of sugar powder from the sky
     five.forEach((m) => { m.visible = false; });
@@ -514,12 +519,12 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     for (const [i, c] of CONFETTI.entries()) g.sparks.burst(g.above(shrine, 5 + i), c, 40, 6);
     g.sparks.burst(scenery.candleTop.clone(), '#ffd27a', 50, 3);
     // the five are glad of a land that laughs again (each its clip of the finale), then stand as before
-    await whole;
+    await said;
     for (const n of npcs) if (n.actor.has('Cheer') && n.actor.has('Idle')) n.actor.once('Cheer', 'Idle');
     // Pastila thanks the Keeper for all of them, then the cat's last words
     await g.speech.line('pastila_cheer', 'story', 0, '🧁');
     await g.speech.line('sweet_final_text', 'story');
-    finaleOn = false; g.cam.focus = null;
+    finaleOn = false; g.camTask = null;
   }).then(() => playStory(g, 'story_ruby')).then(() => finaleWord(g, 'sweet_free'));
   const rubySpots = rubies.map((r): Spot => ({ pos: point(r.spot), r: RUBY_R, label: r.label, on: () => waiting(r), run: () => take(r) }));
 
