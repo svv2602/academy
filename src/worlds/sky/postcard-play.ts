@@ -33,6 +33,8 @@ export const POST_LINES = {
 const CHIRIKA = '🐦';
 /** px: how near a tap takes the bag (a finger, a mouse). */
 const REACH = { touch: 70, mouse: 50 } as const;
+/** rad: the camera looks this far beside her while her bag is to be tapped. */
+const LOOK_ASIDE = 0.3;
 /** The card of the pictures (the shared card of a choice). */
 const CARD = { id: 'postCard', who: '✉️', cls: 'letter-card', closeId: 'postClose' } as const;
 /** The colour of each picture: the corner peeping out of her bag. */
@@ -175,6 +177,15 @@ export function createPostcardPlay(host: PostcardHost, scope: WorldScope) {
     const c = npc.actor.root.position, h = g.hero.root.position, d = Math.hypot(h.x - c.x, h.z - c.z) || 1;
     return before.set(c.x + ((h.x - c.x) / d) * 0.9, c.y + up, c.z + ((h.z - c.z) / d) * 0.9);
   };
+  /**
+   * The camera turns to Chirika (it goes where the child turns it once she walks): she is tapped here, and from where the
+   * button was pressed she stood at the picture's edge, under the jump and the boost - a finger at her bag spent a star.
+   * To a point beside her: straight behind the heroine, the heroine would stand before the bag.
+   */
+  const lookAtHer = () => {
+    const h = g.hero.root.position, c = npc.actor.root.position, dx = c.x - h.x, dz = c.z - h.z, s = Math.sin(LOOK_ASIDE), k = Math.cos(LOOK_ASIDE);
+    g.camTurn = { x: h.x + dx * k + dz * s, z: h.z - dx * s + dz * k };
+  };
   const faceHer = (m: THREE.Object3D) => { const h = g.hero.root.position; m.lookAt(h.x, m.position.y, h.z); };
   const reset = () => { phase = 'idle'; picked = null; k = 0; glow = 0; run++; withdrawCard(CARD.id); for (const m of [envelope, map, card]) m.visible = false; };
 
@@ -193,6 +204,7 @@ export function createPostcardPlay(host: PostcardHost, scope: WorldScope) {
     picked = PICTURES[i];
     sfx('pop');
     phase = 'signs';
+    lookAtHer();
     envelope.position.copy(beforeHer(0.5)); faceHer(envelope); envelope.visible = true;
     g.sparks.burst(envelope.position.clone(), '#fff3b0', 14, 1.2);
     await say(POST_LINES.signs);
@@ -202,6 +214,7 @@ export function createPostcardPlay(host: PostcardHost, scope: WorldScope) {
     await say(POST_LINES.map, CHIRIKA);
     if (gone || me !== run) return;
     phase = 'bag'; glow = 0;
+    lookAtHer();
   };
   /** The bag tapped: the map rolls up; her word comes after a breath of game time (update). */
   const tapBag = () => {
