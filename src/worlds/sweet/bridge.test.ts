@@ -16,6 +16,7 @@ import type { Game } from '../../game/context';
 import { createDialogue } from '../../game/dialogue';
 import { createWorldScope } from '../../game/scope';
 import { recordTask } from '../../game/skills';
+import { coverScene } from '../../game/snow';
 import type { TaskResult } from '../../game/taskviews/panel';
 import type { CharacterDef, Npc } from '../../game/world';
 import { RISE, generateBridge, rightOnes, type WorldBridge } from '../../game/worldtasks/bridge';
@@ -47,6 +48,15 @@ const RAIL_TOP = 0.85;
 const run = (d: { update(dt: number, t: number): void }, s: number, t0: number) => { for (let t = 0; t <= s; t += 1 / 30) d.update(1 / 30, t0 + t); return t0 + s; };
 
 describe('the drawing of the bridge', () => {
+  it('drawn before the snow covers the land, the deck and its tiles keep their colours', () => {
+    const scene = new THREE.Scene();
+    drawBridge(scene, generateBridge(5, createRng('winter')), [], () => 0);
+    coverScene(scene);
+    const snowed: string[] = [];
+    scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && m.customProgramCacheKey().includes('|snow')) snowed.push(o.name); });
+    expect(snowed).toEqual([]);
+  });
+
   it('the tiles float on the river upstream of the deck, apart; the deck has a place for each fitting tile; a fitting one rises flat into its place, a wrong one wobbles and stays', () => {
     const scene = new THREE.Scene(), spec = generateBridge(5, createRng('draw')), d = drawBridge(scene, spec, [], () => 0);
     let t = run(d, 0.5, 0);

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createRng } from '../../core/rng';
+import { coverScene } from '../snow';
 import {
   CLEAR, LANES, ROW_SIDE, SEAL, LOOKS, MAZE_BY_LEVEL, TAKE, STONE_STEP, STONE_JUMP, STONE_HOP, STONE_ROCK, generateMaze, layMaze, lineDist, mazeWalk, showMaze,
   type MazeFrame, type MazeGeo, type MazeSpec, type Place,
@@ -269,6 +270,17 @@ describe('the judge of her walking', () => {
     const from = geo.trunk.findIndex((q) => q === geo.forks[1].after);
     const seen = walk(geo.trunk.slice(from)).map((p) => w.step(p.x, p.z)).filter(Boolean);
     expect(seen).toEqual([...s.forks.slice(2).map(() => 'right'), 'end']);
+  });
+});
+
+describe('the maze in a winter', () => {
+  it('a maze laid before the snow covers the world: the hedge takes it, the path, its stones, the rows and the rings do not', () => {
+    const s = specs(3, 1)[0], scene = new THREE.Scene();
+    showMaze(scene, s, layMaze(s, FRAME), () => 0);
+    coverScene(scene);
+    const snowed: string[] = [];
+    scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && m.customProgramCacheKey().includes('|snow')) snowed.push(o.name); });
+    expect(snowed).toEqual(['maze-hedge']);
   });
 });
 

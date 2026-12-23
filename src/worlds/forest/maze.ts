@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import { createRng } from '../../core/rng';
 import type { Game } from '../../game/context';
+import { uSnow } from '../../game/season';
+import { coverScene } from '../../game/snow';
 import { levelFor } from '../../game/skills';
 import type { Npc, WorldTask } from '../../game/world';
 import { forget, keep, keptOf } from '../../game/worldtasks/kept';
@@ -81,6 +83,9 @@ export function createMaze(g: Game, walked: () => boolean = () => false): MazeSt
     walk = mazeWalk(geo, passed);
     // the forks passed show their rows full: the right stone in its ring (also after a reload)
     show = showMaze(scene, spec, geo, groundY, walk.passed);
+    // a maze laid anew after the winter has covered the world (./index.ts) takes its snow itself: it looks as the one
+    // that stood there from the entry
+    if (uSnow.value) coverScene(show.group);
     refused = null;
     mine = geo.walls.map((b) => ({ x: b.x, z: b.z, r: BUSH_R }));
     colliders.push(...mine);

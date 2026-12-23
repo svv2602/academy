@@ -546,6 +546,9 @@ export function showMaze(scene: THREE.Scene, spec: MazeSpec, geo: MazeGeo, groun
     group.add(gg);
     return gg;
   });
+  // what she decides by keeps its colours in a winter, and the way it lies on: no snow on the path, its stones, the rows
+  // and the rings (src/game/snow.ts `coverScene`; the hedge takes it). Every material here is this maze's own
+  for (const o of group.children) if (o !== hedge) o.userData.snowK = 0;
   scene.add(group);
   return {
     group,

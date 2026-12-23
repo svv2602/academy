@@ -19,6 +19,7 @@ const { EDGE, HALF, MAZE_IN, inMaze } = await import('./layout');
 const { tuning } = await import('../../core/tuning');
 const { colliders } = await import('./terrain');
 const { keptOf } = await import('../../game/worldtasks/kept');
+const { uSnow } = await import('../../game/season');
 
 function host(level: number) {
   const save = defaultSave();
@@ -219,5 +220,18 @@ describe("the hedgehog's maze (WORLD-14)", () => {
     m.dispose();
     expect(colliders.length).toBe(before);
     expect(g.scene.children).toHaveLength(0);
+  });
+
+  it('in a winter a maze laid anew at the start of its step takes the snow on its hedge, as the one that stood from the entry', () => {
+    const snowed = (o: THREE.Object3D) => (((o as THREE.Mesh).material as THREE.Material).customProgramCacheKey().includes('|snow'));
+    for (const winter of [0, 1]) {
+      uSnow.value = winter;
+      const { g } = host(3), m = createMaze(g as never);
+      m.start!(KOLYUCHKA as never, vi.fn());          // no middle kept: laid anew, after the world's own cover
+      expect(snowed(g.scene.getObjectByName('maze-hedge')!)).toBe(winter === 1);
+      expect(snowed(g.scene.getObjectByName('maze-floor')!)).toBe(false);
+      m.dispose();
+    }
+    uSnow.value = 0;
   });
 });

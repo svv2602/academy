@@ -181,6 +181,9 @@ export function drawBridge(scene: THREE.Scene, spec: BridgeSpec, placed: readonl
   outlines.name = 'bridge-outlines';
   outlines.visible = false;
   group.add(ledge, ringMesh, outlines);
+  // no snow on the deck nor on a tile (src/game/snow.ts `coverScene`): flat, they would go white in a winter, and a rule
+  // names a colour
+  ledge.userData.snowK = 0;
 
   // the tiles floating upstream of the deck in rows across the river - two rows of three, else three rows, the fuller
   // ones nearer the bridge (ten: 4, 3, 3). Three rows at most: a phone held sideways is short, and every row more
@@ -209,7 +212,7 @@ export function drawBridge(scene: THREE.Scene, spec: BridgeSpec, placed: readonl
     geo.rotateY(Math.PI);
     const m = new THREE.Mesh(geo, own(new THREE.MeshStandardMaterial({ color: GLAZE[t.color], map: waffle, emissive: '#ffd27a', emissiveIntensity: 0, roughness: 0.7 })));
     m.name = `bridge-tile-${i}`;
-    m.userData = { tile: t, r };
+    m.userData = { tile: t, r, snowK: 0 };
     m.rotation.order = 'YXZ';
     m.receiveShadow = true;
     group.add(m);
