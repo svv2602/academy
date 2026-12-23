@@ -12,6 +12,7 @@
 // Plain data and pure functions, the question to git apart (changedLocally).
 import { ALL_PIECES, GROUPS, PIECES, UPRIGHT_PIECES } from './e2e-saves.mjs';
 import { DOCS, GATE, SHARED } from './ci-pieces.mjs';
+import { piecesOfWorld } from './world-pieces.mjs';
 import { GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
 /** The folders that are a next world's own: its code and what the build takes for it (worlds-data/<id>/). */
@@ -19,7 +20,7 @@ const nextWorld = (id) => [`src/worlds/${id}/`, `worlds-data/${id}/`, ...['model
 
 /**
  * The worlds a local run tells by their files: `files` - the folders that are the world's own, `groups` - the pieces of
- * the first world that play it (`--only`), `parts` - the parts of tools/worlds.mjs that play it.
+ * the first world that play it (`--only`; for a next world those with a block of its own, tools/world-pieces.mjs WORLD_BLOCKS), `parts` - the parts of tools/worlds.mjs that play it.
  * The parts are matched by what each one enters: a world's own walkthrough, its grey build, the way into it from the
  * hub, and "budget", which measures the worlds 2-5.
  */
@@ -27,11 +28,11 @@ export const LOCAL_WORLDS = {
   fairy: { files: ['src/worlds/fairy/'], groups: [...PIECES], parts: [] },
   hub: { files: nextWorld('hub'), groups: [], parts: ['travel', 'hub', 'hub-grey', 'hub-forest', 'tree-final'] },
   probe: { files: ['src/worlds/probe/', 'worlds-test/probe/'], groups: [], parts: ['walk', 'cache', 'transition', 'travel'] },
-  forest: { files: nextWorld('forest'), groups: [], parts: ['hub-forest', 'forest', 'forest-seasons', 'budget', 'episodes', 'episodes-2'] },
-  sea: { files: nextWorld('sea'), groups: [], parts: ['sea', 'sea-seasons', 'budget', 'episodes'] },
-  sweet: { files: nextWorld('sweet'), groups: [], parts: ['sweet-grey', 'sweet', 'sweet-seasons', 'budget', 'sweet-episodes'] },
-  sky: { files: nextWorld('sky'), groups: [], parts: ['sky-grey', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'budget', 'episodes-2', 'tree-final'] },
-  reserve: { files: nextWorld('reserve'), groups: [], parts: ['reserve-grey', 'reserve', 'reserve-late', 'budget'] },
+  forest: { files: nextWorld('forest'), groups: piecesOfWorld('forest'), parts: ['hub-forest', 'forest', 'forest-seasons', 'budget', 'episodes', 'episodes-2'] },
+  sea: { files: nextWorld('sea'), groups: piecesOfWorld('sea'), parts: ['sea', 'sea-seasons', 'budget', 'episodes'] },
+  sweet: { files: nextWorld('sweet'), groups: piecesOfWorld('sweet'), parts: ['sweet-grey', 'sweet', 'sweet-seasons', 'budget', 'sweet-episodes'] },
+  sky: { files: nextWorld('sky'), groups: piecesOfWorld('sky'), parts: ['sky-grey', 'sky', 'sky-late', 'sky-seasons', 'sky-seasons-2', 'budget', 'episodes-2', 'tree-final'] },
+  reserve: { files: nextWorld('reserve'), groups: piecesOfWorld('reserve'), parts: ['reserve-grey', 'reserve', 'reserve-late', 'budget'] },
 };
 
 /** Whose file `path` is for a local run: DOCS, the id of a world of `worlds`, or SHARED. A document inside a world's folder is a document. */

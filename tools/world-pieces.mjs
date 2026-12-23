@@ -3,7 +3,7 @@
 // no world here (and is no document) is shared, and a shared file plays every world.
 // Plain data and pure functions, no disk: the sizes and the pieces are checked against tools/e2e.mjs and both
 // workflows by tools/ci-pieces.test.mjs.
-import { piecesOf } from './e2e-saves.mjs';
+import { GROUPS, PIECES, piecesOf } from './e2e-saves.mjs';
 
 /** The screen sizes a world is played in, in the order of tools/e2e.mjs (the sizes themselves: tools/shot.mjs). */
 export const SIZES = ['mobile', 'desktop', 'mobile-portrait'];
@@ -32,3 +32,16 @@ export const WORLDS = {
   hub: { files: worldFiles('hub'), walk: [], worlds: true },
   probe: { files: ['src/worlds/probe/', 'worlds-test/probe/'], walk: [], worlds: true },
 };
+
+/**
+ * The blocks of the walkthrough of the first world (tools/shot.mjs) that play a thing of a next world's own code: a
+ * change of that world alone can break them, though they lie in a piece of the first world. CI plays every piece for such
+ * a change (a next world is not in WORLDS: its files count as shared); a local run (tools/local-plan.mjs, --changed)
+ * plays the pieces of these blocks with the parts of the world. A block that names a next world is here or in PASSING
+ * (tools/local-plan.test.mjs). `plane` plays online only: in the phone's size.
+ */
+export const WORLD_BLOCKS = { forest: ['signpost', 'flights', 'carrot', 'burrow'], sky: ['plane'] };
+/** The blocks that name a next world, but play shared code in it (Pip, the book, the start screen, a save's last world). */
+export const PASSING = ['doze', 'changes', 'pip', 'pip3', 'farewell', 'grown', 'family'];
+/** The pieces of the first world that play the blocks of the next world `id`, in the order of PIECES. */
+export const piecesOfWorld = (id) => PIECES.filter((p) => GROUPS[p].blocks.some((b) => WORLD_BLOCKS[id]?.includes(b)));

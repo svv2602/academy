@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PIECES } from './e2e-saves.mjs';
+import { pick } from './ci-pieces.mjs';
+import { GROUPS, PIECES } from './e2e-saves.mjs';
 import { HINTS, MAYBE_MOST, advise, blockTexts, isLayout, maybePieces, LOCAL_WORLDS, changedLocally, lanesOf, localOwner, localPlan, partsOf } from './local-plan.mjs';
-import { WORLDS } from './world-pieces.mjs';
+import { PASSING, WORLDS, WORLD_BLOCKS } from './world-pieces.mjs';
 import { BUDGET_WORLDS, EPISODES_PASSES, GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +58,35 @@ describe('tools/local-plan.mjs: whose file it is', () => {
       const named = PARTS.filter((part) => part === id || part.startsWith(`${id}-`) || part.endsWith(`-${id}`));
       for (const part of named) expect(w.parts, `${id}: ${part}`).toContain(part);
     }
+  });
+});
+
+describe('a next world with a block of its own in a piece of the first world', () => {
+  const texts = blockTexts(readFileSync(join(root, 'tools/shot.mjs'), 'utf8'));
+  const NEXT = ['forest', 'sea', 'sweet', 'sky', 'reserve'];
+
+  it('is told: every block that names a next world is a block of that world or one that plays shared code there', () => {
+    for (const id of NEXT) for (const [name, text] of texts) {
+      if (!text.includes(`'${id}'`) || PASSING.includes(name)) continue;
+      expect(WORLD_BLOCKS[id] ?? [], `the block ${name} names '${id}'`).toContain(name);
+    }
+    for (const b of [...Object.values(WORLD_BLOCKS).flat(), ...PASSING]) expect(texts.has(b), b).toBe(true);
+  });
+
+  it('is played with them: a change of the world alone calls the pieces of its blocks, in a local run and in CI', () => {
+    for (const [id, blocks] of Object.entries(WORLD_BLOCKS)) {
+      const file = `src/worlds/${id}/index.ts`, plan = localPlan([file]), walk = pick([file]).walk;
+      for (const b of blocks) {
+        const pieces = PIECES.filter((p) => GROUPS[p].blocks.includes(b));
+        expect(pieces.length, b).toBeGreaterThan(0);
+        for (const p of pieces) {
+          expect(plan.groups, `${id}: ${b}`).toContain(p);
+          for (const size of ['mobile', 'desktop']) expect(walk, `${id}: ${b}`).toContainEqual({ size, group: p });
+        }
+      }
+    }
+    expect(localPlan(['src/worlds/sky/index.ts']).groups).toEqual(['pip-board']);
+    expect(localPlan(['src/worlds/forest/index.ts']).groups).toEqual(['pip-board', 'pip2']);
   });
 });
 
