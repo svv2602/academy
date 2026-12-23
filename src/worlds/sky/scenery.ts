@@ -7,6 +7,7 @@ import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type P
 import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyFlora, type SkyProps } from './props';
 import { instancedParts, type Cell, type Placement } from '../../core/instancing';
 import { cloudSeaMaterial } from './cloud-sea';
+import { deckMaterial, puffMaterial, smoothed } from './cloud-look';
 import { CLOUD_SEA, SEA_REACH, colliders, height, inCloudGap, lineDist, pathDist, railSeat } from './terrain';
 
 /**
@@ -302,7 +303,7 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   glow.name = 'island-crystals';
   scene.add(glow);
   // the cloud rails on the edges and along the bridges (one instanced mesh)
-  instances(scene, 'cloud-rails', new THREE.IcosahedronGeometry(0.75, 1).scale(PUFF.r / 0.75, PUFF.half / 0.75, 1), mat(CLOUD, { roughness: 1 }), rails, PUFF.lift, false);
+  instances(scene, 'cloud-rails', new THREE.IcosahedronGeometry(0.75, 1).scale(PUFF.r / 0.75, PUFF.half / 0.75, 1), deckMaterial(mat(CLOUD, { roughness: 1 })), rails, PUFF.lift, false);
   // she sits on them by a ledge (terrain.ts railSeat, src/game/perch.ts)
   railSeat.at = (x, z) => railTop(rails, x, z);
   // the bridges' decks: white cloud slabs from edge to edge, at the height of the ground under them
@@ -323,8 +324,11 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
       slabs(decks, a, ax, az, from, g0, 5); slabs(decks, a, ax, az, g1, to, 5); slabs(gapDecks, a, ax, az, g0, g1, 4);
     } else slabs(decks, a, ax, az, from, to, 12);
   }
-  paintedAt(scene, 'cloud-bridges', 0, 0, decks, 0, 0);
+  // the decks' own material (./cloud-look.ts): the painted one is the castle's and the mills' too
+  const deckPaint = deckMaterial(paintMaterial());
+  paintedAt(scene, 'cloud-bridges', 0, 0, decks, 0, 0).material = deckPaint;
   const gapDeck = paintedAt(scene, 'cloud-gap-deck', 0, 0, gapDecks, 0, 0);
+  gapDeck.material = deckPaint;
   gapDeck.visible = false;
   // the sea of clouds far below: a pale floor into the haze, and puffs on it. Kept under the bloom's threshold
   // (src/core/renderer.ts, tier 2): lit white, it filled the whole view down over a bridge with its glow and washed out
@@ -335,7 +339,7 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   scene.add(sea);
   const rnd = mulberry32(5), puffs: Put[] = [];
   for (let k = 0; k < 60; k++) { const a = rnd() * Math.PI * 2, r = HALF * (0.2 + rnd() * 1.4); puffs.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, s: 3 + rnd() * 4, rot: rnd() * 6.28 }); }
-  instances(scene, 'cloud-puffs', new THREE.IcosahedronGeometry(2, 1).scale(1.6, 0.6, 1.2), mat(SEA_PUFF, { roughness: 1 }), puffs, 0, false, () => CLOUD_SEA);
+  instances(scene, 'cloud-puffs', smoothed(new THREE.IcosahedronGeometry(2, 1).scale(1.6, 0.6, 1.2)), puffMaterial(mat(SEA_PUFF, { roughness: 1 })), puffs, 0, false, () => CLOUD_SEA);
 
   // ----- the trees and bushes of the islands -----
   // with the models: blossom trees and bushes of the core's kit (blossomTrees); the unit tests build the grey shapes
