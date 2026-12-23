@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PET_HOME_MS, hidePetHome, petHomeAt, showPetHome } from './pet-home';
+import { PET_HOME_S, hidePetHome, petHomeAt, showPetHome, tickPetHome } from './pet-home';
 
 const button = () => document.getElementById('petHome')!;
 const shown = () => !!button() && !button().classList.contains('hidden');
 
 describe('«Додому» over a tapped pet', () => {
-  beforeEach(() => { vi.useFakeTimers(); hidePetHome(); });
+  beforeEach(() => hidePetHome());
 
   it('shows over the pet; pressed, it sends the pet home once and is gone', () => {
     const go = vi.fn();
@@ -18,14 +18,20 @@ describe('«Додому» over a tapped pet', () => {
     expect(shown()).toBe(false);
   });
 
-  it('goes by itself, and at a touch anywhere else - never at the touch on itself', () => {
+  it('goes by itself after its seconds of the game, not of the clock, as she is held, and at a touch anywhere else - never at the touch on itself', () => {
     showPetHome({ x: 0, y: 0 }, () => {});
     button().dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(shown()).toBe(true);
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(shown()).toBe(false);
     showPetHome({ x: 0, y: 0 }, () => {});
-    vi.advanceTimersByTime(PET_HOME_MS);
+    // a slow device: few frames, each a short step of the game - it still stands
+    for (let i = 0; i < 20; i++) tickPetHome(true, 0.05);
+    expect(shown()).toBe(true);
+    for (let t = 1; t < PET_HOME_S + 0.1; t += 0.05) tickPetHome(true, 0.05);
+    expect(shown()).toBe(false);
+    showPetHome({ x: 0, y: 0 }, () => {});
+    tickPetHome(false, 0.05);
     expect(shown()).toBe(false);
   });
 

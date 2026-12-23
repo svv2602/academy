@@ -131,7 +131,7 @@ export interface Supplies {
   /** What drinking said, for the screen: the cat's line of the effect. */
   onDrink(fn: (effect: EffectId) => void): void;
   /** Called at the end of every `update` with whether she can walk: the screen draws its buttons. */
-  onFrame(fn: (canMove: boolean) => void): void;
+  onFrame(fn: (canMove: boolean, dt: number) => void): void;
 }
 
 const installed = new WeakMap<Game, Supplies>();
@@ -142,7 +142,7 @@ export const suppliesOf = (g: Game): Supplies | undefined => installed.get(g);
 export function installSupplies(g: Game): Supplies {
   const { save, hero, sparks } = g;
   const drinkers: ((e: EffectId) => void)[] = [];
-  const frames: ((canMove: boolean) => void)[] = [];
+  const frames: ((canMove: boolean, dt: number) => void)[] = [];
   const since: Partial<Record<EffectId, number>> = {};
   const at = new THREE.Vector3();
   const anywhere = createAnywhere(g);
@@ -175,7 +175,7 @@ export function installSupplies(g: Game): Supplies {
         sparks.burst(at, WORLD_POTION_SPARK[id], 3, 0.6);
       }
       anywhere(dt, g.world.move?.kind === 'swim');
-      for (const fn of frames) fn(canMove);
+      for (const fn of frames) fn(canMove, dt);
     },
     onDrink(fn) { drinkers.push(fn); },
     onFrame(fn) { frames.push(fn); },
