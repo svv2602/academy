@@ -64,7 +64,8 @@ describe('the groups of the ways keep out of the deeds', () => {
   const stops: { x: number; z: number; r: number }[] = [];
   for (const g of wayGroups()) groupThings(new Batch(), (x, z, r) => { stops.push({ x, z, r }); }, g);
   const clear = (x: number, z: number, what: string, by = 0.6) => {
-    for (const s of stops) expect(Math.hypot(x - s.x, z - s.z), `${what} at ${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(s.r + by);
+    // an expect on a miss only: one a point and thing ran into the test's time limit on a busy machine
+    for (const s of stops) if (!(Math.hypot(x - s.x, z - s.z) > s.r + by)) expect.fail(`${what} at ${x.toFixed(1)},${z.toFixed(1)} is in a thing of the ways`);
   };
   const walk = (a: { x: number; z: number }, b: { x: number; z: number }, what: string) => {
     const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z));
