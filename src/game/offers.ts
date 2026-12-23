@@ -15,6 +15,12 @@
  *   finale and for no scene; while one is due (`offers.path`), no `card` and no `word` goes before it; it takes the window.
  * - `gift`: a gift she has earned: waits for the end of the story and the scene as every card does (the caller's calm
  *   screen), ignores the window and the finale rule; showing it takes the window.
+ * - `ask`: a request of a resident she talks to (its season's, its potion's hint, the errand of the day): no offer of the
+ *   game's own, only the road holds it.
+ *
+ * `road` (./arch.ts `roadOn`, the audit of 2026-12-23): something has just opened - an arch, the feast at the Tree - and she
+ * is on her way to it. Until she is there everything but the world's own words and the word of the way waits: the card of
+ * a problem came ten seconds after the portal woke, and one resident asked three things in half a minute.
  *
  * Under ?debug the guard is off (`offers.on = false`, src/game/debug.ts) like the cards the walkthrough holds; the lever
  * `__game.offers.on()` turns it on for the pass that watches it. Not saved: the time of the window is the visit's.
@@ -22,7 +28,7 @@
 import { OFFER_WINDOW_S } from '../core/tuning';
 import type { Save } from '../core/save';
 
-export type OfferKind = 'card' | 'word' | 'world' | 'path' | 'gift';
+export type OfferKind = 'card' | 'word' | 'world' | 'path' | 'gift' | 'ask';
 
 export interface OfferState {
   /** Game seconds since the last offer that took the window. */
@@ -33,11 +39,14 @@ export interface OfferState {
   busy: boolean;
   /** A word of the way on is due and not said yet. */
   path?: boolean;
+  /** She is on the road to what has just opened. */
+  road?: boolean;
 }
 
 /** The rule alone (tested apart from the game). */
 export function mayOffer(kind: OfferKind, s: OfferState): boolean {
-  if (kind === 'gift') return true;
+  if (s.road && kind !== 'world' && kind !== 'path') return false;
+  if (kind === 'gift' || kind === 'ask') return true;
   if (!s.finale) return false;
   if (kind === 'world') return true;
   if (kind === 'path') return !s.busy;
@@ -45,10 +54,10 @@ export function mayOffer(kind: OfferKind, s: OfferState): boolean {
 }
 
 /** Whether the kind takes the window once it is shown or said. */
-export const takesWindow = (kind: OfferKind): boolean => kind !== 'world';
+export const takesWindow = (kind: OfferKind): boolean => kind !== 'world' && kind !== 'ask';
 
 const state = { since: OFFER_WINDOW_S, on: true, path: false, taken: [] as OfferKind[] };
-let reading: { save: () => Pick<Save, 'worlds'> | null; busy: () => boolean } | null = null;
+let reading: { save: () => Pick<Save, 'worlds'> | null; busy: () => boolean; road?: () => boolean } | null = null;
 
 export const offers = {
   /** The game's reading of itself, set once by the loop (src/game/loop.ts). */
@@ -59,7 +68,7 @@ export const offers = {
   may(kind: OfferKind): boolean {
     if (!state.on || !reading) return true;   // no game to ask: nothing to guard (the units of the cards)
     const save = reading.save();
-    return mayOffer(kind, { since: state.since, finale: save?.worlds?.fairy?.final === true, busy: reading.busy(), path: state.path });
+    return mayOffer(kind, { since: state.since, finale: save?.worlds?.fairy?.final === true, busy: reading.busy(), path: state.path, road: reading.road?.() === true });
   },
   /** The offer really began (the card is shown, the word starts): it takes the window. */
   took(kind: OfferKind) { state.taken.push(kind); if (takesWindow(kind)) state.since = 0; },

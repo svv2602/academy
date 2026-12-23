@@ -10,8 +10,7 @@
 import type { Regalia } from '../../game/regalia';
 import type { BirdMarks } from '../../game/bird-marks';
 import type { Save } from '../../core/save';
-import { artifactCount } from '../../game/artifacts';
-import { bloomed } from '../../game/bloom';
+import { feastDue } from '../../game/arch';
 import {
   CHIRIKA_COLOURS, CHIRIKA_MARKS, FOREST_FIGURES, FOREST_MODELS, GROMYKHALO_COLOURS, SEA_FIGURES, SEA_MODELS, SKY_FIGURES, SKY_MODELS, SWEET_FIGURES,
   type Figure,
@@ -81,8 +80,8 @@ export const RESIDENTS: readonly Resident[] = [
 /** Whether a resident's model is a file of its world (downloaded with it) rather than the core's: the first world's and the bird are the core's. */
 export const ownFile = (r: Resident): boolean => r.look.kind === 'model' && r.world !== 'fairy' && !r.look.path.startsWith('creatures/');
 
-/** The chapter is due: all five artifacts back, the Tree not in bloom yet (src/game/bloom.ts). */
-export const chapterDue = (save: Save): boolean => artifactCount(save) >= 5 && !bloomed(save);
+/** The chapter is due: all five artifacts back, the Tree not in bloom yet (src/game/arch.ts: the ways on after a world lead to it). */
+export const chapterDue = (save: Save): boolean => feastDue(save);
 
 /**
  * m from the trunk's axis and rad from its arch's side: where the five of a world stand, facing the Tree. Its first (who

@@ -3,11 +3,12 @@ import { speaking } from '../core/audio';
 import type { Save } from '../core/save';
 import type { Game } from './context';
 import { knownWorlds, type ArtifactWorld } from './artifacts';
-import { archState } from './arch';
+import { archState, wayOn } from './arch';
 import { exploreOf, fullyExplored, type Explored } from './explore';
 import { itemsOf, type Picture } from './collections';
 import { guideState } from './guide-rule';
 import { exploreRowShows, setExploreRow, setPictureChip } from '../ui/explore';
+import { pictureView } from '../ui/picture';
 import { pictureNow } from '../ui/explore-word';
 import { askOf, askStage, remindDue, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
@@ -28,7 +29,9 @@ import { PARTY_WORD, partyOn, withParty } from './final-party';
  * world - before any other offer of the game (`path`, ./offers.ts) -, and again when tapped; its sparkles lead to the
  * nearest piece
  * not found, then to the easel. The hub with such an arch dozing shows the same picture (the cat's word there is the
- * hub's own, src/worlds/hub). The picture set - `explore_woke` once, and the sparkles lead to the way to the Tree.
+ * hub's own, src/worlds/hub). The picture set - `explore_woke` once, after the living picture is closed (its bubble lies
+ * out of sight under it, ../ui/picture.ts), and the sparkles lead to the way to the Tree. After the last world, while the
+ * feast at the Tree is due (./arch.ts `wayOn`), they lead there too.
  * Every point of the key (./explore.ts) - `explore_full`, once; the points are hers to look for or not.
  *
  * A resident's ask of a potion (./potion-ask.ts): as she comes into its world once the potion can be brewed, after a
@@ -129,7 +132,8 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       const w = meta(), state = w ? archState(g.save, w) : null;
       // the word of the way on not said yet: the other offers of the game wait after it (./offers.ts)
       offers.path(!!w && ((state === 'picture' && toldIn !== w.id) || (state === 'woke' && g.ws.flags[EXPLORE_WORDS.woke] !== true)));
-      if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
+      // the living picture over the screen covers the bubble: a word said under it would be heard only
+      if (!w || !now || !canMove || g.busy || !g.started() || speaking() || pictureView.open) return;
       const f = g.ws.flags;
       // the way on first: the picture left undone, or the arch it woke
       if (state === 'picture' && toldIn !== w.id) { say(EXPLORE_WORDS.picture, () => { toldIn = w.id; }, () => archState(g.save, w) === 'picture' && toldIn !== w.id, 'path'); return; }
@@ -144,15 +148,17 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       if (fullyExplored(now) && f[EXPLORE_WORDS.full] !== true) say(EXPLORE_WORDS.full, mark(EXPLORE_WORDS.full));
     },
     leading() {
+      // the road to what has just opened - the arch woken, the feast at the Tree: before every wish
+      const w = meta(), state = w ? wayOn(g.save, w) : null, tree = state === 'woke' || state === 'tree' ? world.treeWay?.() ?? null : null;
+      if (tree) return toward(tree);
       // after the cat's reminder, to the resident until it has asked (./potion-ask.ts)
       const a = askOf(g.worldId), f = g.ws.flags;
       if (a && f[`potion_told_${a.who}`] === true && f[`potion_asked_${a.who}`] !== true && askStage(g.save, a) === 'ask') {
         const n = world.npcs?.().find((x) => x.def.id === a.who);
         if (n) return toward(n.pos);
       }
-      // the picture, or the arch it woke: the one thing left, before any other wish
-      const w = meta(), state = w ? archState(g.save, w) : null;
-      const goal = state === 'picture' ? piece() : state === 'woke' ? world.treeWay?.() ?? null : null;
+      // the picture: the one thing left, before any other wish
+      const goal = state === 'picture' ? piece() : null;
       if (goal) return toward(goal);
       // the wings short of their potion (./wings-lead.ts): a find of the recipe, the way to the Tree, or
       // the potion got - back to the resident with the wings

@@ -16,6 +16,7 @@ import { guideState } from './guide-rule';
 import { pictureNow } from '../ui/explore-word';
 import type { Game } from './context';
 import { offers } from './offers';
+import { showPicture } from '../ui/picture';
 import { STRINGS, SPOKEN } from '../ui/strings';
 
 const before = knownWorlds();
@@ -157,6 +158,28 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
     expect(h.lead.leading()).toBeNull();
     const last = game('b'); last.ws.final = true; last.tick();
     expect(last.lines).toEqual([]);
+  });
+
+  it('the last world, the feast at the Tree due: to the way to the Tree, before a potion told of; the feast played - nowhere', () => {
+    const h = game('e'); h.ws.final = true;
+    knowWorlds(['a', 'b', 'c', 'd', 'e'].map((id, shelf) => ({ id, shelf })));
+    for (const id of ['a', 'b', 'c', 'd']) worldState(h.save, id).final = true;
+    h.tick();
+    expect(h.lead.leading()).toMatchObject({ x: -9, z: -9 });
+    worldState(h.save, 'hub').flags.bloomed = true;
+    expect(h.lead.leading()).toBeNull();
+  });
+
+  it('the word of the portal waits till the living picture over it is closed, then comes once', () => {
+    const h = game('a'); h.ws.final = true; h.ws.flags.easel = true;
+    showPicture({ image: 'story/p' } as Parameters<typeof showPicture>[0]);
+    h.tick(); h.tick();
+    expect(h.lines).toEqual([]);
+    expect(h.ws.flags[EXPLORE_WORDS.woke]).toBeUndefined();   // not marked said under the picture
+    document.getElementById('pictureAlive')!.click();
+    h.tick(); h.tick();
+    expect(h.lines).toEqual([EXPLORE_WORDS.woke]);
+    expect(h.ws.flags[EXPLORE_WORDS.woke]).toBe(true);
   });
 
   it('the hub: the picture its dozing arch waits for, and no word of the lead\'s own', () => {

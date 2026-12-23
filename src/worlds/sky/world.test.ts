@@ -5,6 +5,8 @@
  * in a later step, the two rays that lie in the world, and the description of a grey build (src/game/describe.ts).
  */
 import { describe, expect, it, vi } from 'vitest';
+import { defaultSave, worldState } from '../../core/save';
+import { knowWorlds, knownWorlds } from '../../game/artifacts';
 import { declared, inWorldSteps, marked, missing, problems } from '../../game/describe';
 import { isSkillStep } from '../../game/tasks';
 import { SKILL } from '../../game/taskviews/panel';
@@ -32,6 +34,19 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     expect(sky.shelf).toBe(4);
     expect(sky.move).toBeUndefined();   // she walks: the islands and the bridges are ground under her feet
     expect(sky.arrive?.('hub')).not.toBeNull();
+  });
+
+  it('every treasure back, the feast at the Tree not played: the cat says the Tree calls; played, or a treasure missing - not', () => {
+    const before = knownWorlds(), s = defaultSave();
+    knowWorlds([0, 1, 2, 3, 4].map((shelf) => ({ id: ['fairy', 'forest', 'sea', 'sweet', 'sky'][shelf], shelf })));
+    try {
+      for (const id of ['fairy', 'forest', 'sea', 'sky']) worldState(s, id).final = true;
+      expect(sky.left!(s.worlds.sky, s, 'tap')).toBeNull();
+      worldState(s, 'sweet').final = true;
+      expect(sky.left!(s.worlds.sky, s, 'tap')).toBe('sky_tree_calls');
+      worldState(s, 'hub').flags.bloomed = true;
+      expect(sky.left!(s.worlds.sky, s, 'tap')).toBeNull();
+    } finally { knowWorlds(before); }
   });
 
   it('what the registry knows without the code (./meta.ts) agrees with the world: its id, its place, its secrets, its finds', () => {

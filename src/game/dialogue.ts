@@ -35,6 +35,7 @@ import { canTrade, todayOffer, trade, tradeHold, tradeHooks, type Offer, type Tr
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade, openWingsAsk } from '../ui/trade';
 import { errandBy } from './errand-play';
+import { offers } from './offers';
 import { setMark } from './marks';
 import { parting } from './parting';
 import { offerNow, takeWings, wingsGiven, wingsNow, type WingsOffer } from './world-wings';
@@ -280,8 +281,10 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // its own request owed (turned away by a task open when it was due): said now, in place of its words of a meeting again
         const mine = owed.get(q.id);
         if (mine) { owed.delete(q.id); await mine(); return; }
+        // on the road to what has just opened its requests wait: the way first (./offers.ts `road`)
+        const asks = offers.may('ask');
         // the request of its season (WORLD-31), until it is done
-        const sa = world.season?.[q.id];
+        const sa = asks ? world.season?.[q.id] : undefined;
         const passed = passedOver.delete(q.id);
         if (sa && !passed && sa.on() && save.year?.stickers?.[sa.key] !== true) {
           if (sa.ask) { await line((typeof sa.ask === 'function' ? sa.ask() : sa.ask) as SpokenKey, 'story', 0, q.emoji); invited.said = true; }
@@ -309,14 +312,14 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // a resident's ask of a potion (src/game/potion-ask.ts): while its world is not open, the hint once (a promise in
         // the book); once it can be brewed, the ask - in the choice, before a trade of today
         const pa = !tradeHold.held ? askBy(q.id) : undefined, stage = pa && pa.world === g.world.id ? askStage(save, pa) : 'off';
-        if (pa && stage === 'hint' && pa.hint !== false && ws.flags[`potion_hint_${q.id}`] !== true) { markHint(ws, pa); persist(); await line(`${q.id}_potion_hint` as SpokenKey, 'story', 0, q.emoji); }
+        if (pa && asks && stage === 'hint' && pa.hint !== false && ws.flags[`potion_hint_${q.id}`] !== true) { markHint(ws, pa); persist(); await line(`${q.id}_potion_hint` as SpokenKey, 'story', 0, q.emoji); }
         // a trade asked today (PLAY-28): the choice first - play, trade or goodbye; without an ask, as it always was
         const offer = trades?.[q.id] && !tradeHold.held ? todayOffer(save, ws, q.id, trades[q.id], dailyDay()) : null;
         // its world's wings (./world-wings.ts): offered in the choice until they are hers, its words of offering once a game
         const wo = wings?.who === q.id && !tradeHold.held && !wingsGiven(save, wings) ? wings : undefined;
         // the errand of the day after the world's finale (./errand-play.ts): asked in place of a trade of today and of the
         // words of a meeting again - after the wings and the potion's ask, which wait for her until she takes them
-        const errand = !wo && stage !== 'ask' ? errandBy(q.id) : null;
+        const errand = asks && !wo && stage !== 'ask' ? errandBy(q.id) : null;
         if (errand) { await errand(); invited.said = true; return; }
         // the choice of «Грати / Обмін / Бувай» is the question of a game again already; without it the card «А ще одну?» asks it
         let chosen = false;

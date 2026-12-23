@@ -6,7 +6,7 @@
  * home and on the glade, the Great Tree (the customer's word of 2026-12-22) -; where nothing must, silence. Never a penalty or a clock on an answer: it is only a word and a trail. The rule is pure and tested apart.
  */
 import type { SpokenKey } from '../ui/strings';
-import { archStateOf } from './arch';
+import { wayOnOf, type WayOn } from './arch';
 import type { Game } from './context';
 import { EXPLORE_WORDS } from './explore-lead';
 import { calmScreen } from './say-later';
@@ -48,8 +48,8 @@ export interface IdleSight {
   /** The sparkles lead to the easel, or by the lead after the final (./explore-lead.ts) - not to the world's own goal. */
   toEasel: boolean;
   byLead: boolean;
-  /** The arch after this world (./arch.ts). */
-  arch: 'picture' | 'woke' | null;
+  /** The way on after this world (./arch.ts). */
+  arch: WayOn | null;
   /** The world's own word of where she stopped (WorldDef.left): the Great Tree calls. */
   left: SpokenKey | null;
 }
@@ -65,6 +65,8 @@ export function idleWord(s: IdleSight): SpokenKey | 'sparkles' | null {
   if (!s.final) return s.partLeft || s.toEasel ? 'sparkles' : 'left_before_final';
   if (s.arch === 'picture' && (s.byLead || s.toEasel)) return EXPLORE_WORDS.picture;
   if (s.arch === 'woke' && s.byLead) return EXPLORE_WORDS.woke;
+  // the feast at the Tree: the world's own word of it, or the trail alone
+  if (s.arch === 'tree' && s.byLead) return s.left ?? 'sparkles';
   return s.left;
 }
 
@@ -88,7 +90,7 @@ export function createIdleLead(g: Game): (dt: number, canMove: boolean, to: { x:
       own: o.own?.(), friends: chars.length > 0, friendLeft: chars.some((c) => (g.ws.quests[c.id] ?? 0) < c.steps.length),
       final: g.ws.final === true, partLeft: g.world.partLeft?.() === true,
       toEasel: !!easel && !!to && Math.hypot(easel.x - to.x, easel.z - to.z) < 0.5, byLead: o.byLead === true,
-      arch: archStateOf(g.save, g.worldId), left: g.world.left?.(g.ws, g.save, 'tap') ?? null,
+      arch: wayOnOf(g.save, g.worldId), left: g.world.left?.(g.ws, g.save, 'tap') ?? null,
     });
     if (word === null) return;
     idleLead.said.push(word);

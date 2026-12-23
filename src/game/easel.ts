@@ -5,6 +5,7 @@ import { mat } from '../core/style';
 import { showPicture } from '../ui/picture';
 import { openEasel } from '../ui/easel';
 import { COLLECT_KINDS, EASEL_ITEM, EASEL_LED, cellFlag, easelSign, easelWaits, foundOf, leadsToEasel, looseCells, pictureSet, piecesFound, piecesOf, setCells } from './collections';
+import { wayOnOf } from './arch';
 import type { Game } from './context';
 import { easelStand } from './easel-place';
 import type { Spot } from './player';
@@ -43,7 +44,7 @@ export interface EaselInWorld {
   readonly spots: readonly Spot[];
   /** Opens its card, as the action button does (the walkthrough, ?debug); false - the world has none or it is open. */
   open(): boolean;
-  /** Where the cat's sparkles lead when every piece is found and the picture is not set (a world's goal()); null else. */
+  /** Where the cat's sparkles lead when every piece is found and the picture is not set (a world's goal()); null else, and while the feast at the Tree is due. */
   goal(): THREE.Vector3 | null;
   /** Where they lead for a while after the world's first piece (over the world's own goal); null else. */
   leading(): THREE.Vector3 | null;
@@ -55,7 +56,7 @@ export interface EaselInWorld {
 }
 
 /** What of the game the easel uses; read live through it. */
-export type EaselHost = Pick<Game, 'scene' | 'ws' | 'world' | 'ground' | 'groundY' | 'hero' | 'speech' | 'addStars' | 'above' | 'persist' | 'paused' | 'busy'>;
+export type EaselHost = Pick<Game, 'save' | 'scene' | 'ws' | 'world' | 'ground' | 'groundY' | 'hero' | 'speech' | 'addStars' | 'above' | 'persist' | 'paused' | 'busy'>;
 
 
 /** The easel of the world `g.world`, or nothing when it has none (no WorldDef.easel or no picture). */
@@ -171,7 +172,8 @@ export function createEasel(g: EaselHost): EaselInWorld {
   return {
     spots: [spot],
     open,
-    goal: () => (easelWaits(collect, foundOf(g.ws), g.ws.flags) ? spot.pos : null),
+    // the feast at the Tree goes first: the last world's picture wakes nothing, it is hers to set after
+    goal: () => (wayOnOf(g.save, g.world.id) !== 'tree' && easelWaits(collect, foundOf(g.ws), g.ws.flags) ? spot.pos : null),
     leading: () => (isLeading() ? spot.pos : null),
     update: (time) => {
       now = time;

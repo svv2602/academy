@@ -111,6 +111,22 @@ describe('the card (installGifts)', () => {
     on = false;
   });
 
+  it('on the road to what has just opened it waits, owed as it was; there - it comes; one up goes', async () => {
+    const h = game('forest');
+    let road = true;
+    offers.on = true; offers.reset(); offers.read({ save: () => h.save, busy: () => false, road: () => road });
+    h.gifts.owe();
+    h.tick(60);
+    expect(h.card()).toBeNull();
+    expect(h.save.giftsDue).toBe(1);
+    road = false;
+    h.tick(Math.ceil(GIFT_WAIT_S));
+    expect(h.buttons().length).toBe(OFFER);
+    road = true; h.tick(); await h.settle();
+    expect(h.gifts.state()).toMatchObject({ open: false, withdrawn: 1, due: 1 });
+    offers.reset(); offers.read({ save: () => h.save, busy: () => false });
+  });
+
   it('a card taken away comes back only after a long quiet', async () => {
     const h = game('forest');
     let on = false;

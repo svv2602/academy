@@ -109,6 +109,8 @@ export function installGifts(g: Game): Gifts {
   let calm = 0, open = false, actionsAt = '', withdrawn = 0, declined = 0, takenAway = false;
   // a deed out in the world or a task on: no card breaks into it, the gift waits for its end
   const inDeed = () => inTask() || (g.deed?.world === g.worldId && g.deed.on());
+  // on the road to what has just opened (./offers.ts `road`) a gift waits too, her parents' first set with it
+  const held = () => !offers.may('gift');
   // the gifts of the seasons: given on load for every sticker (a request done before they came), shown on their card
   // at once when a request gives one, and those given before - once, at her first entry to the glade after
   const season: string[] = [];
@@ -183,11 +185,11 @@ export function installGifts(g: Game): Gifts {
         if (g.worldId === PLACE && flags) for (const k of [...SEASON_SHAPES, ...RESERVE_SHAPES]) if ((partsOf(g.save)[k] ?? 0) > 0 && flags[toldFlag(k)] !== true && !season.includes(k)) season.push(k);
       }
       if (open) {
-        if (!calmScreen(g, canMove) || inDeed() || actionsNow() !== actionsAt || cardsHeld(openCard)) withdrawCard(openCard);
+        if (!calmScreen(g, canMove) || inDeed() || held() || actionsNow() !== actionsAt || cardsHeld(openCard)) withdrawCard(openCard);
         return;
       }
       const quiet = calmScreen(g, canMove) && !cardsBusy() && !cardsHeld() && !actionShown() && !speaking();
-      if (giftsState.setLet && g.started() && !setOpen() && !setIds && firstSetLeft(g.save, placeSeasonNow()).length) {
+      if (giftsState.setLet && g.started() && !held() && !setOpen() && !setIds && firstSetLeft(g.save, placeSeasonNow()).length) {
         // (the wait runs only while nothing is in front of her: a story, a task or a screen - she is not dressed in its middle)
         if (!g.busy && !g.paused) setAge += dt;
         setCalm = quiet ? setCalm + dt : 0;
@@ -196,7 +198,7 @@ export function installGifts(g: Game): Gifts {
       } else { setAge = 0; setCalm = 0; }
       const owed = (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save);
       const due = !giftsState.held && (season.length > 0 || owed || setIds !== null) && g.started();
-      if (!due || !calmScreen(g, canMove) || inDeed() || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
+      if (!due || !calmScreen(g, canMove) || inDeed() || held() || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
       if ((calm += dt) >= (giftsState.wait ?? (takenAway ? GIFT_AGAIN_S : GIFT_WAIT_S))) { if (setIds) showSet(); else if (season.length) showSeason(); else show(); }
     },
     oweWorld: () => {

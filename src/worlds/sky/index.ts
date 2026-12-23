@@ -1,5 +1,6 @@
 import { createRide } from './ride-play';
 import { createLedgePlay, ledgeEpisode } from './ledge-play';
+import { feastDue } from '../../game/arch';
 import { lighten } from '../../game/own-tale';
 import { moveAll, type OldChain } from '../../game/chains';
 import { createFlightPlay, flightEpisode, flown } from './flight-play';
@@ -750,6 +751,9 @@ export const sky: WorldDef<SkyLoads, WorldSky> = {
   spawn: SPAWN,
   // out of the arch of the Great Tree on the castle island, from the hub (./hub-way.ts); else at the spawn
   arrive: arriveFrom,
+  // every treasure back and the feast at the Tree not played yet: the Tree calls (src/game/arch.ts `wayOn` - the sparkles
+  // lead there), on a tap on the cat, after a stand-still and as she comes in again
+  left: (ws, save) => (ws.final && feastDue(save) ? 'sky_tree_calls' : null),
   ground,
   characters: FRIENDS,
   // PLAY-09: Pushok, the smallest cloud lamb, strayed from the flock: after Chirika's chain he shows himself by the

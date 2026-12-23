@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { WorldState } from '../core/save';
+import { defaultSave, worldState, type WorldState } from '../core/save';
+import { knowWorlds, knownWorlds } from './artifacts';
 import { EASEL_ITEM, EASEL_LED, cellFlag, easelSign, easelWaits, leadsToEasel, looseCells, pictureSet, piecesFound, setCells, type CollectDef } from './collections';
 import { EASEL_LEAD_S, EASEL_SHOW_R, createEasel, type EaselHost } from './easel';
 import { declared } from './describe';
@@ -152,7 +153,7 @@ describe('the easel in a world: its sign, its lead, its goal', () => {
     } as unknown as EaselHost;
     const easel = createEasel(g);
     const sign = scene.getObjectByName('easel-sign') as THREE.Mesh;
-    return { easel, ws, hero, sign, scene, saved: () => saved };
+    return { g, easel, ws, hero, sign, scene, saved: () => saved };
   };
 
   it('one more mesh: the sign over it, seen while the picture is not set', () => {
@@ -236,6 +237,20 @@ describe('the easel in a world: its sign, its lead, its goal', () => {
     expect(easel.goal()).not.toBeNull();
     for (let c = 0; c < 4; c++) ws.flags[cellFlag(c)] = true;
     expect(easel.goal()).toBeNull();
+  });
+
+  it('while the feast at the Tree is due it does not lead: the Tree first, the picture after', () => {
+    const { easel, ws, g } = make([2, 3, 4, 5]);
+    const known = knownWorlds(), save = defaultSave();
+    knowWorlds([0, 1, 2, 3, 4].map((shelf) => ({ id: `w${shelf}`, shelf })));
+    try {
+      for (let i = 0; i < 5; i++) worldState(save, `w${i}`).final = true;
+      Object.assign(g, { save }); Object.assign(g.world, { id: 'w4' });
+      expect(easel.goal()).toBeNull();
+      worldState(save, 'hub').flags.bloomed = true;
+      expect(easel.goal()).not.toBeNull();
+      void ws;
+    } finally { knowWorlds(known); }
   });
 
   it('a world without an easel: no goal, no lead, nothing drawn', () => {

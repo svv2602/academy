@@ -1,5 +1,6 @@
 // Pastila's figurine (./figure.ts, ./figure-play.ts, PLAY-62): its places on the square, the picture of the day and the
 // presses to it, the halves meeting across the seam, and the play - it grows as she comes, turns, the picture whole once.
+import { offers } from '../../game/offers';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultWorld } from '../../core/save';
@@ -13,6 +14,7 @@ import { CAROUSEL, EASEL, FOUNTAIN, MYSTERY_SPOTS, SPAWN, TREE_ARCH, ZONES } fro
 import { colliders } from './terrain';
 
 vi.mock('../../core/audio', async (orig) => ({ ...(await orig<typeof import('../../core/audio')>()), sfx: () => {}, speaking: () => false }));
+vi.mock('../../game/say-later', () => ({ calmScreen: (_g: unknown, canMove: boolean) => canMove }));
 const { createFigurePlay, figureEpisode } = await import('./figure-play');
 
 const PASTILA = { x: ZONES.square.x + 2.5, z: ZONES.square.z - 3 };
@@ -189,5 +191,17 @@ describe('the play of the figurine', () => {
     expect([ep.id, ep.kind, ep.values, ep.lines]).toEqual([FIGURE_MARK, 'turn', [FIGURE_MATCHED], { ask: 'pastila_figure_ask', done: 'pastila_figure_done' }]);
     expect(ep.meet).toEqual({ x: TURN_AT.x, z: TURN_AT.z });
     expect(ep.look).toEqual({ x: SEAM.x, y: SEAM.up, z: SEAM.z });
+  });
+
+  it('Pastila asks for it once she is near and free; on the road to what has just opened she waits', () => {
+    const { play, said, run } = build(3);
+    let road = true;
+    offers.on = true; offers.reset(); offers.read({ save: () => null, busy: () => false, road: () => road });
+    run(GROW_S + 1, true);
+    expect(play.debug.state().asked).toBe(false);
+    road = false;
+    run(1, true);
+    expect(said).toEqual(['pastila_figure_ask']);
+    offers.reset(); offers.read({ save: () => null, busy: () => false });
   });
 });

@@ -15,6 +15,7 @@ import type { Game } from '../../game/context';
 import { markOf, setMark } from '../../game/marks';
 import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
+import { offers } from '../../game/offers';
 import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
 import { t, type SpokenKey } from '../../ui/strings';
@@ -95,8 +96,8 @@ export function createFigurePlay(host: FigureHost, scope: WorldScope) {
         figure.rotation.y = angle(from) + (angle(turns) - angle(from)) * (k * k * (3 - 2 * k));
         if (turning === 0 && whole()) match();
       }
-      // Pastila asks once a visit, the figurine grown, on a calm screen
-      if (grow >= 1 && !asked && !matched && near(GROW_R) && calmScreen(g, canMove) && !speaking()) {
+      // Pastila asks once a visit, the figurine grown, on a calm screen; not on the road to what has just opened
+      if (grow >= 1 && !asked && !matched && offers.may('ask') && near(GROW_R) && calmScreen(g, canMove) && !speaking()) {
         asked = true;
         void g.speech.line('pastila_figure_ask' as SpokenKey, 'hint', 6000, '🧁');
       }

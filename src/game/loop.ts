@@ -24,6 +24,7 @@ import { createPlayer, spotOrder, swimming, type Spot } from './player';
 import { tickPlayTime } from './playtime';
 import { tickSession } from './session';
 import { calmScreen } from './say-later';
+import { roadOn } from './arch';
 import { offers } from './offers';
 import { storyOf } from './story';
 import { suppliesOf } from './supplyfx';
@@ -104,7 +105,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
   };
   const waiting: (() => void)[] = [];
 
-  offers.read({ save: () => g.save, busy: () => g.busy });
+  offers.read({ save: () => g.save, busy: () => g.busy, road: () => roadOn(g.save, g.worldId) });
 
   function frame() {
     requestAnimationFrame(frame);

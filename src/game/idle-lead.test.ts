@@ -52,12 +52,15 @@ describe('the word of the nudge (idleWord): what the sparkles lead to', () => {
     expect(idleWord(sight({ arch: 'picture', byLead: true }))).toBe('explore_picture');
     expect(idleWord(sight({ arch: 'picture', toEasel: true }))).toBe('explore_picture');
     expect(idleWord(sight({ arch: 'woke', byLead: true }))).toBe('explore_woke');
+    expect(idleWord(sight({ arch: 'tree', byLead: true, left: 'sky_tree_calls' }))).toBe('sky_tree_calls');
+    expect(idleWord(sight({ arch: 'tree', byLead: true }))).toBe('sparkles');
     expect(idleWord(sight({ left: 'tree_calls' as never }))).toBe('tree_calls');
   });
   it('nothing she must do - an errand, a game of her own: silence', () => {
     expect(idleWord(sight())).toBeNull();
     expect(idleWord(sight({ arch: 'picture' }))).toBeNull();     // an errand in her hands: the sparkles lead to whom it is for
     expect(idleWord(sight({ arch: 'woke' }))).toBeNull();
+    expect(idleWord(sight({ arch: 'tree' }))).toBeNull();
     expect(idleWord(sight({ friends: false }))).toBeNull();
   });
   it('the place knows better: the hub and the glade say their own word or stay silent', () => {

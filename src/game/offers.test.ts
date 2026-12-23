@@ -112,3 +112,23 @@ describe('a word the guard holds is not lost', () => {
     expect(told).toEqual(['marked mystery_day', 'start mystery_day']);
   });
 });
+
+describe('on the road to what has just opened (./arch.ts roadOn)', () => {
+  it('a card, a calling word, a gift and a request wait; the word of the way and the world\'s own do not', () => {
+    for (const kind of ['card', 'word', 'gift', 'ask'] as const) {
+      expect(mayOffer(kind, { ...calm, road: true }), kind).toBe(false);
+      expect(mayOffer(kind, { ...calm, road: false }), kind).toBe(true);
+    }
+    for (const kind of ['path', 'world'] as const) expect(mayOffer(kind, { ...calm, road: true }), kind).toBe(true);
+  });
+  it('a request asked at a talk needs no window and takes none', () => {
+    expect(mayOffer('ask', { ...calm, since: 0, busy: true })).toBe(true);
+    offers.on = true; offers.reset(); offers.took('ask');
+    expect(offers.state().since).toBe(OFFER_WINDOW_S);
+    offers.reset();
+  });
+  it('the frame reads the road of the place she is in', () => {
+    const loop = (import.meta.glob('./loop.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./loop.ts'];
+    expect(loop).toContain('road: () => roadOn(g.save, g.worldId)');
+  });
+});

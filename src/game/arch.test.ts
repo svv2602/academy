@@ -18,7 +18,8 @@ import { COLLECT as sky } from '../worlds/sky/collect';
 import { archesIn, hubLeft } from '../worlds/hub';
 import { knowWorlds, knownWorlds } from './artifacts';
 import { EASEL_ITEM, itemsOf } from './collections';
-import { archKept } from './arch';
+import { archKept, feastDue, roadOn, wayOnOf, woke } from './arch';
+import { markBloomed } from './bloom';
 import { archState, waitingOf } from './explore-lead';
 import { fillExplore } from './explore';
 
@@ -81,5 +82,45 @@ describe('the picture wakes the next arch', () => {
 
   it('the registry knows every world\'s picture before its code is loaded', () => {
     for (const [id, def] of Object.entries({ forest, sea, sweet, sky })) expect(world(id).collect?.picture, id).toEqual(def.picture);
+  });
+});
+
+const SHELF = ['fairy', 'forest', 'sea', 'sweet', 'sky'];
+
+describe('the way on after a world (wayOn): one rule for the sparkles, the words and what waits', () => {
+  it('its picture, the arch it woke; with all five artifacts back - the Tree, from any world, till its feast is played', () => {
+    const s = defaultSave(), ws = done(s, 'fairy');
+    expect(wayOnOf(s, 'fairy')).toBe('picture');
+    ws.flags[EASEL_ITEM] = true;
+    expect(wayOnOf(s, 'fairy')).toBe('woke');
+    for (const id of SHELF.slice(1, 4)) done(s, id);
+    expect([feastDue(s), wayOnOf(s, 'fairy'), wayOnOf(s, 'sky')]).toEqual([false, null, null]);
+    done(s, 'sky');
+    expect(feastDue(s)).toBe(true);
+    for (const id of SHELF) expect(wayOnOf(s, id), id).toBe('tree');
+    expect([wayOnOf(s, 'hub'), wayOnOf(s, 'reserve')]).toEqual([null, null]);
+    markBloomed(worldState(s, 'hub'), '2026-12-23');
+    for (const id of SHELF) expect(wayOnOf(s, id), id).toBeNull();
+  });
+});
+
+describe('the road to what has just opened (roadOn): the game offers nothing of its own on it', () => {
+  it('from the picture set to the first step through the arch it woke; not while the picture is still looked for', () => {
+    const s = defaultSave(), ws = done(s, 'fairy');
+    expect([roadOn(s, 'fairy'), roadOn(s, 'hub')]).toEqual([false, false]);
+    ws.flags[EASEL_ITEM] = true;
+    expect([roadOn(s, 'fairy'), roadOn(s, 'hub')]).toEqual([true, true]);
+    worldState(s, 'hub').flags[woke(1)] = true;                   // the arch woke before her eyes
+    expect([roadOn(s, 'fairy'), roadOn(s, 'hub')]).toEqual([false, true]);
+    worldState(s, 'forest');                                       // she went through it
+    expect([roadOn(s, 'hub'), roadOn(s, 'forest')]).toEqual([false, false]);
+  });
+  it('to the feast at the Tree from any world and in the hub; never in a place with no way on; not by the parents\' free pass', () => {
+    const s = defaultSave();
+    for (const id of SHELF) done(s, id);
+    for (const id of [...SHELF, 'hub']) expect(roadOn(s, id), id).toBe(true);
+    for (const id of ['glade', 'reserve']) expect(roadOn(s, id), id).toBe(false);
+    const free = defaultSave(); done(free, 'fairy'); free.freeArches = true; worldState(free, 'hub').flags[woke(1)] = true;
+    expect(roadOn(free, 'hub')).toBe(false);
   });
 });

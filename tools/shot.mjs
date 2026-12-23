@@ -5447,6 +5447,9 @@ async (ids) => {
           const before = await pictureSaid();
           await g(() => __game.easel.setAll());
           await until(() => !!document.querySelector('#pictureAlive:not(.hidden)'), null, 'the picture did not come alive');
+          // under the living picture its bubble is out of sight: the word of the portal waits till it is closed
+          await gameUntil(() => false, null, 2);
+          if (await g(() => __game.save.worlds.fairy.flags.explore_woke === true || __game.line === 'explore_woke')) fail('"explore_woke" is said under the living picture, where nobody sees it');
           await g(() => document.querySelector('#pictureAlive').click());
           // the portal woken: the word, the picture gone, the sparkles to the way to the Tree
           await until(() => __game.line === 'explore_woke', null, 'the cat did not say "explore_woke" with the picture set', 40);

@@ -42,6 +42,15 @@ describe('the errand of the day and the picture (src/game/errand-play.ts)', () =
     worldState(save, 'hub').flags.woke1 = true;
     expect(e.invite()).toBe(fox);
   });
+  it('after the last world, while the feast at the Tree is due: leads nowhere; the feast played - to its asker', () => {
+    const { e, save, fox } = errands('b');
+    for (const id of ['w1', 'w2', 'w3', 'w4']) worldState(save, id).final = true;
+    knowWorlds([{ id: 'w1', shelf: 0 }, { id: 'w2', shelf: 1 }, { id: 'w3', shelf: 2 }, { id: 'w4', shelf: 3 }, { id: 'b', shelf: 4, collect }, { id: 'hub' }]);
+    expect(e.debug.state().due).toBe('e');
+    expect(e.invite()).toBeNull();
+    worldState(save, 'hub').flags.bloomed = true;
+    expect(e.invite()).toBe(fox);
+  });
   it('no arch waits for the picture - the free pass, the last world: to its asker', () => {
     const pass = errands('a'); pass.save.freeArches = true;
     expect(pass.e.invite()).toBe(pass.fox);
