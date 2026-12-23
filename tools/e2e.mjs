@@ -22,6 +22,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { awakeCommand, fontLine, fontOf } from './chrome.mjs';
 import { sourceCommit as commitOf } from './commit.mjs';
+import { keepOneDay } from './day-zone.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { ALL_PIECES, GROUPS, PIECES, UPRIGHT, piecesOf } from './e2e-saves.mjs';
@@ -222,6 +223,9 @@ const usage = (msg) => { console.error(`[e2e] ${msg}\n\n${HELP}`); process.exit(
 // Internal mode, used by startServer() below: this process is the preview server itself. It is `vite preview`
 // started through the JS API, because the CLI cannot switch off the single-page fallback: with it a missing file is
 // answered with "200 + index.html" and a 404 could never be noticed. Real static hosting answers 404, and so does this.
+// near midnight the whole run goes to a zone where it is noon (the children and Chrome inherit it)
+if (argv[0] !== '--serve') keepOneDay();
+
 if (argv[0] === '--serve') {
   const { preview } = await import('vite');
   const { noteServed } = await import('./phone.mjs');

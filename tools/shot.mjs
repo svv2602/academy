@@ -117,6 +117,8 @@ import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
 import { heroSeasonFolder } from './vite-worlds.mjs';
 import { greenSumDay } from './green-day.mjs';
+import { keepOneDay } from './day-zone.mjs';
+keepOneDay();
 
 const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 // on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
@@ -351,6 +353,12 @@ const phoneRun = phoneMode ? await connectPhone({ url, size, where: () => blocks
 const sessionOf = (page) => (phoneRun ? phoneRun.sessionOf(page) : page.context().newCDPSession(page));
 const release = (s) => (phoneRun ? Promise.resolve() : s.detach().catch(() => {}));
 const browser = phoneRun ? phoneRun.browser : await chromium.launch(launchOptions);
+// a zone given (near midnight, day-zone.mjs): the page must count the day as Node does, or its saves are of another day
+if (process.env.TZ && !phoneRun) {
+  const probe = await browser.newPage(), seen = await probe.evaluate(() => new Date().getTimezoneOffset());
+  await probe.close();
+  if (seen !== new Date().getTimezoneOffset()) throw new Error(`Chrome does not follow TZ=${process.env.TZ}: the page is ${seen} min off UTC, Node ${new Date().getTimezoneOffset()}`);
+}
 const errors = [];
 let nRequests = 0;
 const cancelled = [];

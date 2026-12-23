@@ -200,6 +200,7 @@
 // the forest's of part 13 and the sea's of part 14, default tools/sea-pass.mjs and tools/forest-pass.mjs PASS_TIMEOUT_MS;
 // the Sweet Land's and the Sky Islands', tools/sweet-grey.mjs and tools/sky-grey.mjs PASS_TIMEOUT_MS).
 // Exit code: 0 — passed; 1 — a check failed (every failure is printed as "worlds: …"); 2 — bad arguments.
+import { keepOneDay } from './day-zone.mjs';
 import { machineNow } from './game-wait.mjs';
 import { passPrologue } from './shot-prologue.mjs';
 import { spawn } from 'node:child_process';
@@ -1057,6 +1058,7 @@ export async function playRound(page, until) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
 
 async function main() {
+  keepOneDay();
   const usage = (msg) => { console.error(`[worlds] ${msg}\nUsage: node tools/worlds.mjs [distDir] [--only <part>[,<part>...]]   parts: ${PARTS.join(', ')}`); process.exit(2); };
   const read = readArgs(process.argv.slice(2));
   if (read.error) usage(read.error);
