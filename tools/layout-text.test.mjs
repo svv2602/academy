@@ -22,7 +22,7 @@ beforeAll(async () => {
   browser = await chromium.launch({ executablePath: chromePath(), headless: true });
   page = await browser.newPage({ viewport: { width: 800, height: 600 } });
 }, 60000);
-afterAll(async () => { await browser?.close(); });
+afterAll(async () => { await browser?.close(); }, 60000);
 
 /** The findings for one button (and maybe a line of text near it), drawn in a font. */
 async function findings(css, family, html) {
