@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../../core/tuning';
 import { angleDiff, damp } from '../../core/util';
@@ -7,7 +8,7 @@ import { COLLECT, DAILY_PLACES } from './collect';
 import { flightCurve } from './ship';
 import { BRIDGES, BRIDGE_W, CASTLE, ISLANDS, LEAP, MILL, MILLS, MYSTERY_SPOTS, NOOKS, OBSERVATORY, POTION_NOOK, POTION_WAY, RAIL, SHIP, SHRINE, leapAt } from './layout';
 import { placeSkyClouds } from './life';
-import { PUFF, placeRails, placeTrees } from './scenery';
+import { PUFF, buildScenery, placeRails, placeTrees } from './scenery';
 import {
   AFTER_FINALE, PLANE_ARC, PLANE_BUTTON_R, PLANE_CAM, PLANE_FADE_BEYOND, PLANE_LAND, PLANE_RING_AT, PLANE_RING_OFF, STAND, planePath, planeRings,
 } from './star-plane';
@@ -23,7 +24,21 @@ const upright = (p: P, c: { x: number; z: number }, r: number, top: number, bott
   Math.max(Math.hypot(p.x - c.x, p.z - c.z) - r, p.y - top, bottom - p.y);
 const cloudBox = (() => { const g = cloudGeometry(); g.computeBoundingBox(); return g.boundingBox!; })();
 const cloudR = Math.max(...[cloudBox.min.x, cloudBox.max.x, cloudBox.min.z, cloudBox.max.z].map(Math.abs));
+/** The big puffs on the sea of clouds as they are built (./scenery.ts, ./cloud-look.ts): the middle, the reach and the top of each. */
+const seaPuffs = (() => {
+  const scene = new THREE.Scene(); buildScenery(scene);
+  const mesh = scene.getObjectByName('cloud-puffs') as THREE.InstancedMesh, at = mesh.geometry.getAttribute('position');
+  const m = new THREE.Matrix4(), v = new THREE.Vector3(), mid = new THREE.Vector3();
+  scene.updateMatrixWorld(true);
+  return Array.from({ length: mesh.count }, (_, k) => {
+    mesh.getMatrixAt(k, m); m.premultiply(mesh.matrixWorld); mid.setFromMatrixPosition(m);
+    let r = 0, top = -Infinity;
+    for (let i = 0; i < at.count; i++) { v.fromBufferAttribute(at, i).applyMatrix4(m); r = Math.max(r, Math.hypot(v.x - mid.x, v.z - mid.z)); top = Math.max(top, v.y); }
+    return { x: mid.x, z: mid.z, r, top };
+  });
+})();
 const SOLIDS: [string, (p: P) => number][] = [
+  ['a big puff on the sea of clouds', (p) => Math.min(...seaPuffs.map((c) => upright(p, c, c.r, c.top)))],
   ...Object.entries({ ...ISLANDS, ...NOOKS, potion: POTION_NOOK }).map(([id, i]): [string, (p: P) => number] => [`the island ${id}`, (p) => upright(p, i, i.r, i.top + 0.4)]),
   ['a rail of clouds', (p) => Math.min(...rails.map((r) => Math.hypot(p.x - r.x, p.z - r.z) - PUFF.r * r.s > 4 ? 4
     : upright(p, r, PUFF.r * r.s, height(r.x, r.z) + (PUFF.lift + PUFF.half) * r.s)))],
@@ -83,6 +98,10 @@ describe('the paper plane of the islands (./star-plane.ts)', () => {
       last = { ...her };
     });
     expect(CLOUD_SEA).toBeLessThan(-10);
+    // the puffs she flies over are the ones the world builds: heaps on the sea, all of them well under the way
+    expect(seaPuffs.length).toBeGreaterThan(40);
+    expect(Math.max(...seaPuffs.map((c) => c.top))).toBeGreaterThan(CLOUD_SEA + 5);
+    expect(Math.max(...seaPuffs.map((c) => c.top))).toBeLessThan(ISLANDS.observatory.top - 10);
   });
 
   it('she lands on the island, inside its rail and off everything on it, and a glide down never leaves the island', () => {
