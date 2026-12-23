@@ -501,7 +501,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       return player.play(showStepsInWorld(scene, generateSteps(level, g.rng), at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 70 : 46, scope }));
     },
   };
-  // Shustrik's nuts (WORLD-15): found by the tracks, then the question of counting them
+  // Shustrik's nuts (WORLD-15): found by the tracks, the last one ends the step
   const nuts = createNutsSearch(g);
   scope.own(() => nuts.tracks.dispose());
   // Kolyuchka's maze (WORLD-14): walked through in the background; its end puts the fifth leaf just past it, waiting

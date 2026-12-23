@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * The tracks on the ground (./tracks.ts, WORLD-15): the nuts by the level of counting, the prints laid from Shustrik to
- * every nut, a nut found by walking into it; the search records nothing, the question of counting at its end goes to
- * "count" (LEARN-02); a question closed waits and is asked again; the step is done once it is answered.
+ * every nut, a nut found by walking into it; the last one ends the step, no skill touched (LEARN-02). With the question
+ * (the winter's request) it goes to "count"; closed, it waits and is asked again; the search is done once it is answered.
  */
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -49,9 +49,30 @@ describe('the tracks on the ground (WORLD-15)', () => {
     expect(g.speech.caption).toHaveBeenCalled();
   });
 
-  it('found by walking into them: the search records nothing; the question at the end goes to "count", then the step is done', async () => {
-    answer = { solved: true, wrong: 1 }; asked.length = 0;
+  it('the chain\'s search: the last nut found ends the step at once, no question, no skill touched, the bubble gone', () => {
+    asked.length = 0;
     const g = host(2), s = createNutsSearch(g as never), done = vi.fn();
+    const before = JSON.stringify(g.save.skills);
+    s.start!(SHUSTRIK as never, done);
+    for (const [i, n] of s.state.nuts.entries()) {
+      expect(done).not.toHaveBeenCalled();
+      g.hero.root.position.set(n.at.x + FIND_R * 0.5, 0, n.at.z);
+      s.update(0.016, i, true);
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(done.mock.calls[0]).toEqual([]);                          // no result: the step records nothing
+    expect([asked, s.active!(), s.state.asking, JSON.stringify(g.save.skills)]).toEqual([[], false, false, before]);
+    expect(g.speech.caption).toHaveBeenLastCalledWith(null);
+    // the last nut flies up as the others did
+    for (let i = 0; i < 60; i++) s.update(0.016, i, true);
+    const last = s.state.nuts[s.state.nuts.length - 1];
+    expect(last.mesh.position.y).toBeCloseTo(last.at.y + 0.9, 3);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the question, found by walking into them: the search records nothing; the question at the end goes to "count", then the step is done', async () => {
+    answer = { solved: true, wrong: 1 }; asked.length = 0;
+    const g = host(2), s = createNutsSearch(g as never, true), done = vi.fn();
     const before = JSON.stringify(g.save.skills.count);
     s.start!(SHUSTRIK as never, done);
     for (const [i, n] of s.state.nuts.entries()) {
@@ -71,7 +92,7 @@ describe('the tracks on the ground (WORLD-15)', () => {
 
   it('a question closed waits: nothing recorded, the step not done; asked again, answered, done', async () => {
     answer = { solved: false, wrong: 0 }; asked.length = 0;
-    const g = host(1), s = createNutsSearch(g as never), done = vi.fn();
+    const g = host(1), s = createNutsSearch(g as never, true), done = vi.fn();
     const before = JSON.stringify(g.save.skills.count);
     s.start!(SHUSTRIK as never, done);
     for (const n of s.state.nuts) { g.hero.root.position.set(n.at.x, 0, n.at.z); s.update(0.016, 0, true); }

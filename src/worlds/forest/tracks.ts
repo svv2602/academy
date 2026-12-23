@@ -16,10 +16,13 @@ import { PATHS, type Place } from './layout';
 /**
  * The tracks on the ground (WORLD-15): Shustrik has lost its nuts. From it a line of paw prints runs along the
  * squirrel's tracks (the path from the grove to the Ash, its clearing) with a short branch of prints to every nut hidden
- * off it; the heroine walks into a nut to find it (it hops and is marked in the bubble's count). Once the last is found
- * the cat asks how many there are - that question is a task of counting on the panel and goes to the skill "count"; the
- * search itself is recorded nowhere (LEARN-02). No timer; the prints never fade. A background step of the chain, like
- * the deer's stars of the first world: the step is done once the question is answered.
+ * off it; the heroine walks into a nut to find it (it hops and is marked in the bubble's count, "3 of 4"). The last one
+ * found ends the step: the count was on the screen all along, so asking for it again right after was a task of nothing
+ * (the audit of 2026-12-23). The search is recorded nowhere (LEARN-02). No timer; the prints never fade. A background
+ * step of the chain, like the deer's stars of the first world.
+ *
+ * With `asks` (Shustrik's request of the winter, ./winter-request.ts) the cat asks how many there are once the last is
+ * found - a task of counting on the panel, to the skill "count"; the search is done once it is answered.
  *
  * The grey build speaks no line of its own: the bubble of the search is a subtitle with the count, the question is the
  * panel's own recorded "how many".
@@ -57,7 +60,7 @@ function trackLine(from: Place): Place[] {
   return [from, ...line.slice(1)];
 }
 
-export function createNutsSearch(g: Game): NutsSearch {
+export function createNutsSearch(g: Game, asks = false): NutsSearch {
   const { scene, groundY, hero, sparks } = g;
   const { step, side, scale, snow, ground } = SQUIRREL_TRACKS;
   const tracks = createTracks(scene, groundY, 'squirrel', { step, side, scale, halo: isWinter() ? snow : ground });
@@ -84,13 +87,16 @@ export function createNutsSearch(g: Game): NutsSearch {
     const res = await g.task(() => showTask(spec, g.hooksFor('🐿️')));
     if (!res.solved) return;               // closed: the question waits, Shustrik asks it again
     recordTask(g.save, 'count', res.wrong, res.helped === true, answerOf(res));   // with the hint or a helper: no level up
+    end();
+  }
+  function end() {
     state.asking = false; state.active = false;
     g.persist();
     finished();
   }
 
   return {
-    skill: 'count',     // the step's question is a task of counting; the search itself records nothing (LEARN-02)
+    skill: 'count',     // read for the number of nuts; only the question (`asks`) records in it (LEARN-02)
     state, tracks,
     start(n, done) {
       owner = n; finished = done; idle = 0;
@@ -120,22 +126,24 @@ export function createNutsSearch(g: Game): NutsSearch {
     owner: () => (state.active ? owner?.def.id ?? null : null),
     reask: async () => { if (state.asking) await ask(); else bubble(); },
     update(dt, time, canMove) {
+      // a nut found flies up - the last one too, the search over by then
+      for (const nut of state.nuts) if (nut.found && nut.mesh.position.y < nut.at.y + 0.9) { nut.mesh.position.y = Math.min(nut.at.y + 0.9, nut.mesh.position.y + dt * 2); nut.mesh.rotation.y += dt * 6; }
       if (!state.active) return;
       // the bubble of the search stays while the nuts are searched for (a conversation's line takes it for a while)
       if (!state.asking && !g.busy && g.speech.shown?.key !== 't_count') bubble();
       const hp = hero.root.position;
       idle += dt;
       for (const nut of state.nuts) {
-        if (nut.found) { nut.mesh.position.y = Math.min(nut.at.y + 0.9, nut.mesh.position.y + dt * 2); nut.mesh.rotation.y += dt * 6; continue; }
+        if (nut.found) continue;
         nut.mesh.rotation.y = time * 1.2;
         if (canMove && !state.asking && Math.hypot(hp.x - nut.at.x, hp.z - nut.at.z) < FIND_R) {
           nut.found = true; idle = 0;
           sfx('chime'); sparks.burst(nut.at.clone().setY(nut.at.y + 0.3), '#e8a94a', 20, 3);
           bubble();
-          // Shustrik glad of the first two nuts; at the last her question at once (the tracks' end is her word of the
-          // step solved: CharacterDef.solved, ./index.ts)
+          // Shustrik glad of the first two nuts; at the last the step is done (the tracks' end is her word of the step
+          // solved: CharacterDef.solved, ./index.ts), or the question at once
           const n = state.nuts.filter((x) => x.found).length;
-          if (state.nuts.every((x) => x.found)) void ask();
+          if (state.nuts.every((x) => x.found)) { if (asks) void ask(); else { g.speech.caption(null); end(); } }
           else if (n <= 2) void g.speech.line(n === 1 ? 'shustrik_tracks_found_1' : 'shustrik_tracks_found_2', 'story', 0, '🐿️');
         }
       }

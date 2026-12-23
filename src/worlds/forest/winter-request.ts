@@ -44,7 +44,7 @@ export interface WinterRequest {
 
 export function createWinterRequest(g: Game, scope: WorldScope, play: (show: WorldTaskShow) => Promise<TaskResult>): WinterRequest {
   const { ws } = g;
-  const search = createNutsSearch(g);
+  const search = createNutsSearch(g, true);
   scope.own(() => search.tracks.dispose());
   const counted = () => ws.flags[WINTER_COUNTED] === true;
   const none = (): TaskResult => ({ solved: false, wrong: 0 });
