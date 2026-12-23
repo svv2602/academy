@@ -297,6 +297,45 @@ export async function rig(path: string, height: number, smooth = false): Promise
   return { root, model, clips };
 }
 
+/**
+ * The meshes of a `rig` that share one skeleton and carry no picture made one mesh, each material's colour written into
+ * its vertices: a draw call (and one of the shadows) instead of one per material - the fawn's 7. The look, the normals
+ * and the clips stay as they were; a model with a texture, a clear part or parts on bones is left alone. Changes `r`.
+ */
+export function oneSkin(r: Rig): Rig {
+  const all: THREE.SkinnedMesh[] = [];
+  let plain = true;
+  r.model.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isMesh) return;
+    const mat = m.material as THREE.MeshStandardMaterial;
+    if (!m.isSkinnedMesh || Array.isArray(m.material) || mat.map || mat.transparent) plain = false;
+    all.push(m);
+  });
+  const first = all[0];
+  if (!plain || all.length < 2 || all.some((m) => m.parent !== first.parent || m.skeleton.bones.some((b, i) => b !== first.skeleton.bones[i]))) return r;
+  const geo = mergeGeometries(all.map((m) => {
+    const at = m.geometry, mat = m.material as THREE.MeshStandardMaterial, n = at.getAttribute('position').count;
+    const g = new THREE.BufferGeometry(), own = mat.vertexColors ? at.getAttribute('color') : undefined, colors = new Float32Array(n * 3);
+    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, at.getAttribute(k));
+    g.setIndex(at.index);
+    for (let i = 0; i < n; i++) colors.set([mat.color.r * (own?.getX(i) ?? 1), mat.color.g * (own?.getY(i) ?? 1), mat.color.b * (own?.getZ(i) ?? 1)], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return g;
+  }), false);
+  if (!geo) return r;
+  const mat = (first.material as THREE.MeshStandardMaterial).clone();
+  mat.color.set('#ffffff'); mat.vertexColors = true;
+  const one = new THREE.SkinnedMesh(geo, mat);
+  one.name = first.name;
+  one.bind(first.skeleton, first.bindMatrix);
+  one.position.copy(first.position); one.quaternion.copy(first.quaternion); one.scale.copy(first.scale);
+  one.castShadow = first.castShadow; one.receiveShadow = first.receiveShadow; one.frustumCulled = false;
+  first.parent!.add(one);
+  for (const m of all) m.removeFromParent();
+  return r;
+}
+
 export function tint(model: THREE.Object3D, colors: Record<string, string>) {
   model.traverse((o) => {
     const m = o as THREE.Mesh;

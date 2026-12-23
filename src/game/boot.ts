@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { rig, shared, staticGeo, type Rig } from '../core/assets';
+import { oneSkin, rig, shared, staticGeo, type Rig } from '../core/assets';
 import type { Save } from '../core/save';
 import { showNotice } from '../ui/ui';
 import { CAT_HEIGHT } from './companion';
@@ -61,7 +61,7 @@ export function loadShared(save: Save): Promise<Shared | null> {
     // The heroine's items hang under her bones while she is still in her rest pose (src/game/gear.ts).
     buildHero(save).then(async (h) => Object.assign(h, { gear: await loadGear(h) })),
     rig('extra/cat', CAT_HEIGHT, false),
-    Promise.all(core.map((p) => rig(p.model, p.height, true).then((r) => [p.id, r] as const))),
+    Promise.all(core.map((p) => rig(p.model, p.height, true).then((r) => [p.id, oneSkin(r)] as const))),
     staticGeo(MYSTERY_STAR_FILE, MYSTERY_STAR.model),
   ]).then(async ([heroRig, catRig, pets, starGeo]): Promise<Shared> => {
     const petRigs = Object.fromEntries(pets);

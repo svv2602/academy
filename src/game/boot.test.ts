@@ -10,7 +10,7 @@ const { rig, buildHero, loadGear, showNotice, shared, loadPetGear, staticGeo } =
 }));
 /** The pets of the core: a pet whose model is a file of its world (`own`) is its world's to load, not the shared load's. */
 const CORE_PETS = PETS.filter((p) => !p.own);
-vi.mock('../core/assets', () => ({ rig, shared, staticGeo }));
+vi.mock('../core/assets', () => ({ rig, shared, staticGeo, oneSkin: (r: unknown) => r }));
 vi.mock('./hero', () => ({ buildHero }));
 vi.mock('./gear', () => ({ loadGear }));
 vi.mock('./petgear', () => ({ loadPetGear }));
