@@ -626,7 +626,7 @@ describe('a world is opened with a scope of its own (TECH-15)', () => {
     // Before the quality tier is made: it needs the sun of the sky.
     expect(MAIN.indexOf('openWorld(world, scene)')).toBeLessThan(MAIN.indexOf('createQuality('));
     // The load of a world is recorded as the world's (src/core/assets.ts), or `release` would free nothing of it.
-    expect(TRAVEL).toMatch(/withScope\(world\.id, \(\) => world\.load\(/);
+    expect(TRAVEL).toMatch(/withScope\(world\.id, async \(\) => \(await Promise\.all\(\[world\.load\(/);
   });
 
   it('what the game adds to the scene itself is made inside shared(): the game\'s objects and the parts of the loop', () => {

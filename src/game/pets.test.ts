@@ -8,7 +8,7 @@ import { Actor } from './actor';
 import { wearPetGear } from './petgear';
 import {
   CATCH_UP,
-  PETS, PET_FLAG, PET_GAP, PET_SPOT_R, FLAP_MAX, flapPace, loadOwnPets, ownFound, ownPetRigs, petSpecies, choosePet, steerPet, petShadows, followerOf, giveTreat, treatKind, tricksKnown, TRICKS_AT, petProblems, createPets, followStep, foundPets, markFound, petPlace, taskPetPlace,
+  PETS, PET_FLAG, PET_GAP, PET_SPOT_R, FLAP_MAX, flapPace, loadOwnPets, ownFound, ownPetRigs, petSpecies, choosePet, steerPet, petShadows, followerOf, openPets, bringPet, HOME_RUN, TAP_PX, giveTreat, treatKind, tricksKnown, TRICKS_AT, petProblems, createPets, followStep, foundPets, markFound, petPlace, taskPetPlace,
   type PetHost, type WorldPet,
 } from './pets';
 import { loadWorlds } from '../worlds';
@@ -423,8 +423,8 @@ describe('the wiring of the frame (src/game/loop.ts, src/game/context.ts)', () =
   it('the frame moves the pets after the cat and hands their spots to the heroine with the world\'s', () => {
     const loop = raw['./loop.ts'];
     expect(loop).toMatch(/\n\s*companion\.update\(dt\);\n\s*g\.pets\.update\(dt\);/);
-    // a find of the collections touched while she is free to move first, then the pet's trick (PLAY-27), then the world's tap (PLAY-25)
-    expect(loop).toMatch(/player\.tap\(canMove, here, \(dist\) => \(canMove && g\.collect\.tap\(dist\)\) \|\| \(canMove && g\.pets\.tap\(dist\)\) \|\| world\.tap\(dist\)\)/);
+    // a find of the collections touched while she is free to move first, then the world's tap (PLAY-25), the pet's last: it may stand on what the world plays with
+    expect(loop).toMatch(/player\.tap\(canMove, here, \(dist\) => \(canMove && g\.collect\.tap\(dist\)\) \|\| world\.tap\(dist\) \|\| \(canMove && g\.pets\.tap\(dist\)\)\)/);
     expect(loop).toMatch(/player\.prompt\(canMove, here\)/);
     // the world's, the pets' and the stars' spots in the order of ./player.ts spotOrder (the world's win over the treat)
     expect(loop).toMatch(/spotOrder\(world\.spots, g\.pets\.spots, g\.mystery\.spots, spots\)/);
@@ -435,42 +435,117 @@ describe('the wiring of the frame (src/game/loop.ts, src/game/context.ts)', () =
   });
 });
 
-describe('which pet walks after her where (the rule of 2026-11-20: a pet lives in its own world and comes to the Tree)', () => {
-  const OWL = { ...FAWN, id: 'owl', world: 'forest' };
-  const CATALOG = [FAWN, OWL];
-  const FAIRY = { id: 'fairy', shelf: 0 }, FOREST = { id: 'forest', shelf: 1 }, HUB = { id: 'hub' }, PROBE = { id: 'probe', shelf: 1, test: true };
+describe('which pet walks after her (the customer\'s word of 2026-12-23: the one chosen in the book, in every world)', () => {
   const saveWith = (pets: string[], pet: string | null) => { const s = defaultSave(); s.pets = pets; s.pet = pet; return s; };
-  const who = (s: Save, w: { id: string; shelf?: number; test?: boolean }) => followerOf(s, w, CATALOG)?.id ?? null;
+  const who = (s: Save) => followerOf(s)?.id ?? null;
+  const scopeOf = () => { const owned: (() => void)[] = []; return { own: (f: () => void) => { owned.push(f); }, end: () => owned.forEach((f) => f()) }; };
 
-  it('in a world of the shelf its own pet, if found; whichever is chosen in the book', () => {
-    expect(who(saveWith(['fawn'], 'fawn'), FAIRY)).toBe('fawn');
-    expect(who(saveWith(['fawn', 'owl'], 'owl'), FAIRY)).toBe('fawn');
-    expect(who(saveWith(['fawn', 'owl'], 'fawn'), FOREST)).toBe('owl');
+  it('the chosen one if it is found; nothing chosen - none; one not found yet - none', () => {
+    expect(who(saveWith(['fawn', 'owlet'], 'owlet'))).toBe('owlet');
+    expect(who(saveWith(['fawn', 'owlet'], 'fawn'))).toBe('fawn');
+    expect(who(saveWith(['fawn', 'owlet'], null))).toBeNull();
+    expect(who(saveWith(['fawn'], 'owlet'))).toBeNull();
   });
 
-  it('a pet of another world does not come into a world: none there if its own is not found', () => {
-    expect(who(saveWith(['fawn'], 'fawn'), FOREST)).toBeNull();
-  });
-
-  it('in the hub and in a test world the one chosen in the book', () => {
-    expect(who(saveWith(['fawn', 'owl'], 'owl'), HUB)).toBe('owl');
-    expect(who(saveWith(['fawn', 'owl'], 'fawn'), HUB)).toBe('fawn');
-    expect(who(saveWith(['fawn'], 'fawn'), PROBE)).toBe('fawn');
-    expect(who(saveWith([], 'fawn'), HUB)).toBeNull();
-  });
-
-  it('nothing chosen in the book: none anywhere', () => {
-    for (const w of [FAIRY, FOREST, HUB, PROBE]) expect(who(saveWith(['fawn', 'owl'], null), w)).toBeNull();
-  });
-
-  it('in the game: the fawn chosen walks in the fairy world and in the hub, not in the forest', () => {
-    for (const [world, walks] of [[FAIRY, true], [HUB, true], [FOREST, false]] as const) {
-      const save = defaultSave();
-      worldState(save, 'fairy').flags.pet = true; save.pet = FAWN.id;
-      const g = host(save, world.id);
-      const pets = createPets(g, { rigs: rigs(), chainDone: () => false, world });
-      expect(pets.follower !== null, world.id).toBe(walks);
+  it('in the game: the chosen one walks in any world, also where another pet was found - and it is known for what it is (its treats)', () => {
+    for (const world of ['fairy', 'forest', 'sea', 'hub']) {
+      const save = saveWith(['fawn', 'owlet'], 'owlet');
+      save.stash = { feather: 1 };                       // the owlet likes it, the fawn does not
+      const pets = createPets(host(save, world), { rigs: { ...rigs(), owlet: fakeRig() }, chainDone: () => false });
+      expect(pets.follower?.root.name, world).toBe('pet:owlet');
+      expect(pets.spots.find((x) => x.label === 'treat')!.on(), world).toBe(true);
     }
+  });
+
+  it('a pet just found is chosen, whoever walked till now; one found before does not change the choice', () => {
+    const save = saveWith(['fawn'], 'fawn');
+    markFound(save, worldState(save, 'forest'), petSpecies('owlet')!);
+    expect(save.pet).toBe('owlet');
+    save.pet = 'fawn';
+    markFound(save, worldState(save, 'forest'), petSpecies('owlet')!);
+    expect(save.pet).toBe('fawn');
+  });
+
+  it('a world is opened with the chosen pet of another world, beside its own; each model is loaded once and all are gone with the world', async () => {
+    const scope = scopeOf(), load = vi.fn(async () => fakeRig());
+    const save = saveWith(['fawn', 'owlet', 'pushok'], 'owlet');
+    await Promise.all([loadOwnPets('sky', ['pushok'], scope, load), openPets('sky', save, scope, load)]);
+    expect(Object.keys(ownPetRigs('sky')).sort()).toEqual(['owlet', 'pushok']);
+    // the hub loads every pet found: the chosen one is not loaded twice
+    await openPets('sky', save, scope, load);
+    expect(load).toHaveBeenCalledTimes(2);
+    // chosen in the middle of the world: brought into it
+    expect(await bringPet('sky', 'zheleyka', load)).toBe(ownPetRigs('sky').zheleyka);
+    scope.end();
+    expect(ownPetRigs('sky')).toEqual({});
+    expect(await bringPet('sky', 'owlet', load)).toBeNull();     // no world opened: nothing to bring it into
+  });
+
+  it('chosen in the book in a world without its model: it comes as soon as it is there; the world left meanwhile - it does not', async () => {
+    const save = saveWith(['fawn', 'owlet'], 'fawn'), g = host(save, 'sky');
+    let come!: (r: Rig | null) => void;
+    const bring = vi.fn(() => new Promise<Rig | null>((r) => { come = r; }));
+    const pets = createPets(g, { rigs: rigs(), chainDone: () => false, bring });
+    expect(bring).not.toHaveBeenCalled();
+    choosePet(save, 'owlet');
+    for (let i = 0; i < 5; i++) pets.update(1 / 60);
+    expect(bring.mock.calls).toEqual([['owlet']]);
+    expect(pets.follower).toBeNull();
+    come(fakeRig()); await Promise.resolve(); await Promise.resolve();
+    expect(pets.follower?.root.name).toBe('pet:owlet');
+    expect(g.scene.getObjectByName('pet:owlet')).toBeTruthy();
+    const g2 = host(saveWith(['owlet'], 'owlet'), 'sky'), left = createPets(g2, { rigs: {}, chainDone: () => false, bring });
+    left.dispose();
+    come(fakeRig()); await Promise.resolve(); await Promise.resolve();
+    expect(g2.scene.getObjectByName('pet:owlet')).toBeUndefined();
+  });
+
+  it('sent home: none chosen, stored; it runs off away from her and is gone from the scene; chosen again on its way, it turns back', () => {
+    const save = saveWith(['fawn'], 'fawn'), g = host(save);
+    const pets = createPets(g, { rigs: rigs(), chainDone: () => false });
+    const fawn = pets.follower!, from = fawn.root.position.clone();
+    pets.sendHome();
+    expect(save.pet).toBeNull();
+    expect(g.persist).toHaveBeenCalled();
+    expect([pets.follower, pets.leaving]).toEqual([null, 'fawn']);
+    for (let i = 0; i < 30; i++) pets.update(1 / 60);
+    expect(fawn.root.parent).toBe(g.scene);
+    expect(fawn.root.position.distanceTo(from)).toBeGreaterThan(1.5);
+    for (let i = 0; i < 60 * HOME_RUN.s; i++) pets.update(1 / 60);
+    expect(fawn.root.parent).toBeNull();
+    expect(pets.leaving).toBeNull();
+    choosePet(save, 'fawn'); pets.update(1 / 60);
+    pets.sendHome(); pets.update(1 / 60);
+    choosePet(save, 'fawn'); pets.update(1 / 60);
+    for (let i = 0; i < 120; i++) pets.update(1 / 60);
+    expect(pets.follower).toBe(fawn);
+    expect(fawn.root.parent).toBe(g.scene);
+  });
+
+  it('a tap on it asks where to go (the button «Додому»), also when it knows no trick; not by a finger wide of it, not while it hides', () => {
+    const onTap = vi.fn(), pets = createPets(host(saveWith(['fawn'], 'fawn')), { rigs: rigs(), chainDone: () => false, onTap });
+    expect(pets.tap(() => TAP_PX + 1)).toBe(false);
+    expect(pets.tap(() => 10)).toBe(true);
+    expect(onTap).toHaveBeenCalledTimes(1);
+    expect(pets.trick).toBe(0);
+    pets.follower!.root.visible = false;
+    expect(pets.tap(() => 10)).toBe(false);
+  });
+
+  it('under water a pet of the land goes in a bubble at her height, one that swims by itself does not; on land no bubble', () => {
+    const at = (pet: string, swim: number) => {
+      const g = host(saveWith([pet], pet), 'sea');
+      const pets = createPets(g, { rigs: { [pet]: fakeRig() }, chainDone: () => false, swim });
+      for (let i = 0; i < 10; i++) pets.update(1 / 60);
+      return { y: pets.follower!.root.position.y, bubble: !!g.scene.getObjectByName('pet-bubble'), pets, g };
+    };
+    const fawn = at('fawn', 0.6);
+    expect([fawn.y, fawn.bubble]).toEqual([0.6, true]);
+    expect(at('bulchik', 0.6).bubble).toBe(false);
+    expect(at('fawn', 0)).toMatchObject({ y: 0, bubble: false });
+    fawn.pets.dispose();
+    expect(fawn.pets.follower).toBeNull();
+    expect(fawn.g.scene.getObjectByName('pet-bubble')).toBeUndefined();
   });
 });
 
@@ -579,7 +654,7 @@ describe('the owlet of the forest (PLAY-09): a pet whose model is a file of its 
     // chosen and found, but with no model: none walks after her in the hub, and nothing breaks
     const save = defaultSave();
     worldState(save, 'forest').flags.pet = true; save.pet = 'owlet';
-    const pets = createPets(host(save, 'hub'), { rigs: { ...rigs(), ...ownPetRigs('hub') }, chainDone: () => false, world: { id: 'hub' } });
+    const pets = createPets(host(save, 'hub'), { rigs: { ...rigs(), ...ownPetRigs('hub') }, chainDone: () => false });
     expect(pets.follower).toBeNull();
     expect(() => pets.update(1 / 60)).not.toThrow();
     warn.mockRestore(); scope.end();
@@ -618,7 +693,7 @@ describe('the owlet of the forest (PLAY-09): a pet whose model is a file of its 
     const save = defaultSave();
     worldState(save, 'forest').flags.pet = true; save.pet = 'owlet';
     const g = host(save, 'forest');
-    const pets = createPets(g, { rigs: { owlet: flyingRig() }, chainDone: () => true, world: { id: 'forest', shelf: 1 } });
+    const pets = createPets(g, { rigs: { owlet: flyingRig() }, chainDone: () => true });
     const owl = pets.follower!;
     expect(owl).not.toBeNull();
     g.hero.root.position.set(6, 0, 0);
@@ -637,7 +712,7 @@ describe('the owlet of the forest (PLAY-09): a pet whose model is a file of its 
     const save = defaultSave();
     worldState(save, 'forest').flags.pet = true; save.pet = 'owlet';
     const g = host(save, 'forest');
-    const pets = createPets(g, { rigs: { owlet: flyingRig() }, chainDone: () => true, world: { id: 'forest', shelf: 1 } });
+    const pets = createPets(g, { rigs: { owlet: flyingRig() }, chainDone: () => true });
     const owl = pets.follower!;
     g.hero.root.position.set(6, 0, 0);
     for (let i = 0; i < 40; i++) { g.hero.root.position.x += 0.05; pets.update(1 / 60); }
@@ -653,7 +728,7 @@ describe('the owlet of the forest (PLAY-09): a pet whose model is a file of its 
     const pet: WorldPet = { species: 'owlet', at: { x: 0, z: 0 }, found: 'forest_pet_found', follow: 'forest_pet_follow' };
     let said!: () => void;
     (g.speech.line as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise<void>((r) => { said = r; }));
-    const pets = createPets(g, { pet, rigs: { owlet: flyingRig() }, chainDone: () => true, world: { id: 'forest', shelf: 1 } });
+    const pets = createPets(g, { pet, rigs: { owlet: flyingRig() }, chainDone: () => true });
     pets.spots[0].run();
     const calls = () => (g.speech.line as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0]);
     expect(calls()).toEqual(['forest_pet_found']);
@@ -681,7 +756,7 @@ describe('Bulchik of the sea (PLAY-09): his brother\'s model made small and ligh
     const save = defaultSave();
     worldState(save, 'sea').flags.pet = true; save.pet = 'bulchik';
     const g = host(save, 'sea');
-    const pets = createPets(g, { rigs: { bulchik: swimmingRig() }, chainDone: () => true, world: { id: 'sea', shelf: 2 } });
+    const pets = createPets(g, { rigs: { bulchik: swimmingRig() }, chainDone: () => true });
     return { g, pets, it: pets.follower! };
   };
   const rest = BULCHIK.fly!.rest!;
@@ -768,7 +843,7 @@ describe('Bulchik of the sea (PLAY-09): his brother\'s model made small and ligh
     const save = defaultSave(), g = host(save, 'sea');
     const pet: WorldPet = { species: 'bulchik', at: { x: 4, z: 4 }, after: 'bulk', found: 'sea_pet_found', follow: 'sea_pet_follow' };
     (g.speech.line as ReturnType<typeof vi.fn>).mockImplementation(() => Promise.resolve());
-    const pets = createPets(g, { pet, rigs: { bulchik: swimmingRig() }, chainDone: () => true, world: { id: 'sea', shelf: 2 } });
+    const pets = createPets(g, { pet, rigs: { bulchik: swimmingRig() }, chainDone: () => true });
     const w = pets.waiting!;
     expect(w.root.position.y).toBeCloseTo(rest, 6);
     pets.spots[0].run();

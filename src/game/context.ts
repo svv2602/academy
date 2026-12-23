@@ -21,7 +21,9 @@ import type { Speech } from './speech';
 import type { TaskHooks, TaskResult } from './taskviews/panel';
 import { Butterflies } from './butterflies';
 import { worldTaskOf } from './worldtasks/core';
-import { createPets, ownPetRigs, type PetsInWorld } from './pets';
+import { bringPet, createPets, ownPetRigs, type PetsInWorld } from './pets';
+import { showPetHome } from '../ui/pet-home';
+import { catLift } from './water';
 import { createPlanner, type Planner } from './planner';
 import { createMystery, type MysteryInWorld } from './mystery-stars';
 import { createEasel, type EaselInWorld } from './easel';
@@ -198,9 +200,9 @@ export interface WorldEntry {
   id: string; ground: WorldGround; spawn: { x: number; z: number }; crystals: () => string;
   /** The icon of that counter (BuiltWorld.hudIcon); absent - the shard, 💎. */
   crystalsIcon?: () => string;
-  /** The world's place on the shelf (WorldDef.shelf): a world with one is walked only by its own pet (src/game/pets.ts followerOf); absent: the hub. */
+  /** The world's place on the shelf (WorldDef.shelf); absent: the hub. */
   shelf?: number;
-  /** The probe world (WorldDef.test): walked by the pet chosen in the book, as the hub. */
+  /** The probe world (WorldDef.test). */
   test?: boolean;
   /** The world's pet (WorldDef.pet); absent: the world has none. */
   pet?: WorldDef['pet'];
@@ -395,7 +397,9 @@ export function createGame(o: {
   // TECH-15: the pets are made anew for every world entered (`enter` above): the pet of a world is its own.
   // The models: the core's pets and those of a world's file that the world entered has loaded (src/game/pets.ts loadOwnPets).
   const petsOf = (): PetsInWorld => createPets(g, {
-    pet: g.world.pet, rigs: { ...o.shared.petRigs, ...ownPetRigs(g.world.id) }, world: g.world,
+    pet: g.world.pet, rigs: { ...o.shared.petRigs, ...ownPetRigs(g.world.id) },
+    bring: (id) => bringPet(g.world.id, id), swim: catLift(g),
+    onTap: (top) => showPetHome(top.project(o.camera), () => g.pets.sendHome()),
     chainDone: (id) => { const c = g.world.characters?.find((x) => x.id === id); return !!c && (g.ws.quests[c.id] ?? 0) >= c.steps.length; },
   });
   pets = petsOf();

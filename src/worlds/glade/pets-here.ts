@@ -119,7 +119,8 @@ export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Reco
   /** Who lives here now: those found but the one walking after her (she may choose another in the book here). */
   let shownFor = '';
   const refresh = () => {
-    const follows = g.pets?.follower ? (g.save.pet ?? null) : null;
+    // (one sent home comes to its place here once it has run off)
+    const follows = g.pets?.follower ? (g.save.pet ?? null) : g.pets?.leaving ?? null;
     const want = residents(foundPets(g.save), follows), key = want.join(',');
     if (key === shownFor) return;
     shownFor = key;

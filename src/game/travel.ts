@@ -15,6 +15,7 @@ import type { Game, WorldEntry } from './context';
 import { flyoverOf, markToured, setTour, type WorldTour } from './flyover';
 import type { Gate } from './gate';
 import type { Gear } from './gear';
+import { openPets } from './pets';
 import type { WorldFrame } from './loop';
 import { createWorldScope, type WorldScope } from './scope';
 import { transition } from './transition';
@@ -90,7 +91,8 @@ export function openWorld(world: WorldDef, scene: THREE.Scene, chosen?: Season |
     load: (save, touch) => {
       // (`chosen` given: the place built again where she is, `again` below - the season it was chosen in kept)
       void wearPlaceSeason(enterSeason(world.id, save, new Date(), chosen !== undefined ? chosen : chosenFor(world.id))); forgetChoice();
-      return withScope(world.id, () => world.load(scene, save, touch, scope));
+      // with the pet chosen in the book, from its own world's files if it is of another one (./pets.ts)
+      return withScope(world.id, async () => (await Promise.all([world.load(scene, save, touch, scope), openPets(world.id, save, scope)]))[0]);
     },
     build: (g, L) => world.build(g, L, sky, scope),
   };

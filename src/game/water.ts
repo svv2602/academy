@@ -43,8 +43,16 @@ const made = new WeakMap<object, Water>();
 /** The water of the game `g` once the loop has made it (the debug door reads it), else null. */
 export const waterOf = (g: object): Water | null => made.get(g) ?? null;
 
+const clear = (opacity: number) => new THREE.MeshStandardMaterial({ color: '#e8f8ff', transparent: true, opacity, roughness: 0.1, depthWrite: false });
+
+/** The bubble of a pet that does not swim by itself (./pets.ts): a sphere of 1 m, scaled to the pet; whoever asks frees it. */
+export function petBubble(): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), clear(0.28));
+  m.name = 'pet-bubble'; m.renderOrder = 2;
+  return m;
+}
+
 export function createWater(g: Pick<Game, 'scene' | 'world' | 'hero' | 'cat' | 'camera' | 'rng'>): Water {
-  const clear = (opacity: number) => new THREE.MeshStandardMaterial({ color: '#e8f8ff', transparent: true, opacity, roughness: 0.1, depthWrite: false });
   const catBubble = new THREE.Mesh(new THREE.SphereGeometry(CAT_BUBBLE_R, 20, 14), clear(0.28));
   catBubble.name = 'cat-bubble'; catBubble.renderOrder = 2;
   const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), clear(0.6), BUBBLES);

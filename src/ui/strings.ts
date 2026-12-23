@@ -265,6 +265,7 @@ const S = {
     ach_lanterns: 'Свято ліхтариків!',
     pet_found: 'Ой, оленятко! Тепер воно гулятиме з нами.',
     pet_chosen: 'Твій улюбленець іде з нами!',
+    pet_home: 'Додому',
     // --- the cat's lines of the break and of the welcome of a new day (PLAY-20, PLAY-21): spoken
     break_1: 'Ми сьогодні чудово погралися! Продовжимо завтра?',
     // the cat's words of the time of day (src/game/daytime-words.ts): once a night, once a morning

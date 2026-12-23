@@ -373,7 +373,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const sign = createSign({ g, ws, steps: imbir.steps.length, imbir: npcs.find((n) => n.def.id === 'imbir')! }, scope);
   // Zheleyka's dance on the cookie tiles north of Imbir's house (PLAY-53, ./dance.ts): the bear is the Sweet Land's pet
   // when it walks after her
-  const dance = createDance(g, scope, () => g.pets.follower);
+  const dance = createDance(g, scope, () => (g.pets.follower?.root.name === 'pet:zheleyka' ? g.pets.follower : null));
   // hide-and-seek (PLAY-52): then he asks for a game, hides behind a house of the town, is found (./hide-play.ts)
   const hide = createHidePlay({ g, ws, steps: imbir.steps.length, imbir: npc('imbir'),
     signWaits: () => { const s = sign.debug.state(); return (s.due && !s.declined) || s.seenDue || fence.on(); } }, scope);

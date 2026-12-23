@@ -52,6 +52,7 @@ import { strings as taskStrings } from './s2/strings-tasks';
 import { strings as cpaStrings } from './game/tasks/strings-cpa';
 import { bindUpdate, el, hideNotice, initStart, showNotice, showPack, showUpdate, showUpdateInfo } from './ui/ui';
 import { initSupplyRow } from './ui/supplies';
+import { hidePetHome } from './ui/pet-home';
 import { initTuningPanel } from './ui/tuning';
 import { watchIcons } from './ui/icons';
 import { DEFAULT_WORLD, INSTALLED, WORLDS, nextWorlds } from './worlds';
@@ -292,7 +293,9 @@ async function boot() {
   // ---------- the potions (src/game/supplyfx.ts): the game's own, through every world ----------
   const supplies = opened.scope.shared(() => installSupplies(g));
   // The cat's line answers the child's own tap: as the shop's lines, it is not a hint a sounding line turns away.
-  supplies.onFrame(initSupplyRow(supplies, { say: (key) => { void g.speech.line(key, 'story'); } }));
+  const potions = initSupplyRow(supplies, { say: (key) => { void g.speech.line(key, 'story'); } });
+  // the button over a tapped pet goes as she is held (a scene, a task, a menu), as the potions do
+  supplies.onFrame((canMove) => { potions(canMove); if (!canMove) hidePetHome(); });
 
   // ---------- the explorer's key in the world (src/game/explore-lead.ts): the cat's word and lead after the final ----------
   // nothing in the scene: not made inside shared() (src/game/scope.test.ts counts those)

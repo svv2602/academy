@@ -1,0 +1,4 @@
+/* the button over a tapped pet (./pet-home.ts) */
+#petHome { position: fixed; height: 52px; padding: 0 18px; border: 0; border-radius: 26px; font: 800 18px/1 var(--font); white-space: nowrap;
+  color: #6b4aa0; background: linear-gradient(#ffffff, #eadcff); box-shadow: 0 5px 0 #b99ae0; }
+#petHome.hidden { display: none; }

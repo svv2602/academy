@@ -5096,6 +5096,25 @@ async (ids) => {
           if (!(await walks())) fail('the heroine does not walk after the book');
           await until(after, FOLLOW_M, 'the fawn chosen does not walk after her');
           await shot('pet');
+          // «Додому» (the customer 2026-12-23): a tap on the fawn shows the button by it, off the other buttons; pressed, none
+          // is chosen and the fawn runs off and is gone. She stands by then: the fawn is at its place, not on its way.
+          await until(`(m) => (${after})(m) && __game.pet?.playing === 'Idle'`, FOLLOW_M, 'the fawn does not come to her side');
+          const asked = await g(() => { document.querySelector('#petHome')?.classList.add('hidden'); const p = __game.pet.root.position, v = new __game.THREE.Vector3(p.x, p.y + 0.5, p.z).project(__game.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; });
+          await (touch ? page.touchscreen.tap(asked.x, asked.y) : page.mouse.click(asked.x, asked.y)); /* clock: input-event */
+          await until(() => !!document.querySelector('#petHome:not(.hidden)'), null, `a tap on the fawn at ${JSON.stringify(asked)} shows no «Додому»`);
+          await checkLayout('pet-home', true); await shot('pet-home');
+          if (!(await visible('#petHome'))) await (touch ? page.touchscreen.tap(asked.x, asked.y) : page.mouse.click(asked.x, asked.y)); /* clock: input-event */
+          await tap('#petHome');
+          await until(() => __game.save.pet === null && JSON.parse(localStorage.getItem('amw-save') || '{}').pet === null && !__game.scene.getObjectByName('pet:fawn')?.parent,
+            null, '«Додому» did not send the fawn home');
+          // taken along again as a child does it, in the book: stored at once, the reload below reads it
+          await tap('#btnBook');
+          await tap('#bookTabs [data-tab=pets]');
+          await tap('#pets [data-pet=fawn]');
+          await until(() => JSON.parse(localStorage.getItem('amw-save') || '{}').pet === 'fawn', null, 'the fawn sent home cannot be chosen again in the book');
+          await tap('#bookTabs [data-tab=shelf]');
+          await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
+          await until(after, FOLLOW_M, 'the fawn chosen again does not walk after her');
           // the cost of the fawn in the frame (TECH-06): its own triangles, and the counter with it beside her
           const cost = await g(() => {
             let tris = 0, meshes = 0;
