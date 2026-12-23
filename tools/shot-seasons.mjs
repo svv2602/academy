@@ -253,13 +253,20 @@ export async function seasonsBlock(x) {
   if (!(await gameUntil(() => __game.hub.amulet().gift?.phase === 'done', null, 120))) fail(`the gift did not end: ${JSON.stringify(await g(() => __game.hub.amulet().gift))}`);
   const a1 = await g(() => ({ a: __game.hub.amulet(), save: __game.save.amulet ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').amulet ?? null }));
   if (a1.save !== true || a1.stored !== true) fail(`after the gift the save has amulet ${a1.save}, the page's storage ${a1.stored}`);
-  if (a1.a.gift.said.join(' ') !== 'queen_amulet hub_amulet') fail(`the gift said "${a1.a.gift.said.join(' ')}"`);
+  if (a1.a.gift.said.join(' ') !== 'queen_amulet') fail(`the gift said "${a1.a.gift.said.join(' ')}"`);
   if (!a1.a.shown || !a1.a.stones?.length || a1.a.stones.length % 4) fail(`the stones after the gift: ${JSON.stringify(a1.a.stones?.length)} shown ${a1.a.shown}`);
   const fairyStones = a1.a.stones.filter((x) => x.world === 'fairy').map((x) => `${x.season}:${x.lit ? 'lit' : 'dark'}`).join(' ');
   // the first world is made for every season (src/game/season.ts READY, WORLD-31 part b): its four stones are lit
   if (fairyStones !== 'winter:lit spring:lit summer:lit autumn:lit') fail(`the stones of the fairies' arch: ${fairyStones}`);
   const darkStone = a1.a.stones.find((x) => !x.lit);
   await rest('the gift');
+  // the word of the stones: owed by the gift, said once she is by an arch of them (src/worlds/hub/amulet-word.ts)
+  const owed = () => g(() => __game.save.worlds.hub.flags.amulet_word_due === true);
+  if (!(await owed())) fail('after the gift the word of the stones is not owed');
+  await g(() => { const p = __game.hub.portals().find((x) => x.world === 'fairy'), k = 1 - 4 / Math.hypot(p.x, p.z); __game.teleport(p.x * k, p.z * k); });
+  if (!(await gameUntil(() => __game.later.said.includes('hub_amulet'), null, 60))) fail('by an arch with its stones the cat did not say "hub_amulet" in 60 s of game time');
+  if (await owed()) fail('"hub_amulet" is said and still owed');
+  await rest('the word of the stones');
   // seen from the glade: the fairies' arch ahead of her
   await g(() => { __game.teleport(0, 6.5); __game.cam.yaw = Math.PI; });
   await cameraRests(); await calm(); await shot('season-amulet-stones');

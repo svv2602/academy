@@ -59,6 +59,7 @@ import { amuletDue, amuletState, chooseSeason, chosenFor, hasAmulet, stoneLit } 
 import { placeSeason, type Season } from '../../game/season';
 import { STONE_COLOUR, buildAmuletStones } from './amulet-stones';
 import { QUEEN, createGift } from './amulet-gift';
+import { createAmuletWord } from './amulet-word';
 import { hourNow } from '../../game/daytime';
 import { isWinter, summerThings } from '../../game/season';
 import { buildHubSummer } from './summer-look';
@@ -400,7 +401,9 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const stones = hasAmulet(save) || L.queen ? buildAmuletStones(scene, stoneArches, stoneLit, (w) => chosenFor(w) ?? placeSeason(w, save)) : null;
   if (stones) scope.own(() => stones.dispose());
   stones?.show(hasAmulet(save) ? 1 : 0);
-  const gift = L.queen && stones ? createGift({ g, free: () => freeNow && !final?.on() && amuletDue(save), stones: (k) => stones.show(k) }, L.queen[0], scope) : null;
+  // the word of the stones, said once she comes up to an arch of them
+  const stoneWord = createAmuletWord(g, ws.flags, stoneArches.map((a) => portals[a.shelf]));
+  const gift = L.queen && stones ? createGift({ g, free: () => freeNow && !final?.on() && amuletDue(save), stones: (k) => stones.show(k), given: () => stoneWord.owe() }, L.queen[0], scope) : null;
   // the cat's word of the hub's winter (WORLD-31 step 2), once a winter, as soon as the pack of the seasons is here and
   // nothing of the hub's own holds it (the chapter, the gift): a word of an event (a quiet moment), kept said in the save
   let winterAsked = !isWinter() || save.year?.said?.[HUB_WINTER_KEY] === true;
@@ -566,6 +569,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         gift?.update(dt);
         stones?.update(time);
         customs?.update(dt);
+        stoneWord.update(calm && freeNow && !final?.on() && !gift?.on());
         winterWord();
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active && !final?.on() && !gift?.on());
         // once the cat is silent: after the tour's word, or the word she came in to

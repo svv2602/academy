@@ -6,7 +6,8 @@
  *   1. the Queen comes out of the fairies' arch and walks up to her;
  *   2. she says that the Star of time gives her a ray of its own (the Queen's voice); sparks from the Tree's crown down
  *      to her; the medallion is on her (src/game/hero.ts wearAmulet, the stones of the seasons made lit);
- *   3. the stones grow in at the arches (./amulet-stones.ts); the cat tells what a tap on one does;
+ *   3. the stones grow in at the arches (./amulet-stones.ts); what a tap on one does the cat tells once she comes up to
+ *      them (./amulet-word.ts);
  *   4. the save keeps it (`save.amulet`); the Queen walks home into her arch.
  * The save is written at step 2 (the medallion is hers from that moment): a reload before it plays the gift again, after
  * it the stones simply stand at the arches. Nothing else is given or taken.
@@ -36,6 +37,8 @@ export interface GiftHost {
   readonly free: () => boolean;
   /** The stones at the arches: 0..1 grown in. */
   readonly stones: (k: number) => void;
+  /** The amulet is hers: the word of the stones is owed (./amulet-word.ts). */
+  readonly given: () => void;
 }
 
 export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
@@ -72,13 +75,13 @@ export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
     const words = line('queen_amulet', QUEEN.emoji);
     await wait(1.2);
     for (let k = 0; k <= 4; k++) g.sparks.burst(new THREE.Vector3(TREE.x + (her.x - TREE.x) * k / 4, 11 - 9.8 * k / 4, TREE.z + (her.z - TREE.z) * k / 4), '#fff2b0', 14, 1.2);
-    g.save.amulet = true; g.persist();
+    g.save.amulet = true; host.given(); g.persist();
     void g.heroRig.wearAmulet?.(medallionLit());
     await words;
     phase = 'stones';
     g.cam.focus = null;
     stonesFrom = clock;
-    await line('hub_amulet');
+    await wait(GIFT.grow + 0.3);
     phase = 'home';
     walk = { a: queen.root.position.clone(), b: arch.clone(), from: clock, to: clock + (quick ? 0 : arch.distanceTo(queen.root.position) / GIFT.speed), home: true };
     await wait(walk.to - walk.from + 0.2);
@@ -91,7 +94,7 @@ export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
       for (let i = waits.length - 1; i >= 0; i--) if (clock >= waits[i].at) waits.splice(i, 1)[0].done();
       if (!started) {
         freeFor = host.free() && !speaking() ? freeFor + dt : 0;
-        // its two lines are the pack's (src/seasons/strings-seasons.ts): not here yet (brought apart, later on a slow
+        // its line is the pack's (src/seasons/strings-seasons.ts): not here yet (brought apart, later on a slow
         // machine), a line has no text to show - the gift waits for the pack as the carols do (./carols.ts)
         if (freeFor >= (quick ? 0 : 1.5) && seasonsHere()) {
           started = true;
