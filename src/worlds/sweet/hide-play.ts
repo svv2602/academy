@@ -21,6 +21,7 @@ import type { Game } from '../../game/context';
 import { markOf, setMark } from '../../game/marks';
 import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
+import { offers } from '../../game/offers';
 import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
 import type { Npc } from '../../game/world';
@@ -130,7 +131,7 @@ export function createHidePlay(host: HidePlayHost, scope: WorldScope): HidePlay 
       // its chain ended by him: the card not at once but at her next coming (the customer's word of 2026-12-15 on the queen)
       if (dueHere(seen, due(), fromHim() <= AWAY_FROM_HIM)) armed = false;
       if (fromHim() > AWAY_FROM_HIM && hide.phase() === 'home') armed = true;
-      const offerDue = due() && hide.phase() === 'home' && armed && !declined && !host.signWaits();
+      const offerDue = due() && hide.phase() === 'home' && armed && !declined && !host.signWaits() && offers.may('ask');
       // the cat's card of goals gives way while the game is offered and she is near him
       holdCards(CARD.id, offerDue && near);
       const quiet = calmScreen(g, canMove);

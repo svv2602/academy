@@ -127,6 +127,11 @@ describe('on the road to what has just opened (./arch.ts roadOn)', () => {
     expect(offers.state().since).toBe(OFFER_WINDOW_S);
     offers.reset();
   });
+  it('the owlet and Imbir do not offer their hide-and-seek on it', () => {
+    const src = import.meta.glob(['../worlds/forest/owlet-play.ts', '../worlds/sweet/hide-play.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(src)).toHaveLength(2);
+    for (const [file, s] of Object.entries(src)) expect(s, file).toMatch(/const offerDue = .*offers\.may\('ask'\);/);
+  });
   it('the frame reads the road of the place she is in', () => {
     const loop = (import.meta.glob('./loop.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./loop.ts'];
     expect(loop).toContain('road: () => roadOn(g.save, g.worldId)');

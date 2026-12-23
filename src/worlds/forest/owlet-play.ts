@@ -23,6 +23,7 @@ import { markOf, setMark } from '../../game/marks';
 import { steerPet } from '../../game/pets';
 import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
+import { offers } from '../../game/offers';
 import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
 import { blink, blinkState, releaseBlink } from '../../ui/blink';
@@ -238,7 +239,7 @@ export function createOwletPlay(host: OwletPlayHost, scope: WorldScope): OwletPl
       // its chain ended by the heap: the card not at once but at her next coming (the customer's word of 2026-12-15 on the queen)
       if (dueHere(seen, due(), fromHeap() <= AWAY_FROM_HEAP)) armed = false;
       if (fromHeap() > AWAY_FROM_HEAP && hide.phase() === 'home') armed = true;
-      const offerDue = due() && hide.phase() === 'home' && armed && !declined;
+      const offerDue = due() && hide.phase() === 'home' && armed && !declined && offers.may('ask');
       // the cat's card of goals gives way while the game is offered and she is near the heap
       holdCards(CARD.id, offerDue && offerNear);
       const quiet = calmScreen(g, canMove);
