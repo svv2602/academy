@@ -162,15 +162,15 @@ describe('the ground under her (src/game/player.ts groundUnder)', () => {
 
 /** A game of the tests: the world `def`, the heroine at the origin. */
 function host(def: CollectDef | undefined) {
-  const save = defaultSave(), ws = worldState(save, 'fairy'), lines: string[] = [];
+  const save = defaultSave(), ws = worldState(save, 'fairy'), lines: string[] = [], lives: (number | undefined)[] = [];
   const g = {
     scene: new THREE.Scene(), save, ws, world: { id: 'fairy', collect: def }, ground: {}, groundY: () => 0,
     hero: { root: new THREE.Object3D() }, sparks: { burst: vi.fn() },
-    speech: { line: async (k: string) => { lines.push(k); }, later: (k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { if (!voiceFree.now) return; lines.push(k); o?.then?.(true); } },
+    speech: { line: async (k: string) => { lines.push(k); }, later: (k: string, _hold?: number, o?: { life?: number; then?: (said: boolean) => void }) => { if (!voiceFree.now) return; lines.push(k); lives.push(o?.life); o?.then?.(true); } },
     addStars: vi.fn(), above: (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy), persist: vi.fn(),
   };
   g.hero.root.position.set(100, 0, 100);          // away from every find
-  return { g: g as unknown as CollectHost & typeof g, ws, lines, save };
+  return { g: g as unknown as CollectHost & typeof g, ws, lines, lives, save };
 }
 
 describe('the finds in the world (src/game/collect-items.ts)', () => {
@@ -239,6 +239,7 @@ describe('the finds in the world (src/game/collect-items.ts)', () => {
     expect(h.ws.found).toEqual([0]);
     expect(h.g.addStars).toHaveBeenLastCalledWith(1, expect.anything());
     expect(h.lines).toEqual(['collect_first']);
+    expect(h.lives, 'a deed begun right after the find does not lose its word').toEqual([Infinity]);
     for (let i = 1; i < SET_SIZE; i++) { at(h, i * 10, 0, 0); c.update(0.016, 0, true); }
     expect(h.ws.found).toEqual([0, 1, 2, 3, 4, 5]);
     expect(h.g.addStars.mock.calls.map((a) => a[0])).toEqual([1, 1, 1, 1, 1, 1, 5]);

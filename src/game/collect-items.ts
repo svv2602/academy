@@ -211,6 +211,12 @@ export const GLOW = { common: 0.35, rare: 0.55, special: 0.8 } as const;
 /** The colour of a find's twinkle by its tier (PLAY-41): warm white, silvery blue, gold. */
 export const TWINKLE_OF = { common: '#fff6c8', rare: '#cfe8ff', special: '#ffd95e' } as const;
 
+/**
+ * How long the cat's word of a find waits for a quiet moment: until there is one. It is said once a world, and a deed of a
+ * resident begun right after the find is longer than the queue's own life: the first find went by without a word (2026-12-23).
+ */
+const TOLD_ONCE = { life: Infinity };
+
 function material(glow: number = GLOW.common) {
   // a little glow of their own, of their own colour (the vertex colour multiplies the emissive): on the grass of the
   // valley they are what the eye looks for (WORLD-10, the accents)
@@ -331,14 +337,14 @@ export function createCollections(g: CollectHost): CollectInWorld {
       // The cat's words of a find are words of an event (VOICE-17): a find is taken on the way, often while another line
       // sounds - they wait for the next quiet moment instead of being turned away (src/core/voice.ts `sayLater`).
       if (pictureDone(def, found) && def.picture) {
-        if (g.world.easel) g.speech.later('easel_some', 4000);
-        else { showPicture(def.picture); g.speech.later('picture_done', 4000); }
-      } else if (first) g.speech.later('piece_first', 4000);
+        if (g.world.easel) g.speech.later('easel_some', 4000, TOLD_ONCE);
+        else { showPicture(def.picture); g.speech.later('picture_done', 4000, TOLD_ONCE); }
+      } else if (first) g.speech.later('piece_first', 4000, TOLD_ONCE);
     } else if (setDone(def, it.kind, found)) {
       g.addStars(5, g.above(g.hero.root.position, 1.6));   // SET_REWARD
       const all = setKindsOf(def).every((k) => setDone(def, k, found));
-      g.speech.later(all ? 'collect_all' : 'collect_set', 4000);
-    } else if (first) g.speech.later('collect_first', 4000);
+      g.speech.later(all ? 'collect_all' : 'collect_set', 4000, TOLD_ONCE);
+    } else if (first) g.speech.later('collect_first', 4000, TOLD_ONCE);
     g.persist();
   }
 
