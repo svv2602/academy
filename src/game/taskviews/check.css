@@ -1,9 +1,12 @@
 /* «Перевір мене!» (check.ts): the cat's answer on a card with his paw, and the two buttons under the example. */
 .claim { position: relative; display: inline-grid; place-items: center; min-width: 74px; height: 66px; box-sizing: border-box; margin: 0 10px 0 2px; padding: 0 10px;
   border: 3px dashed #f0a94a; border-radius: 16px; background: #fff; color: #c4620c; font: 800 40px/1 var(--font); rotate: -3deg; }
-/* of a take away: the basket, "=" and the card in one piece, narrow enough to stand by two ten frames on a phone (832 px) */
+/* "=" and the card (of a take away its basket too) in one piece, narrow enough to stand by two ten frames on a phone
+   (832 px); the things of such an example smaller, so that ten of them with the card keep one line where an emoji is wide
+   (Android's is 1.25 em, a Mac's 1) */
 .claim-row { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .claim-row .claim { margin: 0 8px 0 0; }
+.t-stage.checked > .group > .it, .t-stage.checked > .cpa-things > .it { font-size: clamp(28px, min(6vw, 9vh), 46px); }
 .claim::after { content: "🐾"; position: absolute; right: -14px; bottom: -12px; font-size: 24px; line-height: 1; rotate: -20deg; }
 .claim.off:not(.got) { color: #b9a3d6; }
 .claim.off:not(.got)::before { content: ""; position: absolute; left: 10%; right: 10%; top: 50%; height: 5px; margin-top: -2px; border-radius: 3px; background: #e0568e; rotate: -6deg; }

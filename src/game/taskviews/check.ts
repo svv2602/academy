@@ -28,16 +28,16 @@ export function answering(c: PanelCtx, o: Answering): (() => void) | null {
 }
 
 function checking(c: PanelCtx, o: Answering, check: CatCheck): () => void {
-  // the cat's number: in the place of "?" of the show, or - a take away has none - after its basket: "− 7 = 8" never parted by a line
-  let card = o.slot?.at() ?? null;
-  if (!card) {
-    const row = el('span', 'claim-row');
-    card = el('span');
-    if (o.after) o.after.replaceWith(row); else c.stage.append(row);
-    row.append(...(o.after ? [o.after] : []), el('span', 'sign', '='), card);
-  }
-  card.className = 'claim'; card.textContent = String(check.claim);
-  const at = card, slot: Slot = { at: () => at, row: o.slot?.row ?? (() => [at]) };
+  // the cat's number: in the place of "?" of the show, or - a take away has none - after its basket. Its "=" in one piece
+  // with it, never parted by a line: an emoji of Android is a quarter wider than a Mac's, and "5 + 5 =" had its 9 below
+  c.stage.classList.add('checked');
+  const q = o.slot?.at() ?? null, at = q ?? el('span'), row = el('span', 'claim-row');
+  const before = q ? q.previousElementSibling : null, line = q ? (before ? [before] : []) : [...(o.after ? [o.after] : []), el('span', 'sign', '=')];
+  const place = q ?? o.after;
+  if (place) place.replaceWith(row); else c.stage.append(row);
+  row.append(...line, at);
+  at.className = 'claim'; at.textContent = String(check.claim);
+  const slot: Slot = { at: () => at, row: o.slot?.row ?? (() => [at]) };
   const isRight = check.right;
   let lit: HTMLElement;
 

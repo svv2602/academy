@@ -51,6 +51,14 @@ for (const type of ['add', 'sub'] as const) for (const level of [1, 3, 5]) {
       expect($('.sign.q')).toBeNull();
     });
 
+    // (a wide emoji - Android's, the runner's - had "= 9" parted by a line: "=" at the end of one, the card below)
+    it('his number and its "=" are one piece in the row of the show, one "=" only', () => {
+      open(type, level, 'wrong');
+      const row = $('.claim')!.parentElement!, signs = [...document.querySelectorAll('#taskStage .sign')].filter((e) => e.textContent === '=');
+      expect(row.className).toBe('claim-row'); expect($('#taskStage')!.contains(row)).toBe(true);
+      expect(signs).toEqual([$('.claim')!.previousElementSibling]);
+    });
+
     it('his mistake mended: his number off, the right one chosen, his thanks, a clean solve', async () => {
       const t = open(type, level, 'wrong');
       press($('.ck-fix'));
