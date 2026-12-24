@@ -306,16 +306,20 @@ export function createGame(o: {
     // Under the panel she stands and waits, whatever brought it up (a star run up to, a talk with its Talk): the frame
     // gives her no clip while the controls are taken (src/game/player.ts), so it is put on her here.
     hero.play('Idle', 0.25);
+    thanked = false;
     beginTask(); try { return await open(); } finally { talkQuiet.release(); if (live(mine)) endTask(); }
   };
   const refreshHud = () => { setCounter('stars', String(save.stars)); setCounterIcon('crystals', part.world.crystalsIcon?.() ?? '💎'); setCounter('crystals', part.crystals()); };
   // The one writer of the stars (src/game/no-penalties.test.ts reads this line): it only ever adds.
   const addStars = (n: number, at: THREE.Vector3) => { save.stars += n; sparks.burst(at, '#ffe066', 24); sfx('chime'); refreshHud(); persist(); };
   const above = (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy);
+  // The cat has just thanked her for checking him (./cat-check.ts): the joy of the praise with no second line over it.
+  let thanked = false;
   async function praise() {
     sfx('good'); cat.once('Yes', 'Idle');
     sparks.burst(above(hero.root.position, 1.2), '#ff9ed2', 30, 4);
     speech.caption(null);
+    if (thanked) { thanked = false; return; }
     const k = pick(PRAISE);
     await say(k, voiceText(k), 'story');
   }
@@ -337,6 +341,7 @@ export function createGame(o: {
       return speech.line(key as SpokenKey, 'task', 0, speaker);
     },
     reword: (text) => speech.reword(text),
+    cat: (key, thanks) => { if (thanks) thanked = true; else if (key === 'check_again') sfx('soft'); return speech.line(key, 'task'); },
     number: (n) => { const k = tapKey(n); if (k) void say(k, voiceText(k), 'task'); },
     wrong: () => { sfx('soft'); const k = TRY[randInt(0, TRY.length - 1)]; return say(k, voiceText(k), 'task'); },
     hint: (key) => { const said = packReads(key); return said ? speech.hintLine(said as SpokenKey, t(key as Key)) : speech.hintLine(key); },

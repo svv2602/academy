@@ -8800,5 +8800,53 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "check_ask_1": {
+  "text": "Я порахував сам! Перевір мене, будь ласка.",
+  "heard": "Я порахував сам. Перевір мене, будь ласка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "check_ask_2": {
+  "text": "Здається, я правильно порахував. А ти як думаєш?",
+  "heard": "Здається, я правильно порахував. А ти як думаєш?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "check_found": {
+  "text": "Ой, справді помилка! А скільки правильно?",
+  "heard": "Ой, справді помилка! А скільки правильно?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "check_fixed": {
+  "text": "Тепер правильно! Дякую, ти мене навчила.",
+  "heard": "Тепер правильно! Дякую, ти мене навчила.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "check_right": {
+  "text": "Ура, я порахував правильно! Дякую, що перевірила.",
+  "heard": "Ура! Я порахував правильно! Дякую, що перевірила!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "check_again": {
+  "text": "Порахуймо разом ще раз.",
+  "heard": "Порахуймо разом ще раз.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

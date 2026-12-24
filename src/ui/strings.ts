@@ -72,6 +72,11 @@ const S = {
     // above (t_*) and these with the numbers of the very example are read, never said; who gives the task says one of
     // the general lines `task_go_*` (the customer's «тексты ок, убирай «Ось тобі завдання!»» of 2026-12-11)
     task_go_1: 'Розвʼяжи мою задачку!', task_go_2: 'Ану, прочитай і подумай!', task_go_3: 'Спробуєш? Прочитай уважно.',
+    // «Перевір мене!» (src/game/cat-check.ts): the example the cat worked out by himself, his lines, the two buttons
+    cond_check_add: '{a} + {b}', cond_check_sub: '{a} − {b}', check_yes: 'Правильно', check_fix: 'Виправити',
+    check_ask_1: 'Я порахував сам! Перевір мене, будь ласка.', check_ask_2: 'Здається, я правильно порахував. А ти як думаєш?',
+    check_found: 'Ой, справді помилка! А скільки правильно?', check_fixed: 'Тепер правильно! Дякую, ти мене навчила.',
+    check_right: 'Ура, я порахував правильно! Дякую, що перевірила.', check_again: 'Порахуймо разом ще раз.',
     cond_add: 'Скільки буде {a} + {b}?', cond_sub: 'Скільки буде {a} − {b}?',
     cond_before: 'Яке число стоїть перед числом {a}?', cond_after: 'Яке число стоїть після числа {a}?',
     cond_count_apple: 'Скільки тут яблук?', cond_count_strawberry: 'Скільки тут полуниць?', cond_count_candy: 'Скільки тут цукерок?',
@@ -535,6 +540,7 @@ const SPOKEN = {
   shop_hi: 'warm', shop_more: 'warm', shop_bought: 'joy',
   // recorded by the old game (voice/qa.json `from`): one word is allowed here, the clip exists
   praise_0: 'joy', praise_1: 'joy', praise_3: 'joy', praise_4: 'joy', praise_5: 'joy', praise_6: 'joy', praise_7: 'joy',
+  check_ask_1: 'warm', check_ask_2: 'warm', check_found: 'warm', check_fixed: 'joy', check_right: 'joy', check_again: 'warm',
   try_0: 'warm', try_1: 'warm', try_2: 'warm', tap_1: 'warm', tap_2: 'warm', tap_3: 'warm', tap_4: 'warm', tap_5: 'warm', tap_6: 'warm',
   tap_7: 'warm', tap_8: 'warm', tap_9: 'warm', tap_10: 'warm', tap_11: 'warm', tap_12: 'warm', tap_13: 'warm', tap_14: 'warm', tap_15: 'warm',
   tap_16: 'warm', tap_17: 'warm', tap_18: 'warm', tap_19: 'warm', tap_20: 'warm',

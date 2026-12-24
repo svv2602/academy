@@ -344,6 +344,11 @@ export interface Save {
    */
   riddleLog?: RiddleNote[];
   /**
+   * The examples of addition and take away given since the last one with the cat's own answer to check (src/game/cat-check.ts).
+   * Absent until the first. An optional field, no new version; a damaged one is dropped.
+   */
+  catCheck?: number;
+  /**
    * The funny word problem of the day (PLAY-63, src/game/riddle-day.ts): the day it was offered, its story, and how it
    * ended - solved, or put off (✕ on its card, or the problem closed); no end while it is still to be played that day.
    * A day later than today (the clock turned back) gives no second one. Absent until the first. An optional field, no
@@ -976,6 +981,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   // The log of the funny word problems: an entry with its story and day, the counts whole; the rest of a damaged one
   // dropped, the fields of a later version kept as they are.
   if (s.riddleLog !== undefined) out.riddleLog = riddleLogOf(s.riddleLog);
+  if (s.catCheck !== undefined) { if (Number.isInteger(s.catCheck) && (s.catCheck as number) >= 0) out.catCheck = s.catCheck; else delete out.catCheck; }
   // The stories solved: an id of a story, a whole count above 0; anything else is dropped.
   if (s.riddlesSolved !== undefined) {
     out.riddlesSolved = Object.fromEntries(Object.entries(isObject(s.riddlesSolved) ? s.riddlesSolved : {})

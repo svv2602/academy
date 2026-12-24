@@ -7317,6 +7317,100 @@ async (ids) => {
         }
         console.log(`worst: ${frames} frames of ${table.rows.length} rows of tools/worst-tasks.json (${table.seeds} seeds a kind and level), ${errors.length - found} problem(s)`);
       }
+      // ---- «Перевір мене!» (src/game/cat-check.ts, src/game/taskviews/check.ts; the customer's «да» of 2026-12-24): the cat's own
+      // answer on its card. Each picture an example can have - things, ten frames, the numbers to 100 - opened with his answer
+      // wrong and right (`__game.check.open`; under ?debug none comes by itself), measured asked and, his mistake off, with
+      // the numbers to choose; «Правильно» of a wrong number and «Виправити» of a right one - a mistake, the panel stays.
+      // Then once in a talk: the unicorn's game, his mistake mended by taps - a clean task, one star. ----
+      if (has('cat-check')) {
+        const fail = (what) => { throw new Error(`cat-check: ${what}`); };
+        const read = () => g(() => ({
+          claim: document.querySelector('#taskStage .claim')?.textContent ?? null, off: !!document.querySelector('#taskStage .claim.off'), got: !!document.querySelector('#taskStage .claim.got'),
+          face: document.getElementById('taskFace')?.dataset.face, cond: document.getElementById('taskCond')?.textContent, line: __game.line,
+          opts: [...document.querySelectorAll('#taskOpts .opt')].map((b) => b.textContent.trim()), pad: !!document.querySelector('#taskOpts .np'),
+          open: !document.querySelector('#task').classList.contains('hidden'), done: window.__check,
+        }));
+        const press = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
+        const opened = async (name) => {
+          await page.locator('#task:not(.hidden) #taskStage .claim').first().waitFor({ timeout: 20000 }).catch(() => fail(`${name}: no card with the cat's answer`));
+          await calm();
+          const s = await read(), m = /^(\d+) ([+−]) (\d+)$/.exec(s.cond ?? '');
+          if (!m) fail(`${name}: the example is written as "${s.cond}"`);
+          const answer = m[2] === '+' ? +m[1] + +m[3] : +m[1] - +m[3];
+          if (s.face !== '🐱' || !/^check_ask_[12]$/.test(s.line ?? '')) fail(`${name}: it is asked by "${s.face}" with the line ${s.line}`);
+          const apart = await g(() => { const c = document.querySelector('#taskStage .claim'), mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return Math.round(mid(c) - mid(c.previousElementSibling)); });
+          if (Math.abs(apart) > 12) fail(`${name}: the cat's number stands ${apart} px off the line of its "="`);
+          if (await g(() => document.querySelectorAll('#taskOpts .ck').length) !== 2) fail(`${name}: the buttons are ${JSON.stringify(s.opts)}`);
+          return { ...s, answer };
+        };
+        // the right number given: a button, or the digits and ✓
+        const give = async (name, answer) => {
+          if ((await read()).pad) { for (const d of [...String(answer), '✓']) await press(`#taskOpts .np-key[data-key="${d}"]`); return; }
+          await g((n) => { [...document.querySelectorAll('#taskOpts .opt')].find((b) => b.textContent === String(n))?.setAttribute('data-e2e-pick', ''); }, answer);
+          await press('#taskOpts .opt[data-e2e-pick]');
+        };
+        const open = (type, level, how) => g(([t, l, h]) => { window.__check = null; void __game.check.open(t, l, h, `${t}${l}`).then((r) => { window.__check = r; }); }, [type, level, how]);
+        const ended = (name) => gameFor(() => window.__check !== null, null, 30).catch(() => fail(`${name}: the task did not end`));
+        let seen = 0;
+        // his mistake on each picture: asked, then mended
+        for (const [type, level, amiss] of [['add', 3], ['add', 4], ['add', 5, true], ['add', 8], ['sub', 3], ['sub', 5, true], ['sub', 8]]) {
+          const name = `check-${type}-${level}`;
+          await open(type, level, 'wrong');
+          const s = await opened(name);
+          if (Number(s.claim) === s.answer) fail(`${name}: asked to be wrong, the cat has ${s.claim} for ${s.cond}`);
+          await shot(name);
+          if (amiss) {
+            await press('.ck-yes');
+            await gameFor(() => __game.line === 'check_again', null, 10).catch(() => fail(`${name}: his mistake taken for right, and he does not count again`));
+            const w = await read();
+            if (!w.open || w.off || w.done) fail(`${name}: his mistake taken for right: ${JSON.stringify(w)}`);
+          }
+          await press('.ck-fix');
+          const f = await read();
+          if (!f.off || (!f.pad && (f.opts.length < 3 || !f.opts.includes(String(s.answer)) || f.opts.includes(s.claim)))) fail(`${name}: his mistake off: ${JSON.stringify(f)}`);
+          await calm();
+          await shot(`${name}-fix`);
+          await give(name, s.answer);
+          await ended(name);
+          const e = await read();
+          if (!e.done?.solved || e.done.wrong !== (amiss ? 1 : 0) || e.claim !== String(s.answer) || !e.got) fail(`${name}: mended: ${JSON.stringify(e)}`);
+          await controlsBack(30, name);
+          seen++;
+        }
+        // his right answer: confirmed; and called a mistake first
+        for (const [type, level, amiss] of [['add', 5], ['sub', 4, true]]) {
+          const name = `check-${type}-${level}-right`;
+          await open(type, level, 'right');
+          const s = await opened(name);
+          if (Number(s.claim) !== s.answer) fail(`${name}: asked to be right, the cat has ${s.claim} for ${s.cond}`);
+          if (amiss) {
+            await press('.ck-fix');
+            await gameFor(() => __game.line === 'check_again', null, 10).catch(() => fail(`${name}: his right answer called a mistake, and he does not count again`));
+            if ((await read()).off) fail(`${name}: his right answer is crossed out`);
+          }
+          await press('.ck-yes');
+          await ended(name);
+          const e = await read();
+          if (!e.done?.solved || e.done.wrong !== (amiss ? 1 : 0) || !e.got) fail(`${name}: confirmed: ${JSON.stringify(e)}`);
+          await controlsBack(30, name);
+          seen++;
+        }
+        // in a talk: the unicorn's game again is addition (./replay-prep.mjs), the cat's to check; the skills put back after
+        const before = await g(() => JSON.stringify(__game.save.skills));
+        await g(() => { const s = __game.save; Object.assign(s.skills.add, { level: 3, streak: 0, tasks: 4, first: 2, errors: 2, settled: true }); s.hard.list = s.hard.list.filter((h) => !h.k.startsWith('add:')); });
+        await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
+        const had = await g(() => __game.save.stars);
+        await g(() => { __game.check.next('wrong'); __game.talk('unicorn'); });
+        await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => fail('the unicorn\'s game did not open'));
+        const talk = await opened('the unicorn\'s game');
+        await press('.ck-fix'); await calm();
+        await give('the unicorn\'s game', talk.answer);
+        await solvedBack(40, 'cat-check: the unicorn\'s game');
+        const k = await g(() => ({ ...__game.save.skills.add, stars: __game.save.stars, since: __game.check.since }));
+        if (k.tasks !== 5 || k.first !== 3 || k.stars !== had + 1 || k.since !== 0) fail(`the unicorn's game mended: addition is ${JSON.stringify(k)}, the stars were ${had} - one clean task and one star more expected`);
+        await g((was) => { __game.save.skills = JSON.parse(was); }, before);
+        console.log(`cat-check: ${seen} examples with the cat's answer - his mistake mended, his right answer confirmed, each pressed amiss once more; the unicorn's game for its star`);
+      }
       // ---- the funny word problems (LEARN-41): a story of each level and a catch, asked, read off the page and worked out
       // again by its template, pictured and measured, solved; nothing recorded. The first closed with its button first.
       // Three mistakes on their rungs once for the kind (LEARN-10) - a story with a number too many and a catch: rung 1

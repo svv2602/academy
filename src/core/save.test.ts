@@ -386,6 +386,18 @@ describe('loadSave', () => {
     expect(loadSave().brewed).toEqual([]);
   });
 
+  it('the count of examples since the last one of the cat to check is an optional field: absent in an old save, a damaged one dropped', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    expect(loadSave()).not.toHaveProperty('catCheck');
+    storage.setItem(KEY, JSON.stringify({ ...before, catCheck: 3 }));
+    expect(loadSave().catCheck).toBe(3);
+    for (const bad of [-1, 1.5, '3', null, {}]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, catCheck: bad }));
+      expect(loadSave(), String(bad)).not.toHaveProperty('catCheck');
+    }
+  });
+
   it('the log of the funny word problems (LEARN-41) is an optional field: absent in an old save, a damaged entry mended or dropped, a field of a later version kept', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

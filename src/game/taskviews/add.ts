@@ -3,7 +3,8 @@
  * group lays its things out in ten frames, one under another (LEARN-04).
  */
 import { add, type AddSpec } from '../tasks/add';
-import { countAloud, el, items, options, pulseOf, type PanelCtx } from './panel';
+import { countAloud, el, items, type PanelCtx } from './panel';
+import { answering } from './check';
 import { FRAMES_FROM, countOn, fillTen, tenFrames } from './tenframe';
 import { hintOf } from './flow';
 import { cpaOf } from '../tasks/cpa';
@@ -25,9 +26,9 @@ export function addView(spec: AddSpec, c: PanelCtx) {
   markStep(c.stage, step);
   const backs = step === 1 ? [] : [asNumber(ga, a), ...(step === 3 ? [asNumber(gb, all.length - a)] : [])];
   const open = () => backs.forEach((b) => b());
-  const ok = options(c, spec.body.options, (v) => add.answer(spec, st, v) === 'right', { at: () => q, row: () => [...c.stage.children] as HTMLElement[] });
-  ok.addEventListener('pointerdown', open);
-  c.hint = hintOf(spec.hint, pulseOf(ok), {
+  const pulse = answering(c, { values: spec.body.options, right: (v) => add.answer(spec, st, v) === 'right', open, check: spec.check,
+    slot: { at: () => q, row: () => [...c.stage.children] as HTMLElement[] } });
+  c.hint = hintOf(spec.hint, pulse, {
     countAloud: () => { open(); void countAloud(c, all); },
     countOn: () => { open(); void countOn(c, all); },
     fillTen: () => { open(); const first = ga.querySelector<HTMLElement>('.tf'); if (first) void fillTen(c, first, a, all.slice(a)); },
@@ -49,9 +50,9 @@ function tensAddView(spec: AddSpec, c: PanelCtx) {
   markStep(c.stage, step);
   const backs = step === 1 ? [] : [asNumber(ga, a), ...(step === 3 ? [asNumber(gb, b)] : [])];
   const open = () => backs.forEach((x) => x());
-  const ok = options(c, spec.body.options, (v) => add.answer(spec, st, v) === 'right', { at: () => q, row: () => [...c.stage.children] as HTMLElement[] });
-  ok.addEventListener('pointerdown', open);
-  c.hint = hintOf(spec.hint, pulseOf(ok), {
+  const pulse = answering(c, { values: spec.body.options, right: (v) => add.answer(spec, st, v) === 'right', open, check: spec.check,
+    slot: { at: () => q, row: () => [...c.stage.children] as HTMLElement[] } });
+  c.hint = hintOf(spec.hint, pulse, {
     countTens: () => { open(); void countTens(c, [pa, pb]); },
     fillTens: () => { open(); void fillTens(c, pa, pb); },
   });

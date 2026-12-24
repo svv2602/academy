@@ -115,7 +115,14 @@ export interface Spec<T extends TaskType, B> {
    * Unlike a helper taken (the owl) it is the task's own doing: a solve with no mistake is a clean one all the same.
    */
   wayFirst?: true;
+  /** The example comes with the cat's own answer, to be checked (src/game/cat-check.ts): addition and take away only. */
+  check?: CatCheck;
 }
+/**
+ * The cat's answer to an example (src/game/cat-check.ts): `claim` - his number, `right` - whether it is; `ask` - the line he asks
+ * with; `options` - the numbers to choose the right one from once his is off.
+ */
+export interface CatCheck { claim: number; right: boolean; ask: SpokenKey; options: number[] }
 /**
  * A question shown in the bubble and never said by the cat (the English tasks of Season 2): `key` - its text (a line of
  * no voice: no clip of it is recorded, the synthesizer never gets it), `en` - the English clips that ask it, said one
@@ -123,7 +130,7 @@ export interface Spec<T extends TaskType, B> {
  */
 export interface ScreenAsk { key: Key; en: readonly string[] }
 /** A task asked in English: no spoken question of the cat (`prompt: null`), its question on the screen (`screen`). */
-export type EnSpec<T extends TaskType, B> = Omit<Spec<T, B>, 'prompt' | 'cond'> & { prompt: null; cond?: undefined; screen: ScreenAsk };
+export type EnSpec<T extends TaskType, B> = Omit<Spec<T, B>, 'prompt' | 'cond' | 'check'> & { prompt: null; cond?: undefined; check?: undefined; screen: ScreenAsk };
 /**
  * How the task takes one input: the answer is right, wrong, a right step of a longer answer, a miss that is no
  * mistake (memory pairs), or nothing at all (the input does not count now).

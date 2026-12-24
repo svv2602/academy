@@ -19,7 +19,7 @@ import { keepBubbleOff } from '../../ui/bubble-cover';
 import { createRng, type Rng } from '../../core/rng';
 import { keepAwake } from '../../core/awake';
 import { volume, type Spoken } from '../../core/audio';
-import type { Key, SpokenKey } from '../../ui/strings';
+import { t, type Key, type SpokenKey } from '../../ui/strings';
 import { generate, type SpecOf, type TaskSpec } from '../tasks/index';
 import type { Cond, ScreenAsk, TaskType } from '../tasks/types';
 import { NO_CONDITION, conditionText, isQuestion, litPieces, wordsOf } from '../tasks/condition';
@@ -30,7 +30,7 @@ import type { HelperId } from '../shop';
 import { MS_MAX } from '../answers';
 import { seenClock } from '../../core/seen';
 import { FRAMES_FROM } from './tenframe';
-import { afterMistake, type ShownHint } from './flow';
+import { afterMistake, type FlowVoice, type ShownHint } from './flow';
 import { WON_MS, clearFlights, flyRight, flyWrong, type Slot } from './fly';
 import { numpad } from './numpad';
 import { icon, signHtml } from '../../ui/icons';
@@ -126,6 +126,11 @@ export interface TaskHooks {
    * the cat (no clip of it exists: it must never reach the synthesizer), and its English clips said. Absent: nothing.
    */
   screen?(ask: ScreenAsk): void;
+  /**
+   * A line of the cat about his own answer (src/game/cat-check.ts), with its subtitle, whoever gives the task; `thanks` -
+   * the last one, said in the place of the praise after the task. Its end is waited for before the panel goes. Absent: nothing.
+   */
+  cat?(key: SpokenKey, thanks?: boolean): Spoken;
   number(n: number): void;         // say a number aloud while counting
   wrong(): Spoken;                 // gentle "try again"
   hint(key: SpokenKey): Spoken;    // the cat says the hint aloud, with its subtitle
@@ -155,6 +160,8 @@ export interface PanelCtx {
   framed?: boolean;
   /** The numerical answer is typed in digits (levels 6 and up, LEARN-29, ./numpad.ts), not chosen: `options` gives the panel. */
   typed?: boolean;
+  /** The cat's wrong answer is off and she is choosing the right one (./check.ts): kept when the abacus has the task drawn again. */
+  mending?: boolean;
   /** Writes `text` as the condition of the task (the sequence to repeat: «Тепер повтори!» once the show is over). */
   cond(text: string): void;
 }
@@ -166,6 +173,8 @@ type Views = { [T in TaskType]?: PanelView<T> };
 
 export const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 export const tap = (e: HTMLElement, fn: () => void) => e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); fn(); });
+/** ms: the panel waits no longer than this for the cat's thanks (src/game/cat-check.ts) to end. */
+export const THANKS_MAX = 6000;
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** One button per thing, each with its tilt from the task's description (one tilt per thing). */
@@ -262,13 +271,15 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   // the face of who asks, at the corner of the window (the customer's mock-up of 2026-12-15): the cat drawn, anyone else by its emoji
   let faceEl = document.getElementById('taskFace');
   if (!faceEl) { faceEl = el('div', 't-face'); faceEl.id = 'taskFace'; card.insertBefore(faceEl, card.firstChild); }
-  faceEl.innerHTML = !hooks.face || hooks.face === '🐱' ? signHtml('tab-cat', '🐱') : `<span class="fe">${hooks.face}</span>`;
-  faceEl.dataset.face = hooks.face ?? '🐱';
+  // (an example the cat worked out himself is his to ask about, whoever gives the task: src/game/cat-check.ts)
+  const face = spec.check ? '🐱' : hooks.face ?? '🐱';
+  faceEl.innerHTML = face === '🐱' ? signHtml('tab-cat', '🐱') : `<span class="fe">${face}</span>`;
+  faceEl.dataset.face = face;
   // a resident's face is a picture of his model (the art bank, `face-<id>`) once it is there; the emoji stays till then and where there is none
-  const who = hooks.face && hooks.face !== '🐱' ? speakerId(hooks.face) : null, shown = faceEl;
+  const who = face !== '🐱' ? speakerId(face) : null, shown = faceEl;
   if (who && artKnown(`face-${who}`)) {
     void loadArt(`face-${who}`).then((img) => {
-      if (!img || !shown.isConnected || shown.dataset.face !== hooks.face) return;
+      if (!img || !shown.isConnected || shown.dataset.face !== face) return;
       const c = img.cloneNode(false) as HTMLImageElement;
       c.className = 'fa'; c.alt = ''; c.draggable = false;
       shown.replaceChildren(c);
@@ -280,7 +291,8 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   if (!condEl) { condEl = el('div', 't-cond'); condEl.id = 'taskCond'; card.insertBefore(condEl, stage); }
   const writeCond = (text: string | null) => { condEl!.replaceChildren(); condEl!.classList.toggle('hidden', !text); condEl!.classList.remove('lit'); if (text) condEl!.textContent = text; };
   writeCond(condText);
-  const words = condText === null ? 0 : wordsOf(condText);
+  // (the cat's request is read as well: the time to do it is hers, ../answers.ts `slowAfter`)
+  const words = (condText === null ? 0 : wordsOf(condText)) + (spec.check ? wordsOf(t(spec.check.ask)) : 0);
   // the cat's bubble off the line of the condition: a long hint of a high rung reached over it on a low window - its
   // words smaller to fit over it, out of sight only when even so they would not and the voice says them (src/ui/bubble-cover.ts)
   const bubbleOff = keepBubbleOff(() => (condEl && !condEl.classList.contains('hidden') ? condEl : null), () => volume.voice > 0);
@@ -306,6 +318,8 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       hooks.ended?.(spec, r, solved ? answeredMs : undefined);
       resolve(r);
     };
+    // the cat's own answer is counted again together, not "tried once more" (src/game/cat-check.ts)
+    const voice: FlowVoice = spec.check && hooks.cat ? { wrong: () => hooks.cat!('check_again'), hint: (key) => hooks.hint(key) } : hooks;
     const c: PanelCtx = {
       // a task in breadth comes on the top level 8 with its numbers to 20 (src/game/wide.ts): its answers stay to choose
       stage, opts, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {}, typed: isTens(spec.level) && !isWide(spec.type),
@@ -315,12 +329,16 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       right(later = 0) {
         if (!c.alive) return;
         answeredMs = seen.ms(); away = seen.away(); seen.stop(); sleep();
-        c.alive = false; root.classList.add('won'); setTimeout(() => finish(true), WON_MS + later); try { hooks.good(); } catch { /* no sound */ } },
+        c.alive = false; root.classList.add('won');
+        let thanks: Promise<unknown> | undefined;
+        setTimeout(() => { if (thanks) void Promise.race([thanks, wait(THANKS_MAX)]).then(() => finish(true)); else finish(true); }, WON_MS + later);
+        try { hooks.good(); if (spec.check) thanks = hooks.cat?.(spec.check.right ? 'check_right' : 'check_fixed', true); } catch { /* no sound */ }
+      },
       wrong(e) {
         if (!c.alive) return;
         const round = ++c.wrongs;
         if (e) e.classList.add('no');
-        void afterMistake(c, round, hooks);
+        void afterMistake(c, round, voice);
       },
     };
     current = c;
@@ -383,7 +401,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       });
     }
     if (helps.children.length) card.appendChild(helps);
-    const question = spec.prompt === null ? hooks.screen?.(spec.screen) : hooks.prompt(spec.prompt, spec.cond, condText !== null);
+    const question = spec.check && hooks.cat ? hooks.cat(spec.check.ask) : spec.prompt === null ? hooks.screen?.(spec.screen) : hooks.prompt(spec.prompt, spec.cond, condText !== null);
     // The way said beforehand (LEARN-33, her first equalities of sticks): once the question has ended - if she has made
     // no mistake and asked for no rung meanwhile (either brings its own). It is the task's own doing, no helper taken:
     // the result carries no `helped`, and a solve with no mistake is a clean one.

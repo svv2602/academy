@@ -32,6 +32,7 @@ import { example as subExample } from './tasks/sub';
 import { example as missingExample } from './tasks/missing';
 import { generate as riddleGenerate, recentTales } from './tasks/riddle';
 import { capsOf } from './tasks/number-cap';
+import { withCatCheck } from './cat-check';
 import { answerOf, showTask, type TaskHooks, type TaskResult } from './taskviews/panel';
 
 /** How many other tasks come between an example with a mistake and its return (LEARN-11). */
@@ -238,6 +239,7 @@ export function createPlanner(save: Save): Planner {
     const k = (last = sameness(spec));
     const kept = save.hard.list.find((h) => h.k === k);
     if (kept) kept.at = n;
+    else if (!asked) spec = withCatCheck(save, spec, rng);   // one of five of addition and take away: the cat's answer to check
     given.set(spec, n);
     return spec;
   }

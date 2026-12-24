@@ -68,6 +68,7 @@ export const BLOCKS = [
   'dare',           // «А складніше зможеш?» (LEARN-28): the card after a clean solve, put off, taken with a mistake, taken and solved - her level; not in the climb, not with a level fixed
   'cpa',            // the steps «things → picture → numbers» of the number tasks: each task at each step pictured, solved
   'worst',          // the worst task of each kind (tools/worst-tasks.json): the most things of each band of levels at each step, the longest line in both languages, measured
+  'cat-check',      // «Перевір мене!» (2026-12-24): the cat's own answer on its card - measured on every level's picture, his mistake mended by taps, his right answer confirmed, each pressed amiss; once in a talk for its star
   'riddles',        // the funny word problems (LEARN-41): a story of each level and a catch closed, asked, read off and worked out again, three mistakes on their rungs, solved
   'riddle-day',     // the problem of the day (PLAY-63): the cat's card in the first world, ✕ to tomorrow, the next day solved, none again, none with the clock back
   'cat-race',       // the catch-up with the cat: its card once, the ball's button, caught and still finished, 3 ⭐ a day, left off the way
@@ -379,7 +380,7 @@ export const GROUPS = {
   // the language back. Not upright: the customer took the tasks out of the phone held upright («Один кусок», 2026-12-05).
   worst: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['worst', 'riddles'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['worst', 'cat-check', 'riddles'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the funny word problem of the day (block riddle-day, PLAY-63): worst's save, a piece of its own since 2026-12-10 -
   // worst with it came to 1291 s of its 1800 on desktop (the gate 48620257569: worst 587 s, riddle-day 403, riddles 241).
@@ -531,7 +532,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'cat-race', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'vushko', 'path', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['prologue', 'worst', 'cat-check', 'riddles', 'riddle-day', 'cat-race', 'tens', 'grown', 'build', 'family', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'lanterns', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'domino', 'vushko', 'path', 'bed-kept', 'drawing', 'niche', 'castle-door', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The mark of the prologue seen (src/game/prologue.ts PROLOGUE_WORLD, PROLOGUE_ID; the unit test compares): a game

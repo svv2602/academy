@@ -7,7 +7,8 @@
  * нажимает один» - four grey things and one bright showed the answer). Step 1 is therefore drawn as step 2.
  */
 import { sub, type SubSpec } from '../tasks/sub';
-import { countAloud, items, options, pulseOf, type PanelCtx } from './panel';
+import { countAloud, items, type PanelCtx } from './panel';
+import { answering } from './check';
 import { FRAMES_FROM, countOn, takeToTen, tenFrames } from './tenframe';
 import { hintOf } from './flow';
 import { cpaOf } from '../tasks/cpa';
@@ -28,13 +29,12 @@ export function subView(spec: SubSpec, c: PanelCtx) {
   const list = items(box.box, spec.body.thing, spec.body.tilt);
   if (spec.level >= FRAMES_FROM || c.framed) tenFrames(box.box, list);   // c.framed: the abacus (src/game/helpers.ts)
   const taken = list.slice(total - gone);
-  basket(c.stage, gone, step === 3);
-  const ok = options(c, spec.body.options, (v) => sub.answer(spec, st, v) === 'right');
+  const after = basket(c.stage, gone, step === 3);
   // the answer given: the things (opened) and the k of them into the basket
-  ok.addEventListener('pointerdown', () => { box.open(); takeAway(taken); });
+  const pulse = answering(c, { values: spec.body.options, right: (v) => sub.answer(spec, st, v) === 'right', open: () => { box.open(); takeAway(taken); }, after, check: spec.check });
   // a hint shows the picture of the first step: the things, the ones taken greyed out
   const shown = (fn: () => void) => () => { box.open(); taken.forEach((x) => x.classList.add('gone')); fn(); };
-  c.hint = hintOf(spec.hint, pulseOf(ok), {
+  c.hint = hintOf(spec.hint, pulse, {
     countAloud: (step) => shown(() => { void countAloud(c, step.do === 'countAloud' && step.which === 'left' ? list.slice(0, total - gone) : list); })(),
     countOn: (step) => shown(() => { void countOn(c, step.do === 'countOn' && step.which === 'left' ? list.slice(0, total - gone) : list); })(),
     takeToTen: shown(() => { void takeToTen(c, list, total - gone); }),
@@ -57,11 +57,10 @@ function tensSubView(spec: SubSpec, c: PanelCtx) {
   const across = gone % 10 !== 0 && gone > total % 10;
   const taken = across ? [] : gone % 10 === 0 ? pic.bars.slice(pic.bars.length - gone / 10) : pic.dots.slice(pic.dots.length - gone);
   const grey = () => taken.forEach((x) => x.classList.add('gone'));
-  basket(c.stage, gone, step === 3);
-  const ok = options(c, spec.body.options, (v) => sub.answer(spec, st, v) === 'right');
-  ok.addEventListener('pointerdown', () => { box.open(); takeAway(taken); });
+  const after = basket(c.stage, gone, step === 3);
+  const pulse = answering(c, { values: spec.body.options, right: (v) => sub.answer(spec, st, v) === 'right', open: () => { box.open(); takeAway(taken); }, after, check: spec.check });
   const left: TensPic = { box: pic.box, bars: pic.bars.filter((x) => !taken.includes(x)), dots: pic.dots.filter((x) => !taken.includes(x)) };
-  c.hint = hintOf(spec.hint, pulseOf(ok), {
+  c.hint = hintOf(spec.hint, pulse, {
     countTens: () => { box.open(); grey(); void countTens(c, [left]); },
     takeTens: () => { box.open(); void takeTens(c, pic, gone); },
   });

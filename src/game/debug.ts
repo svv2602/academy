@@ -76,6 +76,8 @@ import { over, played, stopPoint, type StopWhere } from './stops';
 import { describeWorld, look, missing, problems, type Need } from './describe';
 import type { WorldItem } from './world';
 import { moreAuto } from '../ui/dare';
+import { checkAuto, withCatCheck } from './cat-check';
+import { generate } from './tasks/index';
 import { tradeHold, tradeHooks } from './trade';
 import { dailyDay, dailyState } from './daily-find';
 import { tradeState } from '../ui/trade';
@@ -159,6 +161,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { mysteryHold.held = sessionStorage.getItem(MYSTERY_HOLD) === '1'; } catch { /* ignore */ }
   try { mysteryHold.all = sessionStorage.getItem(MYSTERY_ALL) === '1'; } catch { /* ignore */ }
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
+  checkAuto.held = true;   // no example with the cat's own answer (./cat-check.ts) but in the block that plays one: `__game.check.next()`
   moreAuto.always = false;
   try { if (sessionStorage.getItem(MORE_LET) === '1') moreAuto.always = null; } catch { /* ignore */ }
   laneHold.held = true;   // the yellow stars in lanes are not taken on the walkthrough's way (`__game.lanes.release()`)
@@ -672,6 +675,25 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       yes() { moreAuto.once = true; },
       hold() { moreAuto.always = false; moreAuto.once = null; try { sessionStorage.removeItem(MORE_LET); } catch { /* ignore */ } },
       release() { moreAuto.always = null; moreAuto.once = null; try { sessionStorage.setItem(MORE_LET, '1'); } catch { /* ignore */ } },
+    },
+    /**
+     * «Перевір мене!» (./cat-check.ts): held - no example comes with the cat's own answer (the walkthrough's default);
+     * `next('right' | 'wrong')` - the next example of addition or take away the planner gives does, the cat right or
+     * wrong; `release()` - by the game's own count, `hold()` - back.
+     */
+    check: {
+      get held() { return checkAuto.held; },
+      get since() { return g.save.catCheck ?? null; },
+      next(how: 'right' | 'wrong') { checkAuto.next = how; },
+      /** Opens such an example of `type` on `level` at once, the cat right or wrong as named; resolves as `__game.task` does. */
+      open(type: 'add' | 'sub', level: number, how: 'right' | 'wrong', seed = 'check') {
+        g.busy = true;
+        checkAuto.next = how;
+        const rng = createRng(seed), spec = withCatCheck({}, generate(type, level, rng), rng);
+        return g.task(() => showTask(spec, g.hooksFor('🐱'))).finally(() => { g.busy = false; });
+      },
+      hold() { checkAuto.held = true; checkAuto.next = null; },
+      release() { checkAuto.held = false; checkAuto.next = null; },
     },
     trade: {
       get held() { return tradeHold.held; },

@@ -254,6 +254,36 @@
   "tp": -1.93,
   "sha256": "8025a4127f50ca81f579a4ffaa8d5a90dd87623dd7b6c9f87e6d3fad58919b47"
  },
+ "public/voice/check_again.mp3": {
+  "lufs": -18.05,
+  "tp": -2.8,
+  "sha256": "6fa59e2b9053969c58d6fc2df363d1292897e171e5d3007a764739eaf26b68f7"
+ },
+ "public/voice/check_ask_1.mp3": {
+  "lufs": -18.03,
+  "tp": -2.91,
+  "sha256": "2f96108dbc6556227fd77615c687c7f065ce9a990c8b32706712f190767516af"
+ },
+ "public/voice/check_ask_2.mp3": {
+  "lufs": -18.01,
+  "tp": -2.3,
+  "sha256": "df188cc90d30078775ca25255bc877f8f880b9a317640c74fa8ff59694891fff"
+ },
+ "public/voice/check_fixed.mp3": {
+  "lufs": -18.29,
+  "tp": -3.86,
+  "sha256": "74b2c786407320cc699945a71d5be6d6a02e4154300cb731e803da667bafa111"
+ },
+ "public/voice/check_found.mp3": {
+  "lufs": -18.12,
+  "tp": -2.1,
+  "sha256": "6f9698142b64c820a5731a7cb81b2e7cca1d29dd84aeee2bc00f6bfb78e62e2f"
+ },
+ "public/voice/check_right.mp3": {
+  "lufs": -17.99,
+  "tp": -4.51,
+  "sha256": "8f12a2705f805efe05374144b506c78b390a6aa1366250cded259ad2412f4f2a"
+ },
  "public/voice/chest.mp3": {
   "lufs": -18.05,
   "tp": -5.01,

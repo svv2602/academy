@@ -23,6 +23,7 @@ import { SUBJECT_OF, newSubjectKinds } from '../s2/subjects';
 import { RECENT_KEPT, SUBJECTS, type Subject } from '../s2/types';
 import type { TaskType } from './tasks/types';
 import { SKILL, cheatTask, type TaskHooks } from './taskviews/panel';
+import { checkAuto } from './cat-check';
 
 const TYPES = Object.keys(SKILL) as TaskType[];
 /** The first pass of five chains with one seed, taken on the code before part I (see "the first pass of a chain is not touched"). */
@@ -469,6 +470,9 @@ describe('the subjects alternate (Season 2, step 2, part I; layout §4)', () => 
   });
 
   describe('the first pass of a chain is not touched (R10)', () => {
+    // the prints are of the tasks of before «Перевір мене!» (./cat-check.ts, its own test), which draws for its example
+    beforeEach(() => { checkAuto.held = true; });
+    afterEach(() => { checkAuto.held = false; });
     const CHAINS: Step[][] = [['count', 'compare', 'pattern'], ['add', 'odd', 'sub'], ['order', 'pairs', 'compose'], ['sort', 'simon', 'missing'], ['add', 'sub', 'count']];
     /** Five chains played step by step, as a conversation does: the level of the step's skill, the planner's task, its end recorded. */
     function firstPass(seed: string, prepare: (save: Save) => void = () => {}) {
