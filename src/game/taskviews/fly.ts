@@ -25,11 +25,17 @@ export const WON_MAX_MS = WON_MS + EXTRA_MAX_MS;
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const animate = (e: HTMLElement, frames: Keyframe[], o: KeyframeAnimationOptions) => { if (typeof e.animate === 'function') e.animate(frames, o); };
 
+/**
+ * What `b` shows, copied: a part of it out of sight stays behind. The window of the digits typed (./numpad.ts) holds a "?"
+ * and the lit answer hidden by its own style - copied with it they were seen in the example's place, "21?" for 21.
+ */
+const shown = (b: HTMLElement) => [...b.childNodes].filter((n) => !(n instanceof HTMLElement) || getComputedStyle(n).display !== 'none').map((n) => n.cloneNode(true));
+
 /** A copy of the face of `b` on the panel, over `b`, that can fly; gone with the panel (`clearFlights`). */
 function face(b: HTMLElement): HTMLElement {
   const f = el('span', 'fly');
   f.setAttribute('aria-hidden', 'true');
-  for (const n of b.childNodes) f.appendChild(n.cloneNode(true));
+  f.append(...shown(b));
   const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
   Object.assign(f.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, fontSize: cs.fontSize });
   (b.closest('#task') ?? document.body).appendChild(f);
@@ -53,7 +59,8 @@ export function clearFlights(root: ParentNode = document) { root.querySelectorAl
 export function flyRight(b: HTMLElement, slot: Slot): number {
   const at = slot.at();
   if (!at || !at.isConnected) return 0;
-  const land = () => { at.replaceChildren(...[...b.childNodes].map((n) => n.cloneNode(true))); at.classList.add('got'); };
+  const what = shown(b);   // read now: by the landing the buttons may be gone, and with them the style that hides a part
+  const land = () => { at.replaceChildren(...what); at.classList.add('got'); };
   if (still()) { land(); return 0; }
   const f = face(b), to = towards(f, at);
   animate(f, [{ transform: 'none' }, { transform: to }], { duration: FLY_MS, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
